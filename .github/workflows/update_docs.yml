@@ -11,8 +11,6 @@ on:
       - develop
       - master
       - release-*
-    paths:
-      - 'doc/**'
     tags-ignore:
       - '*'
 env:
@@ -67,3 +65,20 @@ jobs:
           COMMIT_AUTHOR_NAME: CometVisu-CI
           COMMIT_AUTHOR_EMAIL: generator@cometvisu.org
           TARGET:  ${{ github.event.inputs.target }}
+      - name: Trigger website rebuild
+        # The homepage (CometVisu/website) mirrors the documentation from the
+        # gh-pages branch, so it must be rebuilt as soon as new docs are published.
+        # Skipped when no token with access to CometVisu/website is configured.
+        env:
+          WEBSITE_DISPATCH_TOKEN: ${{ secrets.ACTIONS_TOKEN }}
+        run: |
+          if [ -z "${WEBSITE_DISPATCH_TOKEN}" ]; then
+            echo "::notice::No token configured - skipping website rebuild trigger"
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${WEBSITE_DISPATCH_TOKEN}" \
+            "https://api.github.com/repos/CometVisu/website/dispatches" \
+            -d '{"event_type":"cometvisu-docs"}' \
+          || echo "::warning::Could not trigger the website rebuild"

@@ -22,7 +22,6 @@ try:
 except:
     import pbs as sh
 import json
-import re
 import os
 import configparser
 from settings import config
@@ -56,10 +55,9 @@ class Version:
 
     @classmethod
     def get_doc_target_path(cls):
-        """ returns the target sub directory where the documentation should be stored."""
-        ver = cls.get_doc_version()
-        match = re.match(r"([0-9]+\.[0-9]+)\.[0-9]+.*", ver)
-        if match:
-            return match.group(1)
-        else:
-            return ver
+        """ returns the target sub directory where the documentation should be stored.
+
+        The documentation is published per full version (e.g. 1.0.0 or 1.1.0-dev).
+        For the develop and master branches the "develop"/"latest" symlinks are used.
+        """
+        return cls.get_doc_version()

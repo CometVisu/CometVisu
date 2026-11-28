@@ -154,13 +154,12 @@ class DocGenerator(Command):
         return self._source_version
 
     def _get_doc_target_path(self):
-        """ returns the target sub directory where the documentation should be stored."""
-        ver = self._get_doc_version()
-        match = re.match(r"([0-9]+\.[0-9]+)\.[0-9]+.*", ver)
-        if match:
-            return match.group(1)
-        else:
-            return ver
+        """ returns the target sub directory where the documentation should be stored.
+
+        The documentation is published per full version, e.g. ``1.0.0`` for a release
+        and ``1.1.0-dev`` for the current development state.
+        """
+        return self._get_doc_version()
 
     def _handle_spellcheck(self, line, fails={}):
         match = self._check_line.match(line.rstrip())
@@ -573,6 +572,14 @@ class DocGenerator(Command):
         return Version(a.split("|")[0])
 
     def process_versions(self, path):
+        """ Update the versions.json files of all languages.
+
+        The documentation of every version is stored in its own directory, named after
+        the full version (e.g. ``1.0.0`` for a release or ``1.1.0-dev`` for the current
+        development state). Old directories are never removed so that published links
+        stay valid, but only the releases and the newest development version are part
+        of the version list.
+        """
         root, dirs, files = list(os.walk(path))[0]
         for lang_dir in dirs:
             if lang_dir[0:1] != "." and len(lang_dir) == 2:
@@ -580,43 +587,31 @@ class DocGenerator(Command):
                 # collect versions and symlinks
                 root, dirs, files = list(os.walk(os.path.join(path, lang_dir)))[0]
                 symlinks = {}
-                versions = []
-                special_versions = []
+                releases = []
+                developments = []
                 for version_dir in dirs:
-                    version = version_dir
-                    if os.path.exists(os.path.join(path, lang_dir, version_dir, "version")) and re.match(r"^[0-9]+\.[0-9]+\.?[0-9]*$", version) is not None:
-                        with open(os.path.join(path, lang_dir, version_dir, "version")) as f:
-                            version = f.read().rstrip('\n')
                     if os.path.islink(os.path.join(root, version_dir)):
                         symlinks[version_dir] = os.readlink(os.path.join(root, version_dir)).rstrip("/")
-                    elif re.match(r"^[0-9]+\.[0-9]+.*$", version) is not None:
-                        versions.append(version if version == version_dir else "%s|%s" % (version, version_dir))
+                    elif re.match(r"^[0-9]+\.[0-9]+\.[0-9]+$", version_dir) is not None:
+                        releases.append(version_dir)
+                    elif re.match(r"^[0-9]+\.[0-9]+\.[0-9]+-dev$", version_dir) is not None:
+                        developments.append(version_dir)
                     else:
-                        special_versions.append(version if version == version_dir else "%s|%s" % (version, version_dir))
+                        print("ignoring version directory %s" % version_dir)
 
-                # max_version = max_ver(versions)
-                versions.sort(key=self._key_sort_versions)
-                max_version = None
-                max_version_path = None
-                found_max = False
-                if len(versions) > 0:
-                    for version in versions[::-1]:
-                        max_version = version
-                        if "|" in max_version:
-                            max_version, max_version_path = max_version.split("|")
-                        else:
-                            max_version_path = max_version
-                        if re.match(r".+-RC[0-9]+$", max_version) is None:
-                            found_max = True
-                            break
+                releases.sort(key=self._key_sort_versions)
+                developments.sort(key=self._key_sort_versions)
 
-                print("versions found: %s (%s)" % (versions, special_versions))
+                # older development versions stay available for already published links,
+                # but only the newest one is part of the version list
+                versions = releases + developments[-1:]
+                print("versions found: %s (development: %s)" % (versions, developments))
 
                 # saving versions to json file
                 try:
                     with open(self.config.get("DEFAULT", "versions-file-%s" % lang_dir), "w+") as f:
                         f.write(dumps({
-                            "versions": versions+special_versions,
+                            "versions": versions,
                             "symlinks": symlinks
                         }))
                 except configparser.NoOptionError:
@@ -649,7 +644,7 @@ class DocGenerator(Command):
         parser.add_argument("--get-version", dest="get_version", action="store_true", help="get version")
         parser.add_argument("--screenshot-build", "-t", dest="screenshot_build", default="source", help="Use 'source' od 'build' to generate screenshots")
         parser.add_argument("--target-version", dest="target_version", help="version target subdir, this option overrides the auto-detection")
-        parser.add_argument("--get-target-version", dest="get_target_version", action="store_true", help="returns version target subdir")
+        parser.add_argument("--get-target-version", dest="get_target_version", action="store_true", help="returns version target subdir (full version, e.g. 1.0.0 or 1.1.0-dev)")
         parser.add_argument("--spelling", dest="spelling", action="store_true", help="check spelling")
         parser.add_argument("--doc-dir", dest="doc_dir", help="directory for documentation output")
         parser.add_argument("--verbose", "-v", dest="verbose", action="store_true", help="verbose output")

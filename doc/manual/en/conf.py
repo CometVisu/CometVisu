@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 import json
-import sys, os, re
+import sys, os
 from datetime import date
 
 root_dir = os.path.abspath(os.path.join('..', '..', '..'))
@@ -63,9 +63,6 @@ releaselevel = 'dev' if version[-4:] == '-dev' else 'release'
 release = ''
 
 versionpath = version
-match = re.match("([0-9]+.[0-9]+).[0-9]+.*", version)
-if match:
-    versionpath = match.group(1)
 
 # -- Options for HTML output ---------------------------------------------------
 
