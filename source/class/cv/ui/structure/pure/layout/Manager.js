@@ -47,9 +47,19 @@ qx.Class.define('cv.ui.structure.pure.layout.Manager', {
         this.currentPageNavbarVisibility.top === null ||
         this.currentPageNavbarVisibility.bottom === null
       ) {
-        this.currentPageNavbarVisibility = cv.Application.structureController.pagePartsHandler.getNavbarsVisibility(
-          cv.Application.structureController.getCurrentPage()
-        );
+        const currentPage = cv.Application.structureController.getCurrentPage();
+        if (!currentPage || !cv.Application.structureController.pagePartsHandler) {
+          // The structure is not ready yet. Do not throw from a layout flush;
+          // return a safe default until a page exists.
+          return {
+            left: false,
+            right: false,
+            top: false,
+            bottom: false
+          };
+        }
+        this.currentPageNavbarVisibility =
+          cv.Application.structureController.pagePartsHandler.getNavbarsVisibility(currentPage);
       }
       return this.currentPageNavbarVisibility;
     },

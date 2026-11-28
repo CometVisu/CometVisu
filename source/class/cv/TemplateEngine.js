@@ -153,8 +153,6 @@ qx.Class.define('cv.TemplateEngine', {
      * @param parts {String[]|String} parts to load
      */
     loadParts(parts) {
-      let continueWhenSuccessful = true;
-
       if (!Array.isArray(parts)) {
         parts = [parts];
       }
@@ -168,6 +166,62 @@ qx.Class.define('cv.TemplateEngine', {
       }
       this.__partQueue.append(parts);
       const waitingFor = new qx.data.Array(parts);
+      let continueWhenSuccessful = true;
+
+      const promise = new Promise((resolve, reject) => {
+        let settled = false;
+        let timer = null;
+        const partLoader = qx.io.PartLoader.getInstance();
+
+        const cleanup = () => {
+          if (timer) {
+            clearTimeout(timer);
+            timer = null;
+          }
+          partLoader.removeListener('partLoadingError', onPartError, this);
+          waitingFor.removeListener('changeLength', onChange, this);
+        };
+
+        const finish = error => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          cleanup();
+          if (error) {
+            continueWhenSuccessful = false;
+            reject(error);
+          } else {
+            resolve();
+          }
+        };
+
+        const onPartError = ev => {
+          const part = ev.getData();
+          if (parts.includes(part)) {
+            this.error('error loading part ' + part);
+            finish(new Error('Failed to load part "' + part + '"'));
+          }
+        };
+
+        const onChange = ev => {
+          if (ev.getData() === 0) {
+            finish();
+          }
+        };
+
+        // Register before require() so an immediately failing part is caught.
+        partLoader.addListener('partLoadingError', onPartError, this);
+        if (waitingFor.getLength() === 0) {
+          finish();
+        } else {
+          waitingFor.addListener('changeLength', onChange, this);
+          timer = setTimeout(() => {
+            finish(new Error('Timeout while loading part(s): ' + parts.join(', ')));
+          }, cv.Config.timeoutStructureLoad);
+        }
+      });
+
       qx.io.PartLoader.require(
         parts,
         function (states) {
@@ -210,23 +264,7 @@ qx.Class.define('cv.TemplateEngine', {
         this
       );
 
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-          continueWhenSuccessful = false;
-          reject(new Error('Timeout'));
-        }, cv.Config.timeoutStructureLoad);
-        if (waitingFor.getLength() === 0) {
-          clearTimeout(timer);
-          resolve();
-        } else {
-          waitingFor.addListener('changeLength', ev => {
-            if (ev.getData() === 0) {
-              clearTimeout(timer);
-              resolve();
-            }
-          });
-        }
-      });
+      return promise;
     },
 
     // property apply
