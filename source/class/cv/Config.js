@@ -183,11 +183,12 @@ qx.Class.define('cv.Config', {
     lazyLoading: false,
 
     /**
-     * Timeout till when all structure parts should be loaded. Only very slow
-     * systems need to increase this value.
+     * Safety timeout for loading all structure parts. This must not be so
+     * short that a cold/slow cache turns a successful load into a fatal
+     * startup error. Real load failures are reported by the part loader.
      * @type {number}
      */
-    timeoutStructureLoad: 2000,
+    timeoutStructureLoad: 15000,
 
     /**
      * Defines which structure is supported by which designs
