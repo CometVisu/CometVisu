@@ -250,6 +250,9 @@ qx.Class.define('cv.ui.manager.editor.Source', {
 
             theme: 'vs-dark'
           });
+          // make sure the browser's native paste (Ctrl+V) reaches Monaco instead
+          // of being swallowed by the global qooxdoo paste shortcut
+          cv.ui.manager.editor.AbstractEditor.preventPasteShortcut(domElement);
 
           const baseVersion = cv.Version.VERSION.split('-')[0];
           const xhr = new qx.io.request.Xhr(qx.util.ResourceManager.getInstance().toUri('hidden-schema.json'));
@@ -312,11 +315,7 @@ qx.Class.define('cv.ui.manager.editor.Source', {
             }
             break;
           case 'paste':
-            if (this._nativePasteSupported) {
-              this._editor.trigger('external', 'editor.action.clipboardPasteAction');
-            } else {
-              this._paste();
-            }
+            this._paste();
             break;
           case 'undo':
           case 'redo':
@@ -331,23 +330,51 @@ qx.Class.define('cv.ui.manager.editor.Source', {
     },
 
     /**
-     * Manual paste into source editor is used when the native paste is not supported by the browser.
-     * This is the case when the cometvisu is not running is a safe environment (no https / localhost)
+     * Paste the content of the OS clipboard into the editor.
+     *
+     * The browser handles the `Ctrl+V` shortcut natively (see
+     * {@link cv.ui.manager.editor.AbstractEditor.preventPasteShortcut}), so this
+     * method is only used for the `Edit > Paste` menu entry. It prefers Monaco's
+     * own paste action and falls back to reading the clipboard through the async
+     * Clipboard API (only available in secure contexts). When neither is
+     * available the internally stored clipboard is used, which only contains
+     * content copied inside CometVisu.
      * @private
      */
     _paste() {
-      if (cv.ui.manager.editor.AbstractEditor.CLIPBOARD) {
-        const selection = this._editor.getSelection();
-        const id = { major: 1, minor: 1 };
-        const op = {
-          identifier: id,
-          range: selection,
-          text: cv.ui.manager.editor.AbstractEditor.CLIPBOARD,
-          forceMoveMarkers: true
-        };
-
-        this._editor.executeEdits('clipboard', [op]);
+      const action = this._editor.getAction && this._editor.getAction('editor.action.clipboardPasteAction');
+      if (action) {
+        action.run();
+        return;
       }
+
+      if (this._nativePasteSupported) {
+        navigator.clipboard
+          .readText()
+          .then(text => this.__insertClipboardText(text))
+          .catch(() => this.__insertClipboardText(cv.ui.manager.editor.AbstractEditor.CLIPBOARD));
+      } else {
+        this.__insertClipboardText(cv.ui.manager.editor.AbstractEditor.CLIPBOARD);
+      }
+    },
+
+    __insertClipboardText(text) {
+      if (!text) {
+        return;
+      }
+      const selection = this._editor.getSelection();
+      if (!selection) {
+        return;
+      }
+      const op = {
+        identifier: { major: 1, minor: 1 },
+        range: selection,
+        text,
+        forceMoveMarkers: true
+      };
+
+      this._editor.executeEdits('clipboard', [op]);
+      this._editor.pushUndoStop();
     },
 
     _loadFile(file, old) {

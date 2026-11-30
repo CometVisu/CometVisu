@@ -41,7 +41,12 @@ qx.Class.define('cv.ui.manager.editor.AbstractEditor', {
         }
       }, this);
     }
-    this._nativePasteSupported = document.queryCommandSupported('paste');
+    // The async Clipboard API is the only reliable way to read the OS
+    // clipboard programmatically. It is only available in secure contexts
+    // (HTTPS or localhost). `document.queryCommandSupported('paste')` returns
+    // false in all modern browsers and must not be used to detect paste
+    // support, see https://w3c.github.io/editing/execCommand.html.
+    this._nativePasteSupported = !!(navigator.clipboard && typeof navigator.clipboard.readText === 'function');
   },
 
   /*
@@ -100,7 +105,36 @@ qx.Class.define('cv.ui.manager.editor.AbstractEditor', {
   */
   statics: {
     // fake clipboard data when native clipboard is not supported
-    CLIPBOARD: null
+    CLIPBOARD: null,
+
+    /**
+     * Let the browser handle the paste shortcut natively inside an embedded
+     * editor (e.g. Monaco).
+     *
+     * CometVisu registers a global `paste` command with the `Ctrl+V` shortcut.
+     * qooxdoo's shortcut handler calls `event.stop()`, which also calls
+     * `preventDefault()` on the native keydown event. That suppresses the
+     * browser's built-in paste, so content copied in another application never
+     * reaches the editor. Stopping the keydown from bubbling up to the global
+     * shortcut handler keeps the default action (the native paste) intact.
+     *
+     * @param element {Element} DOM element that contains the embedded editor
+     */
+    preventPasteShortcut(element) {
+      if (!element || element.__cvPasteShortcutGuard) {
+        return;
+      }
+      element.__cvPasteShortcutGuard = true;
+      qx.bom.Event.addNativeListener(element, 'keydown', function (e) {
+        const key = (e.key || '').toLowerCase();
+        const isPasteShortcut = (key === 'v' && (e.ctrlKey || e.metaKey)) || (key === 'insert' && e.shiftKey);
+        if (isPasteShortcut) {
+          // do not prevent the default action, only keep it away from the
+          // qooxdoo shortcut handler which would block the native paste
+          e.stopPropagation();
+        }
+      });
+    }
   },
 
   /*
