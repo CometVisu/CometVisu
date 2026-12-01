@@ -142,6 +142,9 @@ Generating Screenshots
 
 The documentation uses screenshots generated from widget examples. The screenshot system uses 
 [Playwright](https://playwright.dev/) for browser automation.
+The documentation workflow generates and commits screenshots and shot-index files;
+the website repository builds and publishes the manuals, demo and API viewer.
+Sphinx runs in the screenshot workflow only to extract widget examples.
 
 ### Setup
 
