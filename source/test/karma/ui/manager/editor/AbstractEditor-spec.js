@@ -16,22 +16,49 @@
  * 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA
  */
 
-describe('cv.ui.manager.editor.AbstractEditor.preventPasteShortcut', () => {
+describe('cv.ui.manager.editor.AbstractEditor.enableClipboardShortcuts', () => {
   let container;
   let textarea;
+  let editor;
+  let originalPaste;
+  let originalCopy;
+  let pasteSpy;
+  let copySpy;
 
   beforeAll(async () => {
     await cv.TemplateEngine.getInstance().loadParts(['manager']);
   });
 
   beforeEach(() => {
+    const AbstractEditor = cv.ui.manager.editor.AbstractEditor;
+
     container = document.createElement('div');
     textarea = document.createElement('textarea');
     container.appendChild(textarea);
     document.body.appendChild(container);
+
+    editor = {
+      getModel: () => ({ getValueInRange: () => 'selected text' }),
+      getSelection: () => ({ isEmpty: () => false }),
+      executeEdits() {},
+      pushUndoStop() {},
+      focus() {}
+    };
+
+    originalPaste = AbstractEditor.pasteIntoEditor;
+    originalCopy = AbstractEditor.copyFromEditor;
+    pasteSpy = jasmine.createSpy('pasteIntoEditor');
+    copySpy = jasmine.createSpy('copyFromEditor');
+    AbstractEditor.pasteIntoEditor = pasteSpy;
+    AbstractEditor.copyFromEditor = copySpy;
+
+    AbstractEditor.enableClipboardShortcuts(container, () => editor);
   });
 
   afterEach(() => {
+    const AbstractEditor = cv.ui.manager.editor.AbstractEditor;
+    AbstractEditor.pasteIntoEditor = originalPaste;
+    AbstractEditor.copyFromEditor = originalCopy;
     container.remove();
   });
 
@@ -39,49 +66,61 @@ describe('cv.ui.manager.editor.AbstractEditor.preventPasteShortcut', () => {
    * Dispatches a keydown event and reports whether it reached the documentElement
    * (where the global qooxdoo shortcuts are registered).
    * @param {KeyboardEventInit} init
+   * @param {Element} target
    * @return {Map} event and whether it reached the documentElement
    */
-  function fireKeydown(init) {
+  function fireKeydown(init, target) {
     const event = new KeyboardEvent('keydown', Object.assign({ bubbles: true, cancelable: true }, init));
     let reachedDocumentElement = false;
     const listener = () => {
       reachedDocumentElement = true;
     };
     document.documentElement.addEventListener('keydown', listener);
-    textarea.dispatchEvent(event);
+    (target || textarea).dispatchEvent(event);
     document.documentElement.removeEventListener('keydown', listener);
     return { event, reachedDocumentElement };
   }
 
-  it('stops Ctrl+V from reaching the global shortcut but keeps the default action', () => {
-    cv.ui.manager.editor.AbstractEditor.preventPasteShortcut(container);
-
+  it('pastes on Ctrl+V, keeps it from the global shortcut and prevents the native paste', () => {
     const { event, reachedDocumentElement } = fireKeydown({ key: 'v', ctrlKey: true });
 
     expect(reachedDocumentElement).toBe(false);
-    // preventing the default action would suppress the browser's native paste
-    expect(event.defaultPrevented).toBe(false);
+    // we insert the clipboard content ourselves, so the native paste is prevented
+    expect(event.defaultPrevented).toBe(true);
+    expect(pasteSpy).toHaveBeenCalledWith(editor);
   });
 
-  it('stops Cmd+V (macOS)', () => {
-    cv.ui.manager.editor.AbstractEditor.preventPasteShortcut(container);
-
+  it('pastes on Cmd+V (macOS)', () => {
     const { reachedDocumentElement } = fireKeydown({ key: 'v', metaKey: true });
 
     expect(reachedDocumentElement).toBe(false);
+    expect(pasteSpy).toHaveBeenCalledWith(editor);
   });
 
-  it('stops Shift+Insert', () => {
-    cv.ui.manager.editor.AbstractEditor.preventPasteShortcut(container);
-
+  it('pastes on Shift+Insert', () => {
     const { reachedDocumentElement } = fireKeydown({ key: 'Insert', shiftKey: true });
 
     expect(reachedDocumentElement).toBe(false);
+    expect(pasteSpy).toHaveBeenCalledWith(editor);
+  });
+
+  it('copies on Ctrl+C, keeps it from the global shortcut', () => {
+    const { event, reachedDocumentElement } = fireKeydown({ key: 'c', ctrlKey: true });
+
+    expect(reachedDocumentElement).toBe(false);
+    expect(event.defaultPrevented).toBe(true);
+    expect(copySpy).toHaveBeenCalledWith(editor, false);
+  });
+
+  it('cuts on Ctrl+X', () => {
+    const { event, reachedDocumentElement } = fireKeydown({ key: 'x', ctrlKey: true });
+
+    expect(reachedDocumentElement).toBe(false);
+    expect(event.defaultPrevented).toBe(true);
+    expect(copySpy).toHaveBeenCalledWith(editor, true);
   });
 
   it('does not swallow other shortcuts like Ctrl+S', () => {
-    cv.ui.manager.editor.AbstractEditor.preventPasteShortcut(container);
-
     const { event, reachedDocumentElement } = fireKeydown({ key: 's', ctrlKey: true });
 
     expect(reachedDocumentElement).toBe(true);
@@ -89,10 +128,21 @@ describe('cv.ui.manager.editor.AbstractEditor.preventPasteShortcut', () => {
   });
 
   it('does not swallow plain typing', () => {
-    cv.ui.manager.editor.AbstractEditor.preventPasteShortcut(container);
-
-    const { reachedDocumentElement } = fireKeydown({ key: 'v' });
+    const { event, reachedDocumentElement } = fireKeydown({ key: 'v' });
 
     expect(reachedDocumentElement).toBe(true);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('leaves nested real inputs to their native handling', () => {
+    const input = document.createElement('input');
+    container.appendChild(input);
+
+    const { event, reachedDocumentElement } = fireKeydown({ key: 'v', ctrlKey: true }, input);
+
+    // the global shortcut is bypassed, but the input keeps its native paste
+    expect(reachedDocumentElement).toBe(false);
+    expect(event.defaultPrevented).toBe(false);
+    expect(pasteSpy).not.toHaveBeenCalled();
   });
 });
