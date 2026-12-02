@@ -90,7 +90,7 @@
     "rollup-plugin-node-resolve": "^5.2.0",
     "selenium-webdriver": "^4.44.0",
     "sharp": "^0.35.5",
-    "terser": "^5.16.4",
+    "terser": "^5.51.4",
     "xml-js": "^1.6.11"
   },
   "dependencies": {
