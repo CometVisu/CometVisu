@@ -1,0 +1,324 @@
+/* Application-spec.js
+ *
+ * copyright (c) 2010-2026, Christian Mayer and the CometVisu contributors.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 3 of the License, or (at your option)
+ * any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation, Inc.,
+ * 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA
+ */
+
+describe('cv.Application missing custom schema notification', function () {
+  const key = 'cv.custom_visu_config_xsd_missing';
+  let app;
+  let success;
+  let originalConfig;
+  let ignored;
+
+  beforeEach(function () {
+    app = qx.core.Init.getApplication();
+    originalConfig = {
+      testMode: cv.Config.testMode,
+      loadManager: cv.Config.loadManager,
+      enableCache: cv.Config.enableCache
+    };
+    ignored = localStorage.getItem(key);
+    localStorage.removeItem(key);
+    cv.Config.testMode = false;
+    cv.Config.loadManager = false;
+    cv.Config.enableCache = true;
+
+    const xhr = {
+      set() {},
+      addListenerOnce(event, callback) {
+        if (event === 'success') {
+          success = callback;
+        }
+      },
+      addListener() {},
+      send() {}
+    };
+    spyOn(qx.io.request, 'Xhr').and.returnValue(xhr);
+    spyOn(app, 'setManagerChecked');
+    spyOn(app, 'setServerHasPhpSupport');
+    spyOn(app, 'setServerPhpVersion');
+    spyOn(app, 'setServer');
+    spyOn(cv.TemplateEngine.getInstance(), 'isDomFinished').and.returnValue(false);
+    spyOn(cv.core.notifications.Router, 'dispatchMessage');
+    spyOn(qx.event.message.Bus, 'subscribe');
+  });
+
+  afterEach(function () {
+    Object.assign(cv.Config, originalConfig);
+    if (ignored === null) {
+      localStorage.removeItem(key);
+    } else {
+      localStorage.setItem(key, ignored);
+    }
+  });
+
+  const checkEnvironment = missing => {
+    app._checkBackend();
+    success({
+      getTarget() {
+        return {
+          getResponse() {
+            return {
+              phpversion: '8.3.0',
+              PHP_VERSION_ID: 80300,
+              required_php_version: '>=8.0',
+              SERVER_SOFTWARE: 'test',
+              custom_visu_config_xsd_missing: missing
+            };
+          }
+        };
+      }
+    });
+  };
+
+  it('dispatches immediately when starting directly in the manager', function () {
+    cv.Config.loadManager = true;
+    checkEnvironment(true);
+
+    expect(cv.core.notifications.Router.dispatchMessage).toHaveBeenCalledWith(
+      'cv.info.custom_visu_config_xsd_missing', jasmine.objectContaining({target: 'popup'})
+    );
+
+    expect(qx.event.message.Bus.subscribe).not.toHaveBeenCalledWith(
+      'setup.dom.finished', jasmine.any(Function), app
+    );
+  });
+
+  it('creates a popup with both actions without a structure DOM', function () {
+    cv.Config.loadManager = true;
+    cv.core.notifications.Router.dispatchMessage.and.callThrough();
+    const popup = cv.ui.PopupHandler.getPopup();
+    try {
+      checkEnvironment(true);
+
+      const element = popup.getCurrentDomElement();
+
+      expect(element).not.toBeNull();
+      expect(element.parentNode).toBe(document.body);
+      expect(element.querySelector('button.ignore')).not.toBeNull();
+      expect(element.querySelector('button.copy')).not.toBeNull();
+    } finally {
+      if (!popup.isClosed()) {
+        popup.close();
+      }
+    }
+  });
+
+  it('waits for the structure DOM during normal startup', function () {
+    checkEnvironment(true);
+
+    expect(cv.core.notifications.Router.dispatchMessage).not.toHaveBeenCalled();
+    expect(qx.event.message.Bus.subscribe).toHaveBeenCalledWith(
+      'setup.dom.finished', jasmine.any(Function), app
+    );
+    qx.event.message.Bus.subscribe.calls.mostRecent().args[1]();
+
+    expect(cv.core.notifications.Router.dispatchMessage).toHaveBeenCalledWith(
+      'cv.info.custom_visu_config_xsd_missing', jasmine.objectContaining({target: 'popup'})
+    );
+  });
+
+  it('dispatches immediately when the structure DOM is already ready', function () {
+    cv.TemplateEngine.getInstance().isDomFinished.and.returnValue(true);
+    checkEnvironment(true);
+
+    expect(cv.core.notifications.Router.dispatchMessage).toHaveBeenCalled();
+  });
+
+  it('does not notify when the schema exists or was ignored', function () {
+    cv.Config.loadManager = true;
+    checkEnvironment(false);
+    localStorage.setItem(key, 'true');
+    checkEnvironment(true);
+
+    expect(cv.core.notifications.Router.dispatchMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe('cv.util.ConfigLoader load errors', function () {
+  it('signals a failed load after reporting the error', function () {
+    const loader = new cv.util.ConfigLoader();
+    const onError = jasmine.createSpy('onError');
+    spyOn(loader, 'error');
+    spyOn(cv.core.notifications.Router, 'dispatchMessage');
+    spyOn(qx.core.Init.getApplication(), 'block');
+    loader.addListener('loadError', onError);
+    try {
+      loader.configError('parsererror');
+
+      expect(cv.core.notifications.Router.dispatchMessage).toHaveBeenCalled();
+      expect(onError).toHaveBeenCalled();
+    } finally {
+      loader.dispose();
+    }
+  });
+});
+
+describe('cv.Application manager-first startup', function () {
+  let app;
+  let engine;
+  let oldLoadManager;
+  let loaders;
+
+  beforeEach(function () {
+    app = qx.core.Init.getApplication();
+    engine = cv.TemplateEngine.getInstance();
+    oldLoadManager = cv.Config.loadManager;
+    cv.Config.loadManager = true;
+    loaders = [];
+    spyOn(engine, 'getConfigSource').and.returnValue(null);
+    spyOn(qx.bom.History.getInstance(), 'addToHistory');
+    spyOn(cv.util, 'ConfigLoader').and.callFake(function () {
+      const loader = {
+        addListenerOnce(event, callback) {
+          this.onError = callback;
+        },
+        load(callback) {
+          this.onSuccess = callback;
+        }
+      };
+      loaders.push(loader);
+      return loader;
+    });
+  });
+
+  afterEach(function () {
+    if (loaders.length && loaders[loaders.length - 1].onError) {
+      loaders[loaders.length - 1].onError();
+    }
+    cv.Config.loadManager = oldLoadManager;
+  });
+
+  it('loads the configured visualization once when the manager is left', function () {
+    app._applyInManager(false);
+    app._applyInManager(false);
+
+    expect(loaders.length).toBe(1);
+    expect(loaders[0].onSuccess).toEqual(jasmine.any(Function));
+  });
+
+  it('starts loading when the manager visibility changes', function () {
+    spyOn(app, 'block');
+    app.setInManager(true);
+    app.setInManager(false);
+
+    expect(loaders.length).toBe(1);
+  });
+
+  it('allows another attempt after loading fails', function () {
+    app._applyInManager(false);
+    loaders[0].onError();
+    app._applyInManager(false);
+
+    expect(loaders.length).toBe(2);
+  });
+
+  it('bootstraps the loaded configuration and does not reload it', function () {
+    const xml = new DOMParser().parseFromString('<config/>', 'text/xml');
+    spyOn(app, 'bootstrap').and.callFake(function () {
+      engine.getConfigSource.and.returnValue(xml);
+    });
+    app._applyInManager(false);
+    loaders[0].onSuccess(xml);
+    app._applyInManager(false);
+
+    expect(app.bootstrap).toHaveBeenCalledOnceWith(xml);
+    expect(loaders.length).toBe(1);
+  });
+
+  it('does not load a configuration when the visualization is already present', function () {
+    engine.getConfigSource.and.returnValue(new DOMParser().parseFromString('<config/>', 'text/xml'));
+    app._applyInManager(false);
+
+    expect(loaders.length).toBe(0);
+  });
+
+  it('does not start a second load when leaving the manager during normal startup', function () {
+    cv.Config.loadManager = false;
+    app._loadConfig();
+    const querySelector = document.querySelector.bind(document);
+    spyOn(document, 'querySelector').and.callFake(function (selector) {
+      return selector === '#main.loading' ? document.body : querySelector(selector);
+    });
+    app._applyInManager(false);
+
+    expect(loaders.length).toBe(1);
+  });
+
+  it('can hide and toggle an existing manager instance', function () {
+    const oldManager = cv.ui.manager;
+    const manager = {
+      getVisible() {
+        return true;
+      },
+      setVisible: jasmine.createSpy('setVisible')
+    };
+    cv.ui.manager = {
+      Main: {
+        $$instance: manager,
+        getInstance: jasmine.createSpy('getInstance').and.returnValue(manager)
+      }
+    };
+    spyOn(app, 'isManagerDisabled').and.returnValue(false);
+    spyOn(qx.io.PartLoader, 'require').and.callFake(function (parts, callback, context) {
+      callback.call(context, ['complete']);
+    });
+    try {
+      app.hideManager();
+      app.showManager();
+
+      expect(manager.setVisible).toHaveBeenCalledTimes(2);
+      expect(manager.setVisible).toHaveBeenCalledWith(false);
+    } finally {
+      if (oldManager === undefined) {
+        delete cv.ui.manager;
+      } else {
+        cv.ui.manager = oldManager;
+      }
+    }
+  });
+
+  it('keeps the existing manager DOM when the structure is loaded', function () {
+    const body = document.createElement('div');
+    const manager = document.createElement('div');
+    manager.id = 'manager';
+    body.appendChild(manager);
+    const oldController = cv.Application.structureController;
+    const oldCacheUsed = cv.Config.cacheUsed;
+    cv.Config.cacheUsed = false;
+    cv.Application.structureController = {
+      getHtmlStructure() {
+        return '<main id="visu"></main>';
+      },
+      updateSentryScope() {}
+    };
+    const querySelector = document.querySelector.bind(document);
+    spyOn(document, 'querySelector').and.callFake(function (selector) {
+      return selector === 'body' ? body : querySelector(selector);
+    });
+    try {
+      app._applyStructureLoaded();
+
+      expect(body.querySelector('#visu')).not.toBeNull();
+      expect(body.querySelector('#manager')).toBe(manager);
+    } finally {
+      document.querySelector.and.callFake(querySelector);
+      cv.Application.structureController = oldController;
+      cv.Config.cacheUsed = oldCacheUsed;
+    }
+  });
+});

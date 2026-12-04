@@ -686,6 +686,7 @@ button.ui-slider-handle {
   /* bound only the scrolling content area, so a scrollbar appears just when the
      content is too tall, not for every popup */
   max-height: 80vh;
+  color: white;
 }
 
 .popup iframe {
@@ -765,6 +766,153 @@ pre.inline { display: inline-block; }
   background-color: grey;
   margin: 1px;
 }
+
+/* Notification dialogs share their appearance across the manager and both structures. */
+.popup.popup_background:is(.notification, .confirmation) {
+  box-sizing: border-box;
+  width: min(32rem, calc(100vw - 32px));
+  height: auto;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  margin: 0;
+  padding: 28px;
+  overflow: auto;
+  border: 1px solid #505050;
+  border-radius: 16px;
+  background: #202020;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  color: #f2f2f2;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+  opacity: 1;
+  text-align: left;
+}
+
+.popup.popup_background:is(.notification, .confirmation)::before,
+.popup.popup_background:is(.notification, .confirmation)::after,
+.popup.popup_background:is(.notification, .confirmation) .popup_close::before,
+.popup.popup_background:is(.notification, .confirmation) .popup_close::after {
+  display: none;
+}
+
+.popup.popup_background:is(.notification, .confirmation) > .head {
+  display: block;
+  margin: 0;
+  padding: 0 40px 14px 0;
+  border-bottom: 1px solid #484848;
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.popup.popup_background:is(.notification, .confirmation) > .main {
+  position: static;
+  max-height: none;
+  margin: 16px 0 0;
+  overflow: visible;
+  color: #dedede;
+  overflow-wrap: anywhere;
+}
+
+.popup.popup_background:is(.notification, .confirmation) > .main .message {
+  margin: 0;
+  user-select: text;
+}
+
+.popup.popup_background:is(.notification, .confirmation) .popup_close {
+  box-sizing: border-box;
+  top: 18px;
+  right: 18px;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #c6c6c6;
+  font-size: 18px;
+  line-height: 32px;
+  cursor: pointer;
+}
+
+.popup.popup_background:is(.notification, .confirmation) .popup_close:hover {
+  background: #3c3c3c;
+  color: #fff;
+}
+
+.popup.popup_background:is(.notification, .confirmation) > .actions,
+.popup.popup_background:is(.notification, .confirmation) > .reload {
+  display: block;
+  max-height: none;
+  margin: 24px 0 0;
+  clear: both;
+  text-align: right;
+  white-space: normal;
+}
+
+.popup.popup_background.confirmation .actions > div {
+  display: inline-block;
+  margin: 0;
+}
+
+.popup.popup_background:is(.notification, .confirmation) .actions button,
+.popup.popup_background:is(.notification, .confirmation) .reload a {
+  display: inline-block;
+  box-sizing: border-box;
+  min-height: 40px;
+  margin: 4px;
+  padding: 8px 16px;
+  border: 1px solid #666;
+  border-radius: 9px;
+  background: #383838;
+  color: #f2f2f2;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.popup.popup_background:is(.notification, .confirmation) .actions button:hover,
+.popup.popup_background:is(.notification, .confirmation) .reload a:hover {
+  background: #505050;
+}
+
+.popup.popup_background:is(.notification, .confirmation) .actions button:focus-visible,
+.popup.popup_background:is(.notification, .confirmation) .reload a:focus-visible {
+  outline: 2px solid #ededed;
+  outline-offset: 2px;
+}
+
+.popup.popup_background:is(.notification, .confirmation) .actions button:is(.confirm, .copy) {
+  border-color: #dedede;
+  background: #dedede;
+  color: #202020;
+}
+
+.popup.popup_background:is(.notification, .confirmation) .actions button:is(.confirm, .copy):hover {
+  background: #fff;
+}
+
+.popup.popup_background.error:is(.notification, .confirmation) {
+  border-color: #a35b64;
+  background: #272323;
+}
+
+.popup.popup_background.error:is(.notification, .confirmation) a {
+  color: #ffd2ad;
+}
+
+@media (max-width: 480px) {
+  .popup.popup_background:is(.notification, .confirmation) {
+    padding: 20px;
+  }
+}
+
 #qxsettings {
   position: absolute;
   top: revert;

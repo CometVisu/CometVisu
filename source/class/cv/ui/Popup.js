@@ -260,6 +260,16 @@ qx.Class.define('cv.ui.Popup', {
         ret_val.style.height = attributes.height;
       }
 
+      if (!closable && ret_val.querySelector('.reload') === null) {
+        const reload =
+          '<div class="reload">' +
+          '<a href="javascript:location.reload(true);">' +
+          qx.locale.Manager.tr('Reload').toString() +
+          '</a>' +
+          '</div>';
+        ret_val.insertAdjacentHTML('beforeend', reload);
+      }
+
       const anchor = { x: -1, y: -1, w: 0, h: 0 };
       let align;
       if (attributes.position) {
@@ -308,16 +318,6 @@ qx.Class.define('cv.ui.Popup', {
 
       ret_val.style.left = placement.x + 'px';
       ret_val.style.top = placement.y + 'px';
-
-      if (!closable && ret_val.querySelector('.reload') === null) {
-        const reload =
-          '<div class="reload">' +
-          '<a href="javascript:location.reload(true);">' +
-          qx.locale.Manager.tr('Reload').toString() +
-          '</a>' +
-          '</div>';
-        ret_val.insertAdjacentHTML('beforeend', reload);
-      }
 
       if (closable && addCloseListeners) {
         this.addListener('close', this.close, this);

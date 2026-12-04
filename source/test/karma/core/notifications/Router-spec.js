@@ -128,6 +128,9 @@ describe('test the notification router', function () {
   });
 
   it('should test the state notification handling', function() {
+    const previousPopup = cv.ui.PopupHandler.popups.unknown;
+    const popup = new cv.ui.Popup('unknown');
+    cv.ui.PopupHandler.popups.unknown = popup;
     var config = {
       '0/0/1': [{
         topic: 'cv.state.0/0/1',
@@ -144,32 +147,38 @@ describe('test the notification router', function () {
         addressConfig: {transform: 'raw'}
       }]
     };
-    router.registerStateUpdateHandler(config);
+    try {
+      // Exercise the same popup after it has already been opened and closed.
+      popup.create({title: 'Previous notification'});
+      popup.close();
+      router.registerStateUpdateHandler(config);
 
-    var model = cv.data.Model.getInstance();
-    model.onUpdate('0/0/1', 1);
+      var model = cv.data.Model.getInstance();
+      model.onUpdate('0/0/1', 1);
 
-    var popup = document.querySelector('#popup_0');
+      // initial state should trigger no popup
+      expect(popup.getCurrentDomElement()).toBeNull();
 
-    // initial state should trigger no popup
-    expect(popup).toBeNull();
+      model.onUpdate('0/0/1', 0);
+      // still no popup cause value is 0
+      expect(popup.getCurrentDomElement()).toBeNull();
 
-    model.onUpdate('0/0/1', 0);
-    popup = document.querySelector('#popup_0');
-    // still no popup cause value is 0
-    expect(popup).toBeNull();
+      model.onUpdate('0/0/1', 1);
+      const element = popup.getCurrentDomElement();
 
-    model.onUpdate('0/0/1', 1);
-    popup = document.querySelector('#popup_0');
+      expect(element).not.toBeNull();
+      expect(document.body.contains(element)).toBeTrue();
+      expect(element && element.querySelector('.head').textContent).toBe('Kitchen light on');
 
-    expect(popup).not.toBeNull();
-
-    model.onUpdate('0/0/1', 0);
-    popup = document.querySelector('#popup_0');
-    // as the condition isn't met anymore the popup must be gone
-    expect(popup).toBeNull();
-
-    router.unregisterStateUpdatehandler(['0/0/1']);
+      model.onUpdate('0/0/1', 0);
+      // as the condition isn't met anymore the popup must be gone
+      expect(popup.getCurrentDomElement()).toBeNull();
+      expect(document.body.contains(element)).toBeFalse();
+    } finally {
+      router.unregisterStateUpdatehandler(['0/0/1']);
+      popup.dispose();
+      cv.ui.PopupHandler.popups.unknown = previousPopup;
+    }
   });
 
   it('should test the target mapping', function() {

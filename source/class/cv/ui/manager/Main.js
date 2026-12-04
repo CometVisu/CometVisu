@@ -228,12 +228,6 @@ qx.Class.define('cv.ui.manager.Main', {
     },
 
     _doClose() {
-      if (document.querySelector('#main.loading')) {
-        // there is no config file loaded, load the default one
-        let configLoader = new cv.util.ConfigLoader();
-        let app = qx.core.Init.getApplication();
-        configLoader.load(app.bootstrap, app);
-      }
       this.setVisible(false);
     },
 

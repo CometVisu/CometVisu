@@ -1,4 +1,4 @@
 {
   "compilerOptions": {},
-  "exclude": ["resource/libs", "test", "../node_modules", "../out", "../compiled"]
+  "exclude": ["resource/libs", "resource/monaco", "resource/qxl", "resource/sentry", "test", "../node_modules", "../out", "../compiled", "../qx_packages"]
 }

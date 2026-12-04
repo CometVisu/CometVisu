@@ -285,6 +285,7 @@ qx.Class.define('cv.Application', {
     __appReady: null,
     __errorNotificationSequence: 0,
     _isCached: null,
+    __configLoader: null,
     __sourceMapConsumers: null,
     __sourceMapLibraryPromise: null,
     __sourceMapSupportUnavailable: false,
@@ -420,7 +421,7 @@ qx.Class.define('cv.Application', {
       if (Object.prototype.hasOwnProperty.call(cv.ui, 'manager')) {
         const ManagerMain = cv.ui['manager']['Main'];
         // only do something when the singleton is already created
-        if (ManagerMain.constructor.$$instance) {
+        if (ManagerMain.$$instance) {
           ManagerMain.getInstance().setVisible(false);
         }
       }
@@ -448,7 +449,7 @@ qx.Class.define('cv.Application', {
           function (states) {
             // break dependency
             const ManagerMain = cv.ui['manager']['Main'];
-            const firstCall = !ManagerMain.constructor.$$instance;
+            const firstCall = !ManagerMain.$$instance;
             const manager = ManagerMain.getInstance();
             if (!firstCall) {
               manager.setVisible(!manager.getVisible());
@@ -483,6 +484,25 @@ qx.Class.define('cv.Application', {
         }
       } else {
         qx.bom.History.getInstance().addToHistory('', 'CometVisu');
+        if (
+          !cv.TemplateEngine.getInstance().getConfigSource() &&
+          (cv.Config.loadManager || document.querySelector('#main.loading'))
+        ) {
+          this._loadConfig();
+        }
+      }
+    },
+
+    _loadConfig() {
+      if (!this.__configLoader) {
+        const loader = this.__configLoader = new cv.util.ConfigLoader();
+        loader.addListenerOnce('loadError', () => {
+          this.__configLoader = null;
+        });
+        loader.load(xml => {
+          this.__configLoader = null;
+          this.bootstrap(xml);
+        }, this);
       }
     },
 
@@ -1045,8 +1065,12 @@ qx.Class.define('cv.Application', {
     _applyStructureLoaded() {
       if (!cv.Config.cacheUsed) {
         let body = document.querySelector('body');
+        const manager = body.querySelector(':scope > #manager');
         // load empty HTML structure
         body.innerHTML = cv.Application.structureController.getHtmlStructure();
+        if (manager) {
+          body.appendChild(manager);
+        }
       }
 
       cv.Application.structureController.updateSentryScope();
@@ -1068,7 +1092,7 @@ qx.Class.define('cv.Application', {
         cv.core.notifications.Router.getInstance();
 
         this._isCached = false;
-        if (cv.Config.enableCache) {
+        if (cv.Config.enableCache && !cv.Config.loadManager) {
           this._isCached = await cv.ConfigCache.isCached();
         }
         if (this._isCached) {
@@ -1086,8 +1110,7 @@ qx.Class.define('cv.Application', {
         cv.ui.NotificationCenter.getInstance();
         cv.ui.ToastManager.getInstance();
         if (!window.cvTestMode && !cv.Config.loadManager) {
-          let configLoader = new cv.util.ConfigLoader();
-          configLoader.load(this.bootstrap, this);
+          this._loadConfig();
         }
       });
 
@@ -1509,7 +1532,7 @@ qx.Class.define('cv.Application', {
                   ]
                 }
               };
-              if (cv.TemplateEngine.getInstance().isDomFinished()) {
+              if (cv.Config.loadManager || cv.TemplateEngine.getInstance().isDomFinished()) {
                 cv.core.notifications.Router.dispatchMessage(notification.topic, notification);
               } else {
                 qx.event.message.Bus.subscribe(
