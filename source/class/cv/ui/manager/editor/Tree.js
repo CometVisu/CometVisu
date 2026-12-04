@@ -1992,6 +1992,10 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
     },
 
     _onPaste() {
+      if (this.__editing) {
+        // a source code field is focused, its own paste handling applies
+        return;
+      }
       const target = this.getSelected();
       const clipboardElement = this.getClipboard();
       if (target && clipboardElement) {

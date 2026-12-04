@@ -169,9 +169,9 @@ qx.Class.define('cv.ui.manager.form.SourceCodeField', {
 
             theme: 'vs-dark'
           });
-          // let the browser handle Ctrl+V natively instead of the global
-          // qooxdoo paste shortcut, so content from other applications can be pasted
-          cv.ui.manager.editor.AbstractEditor.preventPasteShortcut(domElement);
+          // let the clipboard shortcuts reach Monaco instead of the global
+          // qooxdoo clipboard commands, so content from other applications can be pasted
+          cv.ui.manager.editor.AbstractEditor.enableClipboardShortcuts(domElement, () => this._editor);
 
           if (this.getType()) {
             const model = this._editor.getModel();

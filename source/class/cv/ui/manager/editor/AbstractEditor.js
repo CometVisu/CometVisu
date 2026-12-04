@@ -107,33 +107,315 @@ qx.Class.define('cv.ui.manager.editor.AbstractEditor', {
     // fake clipboard data when native clipboard is not supported
     CLIPBOARD: null,
 
+    // last editor that had the text focus (used as target when the context
+    // menu has the focus, see overrideClipboardCommands)
+    _lastClipboardEditor: null,
+
+    // whether the global Monaco clipboard commands have already been overridden
+    _clipboardCommandsOverridden: false,
+
     /**
-     * Let the browser handle the paste shortcut natively inside an embedded
-     * editor (e.g. Monaco).
+     * Make an embedded Monaco editor accept the clipboard shortcuts
+     * (Ctrl+C / Ctrl+X / Ctrl+V, the Cmd variants and the Insert/Delete ones).
      *
-     * CometVisu registers a global `paste` command with the `Ctrl+V` shortcut.
-     * qooxdoo's shortcut handler calls `event.stop()`, which also calls
-     * `preventDefault()` on the native keydown event. That suppresses the
-     * browser's built-in paste, so content copied in another application never
-     * reaches the editor. Stopping the keydown from bubbling up to the global
-     * shortcut handler keeps the default action (the native paste) intact.
+     * CometVisu registers global `cut`, `copy` and `paste` commands bound to
+     * these shortcuts. qooxdoo's shortcut handler calls `event.stop()`, which
+     * also calls `preventDefault()` on the native keydown event. Modern Monaco
+     * (based on the EditContext API) does not bind these shortcuts itself in
+     * the browser, so the native copy/cut/paste never happened.
+     *
+     * This guard keeps the shortcuts away from the global qooxdoo handler and
+     * performs paste itself (see
+     * {@link cv.ui.manager.editor.AbstractEditor.pasteIntoEditor}). Copy and
+     * cut are handled through
+     * {@link cv.ui.manager.editor.AbstractEditor.copyFromEditor} so they also
+     * work when the editor lost the text focus (context menu). For nested real
+     * inputs (e.g. the editor's find widget) only the propagation is stopped
+     * so their native behaviour keeps working.
      *
      * @param element {Element} DOM element that contains the embedded editor
+     * @param getEditor {Function} returns the Monaco editor instance
      */
-    preventPasteShortcut(element) {
-      if (!element || element.__cvPasteShortcutGuard) {
+    enableClipboardShortcuts(element, getEditor) {
+      const editor = typeof getEditor === 'function' ? getEditor() : getEditor;
+      if (editor) {
+        cv.ui.manager.editor.AbstractEditor.trackClipboardEditor(editor);
+      }
+      if (!element || element.__cvClipboardShortcutGuard) {
         return;
       }
-      element.__cvPasteShortcutGuard = true;
+      element.__cvClipboardShortcutGuard = true;
       qx.bom.Event.addNativeListener(element, 'keydown', function (e) {
         const key = (e.key || '').toLowerCase();
-        const isPasteShortcut = (key === 'v' && (e.ctrlKey || e.metaKey)) || (key === 'insert' && e.shiftKey);
-        if (isPasteShortcut) {
-          // do not prevent the default action, only keep it away from the
-          // qooxdoo shortcut handler which would block the native paste
-          e.stopPropagation();
+        const mod = e.ctrlKey || e.metaKey;
+        const isPaste = (key === 'v' && mod) || (key === 'insert' && e.shiftKey);
+        const isCopy = (key === 'c' && mod) || (key === 'insert' && e.ctrlKey && !e.shiftKey);
+        const isCut = (key === 'x' && mod) || (key === 'delete' && e.shiftKey);
+        if (!isPaste && !isCopy && !isCut) {
+          return;
+        }
+        // always keep the event away from the global qooxdoo clipboard commands
+        e.stopPropagation();
+
+        // Nested real inputs (e.g. the find widget) handle the native
+        // clipboard correctly, so leave them alone. Only the editor's own text
+        // input (Monaco's EditContext div or hidden textarea) needs help.
+        const target = e.target;
+        const isEditorInput =
+          target &&
+          (target.tagName === 'TEXTAREA' || (target.classList && target.classList.contains('native-edit-context')));
+        if (!isEditorInput) {
+          return;
+        }
+
+        const editor = typeof getEditor === 'function' ? getEditor() : getEditor;
+        if (!editor) {
+          return;
+        }
+
+        if (isPaste) {
+          // avoid a second, native paste that is not handled by Monaco
+          e.preventDefault();
+          cv.ui.manager.editor.AbstractEditor.pasteIntoEditor(editor);
+          return;
+        }
+
+        // copy / cut: only handle non-empty selections, otherwise let the
+        // browser/Monaco handle an empty-selection copy/cut (whole line) itself
+        const model = editor.getModel && editor.getModel();
+        const selection = editor.getSelection && editor.getSelection();
+        const hasSelection = model && selection && !(typeof selection.isEmpty === 'function' && selection.isEmpty());
+        if (hasSelection) {
+          e.preventDefault();
+          cv.ui.manager.editor.AbstractEditor.copyFromEditor(editor, isCut);
         }
       });
+    },
+
+    /**
+     * Insert the content of the OS clipboard into the given Monaco editor.
+     *
+     * Reads the clipboard through the async Clipboard API. When it is not
+     * available (insecure context) it falls back to the internal clipboard,
+     * which only contains content copied inside CometVisu.
+     *
+     * @param editor {Object} Monaco editor instance
+     */
+    pasteIntoEditor(editor) {
+      const canReadClipboard =
+        window.isSecureContext && navigator.clipboard && typeof navigator.clipboard.readText === 'function';
+      if (canReadClipboard) {
+        navigator.clipboard
+          .readText()
+          .then(text => cv.ui.manager.editor.AbstractEditor.insertClipboardText(editor, text))
+          .catch(() =>
+            cv.ui.manager.editor.AbstractEditor.insertClipboardText(
+              editor,
+              cv.ui.manager.editor.AbstractEditor.CLIPBOARD
+            )
+          );
+      } else {
+        cv.ui.manager.editor.AbstractEditor.insertClipboardText(editor, cv.ui.manager.editor.AbstractEditor.CLIPBOARD);
+      }
+    },
+
+    /**
+     * Insert text at the current selection of a Monaco editor.
+     *
+     * @param editor {Object} Monaco editor instance
+     * @param text {String} text to insert
+     */
+    insertClipboardText(editor, text) {
+      if (!editor || !text) {
+        return;
+      }
+      const selection = editor.getSelection();
+      if (!selection) {
+        return;
+      }
+      editor.executeEdits('clipboard', [
+        {
+          identifier: { major: 1, minor: 1 },
+          range: selection,
+          text,
+          forceMoveMarkers: true
+        }
+      ]);
+      editor.pushUndoStop();
+    },
+
+    /**
+     * Remember the editor as clipboard target and make sure the global
+     * clipboard commands are overridden.
+     *
+     * @param editor {Object} Monaco editor instance
+     */
+    trackClipboardEditor(editor) {
+      const AE = cv.ui.manager.editor.AbstractEditor;
+      AE._lastClipboardEditor = editor;
+      if (!editor.__cvClipboardFocusTracked && typeof editor.onDidFocusEditorText === 'function') {
+        editor.__cvClipboardFocusTracked = true;
+        editor.onDidFocusEditorText(() => {
+          cv.ui.manager.editor.AbstractEditor._lastClipboardEditor = editor;
+        });
+      }
+      AE.overrideClipboardCommands();
+    },
+
+    /**
+     * Override Monaco's global clipboard commands
+     * (`editor.action.clipboardCopyAction`, `editor.action.clipboardCutAction`
+     * and `editor.action.clipboardPasteAction`).
+     *
+     * The original commands only act when the editor still has the text focus.
+     * As soon as Monaco's context menu is open it takes the focus away from the
+     * editor, so selecting `Copy`, `Cut` or `Paste` from the context menu did
+     * nothing. A command registered for the same id is prepended and therefore
+     * wins (see `CommandsRegistry.getCommand`), while the context menu still
+     * shows a single entry per action.
+     */
+    overrideClipboardCommands() {
+      const AE = cv.ui.manager.editor.AbstractEditor;
+      if (AE._clipboardCommandsOverridden) {
+        return;
+      }
+      if (!window.monaco || !window.monaco.editor || typeof window.monaco.editor.registerCommand !== 'function') {
+        return;
+      }
+      AE._clipboardCommandsOverridden = true;
+      window.monaco.editor.registerCommand('editor.action.clipboardPasteAction', () => {
+        const target = AE.getClipboardTargetEditor();
+        if (target) {
+          AE.pasteIntoEditor(target);
+          return true;
+        }
+        return false;
+      });
+      window.monaco.editor.registerCommand('editor.action.clipboardCopyAction', () => {
+        const target = AE.getClipboardTargetEditor();
+        return target ? AE.copyFromEditor(target, false) : false;
+      });
+      window.monaco.editor.registerCommand('editor.action.clipboardCutAction', () => {
+        const target = AE.getClipboardTargetEditor();
+        return target ? AE.copyFromEditor(target, true) : false;
+      });
+    },
+
+    /**
+     * Determine the editor to act on. Usually this is the editor that had the
+     * text focus last, because the context menu steals the focus.
+     *
+     * @return {Object|null} Monaco editor instance
+     */
+    getClipboardTargetEditor() {
+      const AE = cv.ui.manager.editor.AbstractEditor;
+      // Prefer the editor that had the text focus last. Opening the context
+      // menu focuses the menu, but right-clicking the editor calls
+      // editor.focus() first, so this is the editor the action belongs to.
+      const last = AE._lastClipboardEditor;
+      if (last && last.getModel && last.getModel()) {
+        return last;
+      }
+      const editors =
+        window.monaco && window.monaco.editor && window.monaco.editor.getEditors
+          ? window.monaco.editor.getEditors()
+          : [];
+      const focused = editors.find(e => typeof e.hasTextFocus === 'function' && e.hasTextFocus());
+      if (focused && focused.getModel && focused.getModel()) {
+        return focused;
+      }
+      return null;
+    },
+
+    /**
+     * Copy the current selection of the editor to the clipboard and, when
+     * requested, delete it (cut).
+     *
+     * @param editor {Object} Monaco editor instance
+     * @param cut {Boolean} delete the selection after copying it
+     * @return {Boolean} whether something has been copied
+     */
+    copyFromEditor(editor, cut) {
+      const AE = cv.ui.manager.editor.AbstractEditor;
+      const model = editor.getModel && editor.getModel();
+      const selection = editor.getSelection && editor.getSelection();
+      if (!model || !selection) {
+        return false;
+      }
+      if (typeof selection.isEmpty === 'function' && selection.isEmpty()) {
+        return false;
+      }
+      const text = model.getValueInRange(selection);
+      if (!text) {
+        return false;
+      }
+      AE.writeClipboardText(text);
+      if (cut) {
+        editor.executeEdits('clipboard', [
+          {
+            identifier: { major: 1, minor: 1 },
+            range: selection,
+            text: '',
+            forceMoveMarkers: true
+          }
+        ]);
+        editor.pushUndoStop();
+        editor.focus();
+      }
+      return true;
+    },
+
+    /**
+     * Write text to the OS clipboard and remember it in the internal clipboard
+     * fallback.
+     *
+     * @param text {String} text to write
+     */
+    writeClipboardText(text) {
+      const AE = cv.ui.manager.editor.AbstractEditor;
+      AE.CLIPBOARD = text;
+      const canWrite =
+        window.isSecureContext && navigator.clipboard && typeof navigator.clipboard.writeText === 'function';
+      if (canWrite) {
+        try {
+          navigator.clipboard.writeText(text).catch(() => AE.fallbackWriteText(text));
+        } catch (e) {
+          AE.fallbackWriteText(text);
+        }
+      } else {
+        AE.fallbackWriteText(text);
+      }
+    },
+
+    /**
+     * Fallback for writing to the clipboard when the async Clipboard API is not
+     * available (insecure context).
+     *
+     * @param text {String} text to write
+     */
+    fallbackWriteText(text) {
+      const active = document.activeElement;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-1000px';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {
+        // ignore, nothing more we can do
+      }
+      textarea.remove();
+      if (active && typeof active.focus === 'function') {
+        try {
+          active.focus();
+        } catch (e) {
+          // ignore
+        }
+      }
     }
   },
 

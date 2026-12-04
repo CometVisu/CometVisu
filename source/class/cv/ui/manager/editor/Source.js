@@ -250,9 +250,9 @@ qx.Class.define('cv.ui.manager.editor.Source', {
 
             theme: 'vs-dark'
           });
-          // make sure the browser's native paste (Ctrl+V) reaches Monaco instead
-          // of being swallowed by the global qooxdoo paste shortcut
-          cv.ui.manager.editor.AbstractEditor.preventPasteShortcut(domElement);
+          // make sure the clipboard shortcuts reach Monaco instead of being
+          // swallowed by the global qooxdoo clipboard commands
+          cv.ui.manager.editor.AbstractEditor.enableClipboardShortcuts(domElement, () => this._editor);
 
           const baseVersion = cv.Version.VERSION.split('-')[0];
           const xhr = new qx.io.request.Xhr(qx.util.ResourceManager.getInstance().toUri('hidden-schema.json'));
@@ -294,25 +294,9 @@ qx.Class.define('cv.ui.manager.editor.Source', {
         switch (actionName) {
           case 'cut':
             this._editor.trigger('external', 'editor.action.clipboardCutAction');
-
-            if (!this._nativePasteSupported) {
-              // we have no access to the native clipboard for pasting, so we need to save the value to copy somewhere else
-              // and implement the pasting manually
-              cv.ui.manager.editor.AbstractEditor.CLIPBOARD = this._editor
-                .getModel()
-                .getValueInRange(this._editor.getSelection());
-            }
             break;
           case 'copy':
             this._editor.trigger('external', 'editor.action.clipboardCopyAction');
-
-            if (!this._nativePasteSupported) {
-              // we have no access to the native clipboard for pasting, so we need to save the value to copy somewhere else
-              // and implement the pasting manually
-              cv.ui.manager.editor.AbstractEditor.CLIPBOARD = this._editor
-                .getModel()
-                .getValueInRange(this._editor.getSelection());
-            }
             break;
           case 'paste':
             this._paste();
@@ -332,49 +316,13 @@ qx.Class.define('cv.ui.manager.editor.Source', {
     /**
      * Paste the content of the OS clipboard into the editor.
      *
-     * The browser handles the `Ctrl+V` shortcut natively (see
-     * {@link cv.ui.manager.editor.AbstractEditor.preventPasteShortcut}), so this
-     * method is only used for the `Edit > Paste` menu entry. It prefers Monaco's
-     * own paste action and falls back to reading the clipboard through the async
-     * Clipboard API (only available in secure contexts). When neither is
-     * available the internally stored clipboard is used, which only contains
-     * content copied inside CometVisu.
+     * This is used for the `Edit > Paste` menu entry. The `Ctrl+V` shortcut is
+     * handled by {@link cv.ui.manager.editor.AbstractEditor.enableClipboardShortcuts}.
+     *
      * @private
      */
     _paste() {
-      const action = this._editor.getAction && this._editor.getAction('editor.action.clipboardPasteAction');
-      if (action) {
-        action.run();
-        return;
-      }
-
-      if (this._nativePasteSupported) {
-        navigator.clipboard
-          .readText()
-          .then(text => this.__insertClipboardText(text))
-          .catch(() => this.__insertClipboardText(cv.ui.manager.editor.AbstractEditor.CLIPBOARD));
-      } else {
-        this.__insertClipboardText(cv.ui.manager.editor.AbstractEditor.CLIPBOARD);
-      }
-    },
-
-    __insertClipboardText(text) {
-      if (!text) {
-        return;
-      }
-      const selection = this._editor.getSelection();
-      if (!selection) {
-        return;
-      }
-      const op = {
-        identifier: { major: 1, minor: 1 },
-        range: selection,
-        text,
-        forceMoveMarkers: true
-      };
-
-      this._editor.executeEdits('clipboard', [op]);
-      this._editor.pushUndoStop();
+      cv.ui.manager.editor.AbstractEditor.pasteIntoEditor(this._editor);
     },
 
     _loadFile(file, old) {
