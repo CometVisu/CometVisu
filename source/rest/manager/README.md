@@ -41,6 +41,70 @@ Run the filesystem creation regression tests with:
 
 ```bash
 php tests/fs-create.php
+php tests/config-options.php
+php tests/addresses.php
+```
+
+### REST conformance client
+
+With Node.js 24 or newer, run the same client against either implementation.
+Supply the API base URL, not a particular endpoint:
+
+```bash
+node tests/rest-client.js http://localhost:8080/rest/manager/index.php
+node tests/rest-client.js http://localhost:8080/rest/cv --backend openhab --isolated
+```
+
+By default only read-only checks run. The exit code is nonzero for failures **or
+skipped checks**, so this mode cannot be mistaken for full conformance. Supply
+an authentication header when needed using `CV_REST_AUTHORIZATION`, for example
+`CV_REST_AUTHORIZATION='Bearer ...'`. Do not put credentials in the URL.
+Select `--backend openhab` for openHAB, including when using a reverse proxy;
+the default is `--backend php`. This selection determines the expected Influx
+behavior and does not infer the implementation from the URL or responses.
+
+`--isolated` explicitly confirms that the target is a disposable, exclusive
+test installation, with no concurrent changes. It exercises filesystem and
+hidden-configuration writes, proxy methods and Influx providers. The `.trash`
+directory must already exist and be readable; otherwise filesystem writes are
+skipped. Test files and trash entries have unique names and are removed and
+checked after the run. The hidden configuration is snapshotted and restored
+through the API, but the implementations rewrite `hidden.php`: its original
+bytes, metadata and concurrent changes cannot be preserved. Never use this mode
+on a production installation. A server crash, disconnect, forced termination,
+or a faulty implementation can prevent cleanup; inspect reported cleanup
+failures and discard or reset the test installation if necessary.
+
+If preflight reports that `.trash` is missing, create that directory in the
+test installation's configuration folder before rerunning the client. The
+client does not create it because removing it again is not supported reliably
+by both implementations. Configuration readback is retried for up to five
+seconds; a warning identifies delayed visibility, which can be caused by a
+server-side PHP cache. Failures identify the actual request and HTTP status;
+response bodies from hidden configuration are not printed.
+
+The client starts a temporary HTTP fixture for proxy and Influx requests.
+Normally the API server must be able to reach the client at `127.0.0.1`. For a
+remote test server, use `--fixture-bind <local-address> --fixture-host
+<address-reachable-from-server>` and ensure its dynamically selected TCP port
+is reachable. Only expose the fixture on a trusted test network. Proxy and
+provider assertions use the reference implementation's response shapes. For
+openHAB, the three unsupported Influx endpoints must instead return empty
+arrays and must not query the fixture. Other deviations are failures, not silently accepted. The checks cover every
+documented operation, but not every combination of optional parameters (for
+example proxy authentication and TLS settings).
+Filesystem entry types accept both the reference implementation's `dir`/`file`
+and the OpenAPI schema's `DIR`/`FILE`; the manager normalizes either form.
+Addresses are returned as an object of group names mapped to arrays of entries;
+each entry's optional `hints` is an object, for example
+`{"transform":"OH:switch"}`. An empty address response is `{}`.
+For Influx tags, the reference and editor use a map of tag names to value
+arrays, rather than the array currently specified in OpenAPI.
+
+Run the client regression tests with:
+
+```bash
+node --test tests/rest-client.test.js
 ```
 
 ### PHPUnit
@@ -143,7 +207,7 @@ Class | Method | HTTP request | Description
 *AbstractConfigApi* | **deleteHiddenConfig** | **DELETE** /config/hidden/{section}/{key} | Delete config option
 *AbstractConfigApi* | **getHiddenConfig** | **GET** /config/hidden/{section}/{key} | Provides the value of a config option
 *AbstractConfigApi* | **updateHiddenConfig** | **PUT** /config/hidden/{section}/{key} | Changes the value of an existing config option
-*AbstractDataproviderApi* | **getAddresses** | **GET** /data/addresses | Returns the list of available addresses.
+*AbstractDataproviderApi* | **getAddresses** | **GET** /data/addresses | Returns available addresses grouped by category.
 *AbstractDataproviderApi* | **getDesigns** | **GET** /data/designs | Returns the list of available designs.
 *AbstractDataproviderApi* | **getInfluxDBFields** | **GET** /data/influxdbfields | Returns the list of available influx database fields.
 *AbstractDataproviderApi* | **getInfluxDBTags** | **GET** /data/influxdbtags | Returns the list of available influx database tags.

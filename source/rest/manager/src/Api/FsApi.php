@@ -244,6 +244,7 @@ class FsApi extends AbstractFsApi
         $renaming = dirname($src) == dirname($target);
         $mount = $this->getMount($src);
         $fsPath = $this->getAbsolutePath($src, $mount);
+        $targetMount = null;
         if ($renaming) {
             $targetPath = dirname($fsPath) . "/" . basename($target);
         } else {
@@ -477,7 +478,7 @@ class FsApi extends AbstractFsApi
                 "/resource/config"
             ) {
                 foreach ($this->config->mounts as $mount) {
-                    if ($mount["visible"] === false) {
+                    if (array_key_exists("visible", $mount) && $mount["visible"] === false) {
                         continue;
                     }
                     array_push($content, [

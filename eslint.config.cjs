@@ -94,7 +94,7 @@ module.exports = [
     processor: 'local/construct'
   },
   {
-    files: ['eslint.config.cjs', 'Gruntfile.js', 'compile.js', 'utils/**/*.js'],
+    files: ['eslint.config.cjs', 'Gruntfile.js', 'compile.js', 'utils/**/*.js', 'source/rest/manager/tests/*.js'],
     languageOptions: {
       sourceType: 'commonjs',
       globals: globals.node
@@ -123,7 +123,7 @@ module.exports = [
     extends: legacyExtends
   })),
   {
-    files: ['eslint.config.cjs', 'Gruntfile.js', 'compile.js', 'utils/**/*.js'],
+    files: ['eslint.config.cjs', 'Gruntfile.js', 'compile.js', 'utils/**/*.js', 'source/rest/manager/tests/*.js'],
     languageOptions: {
       sourceType: 'commonjs',
       globals: {
@@ -133,6 +133,13 @@ module.exports = [
         __dirname: 'readonly',
         __filename: 'readonly'
       }
+    }
+  },
+  {
+    files: ['source/rest/manager/tests/*.js'],
+    rules: {
+      'no-console': 'off',
+      'jsdoc/require-jsdoc': 'off'
     }
   },
   {
