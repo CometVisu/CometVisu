@@ -461,6 +461,11 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
     },
 
     _maintainNavbars() {
+      // Make sure the navbar container is already shown/hidden for the current page
+      // before the fade animation measures its size. Otherwise the size is 0 for a
+      // hidden container and the navbar ends up at position 0 (visible) even though
+      // it should be faded out. See #1528.
+      cv.ui.structure.pure.layout.Manager.updateNavbarVisibility();
       if (qx.core.Init.getApplication().getMobile()) {
         switch (this.pagePartsHandler.navbars.left.dynamic) {
           case null:
@@ -474,7 +479,6 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
       } else {
         this.pagePartsHandler.fadeNavbar('Left', 'in', 0);
       }
-      cv.ui.structure.pure.layout.Manager.updateNavbarVisibility();
     },
 
     /**

@@ -73,6 +73,9 @@ describe('testing a navbar widget', function() {
 
   beforeEach(() => {
     qx.event.message.Bus.subscribe('setup.dom.finished.before', cv.ui.structure.pure.NavBar.initializeNavbars, cv.ui.structure.pure.NavBar);
+    // Do not queue async resize jobs: they may fire after this spec tore down its DOM
+    // and break unrelated later test suites.
+    spyOn(cv.ui.structure.pure.layout.ResizeHandler, 'invalidateNavbar');
   });
 
   afterEach(() => {
@@ -93,5 +96,74 @@ describe('testing a navbar widget', function() {
 
   it('should test the bottom navbar creator', function() {
     testNavbar.call(this, 'bottom');
+  });
+
+  /**
+   * Returns the (single) #navbarLeft element, creating it when the test setup
+   * does not provide one yet. The original inline style is stored in `original`
+   * so it can be restored by the caller.
+   */
+  function getLeftNavbar() {
+    const original = { cssText: null };
+    let bar = document.querySelector('#navbarLeft');
+    if (bar) {
+      original.cssText = bar.style.cssText;
+    } else {
+      bar = document.createElement('div');
+      bar.setAttribute('id', 'navbarLeft');
+      document.body.appendChild(bar);
+    }
+    return { bar, original };
+  }
+
+  /**
+   * Restores the inline style captured by `getLeftNavbar`, or removes the
+   * element if it was created by the test.
+   * @param bar {HTMLElement} the navbar element
+   * @param original {Object} the captured original style state
+   */
+  function restoreLeftNavbar(bar, original) {
+    if (original.cssText === null) {
+      bar.parentNode.removeChild(bar);
+    } else {
+      bar.style.cssText = original.cssText;
+    }
+  }
+
+  it('should position a hidden left navbar fully offscreen when fading out', function() {
+    const controller = cv.ui.structure.pure.Controller.getInstance();
+    controller.initPagePartsHandler();
+    const oldFadeVisible = controller.pagePartsHandler.navbars.left.fadeVisible;
+    const { bar, original } = getLeftNavbar();
+    bar.style.width = '150px';
+    bar.style.left = '';
+    bar.style.display = 'none';
+
+    controller.pagePartsHandler.fadeNavbar('Left', 'out', 0);
+
+    // a hidden element reports a width of 0, so the configured width must be used
+    // to move it completely out of the viewport (#1528)
+    expect(bar.style.left).toBe('-150px');
+
+    restoreLeftNavbar(bar, original);
+    controller.pagePartsHandler.navbars.left.fadeVisible = oldFadeVisible;
+  });
+
+  it('should keep a hidden left navbar offscreen when its size is set', function() {
+    const controller = cv.ui.structure.pure.Controller.getInstance();
+    controller.initPagePartsHandler();
+    const oldFadeVisible = controller.pagePartsHandler.navbars.left.fadeVisible;
+    controller.pagePartsHandler.navbars.left.fadeVisible = false;
+    const { bar, original } = getLeftNavbar();
+    bar.style.left = '';
+    bar.style.display = 'none';
+
+    controller.pagePartsHandler.navbarSetSize('left', 150);
+
+    expect(bar.style.width).toBe('150px');
+    expect(bar.style.left).toBe('-150px');
+
+    restoreLeftNavbar(bar, original);
+    controller.pagePartsHandler.navbars.left.fadeVisible = oldFadeVisible;
   });
 });

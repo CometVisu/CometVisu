@@ -113,6 +113,31 @@ qx.Class.define('cv.ui.structure.pure.navigation.PagePartsHandler', {
     },
 
     /**
+     * Get the size of a navbar in the given direction.
+     *
+     * A hidden element (display:none) reports a bounding rect of 0 which would
+     * make the offscreen calculation below use 0 and therefore leave the navbar
+     * visible. In that case fall back to the configured inline/CSS size.
+     *
+     * @param navbar {HTMLElement} the navbar container
+     * @param horizontal {Boolean} true for width, false for height
+     * @return {Number} size in pixels
+     */
+    _getNavbarSize(navbar, horizontal) {
+      const rect = navbar.getBoundingClientRect();
+      const size = horizontal ? rect.width : rect.height;
+      if (size > 0) {
+        return size;
+      }
+      const inlineSize = parseFloat(horizontal ? navbar.style.width : navbar.style.height);
+      if (inlineSize > 0) {
+        return inlineSize;
+      }
+      const style = window.getComputedStyle(navbar);
+      return parseFloat(horizontal ? style.width : style.height) || 0;
+    },
+
+    /**
      * Change the size of the selected navbar
      *
      * currently only "left" and "right" are implemented
@@ -127,7 +152,7 @@ qx.Class.define('cv.ui.structure.pure.navigation.PagePartsHandler', {
           navbar = document.querySelector('#navbarLeft');
           navbar.style.width = cssSize;
           if (!this.navbars.left.fadeVisible) {
-            navbar.style.left = -navbar.getBoundingClientRect().width + 'px';
+            navbar.style.left = -this._getNavbarSize(navbar, true) + 'px';
           }
           cv.ui.structure.pure.layout.ResizeHandler.invalidateNavbar();
           break;
@@ -138,7 +163,7 @@ qx.Class.define('cv.ui.structure.pure.navigation.PagePartsHandler', {
           navbar.style.width = cssSize;
           navbar.style['margin-right'] = '-' + cssSize;
           if (!this.navbars.right.fadeVisible) {
-            navbar.style.right = -navbar.getBoundingClientRect().width + 'px';
+            navbar.style.right = -this._getNavbarSize(navbar, true) + 'px';
           }
           cv.ui.structure.pure.layout.ResizeHandler.invalidateNavbar();
           break;
@@ -246,11 +271,11 @@ qx.Class.define('cv.ui.structure.pure.navigation.PagePartsHandler', {
             switch (position) {
               case 'Top':
               case 'Bottom':
-                initCss[key] = -navbar.getBoundingClientRect().height + 'px';
+                initCss[key] = -this._getNavbarSize(navbar, false) + 'px';
                 break;
               case 'Left':
               case 'Right':
-                initCss[key] = -navbar.getBoundingClientRect().width + 'px';
+                initCss[key] = -this._getNavbarSize(navbar, true) + 'px';
                 break;
             }
 
@@ -260,11 +285,11 @@ qx.Class.define('cv.ui.structure.pure.navigation.PagePartsHandler', {
             switch (position) {
               case 'Top':
               case 'Bottom':
-                targetCss[key] = -navbar.getBoundingClientRect().height + 'px';
+                targetCss[key] = -this._getNavbarSize(navbar, false) + 'px';
                 break;
               case 'Left':
               case 'Right':
-                targetCss[key] = -navbar.getBoundingClientRect().width + 'px';
+                targetCss[key] = -this._getNavbarSize(navbar, true) + 'px';
                 break;
             }
 
