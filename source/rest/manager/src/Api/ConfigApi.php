@@ -31,7 +31,6 @@ class ConfigApi extends AbstractConfigApi
     protected $configFile;
     protected $apiConfig;
     protected $hidden;
-    protected $escapeChars = "'";
 
     public function __construct(ContainerInterface $container = null)
     {
@@ -55,9 +54,9 @@ class ConfigApi extends AbstractConfigApi
         $out =
             '<?php
 // File for configurations that shouldn\'t be shared with the user
-$data = \'' .
-            json_encode($this->hidden, JSON_PRETTY_PRINT) .
-            '\';
+$data = ' .
+            var_export(json_encode($this->hidden, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR), true) .
+            ';
 try {
   $hidden = json_decode($data, true, 512, JSON_THROW_ON_ERROR);
 } catch (JsonException $e) {
@@ -92,12 +91,11 @@ try {
     ) {
         $section = $args["section"];
         $key = $args["key"];
-        // TODO: sanitize key / value
-        $value = $request->getParsedBody();
+        $value = (string) $request->getBody();
 
         if (!array_key_exists($section, $this->hidden)) {
             $this->hidden[$section] = [];
-        } elseif (array_key_exists($key, $this->config[$section])) {
+        } elseif (array_key_exists($key, $this->hidden[$section])) {
             return Helper::withJson(
                 $response,
                 ["message" => "Config option already exists"],
@@ -211,10 +209,9 @@ try {
         ResponseInterface $response,
         array $args
     ) {
-        $section = addcslashes($args["section"], $this->escapeChars);
-        $key = addcslashes($args["key"], $this->escapeChars);
-        // TODO: sanitize key / value
-        $value = addcslashes($request->getParsedBody(), $this->escapeChars);
+        $section = $args["section"];
+        $key = $args["key"];
+        $value = (string) $request->getBody();
 
         if (
             array_key_exists($section, $this->hidden) &&
@@ -237,5 +234,6 @@ try {
                 403
             );
         }
+        return $response->withStatus(200);
     }
 }

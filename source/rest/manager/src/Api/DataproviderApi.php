@@ -52,7 +52,7 @@ class DataproviderApi extends AbstractDataproviderApi
 
     /**
      * GET getAddresses
-     * Summary: Returns the list of available addresses.
+     * Summary: Returns available addresses grouped by category.
      * Output-Formats: [application/json]
      *
      * @param ServerRequestInterface $request  Request
@@ -117,7 +117,7 @@ class DataproviderApi extends AbstractDataproviderApi
                 ],
             ];
         }
-        return Helper::withJson($response, $arrAdresses);
+        return Helper::withJson($response, (object) $arrAdresses);
     }
 
     /**
@@ -281,22 +281,45 @@ class DataproviderApi extends AbstractDataproviderApi
         array $args
     ) {
         $sensors = null;
-        foreach ($this->apiConfig->onewire["sensors"] as $file) {
-            if (file_exists($file)) {
-                $sensors = parse_ini($file);
-                break;
+        if (array_key_exists("sensors", $this->apiConfig->onewire)) {
+            foreach ($this->apiConfig->onewire["sensors"] as $file) {
+                if (file_exists($file)) {
+                    $sensors = parse_ini($file);
+                    break;
+                }
             }
         }
         $arrData = [];
 
-        foreach ($this->apiConfig->onewire["rrdDir"] as $strFilename) {
-            $strFileBasename = basename($strFilename, ".rrd");
-            $arrRRDParts = explode("_", $strFileBasename, 2);
+        if (array_key_exists("rrdDir", $this->apiConfig->onewire)) {
+            $rrData = $this->apiConfig->onewire["rrdDir"];
+            if (!is_array($rrData)) {
+                $rrData = [$rrData];
+            }
+            $mapRrd = function($strFilename) use ($sensors, &$arrData) {
+                $strFileBasename = basename($strFilename, ".rrd");
+                $arrRRDParts = explode("_", $strFileBasename, 2);
 
-            $arrData[] = [
-                "value" => utf8_encode($strFileBasename),
-                "label" => utf8_encode($sensors[$arrRRDParts[0]]["name"]),
-            ];
+                $arrData[] = [
+                    "value" => utf8_encode($strFileBasename),
+                    "label" => utf8_encode($sensors[$arrRRDParts[0]]["name"]),
+                ];
+            };
+            foreach ($rrData as $strFilename) {
+                if (!file_exists($strFilename)) {
+                    continue;
+                }
+                if (is_dir($strFilename)) {
+                    foreach (scandir($strFilename) as $file) {
+                        if (str_ends_with(strtolower($file), ".rrd")) {
+                            $mapRrd($file);
+                        }
+                    }
+                    continue;
+                } else {
+                    $mapRrd($strFilename);
+                }
+            }
         }
         return Helper::withJson($response, $arrData);
     }

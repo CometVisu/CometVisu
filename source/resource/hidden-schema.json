@@ -4,9 +4,9 @@
 
   "type": "object",
   "patternProperties": {
-    "^fritzbox(\\..*)?$": { "$ref": "#/definitions/login" },
-    "^influx(\\..*)?$": { "$ref": "#/definitions/login" },
-    "^tr064(\\..*)?$": { "$ref": "#/definitions/login" }
+    "^fritzbox(\\..*)?$": { "$ref": "#/$defs/login" },
+    "^influx(\\..*)?$": { "$ref": "#/$defs/influx" },
+    "^tr064(\\..*)?$": { "$ref": "#/$defs/login" }
   },
   "properties": {
     "proxy.whitelist": {
@@ -17,7 +17,7 @@
       }
     }
   },
-  "definitions": {
+  "$defs": {
     "login": {
       "type": "object",
       "properties": {
@@ -27,6 +27,17 @@
         "selfsigned": { "type": "string", "enum": ["true", "false"] }
       },
       "required": ["uri", "user", "pass"],
+      "additionalProperties": false
+    },
+    "influx": { 
+      "type": "object",
+      "properties": {
+        "uri":  { "type": "string", "format": "uri" },
+        "token": { "type": "string" },
+        "config": { "type": "string", "enum": ["flux"]},
+        "selfsigned": { "type": "string", "enum": ["true", "false"] }
+      },
+      "required": ["uri", "token", "config"],
       "additionalProperties": false
     }
   }

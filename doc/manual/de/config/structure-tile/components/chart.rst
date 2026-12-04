@@ -117,7 +117,7 @@ unter der Sektion "influx" angegeben werden. In dieser Sektion sind folgende Sch
 | config         | flux                              |
 +----------------+-----------------------------------+
 
-Die Werte für "uri" und "token" müssen entsprechend angepasst werden, der Wert für "config" muss "flux" sind damit
+Die Werte für "uri" und "token" müssen entsprechend angepasst werden, der Wert für "config" muss "flux" sein damit
 die Kommunikation korrekt funktionieren kann.
 
 **Konfiguration einer RRD-Quelle**

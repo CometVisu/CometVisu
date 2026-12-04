@@ -317,7 +317,7 @@ qx.Class.define('cv.ui.manager.editor.data.Provider', {
         'addressesSync',
         null,
         [],
-        format === 'dp' ? this._parseDpResponseForEditor : this._parseDpResponseForMonaco,
+        format === 'dp' ? this._parseDpResponseForEditor : this._parseAddressesForMonaco,
         this,
         config.cache
       );
@@ -452,6 +452,10 @@ qx.Class.define('cv.ui.manager.editor.data.Provider', {
           };
         });
       });
+    },
+
+    _parseAddressesForMonaco(data) {
+      return this._parseDpResponseForMonaco(Object.values(data).flat());
     },
 
     _parseDpResponseForMonaco(data) {

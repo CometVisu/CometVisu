@@ -63,7 +63,7 @@ paths:
     put:
       tags:
         - fs
-      summary: Copy folder or file to a new place
+      summary: Copy file to a new place
       parameters:
         - name: src
           in: query
@@ -79,7 +79,7 @@ paths:
             type: string
         - name: force
           in: query
-          description: replace existing file/folder
+          description: replace existing file
           required: false
           schema:
             type: boolean
@@ -364,7 +364,7 @@ paths:
     get:
       tags:
         - dataprovider
-      summary: Returns the list of available addresses.
+      summary: Returns available addresses grouped by category.
       operationId: getAddresses
       x-exegesis-controller: DataProviderController
       responses:
@@ -373,7 +373,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DataProviderResponse'
+                $ref: '#/components/schemas/GroupedAddressResponse'
   /data/rrds:
     get:
       tags:
@@ -568,6 +568,23 @@ components:
             type: string
             format: binary
   schemas:
+    GroupedAddressResponse:
+      type: object
+      additionalProperties:
+        type: array
+        items:
+          $ref: '#/components/schemas/AddressEntry'
+    AddressEntry:
+      type: object
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+        hints:
+          type: object
+          additionalProperties:
+            type: string
     DataProviderResponse:
       type: array
       items:
