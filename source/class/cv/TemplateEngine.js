@@ -339,6 +339,26 @@ qx.Class.define('cv.TemplateEngine', {
             break;
         }
       }
+
+      // Detect the structure from the configuration root. Design names are only
+      // unique within one structure, so the structure must be known before the
+      // design resources are loaded. An explicit URL parameter wins.
+      let structure = cv.Config.clientStructure;
+      if (!structure) {
+        switch (rootNode.tagName.toLowerCase()) {
+          case 'config':
+            structure = 'tile';
+            break;
+
+          case 'pages':
+            structure = 'pure';
+            break;
+
+          default:
+            structure = cv.Config.getStructureName(predefinedDesign);
+        }
+      }
+      settings.structure = structure;
       // design by url
       // design by config file
       if (!cv.Config.clientDesign && !settings.clientDesign) {
@@ -354,7 +374,7 @@ qx.Class.define('cv.TemplateEngine', {
       settings.stylesToLoad = [];
       const design = cv.Config.getDesign();
       if (design) {
-        let baseUri = 'designs/' + design;
+        let baseUri = cv.Config.getDesignPath(design);
         settings.stylesToLoad.push(baseUri + '/basic.css');
         settings.stylesToLoad.push({
           uri: baseUri + '/mobile.css',
@@ -362,7 +382,7 @@ qx.Class.define('cv.TemplateEngine', {
         });
 
         settings.stylesToLoad.push(baseUri + '/custom.css');
-        settings.scriptsToLoad.push('designs/' + design + '/design_setup.js');
+        settings.scriptsToLoad.push(baseUri + '/design_setup.js');
 
         const loader = cv.util.ScriptLoader.getInstance();
         loader.addListenerOnce('designError', ev => {
@@ -371,7 +391,7 @@ qx.Class.define('cv.TemplateEngine', {
               'Failed to load "' + design + '" design! Falling back to simplified "' + cv.Config.loadedStructure + '"'
             );
 
-            baseUri = 'designs/' + cv.Config.loadedStructure;
+            baseUri = cv.Config.getDesignPath(cv.Config.getStructureName());
             const alternativeStyles = [baseUri + '/basic.css'];
             alternativeStyles.push({
               uri: baseUri + '/mobile.css',
@@ -507,7 +527,12 @@ qx.Class.define('cv.TemplateEngine', {
 
       body.appendChild(div);
 
-      const store = new qx.data.store.Json(qx.util.ResourceManager.getInstance().toUri('designs/get_designs.php'));
+      const structureName = cv.Config.getStructureName();
+      const store = new qx.data.store.Json(
+        qx.util.ResourceManager.getInstance().toUri('designs/get_designs.php') +
+          '?structure=' +
+          encodeURIComponent(structureName)
+      );
 
       store.addListener('loaded', function () {
         let html = '<h1>Please select design</h1>';
@@ -530,7 +555,9 @@ qx.Class.define('cv.TemplateEngine', {
           myDiv.innerHTML +=
             '<iframe src="' +
             qx.util.ResourceManager.getInstance().toUri('designs/design_preview.html') +
-            '?design=' +
+            '?structure=' +
+            encodeURIComponent(cv.Config.getStructureName()) +
+            '&design=' +
             element +
             '" width="160" height="90" border="0" scrolling="auto" frameborder="0" style="z-index: 1;"></iframe>';
           myDiv.innerHTML +=

@@ -108,6 +108,11 @@ qx.Class.define('cv.Config', {
      */
     clientDesign: '',
     /**
+     * The (optional) structure of the currently used design (pure|tile)
+     * @type {String}
+     */
+    clientStructure: '',
+    /**
      * The (optional) ID of this client instance
      * @type {String|null}
      */
@@ -167,7 +172,15 @@ qx.Class.define('cv.Config', {
         password: null
       },
 
-      bindClickToWidget: false
+      bindClickToWidget: false,
+
+      /**
+       * Structure (pure|tile) the current configuration belongs to. Design
+       * names are only unique within one structure, so this is needed to
+       * resolve the design resources under `designs/<structure>/<design>/`.
+       * @type {String}
+       */
+      structure: ''
     },
 
     /**
@@ -310,21 +323,55 @@ qx.Class.define('cv.Config', {
     /**
      * Get the structure that is related to this design
      * @param design {String?} name of the design
-     * @return {String} name of the structure
+     * @return {String} name of the structure part (e.g. "structure-pure")
      */
     getStructure(design) {
-      if (!design) {
-        design = this.getDesign();
+      return 'structure-' + this.getStructureName(design);
+    },
+
+    /**
+     * Get the raw structure name ("pure" or "tile") for the current
+     * configuration or the given design.
+     *
+     * A structure can be selected explicitly via URL or is detected from the
+     * configuration root and stored in the cached settings. Only as a last
+     * resort the design name is used to guess the structure.
+     *
+     * @param design {String?} name of the design
+     * @return {String} "pure" or "tile"
+     */
+    getStructureName(design) {
+      if (this.clientStructure) {
+        return this.clientStructure;
       }
+      if (this.configSettings.structure) {
+        return this.configSettings.structure;
+      }
+      design = design || this.getDesign();
       for (let structure in this.designStructureMap) {
-        if (Object.prototype.hasOwnProperty.call(this.designStructureMap, structure)) {
-          if (this.designStructureMap[structure].indexOf(design) >= 0) {
-            return 'structure-' + structure;
-          }
+        if (
+          Object.prototype.hasOwnProperty.call(this.designStructureMap, structure) &&
+          this.designStructureMap[structure].indexOf(design) >= 0
+        ) {
+          return structure;
         }
       }
       // fallback to pure
-      return 'structure-pure';
+      return 'pure';
+    },
+
+    /**
+     * Get the resource path of a design.
+     *
+     * Designs are grouped by structure, so the same design name can exist for
+     * the pure and the tile structure.
+     *
+     * @param design {String?} name of the design, defaults to the current one
+     * @return {String} e.g. "designs/pure/metal"
+     */
+    getDesignPath(design) {
+      design = design || this.getDesign();
+      return 'designs/' + this.getStructureName(design) + '/' + design;
     },
 
     /**
@@ -430,6 +477,10 @@ qx.Class.define('cv.Config', {
 
     if (req.queryKey.design) {
       cv.Config.clientDesign = req.queryKey.design;
+    }
+
+    if (req.queryKey.structure) {
+      cv.Config.clientStructure = req.queryKey.structure;
     }
 
     if (req.queryKey.startpage) {

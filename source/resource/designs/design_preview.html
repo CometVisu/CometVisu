@@ -27,12 +27,14 @@
           }
           return link;
         }
-        var design = /\?design=([[\w]+)/.exec(window.location.href)[1];
+        var design = /[?&]design=([\w-]+)/.exec(window.location.href)[1];
+        var structure = /[?&]structure=([\w-]+)/.exec(window.location.href);
+        structure = structure ? structure[1] : 'pure';
 
         document.getElementsByTagName('head')[0].appendChild(createCssLink('./designglobals.css'));
-        document.getElementsByTagName('head')[0].appendChild(createCssLink('./' + design + '/basic.css'));
-        document.getElementsByTagName('head')[0].appendChild(createCssLink('./' + design + '/mobile.css'), 'only screen and (max-device-width: 480px)');
-        document.getElementsByTagName('head')[0].appendChild(createCssLink('./' + design + '/custom.css'));
+        document.getElementsByTagName('head')[0].appendChild(createCssLink('./' + structure + '/' + design + '/basic.css'));
+        document.getElementsByTagName('head')[0].appendChild(createCssLink('./' + structure + '/' + design + '/mobile.css'), 'only screen and (max-device-width: 480px)');
+        document.getElementsByTagName('head')[0].appendChild(createCssLink('./' + structure + '/' + design + '/custom.css'));
     </script>
   </body>
 </html>
