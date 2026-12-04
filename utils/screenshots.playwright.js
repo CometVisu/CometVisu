@@ -70,6 +70,35 @@ function hashCode(s) {
 }
 
 /**
+ * Expand the optional `extraViewports` list into additional screenshot
+ * entries (named with a suffix) so the same design definition can be
+ * delivered for mobile, tablet and wall-panel formats without duplicating
+ * every data array.
+ * @param settings
+ */
+function applyViewportVariants(settings) {
+  const extra = settings.extraViewports;
+  if (!Array.isArray(extra) || !extra.length || !Array.isArray(settings.screenshots)) {
+    return;
+  }
+  const base = settings.screenshots.slice();
+  for (const setting of base) {
+    for (const viewport of extra) {
+      settings.screenshots.push({
+        ...setting,
+        name: setting.name + (viewport.suffix || ''),
+        screenWidth: viewport.width,
+        screenHeight: viewport.height,
+        gotoPage: viewport.gotoPage ?? setting.gotoPage,
+        fullViewport: setting.fullViewport ?? viewport.fullViewport ?? settings.fullViewport,
+        fullElement: setting.fullElement ?? viewport.fullElement ?? settings.fullElement,
+        expandPage: setting.expandPage ?? viewport.expandPage ?? settings.expandPage
+      });
+    }
+  }
+}
+
+/**
  * Create directory recursively if it doesn't exist
  * @param dir
  */
@@ -90,9 +119,13 @@ function createDir(dir) {
  * @param location
  * @param targetWidth
  * @param targetHeight
+ * @param backgroundColor
  */
-async function cropImage(imageBuffer, targetFile, size, location, targetWidth, targetHeight) {
-  const image = sharp(imageBuffer);
+async function cropImage(imageBuffer, targetFile, size, location, targetWidth, targetHeight, backgroundColor) {
+  let image = sharp(imageBuffer);
+  if (backgroundColor) {
+    image = image.flatten({background: backgroundColor});
+  }
   const metadata = await image.metadata();
 
   // Get device pixel ratio (assume 1 for headless)
@@ -198,6 +231,7 @@ function needsScreenshots(filePath) {
   try {
     const rawData = fs.readFileSync(filePath, 'utf-8');
     const settings = JSON.parse(rawData);
+    applyViewportVariants(settings);
     
     // Determine language
     if (!settings.language) {
@@ -281,6 +315,7 @@ function findDuplicates(allFiles) {
     try {
       const rawData = fs.readFileSync(filePath, 'utf-8');
       const settings = JSON.parse(rawData);
+      applyViewportVariants(settings);
       
       for (const setting of settings.screenshots) {
         if (setting.locales) {
@@ -437,6 +472,7 @@ test.describe('Screenshot Generation', () => {
       
       try {
         settings = JSON.parse(rawData);
+        applyViewportVariants(settings);
       } catch (e) {
         logError('Error parsing settings:', filePath, e.message);
         stats.error++;
@@ -492,8 +528,11 @@ test.describe('Screenshot Generation', () => {
         }
       }
       
-      // Also ensure the default screenshotDir is prepared
-      if (!runIndexFiles.some(([_, d]) => d === settings.screenshotDir)) {
+      // Also ensure the default screenshotDir is prepared (only relevant when
+      // no baseDir is used; with a baseDir the per-locale directories above are
+      // the canonical ones and preparing the bare screenshotDir would create a
+      // stray folder in the repository root).
+      if (!settings.baseDir && !runIndexFiles.some(([_, d]) => d === settings.screenshotDir)) {
         prepareScreenshotDir(settings.screenshotDir);
       }
 
@@ -601,6 +640,17 @@ test.describe('Screenshot Generation', () => {
         }
       }
 
+      // Dismiss "demo environment" popups that would otherwise end up in the
+      // screenshots (e.g. the missing custom_visu_config.xsd notification that
+      // the real backend reports for demo configs).
+      await page.addInitScript(() => {
+        try {
+          localStorage.setItem('cv.custom_visu_config_xsd_missing', 'true');
+        } catch (e) {
+          // ignore
+        }
+      });
+
       // Navigate to the page
       await mockup.to();
 
@@ -673,7 +723,38 @@ test.describe('Screenshot Generation', () => {
       const widget = page.locator(selectorPrefix + settings.selector).first();
       await widget.waitFor({ state: 'attached', timeout: uiWaitTimeout });
 
+      // Send the configured data updates to the (already subscribed) widgets.
+      const applyData = async setting => {
+        if (!(setting.data && Array.isArray(setting.data))) {
+          return;
+        }
+        for (const data of setting.data) {
+          let value = data.value;
+
+          if (data.type === 'json') {
+            try {
+              value = JSON.parse(value);
+            } catch (e) {
+              logError('Error parsing JSON data:', e.message);
+            }
+          } else if (data.type === 'time') {
+            const date = new Date();
+            const parts = value.split(':').map(v => parseInt(v, 10));
+            date.setHours(...parts);
+            value = await mockup.encode({ transform: data.transform }, date);
+          } else if (data.type === 'date') {
+            value = await mockup.encode({ transform: data.transform }, new Date(value));
+          } else if (data.transform && data.transform !== 'raw') {
+            value = await mockup.encode({ transform: data.transform }, value);
+          }
+
+          await mockup.sendUpdate(data.address, value);
+        }
+        await page.waitForTimeout(100);
+      };
+
       // Process each screenshot
+      let previousIsMobile = null;
       for (const setting of settings.screenshots) {
         if (skippedScreenshots.includes(setting.name)) {
           continue;
@@ -685,34 +766,82 @@ test.describe('Screenshot Generation', () => {
           // Set viewport size
           await page.setViewportSize({
             width: setting.screenWidth > 0 ? setting.screenWidth : defaultWidth,
-            height: settings.screenHeight > 0 ? settings.screenHeight : defaultHeight
+            height: setting.screenHeight > 0 ? setting.screenHeight : defaultHeight
           });
 
-          // Send data updates
-          if (setting.data && Array.isArray(setting.data)) {
-            for (const data of setting.data) {
-              let value = data.value;
-
-              if (data.type === 'json') {
-                try {
-                  value = JSON.parse(value);
-                } catch (e) {
-                  logError('Error parsing JSON data:', e.message);
-                }
-              } else if (data.type === 'time') {
-                const date = new Date();
-                const parts = value.split(':').map(v => parseInt(v, 10));
-                date.setHours(...parts);
-                value = await mockup.encode({ transform: data.transform }, date);
-              } else if (data.type === 'date') {
-                value = await mockup.encode({ transform: data.transform }, new Date(value));
-              } else if (data.transform && data.transform !== 'raw') {
-                value = await mockup.encode({ transform: data.transform }, value);
-              }
-
-              await mockup.sendUpdate(data.address, value);
-            }
+          // The application decides "mobile" once at startup and does not
+          // re-evaluate it on window resizes, so a variant rendered after a
+          // viewport change would keep the desktop widget sizing. Reload when
+          // the breakpoint changes so widgets re-read their mobile sizes.
+          const isMobile =
+            (setting.screenWidth > 0 ? setting.screenWidth : defaultWidth) < 600;
+          if (previousIsMobile !== null && previousIsMobile !== isMobile) {
+            await page.reload();
+            await page.waitForTimeout(2500);
           }
+          previousIsMobile = isMobile;
+          await page.evaluate(() => {
+            const app = window.cv?.Application?.getInstance?.();
+            const config = window.cv?.Config;
+            if (app && config && typeof app.setMobile === 'function') {
+              app.setMobile(window.innerWidth < config.maxMobileScreenWidth);
+            }
+            window.dispatchEvent(new Event('resize'));
+          });
+          await page.waitForTimeout(120);
+
+          // Undo the page expansion from the previous variant before navigating.
+          await page.evaluate(() => {
+            document.querySelectorAll('[data-cv-screenshot-expanded]').forEach(el => {
+              el.style.height = '';
+              el.style.maxHeight = '';
+              el.style.overflow = '';
+              el.style.display = '';
+              delete el.dataset.cvScreenshotExpanded;
+            });
+            document.documentElement.style.height = '';
+            document.body.style.height = '';
+          });
+
+          if (setting.theme) {
+            await page.evaluate(theme => {
+              localStorage.setItem('system:theme', theme);
+              document.documentElement.setAttribute('data-theme', theme);
+              // Notify widgets that display the theme (e.g. <themetoggle>) so
+              // the screenshot never shows a stale label for the forced theme.
+              try {
+                window.cv?.data?.Model?.getInstance?.().onUpdate('theme', theme, 'system');
+              } catch (e) {
+                // model may not be available in every structure
+              }
+            }, setting.theme);
+            await page.waitForTimeout(250);
+          }
+
+          // Viewport changes do not always emit a resize event when two
+          // consecutive shots use the same size. Re-apply the pure layout
+          // explicitly so every variant is rendered at its own breakpoint
+          // before values are applied (slider handles use the track width).
+          if (settings.structure === 'pure') {
+            await page.evaluate(() => {
+              const Manager = window.cv?.ui?.structure?.pure?.layout?.Manager;
+              const controller = window.cv?.Application?.structureController;
+              if (Manager && controller) {
+                Manager.adjustColumns();
+                const currentPage = controller.getCurrentPage?.();
+                if (currentPage) {
+                  Manager.applyColumnWidths('#' + currentPage.getPath(), true);
+                }
+              }
+            });
+            await page.waitForTimeout(80);
+          }
+
+          // Send data updates BEFORE navigating: the widgets are already
+          // subscribed, and while their page is still hidden the values are
+          // applied instantly (no animation), so e.g. sliders are at the right
+          // position when the page is shown.
+          await applyData(setting);
 
           // Handle click actions
           if (setting.clickPath) {
@@ -722,10 +851,12 @@ test.describe('Screenshot Generation', () => {
             await page.waitForSelector(waitFor, { state: 'visible', timeout: uiWaitTimeout });
           }
 
-          // Handle page navigation
+          // Handle page navigation. Give slider animations time to settle:
+          // when the target page is already active the data updates animate
+          // instead of being applied instantly.
           if (setting.gotoPage) {
             await mockup.goToPage(setting.gotoPage, true);
-            await page.waitForTimeout(10);
+            await page.waitForTimeout(500);
           }
 
           // Handle hover
@@ -745,6 +876,56 @@ test.describe('Screenshot Generation', () => {
           }
 
           await shotWidget.waitFor({ state: 'visible', timeout: uiWaitTimeout });
+
+          // Re-apply the pure layout after the final navigation, then refresh
+          // the values once more so slider handles use the final track width
+          // (theme/page transitions can otherwise re-create the layout).
+          if (settings.structure === 'pure') {
+            await page.evaluate(() => {
+              const Manager = window.cv?.ui?.structure?.pure?.layout?.Manager;
+              const controller = window.cv?.Application?.structureController;
+              if (Manager && controller) {
+                Manager.adjustColumns();
+                const currentPage = controller.getCurrentPage?.();
+                if (currentPage) {
+                  Manager.applyColumnWidths('#' + currentPage.getPath(), true);
+                }
+                // Slider widgets cache the track width and only recalculate
+                // when the resize handler invalidates the screen size.
+                window.cv?.ui?.structure?.pure?.layout?.ResizeHandler?.invalidateScreensize?.();
+              }
+            });
+            await page.waitForTimeout(120);
+            await applyData(setting);
+            await page.waitForTimeout(350);
+          }
+
+          // The pure structure scrolls inside `.activePage`. For full-page
+          // design shots let the page grow to its content height first.
+          if ((setting.expandPage || settings.expandPage) && !(setting.fullViewport || settings.fullViewport)) {
+            await page.evaluate(() => {
+              const pageEl = document.querySelector('.activePage');
+              if (pageEl) {
+                pageEl.dataset.cvScreenshotExpanded = 'true';
+                pageEl.style.height = 'auto';
+                pageEl.style.maxHeight = 'none';
+                pageEl.style.overflow = 'visible';
+                pageEl.style.display = 'flow-root';
+                // Floated widget containers can overflow the page box. Size
+                // the page explicitly to the lowest group so the element
+                // screenshot contains every row.
+                const rect = pageEl.getBoundingClientRect();
+                let bottom = rect.bottom;
+                pageEl.querySelectorAll('.group').forEach(group => {
+                  bottom = Math.max(bottom, group.getBoundingClientRect().bottom);
+                });
+                pageEl.style.height = `${Math.ceil(bottom - rect.top + 64)}px`;
+              }
+              document.documentElement.style.height = 'auto';
+              document.body.style.height = 'auto';
+            });
+            await page.waitForTimeout(250);
+          }
 
           // Get element dimensions
           let size = setting.size || await shotWidget.boundingBox();
@@ -792,7 +973,9 @@ test.describe('Screenshot Generation', () => {
               continue;
             }
 
-            // Set locale
+            // Set the locale. The page is loaded with the browser context
+            // locale set from `settings.language` (derived from the file name),
+            // so the structure translates correctly on the initial render.
             if (locale) {
               const result = await mockup.setLocale(locale);
               if (config.verbose) {
@@ -802,28 +985,28 @@ test.describe('Screenshot Generation', () => {
 
             // Take screenshot
             const imgFile = path.join(screenshotDir, `${setting.name}.${TYPE}`);
-            
+
             if (config.verbose) {
               log(`Creating screenshot: ${setting.name} (${locale})`);
             }
 
-            await page.addStyleTag({
-              content: `
-                html,
-                body {
-                  background: transparent !important;
-                }
-              `
-            });
+            const opaque = settings.opaque === true;
+            const background = opaque ? setting.background || settings.background || '#ffffff' : 'transparent';
+            await page.evaluate(
+              ({ isOpaque, background }) => {
+                const styleId = '__cv_screenshot_transparent_background';
+                document.getElementById(styleId)?.remove();
+                const style = document.createElement('style');
+                style.id = styleId;
+                style.textContent = isOpaque
+                  ? `html, body { background: ${background} !important; }`
+                  : 'html, body { background: transparent !important; }';
+                document.head.appendChild(style);
+              },
+              { isOpaque: opaque, background }
+            );
 
-            // Playwright returns PNG data; Sharp encodes the cropped image as WebP.
-            const imageBuffer = await page.screenshot({
-              fullPage: false,
-              omitBackground: true
-            });
-
-            // Crop to element
-            let scaledWidth; 
+            let scaledWidth;
             let scaledHeight;
             if (settings.scale) {
               const scale = parseInt(settings.scale) / 100;
@@ -831,7 +1014,46 @@ test.describe('Screenshot Generation', () => {
               scaledHeight = Math.round(size.height * scale);
             }
 
-            await cropImage(imageBuffer, imgFile, size, location, scaledWidth, scaledHeight);
+            if (setting.fullViewport || settings.fullViewport) {
+              // Device-format shot (e.g. 1920x1080 wall panel). Capture the
+              // complete viewport so the delivered image matches the device.
+              const viewportBuffer = await page.screenshot({ fullPage: false, omitBackground: !opaque });
+              let image = sharp(viewportBuffer);
+              if (opaque) {
+                image = image.flatten({ background });
+              }
+              await image.toFormat(TYPE).toFile(imgFile);
+            } else if (setting.fullElement || settings.fullElement) {
+              // Capture the whole element. Grow the viewport first so content
+              // below the fold is actually painted (content-visibility can
+              // otherwise leave blank areas in stitched element screenshots).
+              let elementBox = await shotWidget.boundingBox();
+              const viewportSize = page.viewportSize();
+              if (elementBox && viewportSize && elementBox.height > viewportSize.height) {
+                await page.setViewportSize({
+                  width: viewportSize.width,
+                  height: Math.ceil(elementBox.height) + 48
+                });
+                await page.waitForTimeout(400);
+                elementBox = await shotWidget.boundingBox();
+              }
+              const elementBuffer = await shotWidget.screenshot({ omitBackground: !opaque });
+              let image = sharp(elementBuffer);
+              if (opaque) {
+                image = image.flatten({ background });
+              }
+              if (scaledWidth && scaledHeight) {
+                image = image.resize(scaledWidth, scaledHeight);
+              }
+              await image.toFormat(TYPE).toFile(imgFile);
+            } else {
+              // Playwright returns PNG data; Sharp encodes the cropped image as WebP.
+              const imageBuffer = await page.screenshot({
+                fullPage: false,
+                omitBackground: !opaque
+              });
+              await cropImage(imageBuffer, imgFile, size, location, scaledWidth, scaledHeight, opaque ? background : null);
+            }
 
             // Update shot index
             if (setting.hash) {

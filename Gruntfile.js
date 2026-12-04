@@ -115,7 +115,7 @@ function mock(verbose) {
         mockedResponse = mocks[url];
       }
     }
-    if (!mockedResponse && url.endsWith('.php') && url !== '/designs/get_designs.php' && url.indexOf('/rest/manager/index.php/') < 0) {
+    if (!mockedResponse && url.endsWith('.php') && url.split('?')[0] !== '/designs/get_designs.php' && url.indexOf('/rest/manager/index.php/') < 0) {
       console.log('\u001b[31;1mWARNING: PHP file without mock detected! Most likely you need to provide a fixture! Requested URL: "' + req.url + '"\u001b[0m');
     }
     if (mockedResponse) {
@@ -129,9 +129,11 @@ function mock(verbose) {
       }
       res.write(mockedResponse.content);
       res.end();
-    } else if (url === '/designs/get_designs.php') {
+    } else if (url.split('?')[0] === '/designs/get_designs.php') {
       // untested
-      var dir = path.join('source', 'resource', 'designs');
+      const params = new URLSearchParams(url.split('?')[1] || '');
+      const structure = params.get('structure') === 'tile' ? 'tile' : 'pure';
+      var dir = path.join('source', 'resource', 'designs', structure);
       var designs = [];
       fs.readdirSync(dir).forEach(function (designDir) {
         var filePath = path.join(dir, designDir);

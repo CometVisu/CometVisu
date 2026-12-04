@@ -1177,10 +1177,16 @@ qx.Class.define('cv.Application', {
             cv.Config.configSettings.stylesToLoad.forEach(function (style) {
               if (typeof style === 'string') {
                 styles.push(
-                  style.replace('designs/' + cv.Config.configSettings.clientDesign, 'designs/' + cv.Config.clientDesign)
+                  style.replace(
+                    cv.Config.getDesignPath(cv.Config.configSettings.clientDesign),
+                    cv.Config.getDesignPath(cv.Config.clientDesign)
+                  )
                 );
               } else if (typeof style === 'object' && style.uri) {
-                style.uri = style.uri.replace('designs/' + cv.Config.configSettings.clientDesign, 'designs/' + cv.Config.clientDesign);
+                style.uri = style.uri.replace(
+                  cv.Config.getDesignPath(cv.Config.configSettings.clientDesign),
+                  cv.Config.getDesignPath(cv.Config.clientDesign)
+                );
                 styles.push(style);
               }
             }, this);
@@ -1189,7 +1195,10 @@ qx.Class.define('cv.Application', {
             const scripts = [];
             cv.Config.configSettings.scriptsToLoad.forEach(function (style) {
               scripts.push(
-                style.replace('designs/' + cv.Config.configSettings.clientDesign, 'designs/' + cv.Config.clientDesign)
+                style.replace(
+                  cv.Config.getDesignPath(cv.Config.configSettings.clientDesign),
+                  cv.Config.getDesignPath(cv.Config.clientDesign)
+                )
               );
             }, this);
             this.loadScripts(scripts);
