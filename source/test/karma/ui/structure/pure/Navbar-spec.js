@@ -73,6 +73,9 @@ describe('testing a navbar widget', function() {
 
   beforeEach(() => {
     qx.event.message.Bus.subscribe('setup.dom.finished.before', cv.ui.structure.pure.NavBar.initializeNavbars, cv.ui.structure.pure.NavBar);
+    // Do not queue async resize jobs: they may fire after this spec tore down its DOM
+    // and break unrelated later test suites.
+    spyOn(cv.ui.structure.pure.layout.ResizeHandler, 'invalidateNavbar');
   });
 
   afterEach(() => {
@@ -130,6 +133,7 @@ describe('testing a navbar widget', function() {
   it('should position a hidden left navbar fully offscreen when fading out', function() {
     const controller = cv.ui.structure.pure.Controller.getInstance();
     controller.initPagePartsHandler();
+    const oldFadeVisible = controller.pagePartsHandler.navbars.left.fadeVisible;
     const { bar, original } = getLeftNavbar();
     bar.style.width = '150px';
     bar.style.left = '';
@@ -142,6 +146,7 @@ describe('testing a navbar widget', function() {
     expect(bar.style.left).toBe('-150px');
 
     restoreLeftNavbar(bar, original);
+    controller.pagePartsHandler.navbars.left.fadeVisible = oldFadeVisible;
   });
 
   it('should keep a hidden left navbar offscreen when its size is set', function() {
