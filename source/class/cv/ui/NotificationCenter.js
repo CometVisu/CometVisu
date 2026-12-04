@@ -121,15 +121,15 @@ qx.Class.define('cv.ui.NotificationCenter', {
       origin: 'bottom center',
       keyFrames: {
         0: {
-          backgroundColor: ['rgba(61, 61, 61, 0.9)']
+          opacity: ['1']
         },
 
         50: {
-          backgroundColor: ['rgba(255, 121, 0, 0.9)']
+          opacity: ['0.45']
         },
 
         100: {
-          backgroundColor: ['rgba(61, 61, 61, 0.9)']
+          opacity: ['1']
         }
       }
     },

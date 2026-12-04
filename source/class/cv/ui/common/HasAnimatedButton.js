@@ -38,6 +38,12 @@ qx.Mixin.define('cv.ui.common.HasAnimatedButton', {
     __downTarget: null,
 
     __initListeners() {
+      // Widgets may opt out of the transient press animation, e.g. segmented
+      // controls that commit their selection on tap: the intermediate
+      // press/release would look like a flicker before the real state applies.
+      if (this.isPressAnimationEnabled && !this.isPressAnimationEnabled()) {
+        return;
+      }
       let actors = this.__getActors();
       if (this.isBindClickToWidget()) {
         actors = [this.getInteractionElement()];

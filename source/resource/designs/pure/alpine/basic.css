@@ -1,0 +1,2341 @@
+/*
+ * Alpine — design for the `pure` structure.
+ *
+ * A matte alpine-stone look: travertine surfaces, editorial serif
+ * headings, timber and copper accents and a soft hearth glow.
+ */
+
+@import url('../pure/basic.css');
+
+@font-face {
+  font-family: 'Alpine Sans';
+  src: url('../../shared/fonts/plus-jakarta-sans/PlusJakartaSans-Variable.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Alpine Display';
+  src: url('../../shared/fonts/cormorant-garamond/CormorantGaramond-Variable.ttf') format('truetype');
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+/* Typography: Cormorant Garamond for editorial headers only;
+ * Plus Jakarta Sans with tabular numerals for all telemetry. */
+:root {
+  --cv-default-theme: light;
+  --alpine-paper: #f4f0e8;
+  --alpine-paper-deep: #e6dfd2;
+  --alpine-ivory: #fbf8f2;
+  --alpine-ink: #1f2723;
+  --alpine-muted: #6d7267;
+  --alpine-dim: #9a9f94;
+  --alpine-surface: rgba(251, 248, 242, 0.88);
+  --alpine-surface-strong: #fffdf8;
+  --alpine-line: rgba(31, 39, 35, 0.14);
+  --alpine-line-strong: rgba(31, 39, 35, 0.28);
+  --alpine-copper: #a9552f;
+  --alpine-ember: #a9552f;
+  --alpine-copper-soft: rgba(169, 85, 47, 0.14);
+  --alpine-forest: #4f5d4a;
+  --alpine-loden: #4f5d4a;
+  --alpine-moss: #7c8a6b;
+  --alpine-brass: #b08d57;
+  --alpine-brass-soft: rgba(176, 141, 87, 0.16);
+  --alpine-timber: #b08d57;
+  --alpine-hearth: rgba(176, 141, 87, 0.16);
+  --alpine-radius: 12px;
+  --alpine-shadow: 0 4px 20px rgba(31, 29, 26, 0.04);
+
+  /* Specification aliases for integrators and shared components. */
+  --cv-bg-canvas: var(--alpine-paper);
+  --cv-bg-elevated: var(--alpine-surface-strong);
+  --cv-bg-interactive: rgba(31, 29, 26, 0.05);
+  --cv-border-hairline: var(--alpine-line);
+  --cv-border-active: rgba(156, 98, 52, 0.45);
+  --cv-text-primary: var(--alpine-ink);
+  --cv-text-secondary: var(--alpine-muted);
+  --cv-accent-warm: var(--alpine-copper);
+  --cv-accent-nature: var(--alpine-loden);
+  --cv-accent-alert: #a83e32;
+  --cv-radius-card: var(--alpine-radius);
+  --cv-radius-control: 8px;
+  --chart-series-1: #a9552f;
+  --chart-series-2: #4f5d4a;
+  --chart-series-3: #b08d57;
+  --chart-series-4: #8e5a66;
+}
+
+.group,
+.widget_container,
+.widget {
+  min-width: 0;
+}
+
+.value,
+.actor,
+.badge,
+.widget .value,
+.widget.info .actor,
+cv-value,
+cv-spinner {
+  font-variant-numeric: tabular-nums;
+}
+
+body {
+  background:
+    repeating-radial-gradient(
+      ellipse at 18% -12%,
+      transparent 0 54px,
+      rgba(79, 93, 74, 0.06) 54px 55px,
+      transparent 55px 110px
+    ),
+    repeating-radial-gradient(
+      ellipse at 92% 108%,
+      transparent 0 66px,
+      rgba(176, 141, 87, 0.05) 66px 67px,
+      transparent 67px 134px
+    ),
+    radial-gradient(900px 520px at 20% 0%, var(--alpine-hearth), transparent 60%),
+    radial-gradient(1200px 700px at 90% 100%, rgba(79, 93, 74, 0.1), transparent 62%),
+    linear-gradient(180deg, #faf7f0 0%, var(--alpine-paper) 58%, var(--alpine-paper-deep) 100%);
+  background-attachment: fixed;
+  color: var(--alpine-ink);
+  font-family: 'Alpine Sans', 'Roboto', Arial, sans-serif;
+  font-size: 4.6mm;
+  letter-spacing: 0.012em;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--alpine-ink);
+  font-family: 'Alpine Display', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+h1 {
+  font-size: 2em;
+  line-height: 1.05;
+}
+
+h2 {
+  color: var(--alpine-loden);
+  font-family: 'Alpine Sans', 'Roboto', Arial, sans-serif;
+  font-size: 0.92em;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+body hr {
+  height: 1px;
+  border: 0;
+  background: linear-gradient(90deg, transparent, var(--alpine-brass), transparent);
+  opacity: 0.55;
+}
+
+.nav_path {
+  color: var(--alpine-brass);
+}
+
+.nav_path a {
+  color: var(--alpine-ink);
+}
+
+#centerContainer {
+  box-sizing: border-box;
+  border: 0;
+  border-image: none;
+  box-shadow:
+    inset 0 1px 0 var(--alpine-line),
+    inset 1px 0 0 var(--alpine-line),
+    inset -1px 0 0 var(--alpine-line);
+  background: rgba(251, 248, 242, 0.56);
+  backdrop-filter: blur(10px);
+}
+
+#navbarLeft,
+#navbarRight {
+  box-sizing: border-box;
+  background: rgba(251, 248, 242, 0.72);
+  border: 0;
+  border-image: none;
+  backdrop-filter: blur(10px);
+}
+
+#navbarLeft {
+  border-right: 1px solid var(--alpine-line);
+}
+
+#navbarRight {
+  border-left: 1px solid var(--alpine-line);
+}
+
+#navbarTop,
+#navbarBottom,
+#bottom {
+  background: rgba(244, 240, 232, 0.92);
+  border-color: var(--alpine-line);
+  backdrop-filter: blur(12px);
+}
+
+#bottom hr {
+  background: linear-gradient(90deg, transparent, var(--alpine-brass), transparent);
+}
+
+.footer,
+.footer * {
+  color: var(--alpine-muted);
+}
+
+.widget_container {
+  box-sizing: border-box;
+}
+
+#navbarLeft .widget .widget,
+#navbarRight .widget .widget {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+#navbarLeft .widget .widget::before,
+#navbarLeft .widget .widget::after,
+#navbarRight .widget .widget::before,
+#navbarRight .widget .widget::after {
+  display: none;
+}
+
+#navbarLeft .widget .widgetinfo,
+#navbarRight .widget .widgetinfo {
+  padding-right: 0.5em;
+}
+
+.widget {
+  position: relative;
+  margin: 0.35em;
+  padding: 0.75em 0.9em 0.8em;
+  border: 1px solid var(--alpine-line);
+  border-radius: var(--alpine-radius);
+  background: var(--alpine-surface);
+  box-shadow: var(--alpine-shadow);
+  overflow: hidden;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.widget:hover {
+  border-color: var(--alpine-line-strong);
+  box-shadow:
+    0 30px 70px rgba(31, 39, 35, 0.13),
+    0 2px 6px rgba(31, 39, 35, 0.05);
+}
+
+.widget:has(.switchPressed) {
+  border-color: rgba(176, 141, 87, 0.45);
+  box-shadow:
+    0 28px 64px rgba(31, 39, 35, 0.12),
+    inset 0 0 0 1px rgba(176, 141, 87, 0.14);
+}
+
+.widget::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 1.2em;
+  left: 1.2em;
+  height: 2px;
+  background: linear-gradient(90deg, var(--alpine-brass), rgba(176, 141, 87, 0.04));
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.widget::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(135deg, transparent 49%, rgba(176, 141, 87, 0.16) 50%);
+  pointer-events: none;
+}
+
+.widget > .label {
+  color: var(--alpine-muted);
+  font-size: 0.68em;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.navbar .widget > .label {
+  font-size: 0.76em;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+#navbarTop .widget.pagejump > .label,
+#navbarBottom .widget.pagejump > .label {
+  width: auto;
+  height: 100%;
+  float: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  line-height: 1;
+  text-align: center;
+}
+
+#navbarTop .widget.pagejump .icon,
+#navbarBottom .widget.pagejump .icon {
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+#top .nav_path {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.55em 1.1em;
+  color: var(--alpine-muted);
+  font-size: 0.7em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nav_path a {
+  color: var(--alpine-muted);
+}
+
+.nav_path a:last-of-type {
+  color: var(--alpine-copper);
+}
+
+.nav_path span {
+  color: var(--alpine-line-strong);
+}
+
+#navbarTop hr,
+#navbarBottom hr {
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, var(--alpine-line-strong), transparent);
+  opacity: 0.9;
+}
+
+#navbarTop .navbar .widget.pagejump,
+#navbarBottom .navbar .widget.pagejump {
+  min-height: 100%;
+  margin: 0 0.1em;
+  padding: 0.55em 0.9em;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+#navbarTop .navbar .widget.pagejump {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1em;
+}
+
+#navbarTop .navbar .widgetinfo {
+  position: static;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+
+#navbarTop .navbar .widgetinfo .widget.info {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#navbarTop .navbar .widget.pagejump:hover,
+#navbarBottom .navbar .widget.pagejump:hover {
+  border-bottom-color: var(--alpine-line-strong);
+  background: var(--alpine-brass-soft);
+}
+
+#navbarTop .navbar .widget.pagejump.active,
+#navbarBottom .navbar .widget.pagejump.active {
+  border-bottom-color: var(--alpine-copper);
+  background: transparent;
+}
+
+#navbarTop .navbar .widget.pagejump.active .label,
+#navbarBottom .navbar .widget.pagejump.active .label,
+#navbarLeft .navbar .widget.pagejump.active .label,
+#navbarRight .navbar .widget.pagejump.active .label {
+  color: var(--alpine-copper);
+}
+
+#navbarLeft .navbar .widget.pagejump,
+#navbarRight .navbar .widget.pagejump {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  margin: 0.1em 0;
+  padding: 0.45em 0.45em;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+#navbarLeft .navbar .widget.pagejump:hover,
+#navbarRight .navbar .widget.pagejump:hover {
+  background: var(--alpine-brass-soft);
+}
+
+#navbarLeft .navbar .widget.pagejump.active,
+#navbarRight .navbar .widget.pagejump.active {
+  border-left-color: var(--alpine-copper);
+  background: transparent;
+}
+
+#navbarLeft .navbar .widget.pagejump > .label,
+#navbarRight .navbar .widget.pagejump > .label {
+  float: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 1.4em;
+  width: 1.4em;
+  padding: 0;
+  text-align: center;
+  min-width: 0;
+}
+
+/* A pagejump whose label is plain text (no icon glyph) must not be squeezed
+ * into the 1.4em icon slot, otherwise it is clipped to a fragment.
+ * Render it as a small caption before the page name instead. */
+#navbarLeft .navbar .widget.pagejump > .label:not(:has(.icon)),
+#navbarRight .navbar .widget.pagejump > .label:not(:has(.icon)) {
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 50%;
+  padding-right: 0.35em;
+  overflow: hidden;
+  color: var(--alpine-muted);
+  font-size: 0.68em;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#navbarLeft .navbar .widget.pagejump,
+#navbarRight .navbar .widget.pagejump {
+  justify-content: space-between;
+}
+
+/* Room temperatures from the demo navbar must stay visible next to the room
+ * name, like in the classic designs. */
+#navbarLeft .navbar .widget.pagejump > .widgetinfo,
+#navbarRight .navbar .widget.pagejump > .widgetinfo {
+  position: static;
+  inset: auto;
+  flex: 0 0 auto;
+  /* the parser writes an inline width, which must not squeeze the name */
+  width: auto !important;
+  height: auto;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+#navbarLeft .navbar .widget.pagejump > .widgetinfo .widget.info,
+#navbarRight .navbar .widget.pagejump > .widgetinfo .widget.info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--alpine-line);
+  border-radius: 999px;
+  background: var(--alpine-brass-soft);
+  box-shadow: none;
+  font-size: 0.66em;
+  line-height: 1.25;
+}
+
+#navbarLeft .navbar .widget.pagejump > .widgetinfo .widget.info .actor,
+#navbarRight .navbar .widget.pagejump > .widgetinfo .widget.info .actor {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--alpine-ink);
+  font-size: 1em;
+  line-height: inherit;
+  white-space: nowrap;
+}
+
+#navbarLeft .navbar .widget.pagejump > .actor,
+#navbarRight .navbar .widget.pagejump > .actor {
+  float: none;
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--alpine-ink);
+  font-size: 0.92em;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#navbarLeft .navbar .widget.pagejump > .actor .value,
+#navbarRight .navbar .widget.pagejump > .actor .value {
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#navbarLeft .widget.pagejump .icon,
+#navbarRight .widget.pagejump .icon {
+  color: var(--alpine-copper);
+}
+
+#navbarTop .widget.pagejump::before,
+#navbarTop .widget.pagejump::after,
+#navbarBottom .widget.pagejump::before,
+#navbarBottom .widget.pagejump::after,
+#navbarLeft .widget.pagejump::before,
+#navbarLeft .widget.pagejump::after,
+#navbarRight .widget.pagejump::before,
+#navbarRight .widget.pagejump::after {
+  display: none;
+}
+
+.widget .actor {
+  color: var(--alpine-ink);
+}
+
+.widget.info .actor,
+.text > div {
+  color: var(--alpine-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.widget .value {
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+#main .widget.info .actor {
+  font-family: 'Alpine Sans', 'Roboto', Arial, sans-serif;
+  font-size: 2.3em;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.group {
+  background: var(--alpine-surface);
+  border: 1px solid var(--alpine-line);
+  border-radius: var(--alpine-radius);
+  padding: 0.9em;
+  box-shadow: 0 4px 20px rgba(31, 29, 26, 0.04);
+}
+
+.group > .clearfix > h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  margin: 0.2em 0.4em 0.7em;
+  padding-bottom: 0.5em;
+  border-bottom: 1px solid var(--alpine-line);
+  color: var(--alpine-loden);
+  font-family: 'Alpine Sans', 'Roboto', Arial, sans-serif;
+  font-size: 0.82em;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Architectural headings: plain tracked uppercase text, no glyph marker. */
+.group > .clearfix > h2::before {
+  content: none;
+  display: none;
+}
+
+.switchUnpressed,
+.switchPressed {
+  border-radius: 999px;
+  border: 1px solid rgba(176, 141, 87, 0.28);
+  background: linear-gradient(180deg, #fffdf8, #f2ece1);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 4px 12px rgba(31, 39, 35, 0.05);
+  padding: 0;
+  overflow: hidden;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
+}
+
+.switchUnpressed div,
+.switchPressed div {
+  min-width: 4.8em;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--alpine-ink);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  padding: 0.5em 1em;
+  float: none;
+  width: auto;
+}
+
+.switchUnpressed:hover {
+  border-color: var(--alpine-brass);
+}
+
+.switchPressed {
+  border-color: var(--alpine-loden);
+  /* Light theme: a soft loden wash instead of a solid dark pill, so a page
+   * with many active buttons does not turn into dark blobs. The stronger
+   * border + bold label still make the pressed state unmistakable. */
+  background: color-mix(in srgb, var(--alpine-loden) 28%, var(--alpine-surface-strong));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--alpine-loden) 32%, transparent);
+}
+
+.widget .actor.switchPressed div {
+  border: 0;
+  color: var(--alpine-loden);
+  background: transparent;
+  font-weight: 600;
+}
+
+.switchInvisible div {
+  color: var(--alpine-muted);
+}
+
+/* The mapping paints the active bulb in pure yellow (#ffff00), which is
+ * illegible on the pale daylight pill created above. Keep it inside the
+ * palette. */
+[data-theme='light'] #main .widget.switch .actor.switchPressed .icon {
+  color: #7a5320 !important;
+}
+
+.widget.rgb > .actor > .value {
+  border-radius: 14px;
+  border: 1px solid var(--alpine-line);
+  box-shadow: 0 0 26px rgba(180, 99, 58, 0.12);
+}
+
+.widget .ui-slider {
+  /* Single source of truth for the slider geometry. The value badge floats
+   * completely above the track so it can never cover the track border, and the
+   * track is inset by half a badge so a badge centered on the value never
+   * leaves the card at 0 % or 100 %. */
+  --cv-slider-track-em: 2.6;
+  --cv-handle-gap-em: 0.4;
+  --cv-handle-height-em: 2;
+  --cv-handle-width-em: 4.6; /* badge width, in badge em (badge font = 0.6em) */
+  --cv-handle-half: calc(var(--cv-handle-width-em) * 0.3em);
+  width: calc(100% - 2 * var(--cv-handle-half));
+  height: calc(var(--cv-slider-track-em) * 1em);
+  margin-top: 2.1em;
+  margin-left: var(--cv-handle-half);
+  margin-right: var(--cv-handle-half);
+  border: 1px solid var(--alpine-line);
+  border-radius: var(--cv-radius-control);
+  background: rgba(31, 29, 26, 0.05);
+  box-shadow: none;
+}
+
+.widget .ui-slider-range {
+  --slider-range-color: var(--cv-color, var(--cv-flavour, var(--alpine-copper)));
+  border-radius: var(--cv-radius-control);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--slider-range-color) 25%, transparent),
+    var(--slider-range-color)
+  ) !important;
+}
+
+.widget .ui-slider-handle {
+  /* The badge is anchored to the track's top edge and floats fully above it,
+   * independent of font sizes: `bottom: 100%` is the track top, the extra gap
+   * is added in badge em so the clearance scales with the badge.
+   * Its width is fixed (not derived from the value text) so the centered
+   * position stays correct no matter when the widget measures the badge. */
+  z-index: 3;
+  box-sizing: border-box;
+  position: absolute;
+  top: auto;
+  bottom: calc(100% + var(--cv-handle-gap-em) * 1em);
+  /* The horizontal position of the handle is set by cv.ui.structure.pure.Slide
+   * (translate3d), so only the vertical placement is defined here. */
+  width: calc(var(--cv-handle-width-em) * 1em);
+  height: 1.35em;
+  min-height: calc(var(--cv-handle-height-em) * 1em);
+  margin: 0;
+  padding: 0 0.4em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--alpine-copper);
+  border-radius: 4px;
+  background: #151b17;
+  color: #f2ece1;
+  font-size: 0.6em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: visible;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* Short pointer that connects the badge to the track without crossing it. */
+.widget .ui-slider-handle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 0.25em;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: var(--alpine-copper);
+  opacity: 0.7;
+}
+
+[data-theme='light'] .widget .ui-slider-handle {
+  /* Daylight badge: a light chip with a copper outline instead of a dark
+   * plate floating over the pale track. */
+  background: var(--alpine-surface-strong);
+  color: var(--alpine-ink);
+  border-color: var(--alpine-copper);
+  box-shadow: 0 1px 3px rgba(31, 39, 35, 0.16);
+}
+
+/* Daylight slider fill: a clean pastel tint of the range colour instead of a
+ * solid, saturated block that reads as a coloured blob. */
+[data-theme='light'] .widget .ui-slider-range {
+  background: color-mix(in srgb, var(--slider-range-color) 28%, var(--alpine-surface-strong)) !important;
+}
+
+.widget.colorchooser {
+  background: var(--alpine-surface-strong);
+}
+
+.widget.colorchooser .ui-slider-range {
+  background: linear-gradient(90deg, var(--alpine-timber), var(--alpine-copper)) !important;
+}
+
+.widget.audio .actor,
+.widget.video .actor,
+.widget.web .actor {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.widget.image .actor,
+.widget.imagetrigger .actor {
+  border-radius: var(--alpine-radius);
+  overflow: hidden;
+  padding: 5px;
+  border: 1px solid var(--alpine-line);
+  background: var(--alpine-loden);
+  box-shadow: 0 10px 24px rgba(31, 39, 35, 0.1);
+}
+
+.widget.roundbar .value {
+  fill: var(--alpine-ink);
+}
+
+.widget.toggle .actor,
+.widget.trigger .actor,
+.widget.pushbutton .actor,
+.widget.multitrigger .actor,
+.widget.infotrigger .actor,
+.widget.infoaction .actor,
+.widget.refresh .actor,
+.widget.reload .actor,
+.widget.urltrigger .actor,
+.widget.designtoggle .actor {
+  border-radius: 999px;
+}
+
+.widget.trigger .actor.switchPressed {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    0 10px 24px rgba(31, 39, 35, 0.18);
+}
+
+/* Daylight: keep only a faint lift, the tinted fill carries the state. */
+[data-theme='light'] .widget.trigger .actor.switchPressed {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--alpine-loden) 22%, transparent),
+    0 2px 8px rgba(31, 39, 35, 0.08);
+}
+
+.widget.trigger .actor.switchUnpressed {
+  box-shadow: inset 0 0 0 1px var(--alpine-line);
+}
+
+.widget.imagetrigger .actor img,
+.widget.image .actor img {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--alpine-radius);
+}
+
+.widget.video .actor video,
+.widget.web .actor iframe,
+.widget.audio .actor audio {
+  display: block;
+  max-width: 100%;
+  border-radius: 14px;
+  background: var(--alpine-paper);
+}
+
+.widget.text .actor,
+.widget.info .actor {
+  line-height: 1.4;
+}
+
+.widget.line hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--alpine-line-strong), transparent);
+}
+
+.widget.designtoggle .value,
+.widget.themetoggle .value {
+  color: var(--alpine-copper);
+  font-family: 'Alpine Sans', 'Roboto', Arial, sans-serif;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.widget.multitrigger {
+  container-type: inline-size;
+}
+
+.widget.multitrigger > .label {
+  float: none;
+  width: 100%;
+  padding: 0 0 0.4em;
+  text-align: left;
+}
+
+.widget.multi .actor_container,
+.widget.multitrigger .actor_container {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--alpine-line);
+  border-radius: var(--cv-radius-control);
+  background: var(--alpine-surface-strong);
+  float: none !important;
+}
+
+.widget.multitrigger .actor {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  min-width: 0;
+  width: auto;
+  min-height: 2.9em;
+  margin: 0;
+  padding: 0 0.65em;
+  border: 0;
+  border-right: 1px solid var(--alpine-line);
+  border-radius: 0;
+  box-shadow: none;
+  float: none;
+  font-size: 0.82em;
+  text-align: center;
+  white-space: nowrap;
+  transition: none;
+}
+
+@container (max-width: 360px) {
+  .widget.multitrigger .actor {
+    padding: 0 0.45em;
+    font-size: 0.75em;
+  }
+
+  .widget.multitrigger .actor .icon {
+    display: none;
+  }
+}
+
+.widget.multitrigger .actor:active {
+  filter: brightness(0.9);
+}
+
+[data-theme='light'] .widget.multitrigger .actor:active {
+  filter: brightness(0.96);
+}
+
+.widget.multitrigger .actor_container br {
+  display: none;
+}
+
+.widget.multitrigger .actor .value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  min-width: 0;
+  padding: 0;
+  float: none;
+  letter-spacing: 0;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.widget.multitrigger .actor .icon {
+  flex: none;
+  font-size: 0.9em;
+}
+
+.widget.multitrigger .actor:last-child {
+  border-right: 0;
+}
+
+#main .widget.infotrigger {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+#main .widget.infotrigger > .label {
+  float: none;
+  width: 100%;
+  padding: 0 0 0.4em;
+  text-align: left;
+}
+
+.widget.infotrigger > div:not(.label) {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4em;
+  width: 100%;
+  float: none !important;
+}
+
+.widget.infotrigger .actor {
+  margin: 0;
+  min-width: 0;
+}
+
+#main .widget.infotrigger .actor.switchInvisible {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  order: 2;
+  min-width: 0;
+  font-size: 1.6em;
+  border: 1px solid var(--alpine-brass-soft);
+  border-radius: 999px;
+  background: var(--alpine-surface-strong);
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+.widget.infotrigger .actor.switchInvisible div {
+  border: 0;
+  background: transparent;
+  width: auto;
+  max-width: 100%;
+  padding: 0.35em 0.5em;
+  float: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.widget.infotrigger .actor.downlabel,
+.widget.infotrigger .actor.uplabel {
+  flex: 0 0 3.2em;
+  min-width: 3.2em;
+  min-height: 2.6em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.5em;
+}
+
+.widget.infotrigger .actor.downlabel {
+  order: 1;
+}
+
+.widget.infotrigger .actor.uplabel {
+  order: 3;
+}
+
+#main .widget.info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+
+#main .widget.info > .label {
+  float: none;
+  width: auto;
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+#main .widget.info > .actor {
+  float: none;
+  margin-left: auto;
+  text-align: right;
+}
+
+#main .widget.info .value {
+  white-space: nowrap;
+}
+
+.widget.diagram .actor,
+.widget.gauge .actor,
+.widget.openweathermap .actor,
+.widget.rss .actor,
+.widget.rsslog .actor,
+.widget.powerspectrum .actor,
+.widget.upnpcontroller .actor,
+.widget.tr064 .actor,
+.widget.clock .actor,
+.widget.strftime .actor,
+.widget.svg .actor,
+.widget.speech .actor,
+.widget.link .actor {
+  border-radius: 14px;
+  background: rgba(255, 252, 247, 0.55);
+  padding: 0.35em;
+}
+
+.page {
+  background: transparent;
+}
+
+a {
+  color: var(--alpine-loden);
+  text-decoration: none;
+}
+
+a:hover,
+a:focus-visible {
+  color: var(--alpine-copper);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.link a {
+  color: var(--alpine-brass);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget,
+  .switchPressed,
+  .switchUnpressed {
+    transition: none;
+  }
+}
+
+/* Forest-night variant for the pure theme toggle. */
+[data-theme='dark'] {
+  --alpine-paper: #151b17;
+  --alpine-paper-deep: #0f1411;
+  --alpine-ivory: #1b221c;
+  --alpine-ink: #f2ece1;
+  --alpine-muted: #a8ad9e;
+  --alpine-dim: #6f7568;
+  --alpine-surface: rgba(30, 38, 32, 0.9);
+  --alpine-surface-strong: rgba(36, 45, 38, 0.96);
+  --alpine-line: rgba(201, 163, 106, 0.18);
+  --alpine-line-strong: rgba(201, 163, 106, 0.36);
+  --alpine-copper: #c9a36a;
+  --alpine-ember: #c96a4a;
+  --alpine-copper-soft: rgba(201, 163, 106, 0.16);
+  --alpine-forest: #7c8a6b;
+  --alpine-loden: #b7c2a8;
+  --alpine-brass: #c9a36a;
+  --alpine-brass-soft: rgba(201, 163, 106, 0.18);
+  --alpine-timber: #8a7656;
+  --alpine-hearth: rgba(201, 163, 106, 0.1);
+  --alpine-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --cv-accent-alert: #cf5a4c;
+  --chart-series-1: #d48244;
+  --chart-series-2: #6e876c;
+  --chart-series-3: #c9a36a;
+  --chart-series-4: #c08a99;
+}
+
+[data-theme='dark'] body {
+  background:
+    repeating-radial-gradient(
+      ellipse at 18% -12%,
+      transparent 0 54px,
+      rgba(201, 163, 106, 0.035) 54px 55px,
+      transparent 55px 110px
+    ),
+    repeating-radial-gradient(
+      ellipse at 92% 108%,
+      transparent 0 66px,
+      rgba(124, 138, 107, 0.03) 66px 67px,
+      transparent 67px 134px
+    ),
+    radial-gradient(900px 520px at 20% 0%, rgba(201, 163, 106, 0.12), transparent 60%),
+    radial-gradient(1200px 700px at 90% 100%, rgba(79, 93, 74, 0.14), transparent 62%),
+    linear-gradient(180deg, #1b221c 0%, #111612 100%);
+}
+
+[data-theme='dark'] #centerContainer {
+  background: rgba(21, 27, 23, 0.55);
+}
+
+[data-theme='dark'] #navbarLeft,
+[data-theme='dark'] #navbarRight {
+  background: rgba(17, 22, 18, 0.72);
+}
+
+[data-theme='dark'] #navbarTop,
+[data-theme='dark'] #navbarBottom,
+[data-theme='dark'] #bottom {
+  background: rgba(21, 27, 23, 0.92);
+}
+
+[data-theme='dark'] .widget {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.1)),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 7px), var(--alpine-surface);
+  box-shadow: var(--alpine-shadow);
+}
+
+[data-theme='dark'] .widget:hover {
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, 0.48),
+    inset 0 0 0 1px rgba(201, 163, 106, 0.06);
+}
+
+[data-theme='dark'] .widget:has(.switchPressed) {
+  border-color: rgba(201, 163, 106, 0.45);
+  box-shadow:
+    0 28px 64px rgba(0, 0, 0, 0.42),
+    inset 0 0 0 1px rgba(201, 163, 106, 0.14);
+}
+
+[data-theme='dark'] .group {
+  background: rgba(30, 38, 32, 0.55);
+}
+
+[data-theme='dark'] .switchUnpressed,
+[data-theme='dark'] .switchPressed {
+  background: var(--alpine-surface-strong);
+  border-color: rgba(201, 163, 106, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme='dark'] .switchPressed {
+  background: var(--alpine-copper);
+  border-color: var(--alpine-copper);
+  box-shadow: 0 4px 14px rgba(201, 163, 106, 0.18);
+}
+
+[data-theme='dark'] .widget .actor.switchPressed div {
+  color: #151b17;
+  font-weight: 700;
+}
+
+[data-theme='dark'] .widget.infotrigger .actor.switchInvisible {
+  background: var(--alpine-surface-strong);
+  border-color: rgba(201, 163, 106, 0.28);
+}
+
+[data-theme='dark'] .widget .ui-slider {
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme='dark'] .widget.colorchooser,
+[data-theme='dark'] .widget.diagram .actor,
+[data-theme='dark'] .widget.gauge .actor,
+[data-theme='dark'] .widget.openweathermap .actor,
+[data-theme='dark'] .widget.rss .actor,
+[data-theme='dark'] .widget.rsslog .actor,
+[data-theme='dark'] .widget.powerspectrum .actor,
+[data-theme='dark'] .widget.upnpcontroller .actor,
+[data-theme='dark'] .widget.tr064 .actor,
+[data-theme='dark'] .widget.clock .actor,
+[data-theme='dark'] .widget.strftime .actor,
+[data-theme='dark'] .widget.svg .actor,
+[data-theme='dark'] .widget.speech .actor,
+[data-theme='dark'] .widget.link .actor {
+  background: rgba(30, 38, 32, 0.5);
+}
+
+/* Flavour palette — keep the pure flavours inside the lodge range. */
+.flavour_black {
+  --cv-flavour: #1f2723;
+}
+
+.flavour_white {
+  --cv-flavour: #a89a86;
+}
+
+.flavour_antimony {
+  --cv-flavour: #4f7381;
+}
+
+.flavour_boron {
+  --cv-flavour: #5f7354;
+}
+
+.flavour_lithium {
+  --cv-flavour: #a9552f;
+}
+
+.flavour_potassium {
+  --cv-flavour: #8e5a66;
+}
+
+.flavour_sodium {
+  --cv-flavour: #b08d57;
+}
+
+.flavour_red {
+  --cv-flavour: #a9552f;
+}
+
+.flavour_green {
+  --cv-flavour: #5f7354;
+}
+
+.flavour_blue {
+  --cv-flavour: #4f7381;
+}
+
+[data-theme='dark'] .flavour_black {
+  --cv-flavour: #9aa792;
+}
+
+[data-theme='dark'] .flavour_white {
+  --cv-flavour: #fbf8f2;
+}
+
+[data-theme='dark'] .flavour_antimony {
+  --cv-flavour: #8fb7c4;
+}
+
+[data-theme='dark'] .flavour_boron {
+  --cv-flavour: #9bbd7a;
+}
+
+[data-theme='dark'] .flavour_lithium {
+  --cv-flavour: #c96a4a;
+}
+
+[data-theme='dark'] .flavour_potassium {
+  --cv-flavour: #c08a99;
+}
+
+[data-theme='dark'] .flavour_sodium {
+  --cv-flavour: #c9a36a;
+}
+
+[data-theme='dark'] .flavour_red {
+  --cv-flavour: #c96a4a;
+}
+
+[data-theme='dark'] .flavour_green {
+  --cv-flavour: #9bbd7a;
+}
+
+[data-theme='dark'] .flavour_blue {
+  --cv-flavour: #8fb7c4;
+}
+
+:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )
+  hr {
+  background: linear-gradient(90deg, transparent, var(--cv-flavour), transparent);
+  opacity: 0.9;
+}
+
+:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )
+  .link
+  a {
+  color: var(--cv-flavour);
+}
+
+:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )
+  .widget::before,
+.widget:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )::before {
+  background: linear-gradient(90deg, var(--cv-flavour), transparent 62%);
+}
+
+.widget:is(
+  .flavour_black,
+  .flavour_white,
+  .flavour_antimony,
+  .flavour_boron,
+  .flavour_lithium,
+  .flavour_potassium,
+  .flavour_sodium,
+  .flavour_red,
+  .flavour_green,
+  .flavour_blue
+) {
+  border-color: color-mix(in srgb, var(--cv-flavour) 35%, var(--alpine-line));
+}
+
+.group:is(
+  .flavour_black,
+  .flavour_white,
+  .flavour_antimony,
+  .flavour_boron,
+  .flavour_lithium,
+  .flavour_potassium,
+  .flavour_sodium,
+  .flavour_red,
+  .flavour_green,
+  .flavour_blue
+) {
+  border-color: color-mix(in srgb, var(--cv-flavour) 55%, transparent);
+  box-shadow:
+    var(--alpine-shadow),
+    inset 3px 0 0 var(--cv-flavour);
+}
+
+.group:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )
+  > .clearfix
+  > h2 {
+  border-bottom-color: color-mix(in srgb, var(--cv-flavour) 45%, transparent);
+}
+
+.group:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )
+  > .clearfix
+  > h2::before {
+  border-bottom-color: var(--cv-flavour);
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--cv-flavour) 45%, transparent));
+}
+
+:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )
+  .ui-slider-range {
+  background: linear-gradient(90deg, var(--cv-flavour), color-mix(in srgb, var(--cv-flavour) 45%, var(--alpine-brass)));
+}
+
+/* Predefined styling colours — mapped to the Alpine lodge palette. */
+.red {
+  --cv-color: #a9552f;
+}
+
+.white {
+  --cv-color: #a89a86;
+}
+
+.cyan {
+  --cv-color: #4f7381;
+}
+
+.silver {
+  --cv-color: #8a8f84;
+}
+
+.blue {
+  --cv-color: #4f6f8f;
+}
+
+.grey {
+  --cv-color: #6d7267;
+}
+
+.darkblue {
+  --cv-color: #2f4550;
+}
+
+.black {
+  --cv-color: #1f2723;
+}
+
+.lightblue {
+  --cv-color: #6f8f9a;
+}
+
+.orange {
+  --cv-color: #b08d57;
+}
+
+.purple {
+  --cv-color: #8e5a66;
+}
+
+.brown {
+  --cv-color: #8a6a4a;
+}
+
+.yellow {
+  --cv-color: #9a7f2f;
+}
+
+.maroon {
+  --cv-color: #8e3a2f;
+}
+
+.lime {
+  --cv-color: #6f8a4a;
+}
+
+.green {
+  --cv-color: #5f7354;
+}
+
+.fuchsia {
+  --cv-color: #9a5a72;
+}
+
+.olive {
+  --cv-color: #6f754a;
+}
+
+[data-theme='dark'] .red {
+  --cv-color: #c96a4a;
+}
+
+[data-theme='dark'] .white {
+  --cv-color: #fbf8f2;
+}
+
+[data-theme='dark'] .cyan {
+  --cv-color: #8fb7c4;
+}
+
+[data-theme='dark'] .silver {
+  --cv-color: #b9b3a7;
+}
+
+[data-theme='dark'] .blue {
+  --cv-color: #8fb0cc;
+}
+
+[data-theme='dark'] .grey {
+  --cv-color: #a8ad9e;
+}
+
+[data-theme='dark'] .darkblue {
+  --cv-color: #7f9fb5;
+}
+
+[data-theme='dark'] .black {
+  --cv-color: #9aa792;
+}
+
+[data-theme='dark'] .lightblue {
+  --cv-color: #b5d0d9;
+}
+
+[data-theme='dark'] .orange {
+  --cv-color: #c9a36a;
+}
+
+[data-theme='dark'] .purple {
+  --cv-color: #c08a99;
+}
+
+[data-theme='dark'] .brown {
+  --cv-color: #b08d72;
+}
+
+[data-theme='dark'] .yellow {
+  --cv-color: #d6c07a;
+}
+
+[data-theme='dark'] .maroon {
+  --cv-color: #d07a6a;
+}
+
+[data-theme='dark'] .lime {
+  --cv-color: #a8c46f;
+}
+
+[data-theme='dark'] .green {
+  --cv-color: #9bbd7a;
+}
+
+[data-theme='dark'] .fuchsia {
+  --cv-color: #d09ab0;
+}
+
+[data-theme='dark'] .olive {
+  --cv-color: #b0b46a;
+}
+
+:is(
+  .red,
+  .white,
+  .cyan,
+  .silver,
+  .blue,
+  .grey,
+  .darkblue,
+  .black,
+  .lightblue,
+  .orange,
+  .purple,
+  .brown,
+  .yellow,
+  .maroon,
+  .lime,
+  .green,
+  .fuchsia,
+  .olive
+) {
+  color: var(--cv-color);
+}
+
+.widget
+  .actor:is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  ):not(.switchPressed),
+.widget
+  .actor:is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  ):not(.switchPressed)
+  div {
+  color: var(--cv-color);
+}
+
+.link
+  a:is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  ) {
+  color: var(--cv-color);
+}
+
+:is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  )
+  .ui-slider-range {
+  background: var(--cv-color);
+}
+
+:is(
+  .red,
+  .white,
+  .cyan,
+  .silver,
+  .blue,
+  .grey,
+  .darkblue,
+  .black,
+  .lightblue,
+  .orange,
+  .purple,
+  .brown,
+  .yellow,
+  .maroon,
+  .lime,
+  .green,
+  .fuchsia,
+  .olive
+) {
+  --cv-contrast: #fffdf8;
+}
+
+[data-theme='dark']
+  :is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  ) {
+  --cv-contrast: #151b17;
+}
+
+.white,
+.silver {
+  --cv-contrast: #1f2723;
+}
+
+.widget
+  .actor:is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  ).switchPressed {
+  border-color: var(--cv-color);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cv-color) 72%, #fff), var(--cv-color));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 0 26px color-mix(in srgb, var(--cv-color) 45%, transparent);
+}
+
+.widget
+  .actor:is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  ).switchPressed
+  div {
+  color: var(--cv-contrast);
+  font-weight: 600;
+}
+
+/* Alpine-specific flavour names. */
+.flavour_spruce {
+  --cv-flavour: #1f2723;
+}
+
+.flavour_snow {
+  --cv-flavour: #7d6f5e;
+}
+
+.flavour_slate {
+  --cv-flavour: #4f7381;
+}
+
+.flavour_loden {
+  --cv-flavour: #5f7354;
+}
+
+.flavour_ember {
+  --cv-flavour: #a9552f;
+}
+
+.flavour_burgundy {
+  --cv-flavour: #8e5a66;
+}
+
+.flavour_brass {
+  --cv-flavour: #b08d57;
+}
+
+/* Shared demo flavour names, mapped to Alpine equivalents. */
+.flavour_coral {
+  --cv-flavour: #a9552f;
+}
+
+.flavour_reef {
+  --cv-flavour: #5f7354;
+}
+
+.flavour_lagoon {
+  --cv-flavour: #4f7381;
+}
+
+.flavour_orchid {
+  --cv-flavour: #8e5a66;
+}
+
+.flavour_beacon {
+  --cv-flavour: #b08d57;
+}
+
+[data-theme='dark'] .flavour_spruce {
+  --cv-flavour: #9aa792;
+}
+
+[data-theme='dark'] .flavour_snow {
+  --cv-flavour: #fbf8f2;
+}
+
+[data-theme='dark'] .flavour_slate {
+  --cv-flavour: #8fb7c4;
+}
+
+[data-theme='dark'] .flavour_loden {
+  --cv-flavour: #9bbd7a;
+}
+
+[data-theme='dark'] .flavour_ember {
+  --cv-flavour: #c96a4a;
+}
+
+[data-theme='dark'] .flavour_burgundy {
+  --cv-flavour: #c08a99;
+}
+
+[data-theme='dark'] .flavour_brass {
+  --cv-flavour: #c9a36a;
+}
+
+[data-theme='dark'] .flavour_coral {
+  --cv-flavour: #c96a4a;
+}
+
+[data-theme='dark'] .flavour_reef {
+  --cv-flavour: #9bbd7a;
+}
+
+[data-theme='dark'] .flavour_lagoon {
+  --cv-flavour: #8fb7c4;
+}
+
+[data-theme='dark'] .flavour_orchid {
+  --cv-flavour: #c08a99;
+}
+
+[data-theme='dark'] .flavour_beacon {
+  --cv-flavour: #c9a36a;
+}
+
+[class*='flavour_'] hr {
+  background: linear-gradient(90deg, transparent, var(--cv-flavour), transparent);
+  opacity: 0.9;
+}
+
+[class*='flavour_'] .link a {
+  color: var(--cv-flavour);
+}
+
+[class*='flavour_'] .widget::before,
+.widget[class*='flavour_']::before {
+  background: linear-gradient(90deg, var(--cv-flavour), transparent 62%);
+}
+
+.widget[class*='flavour_']:not(.group) {
+  border-color: color-mix(in srgb, var(--cv-flavour) 35%, var(--alpine-line));
+}
+
+/* Group frames always use the theme's own border/accent; flavours stay on
+ * the controls inside the group. */
+
+[class*='flavour_'] .ui-slider-range {
+  background: linear-gradient(90deg, var(--cv-flavour), color-mix(in srgb, var(--cv-flavour) 45%, var(--alpine-brass)));
+}
+
+/* Message centre and toasts — Alpine lodge palette. */
+:root {
+  --cv-msg-bg: rgba(255, 253, 248, 0.97);
+  --cv-msg-text: #1f2723;
+  --cv-msg-border: rgba(31, 39, 35, 0.16);
+  --cv-msg-accent: #a9552f;
+  --cv-msg-badge: #4f5d4a;
+  --cv-msg-badge-text: #fbf8f2;
+  --cv-msg-urgent: #a9552f;
+  --cv-msg-urgent-text: #fbf8f2;
+  --cv-msg-high: #b08d57;
+  --cv-msg-high-text: #1f2723;
+  --cv-msg-normal: #b7c2a8;
+  --cv-msg-normal-text: #1f2723;
+  --cv-msg-low: #e6dfd2;
+  --cv-msg-low-text: #1f2723;
+  --cv-msg-shadow: 0 18px 44px rgba(31, 39, 35, 0.18);
+}
+
+[data-theme='dark'] {
+  --cv-msg-bg: rgba(27, 34, 28, 0.97);
+  --cv-msg-text: #f2ece1;
+  --cv-msg-border: rgba(201, 163, 106, 0.24);
+  --cv-msg-accent: #c9a36a;
+  --cv-msg-badge: #b7c2a8;
+  --cv-msg-badge-text: #151b17;
+  --cv-msg-urgent: #c96a4a;
+  --cv-msg-urgent-text: #151b17;
+  --cv-msg-high: #c9a36a;
+  --cv-msg-high-text: #151b17;
+  --cv-msg-normal: #b7c2a8;
+  --cv-msg-normal-text: #151b17;
+  --cv-msg-low: #2a332b;
+  --cv-msg-low-text: #f2ece1;
+  --cv-msg-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+#notification-center {
+  background: var(--cv-msg-bg);
+  border-left: 3px solid var(--cv-msg-accent);
+  color: var(--cv-msg-text);
+  box-shadow: var(--cv-msg-shadow);
+  font-family: 'Alpine Sans', 'Roboto', Arial, sans-serif;
+}
+
+#notification-center > header,
+#notification-center .message > header,
+#notification-center > footer {
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+#notification-center .message > header {
+  border: 0;
+  padding: 0;
+}
+
+#notification-center > .badge {
+  background: var(--cv-msg-badge);
+  border-color: var(--cv-msg-accent);
+  color: var(--cv-msg-badge-text);
+}
+
+#notification-center > .badge:hover {
+  border-color: var(--cv-msg-accent);
+  filter: brightness(1.08);
+}
+
+#notification-center > .badge.urgent,
+#toast-list .toast.urgent {
+  background: var(--cv-msg-urgent);
+  color: var(--cv-msg-urgent-text);
+}
+
+#notification-center > .badge.high,
+#toast-list .toast.high {
+  background: var(--cv-msg-high);
+  color: var(--cv-msg-high-text);
+}
+
+#notification-center > .badge.normal,
+#toast-list .toast.normal {
+  background: var(--cv-msg-normal);
+  color: var(--cv-msg-normal-text);
+}
+
+#notification-center > .badge.low,
+#toast-list .toast.low {
+  background: var(--cv-msg-low);
+  color: var(--cv-msg-low-text);
+}
+
+#notification-center > header {
+  border-bottom: 2px solid var(--cv-msg-border);
+}
+
+#notification-center > header > h3 {
+  color: var(--cv-msg-text);
+  font-family: 'Alpine Display', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+  font-size: 1.15em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#notification-center > header .hide a {
+  color: var(--cv-msg-accent);
+}
+
+#notification-center .message {
+  border-bottom-color: var(--cv-msg-border);
+}
+
+#notification-center .message.urgent {
+  border-left-color: var(--cv-msg-urgent);
+}
+
+#notification-center .message.high {
+  border-left-color: var(--cv-msg-high);
+}
+
+#notification-center .message.normal {
+  border-left-color: var(--cv-msg-normal);
+}
+
+#notification-center .message.low {
+  border-left-color: var(--cv-msg-low);
+}
+
+#notification-center a {
+  color: var(--cv-msg-accent);
+}
+
+#notification-center .message .delete {
+  color: var(--cv-msg-accent);
+}
+
+#notification-center footer {
+  border-top: 2px solid var(--cv-msg-border);
+}
+
+#notification-center footer .clear:hover {
+  background: var(--cv-msg-border);
+}
+
+#toast-list .toast {
+  background: var(--cv-msg-bg);
+  border: 1px solid var(--cv-msg-border);
+  border-left: 5px solid var(--cv-msg-accent);
+  border-radius: 12px;
+  box-shadow: var(--cv-msg-shadow);
+  color: var(--cv-msg-text);
+  font-family: 'Alpine Sans', 'Roboto', Arial, sans-serif;
+}
+
+#toast-list .toast.urgent {
+  border-left-color: var(--cv-msg-urgent);
+}
+
+#toast-list .toast.high {
+  border-left-color: var(--cv-msg-high);
+}
+
+#toast-list .toast.normal {
+  border-left-color: var(--cv-msg-normal);
+}
+
+#toast-list .toast.low {
+  border-left-color: var(--cv-msg-low);
+}
+
+:root {
+  --cv-msg-accent-text: #fbf8f2;
+}
+
+[data-theme='dark'] {
+  --cv-msg-accent-text: #151b17;
+}
+
+.popup_background,
+.popup.notification,
+.popup_background.notification {
+  background: var(--cv-msg-bg);
+  border: 1px solid var(--cv-msg-border);
+  border-radius: var(--alpine-radius);
+  box-shadow: var(--cv-msg-shadow);
+  color: var(--cv-msg-text);
+  font-family: 'Alpine Sans', 'Roboto', Arial, sans-serif;
+}
+
+.popup_background.error {
+  background: var(--cv-msg-urgent);
+  border-color: var(--cv-msg-urgent);
+  color: var(--cv-msg-urgent-text);
+}
+
+.popup_background.error a {
+  color: var(--cv-msg-urgent-text);
+  text-decoration: underline;
+}
+
+.popup div.head {
+  border-bottom-color: var(--cv-msg-border);
+  color: var(--cv-msg-text);
+}
+
+.popup_close {
+  background: var(--cv-msg-accent);
+  border-color: var(--cv-msg-accent);
+  color: var(--cv-msg-accent-text);
+}
+
+.widget.infotrigger .actor:not(.switchPressed),
+.widget.multitrigger .actor:not(.switchPressed) {
+  border-color: var(--alpine-line);
+  background: var(--alpine-surface-strong);
+  color: var(--alpine-ink);
+}
+
+.widget.multitrigger .actor:not(.switchPressed) {
+  background: transparent;
+}
+
+.widget .actor.badge {
+  width: 2.4em;
+  height: 2.4em;
+  line-height: 2.4em;
+  border: 1px solid var(--cv-msg-border);
+  border-radius: 50%;
+  background: var(--cv-msg-badge);
+  color: var(--cv-msg-badge-text);
+  font-family: 'Alpine Sans', 'Roboto', Arial, sans-serif;
+  font-size: 0.9em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.widget .actor.badge.urgent {
+  background: var(--cv-msg-urgent);
+  color: var(--cv-msg-urgent-text);
+}
+
+.widget .actor.badge.high {
+  background: var(--cv-msg-high);
+  color: var(--cv-msg-high-text);
+}
+
+.widget .actor.badge.normal {
+  background: var(--cv-msg-normal);
+  color: var(--cv-msg-normal-text);
+}
+
+.widget .actor.badge.low {
+  background: var(--cv-msg-low);
+  color: var(--cv-msg-low-text);
+}
+
+body {
+  overflow-x: hidden;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--alpine-line-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: var(--alpine-line-strong);
+}
+
+/* =========================================================================
+ * Customer review fixes
+ * =========================================================================*/
+
+/* Lighting dimmers always use the design metal (warm copper/ember). Slides
+ * that carry their own flavour class (e.g. the R/G/B channels of an rgb
+ * widget) keep that colour in the slider fill. */
+#main .widget.slide:not([class*='flavour_']) .ui-slider-range {
+  --slider-range-color: var(--alpine-copper);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--alpine-copper) 25%, transparent),
+    var(--alpine-copper)
+  ) !important;
+}
+
+/* Daylight dimmers: pastel copper fill instead of the full-strength gradient. */
+[data-theme='light'] #main .widget.slide:not([class*='flavour_']) .ui-slider-range {
+  background: color-mix(in srgb, var(--alpine-copper) 28%, var(--alpine-surface-strong)) !important;
+}
+
+/* Notification badge: a centred, unclipped circle inside its own cell. */
+.widget.notificationcenterbadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  overflow: visible;
+}
+
+.widget.notificationcenterbadge > .actor.badge {
+  margin: 0 auto;
+  text-align: center;
+  box-shadow: 0 0 0 3px rgba(176, 141, 87, 0.2);
+}
+
+/* Footer: never clip the logo on narrow panels; wrap instead. */
+#bottom .footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em 0.6em;
+  max-width: 100%;
+  padding: 0.5em 0.9em;
+}
+
+#bottom .footer img {
+  flex: 0 0 auto;
+}
+
+/* One primary navigation: on wall/desktop the left rail is the navigation, so
+ * the duplicate page list in the top bar is not rendered. */
+@media (min-width: 1100px) {
+  body:has(#navbarLeft .navbar .pagejump) #navbarTop {
+    display: none !important;
+  }
+}
+
+/* Roundbar: the widget draws its own SVG, so it needs the full tile and must
+ * never be clipped by the card. Colours follow the lodge palette instead of
+ * the stock white / #FF8000. */
+#main .widget.roundbar {
+  padding: 0;
+  height: 100%;
+  box-sizing: border-box;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+#main .widget.roundbar::before,
+#main .widget.roundbar::after {
+  content: none;
+  display: none;
+}
+
+#main .widget.roundbar > .actor {
+  height: 100%;
+  display: block;
+  line-height: 0;
+}
+
+#main .widget.roundbar svg {
+  display: block;
+  overflow: visible;
+}
+
+#main .widget.roundbar text.value {
+  font-size: 26px;
+}
+
+#main .widget.roundbar .axis,
+#main .widget.roundbar .major,
+#main .widget.roundbar .minor {
+  stroke: var(--alpine-line-strong);
+}
+
+#main .widget.roundbar .indicator {
+  fill: var(--alpine-copper);
+  stroke: var(--alpine-copper);
+}
+
+#main .widget.roundbar .axislabel {
+  fill: var(--alpine-muted);
+}
+
+/* A slider without a value has nothing to point at: hide the empty handle. */
+#main .widget .ui-slider-handle:empty {
+  display: none;
+}
