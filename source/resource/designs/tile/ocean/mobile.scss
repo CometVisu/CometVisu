@@ -1,0 +1,93 @@
+/*
+ * Ocean — mobile refinements for the `tile` structure.
+ */
+
+@use 'source/resource/designs/tile/tile/mobile';
+
+body {
+  main {
+    padding: 0;
+  }
+
+  main > aside {
+    flex-basis: 100%;
+    margin: 0;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  cv-page {
+    padding: var(--spacing);
+  }
+
+  cv-page.active {
+    min-height: auto;
+  }
+
+  footer > nav > cv-menu[appearance='dock'] {
+    border-radius: 28px 28px 0 0;
+    padding-bottom: calc(var(--spacing) + env(safe-area-inset-bottom));
+  }
+
+  /* Two 171px tiles plus the gap miss the padded content box by a few pixels
+   * and wrap to a single column; shave the group padding on phones. */
+  cv-page.active > cv-group {
+    padding-left: 4px;
+    padding-right: 4px;
+    column-gap: 6px;
+  }
+
+  @media (max-width: 599px) {
+    /* Phones keep the compact icon dock: the labels are bare text nodes in the
+     * link, so zero font-size hides them without removing the icon. */
+    footer > nav > cv-menu[appearance='dock'] .link {
+      font-size: 0 !important;
+      gap: 0;
+    }
+
+    footer > nav > cv-menu[appearance='dock'] .link i {
+      font-size: 1.15rem !important;
+      line-height: 1;
+    }
+
+    cv-spinner .value {
+      font-size: 0.9em;
+    }
+
+    footer > nav > cv-menu[appearance='dock'] {
+      box-sizing: border-box;
+      width: calc(100vw - var(--spacing) * 2);
+      max-width: calc(100vw - var(--spacing) * 2);
+      padding-left: 2px;
+      padding-right: 2px;
+    }
+
+    footer > nav > cv-menu[appearance='dock'] > ul > li {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    footer > nav > cv-menu[appearance='dock'] > ul > li > .link {
+      display: flex;
+      width: auto;
+      padding: 6px 0;
+      justify-content: center;
+      align-items: center;
+    }
+
+    cv-status-chart label.title {
+      font-size: 0.52em;
+      line-height: 1.1;
+    }
+
+    cv-status-chart cv-value {
+      margin: 4px;
+      padding: 1px 6px;
+    }
+
+    cv-status-chart cv-value .value {
+      font-size: 1.8rem;
+    }
+  }
+}

@@ -1,0 +1,143 @@
+/*
+ * Ocean — mobile refinements for the `pure` structure.
+ */
+
+@import url('../pure/mobile.css');
+
+#bottom {
+  display: none !important;
+}
+
+.widget_container {
+  width: 98%;
+}
+
+.widget {
+  margin: 0.25em;
+  padding: 0.55em 0.6em;
+  border-radius: var(--ocean-radius);
+}
+
+.widget > .label {
+  width: 46%;
+  font-size: 0.72em;
+}
+
+.widget.infotrigger > .label {
+  float: none;
+  width: 100%;
+  text-align: left;
+}
+
+.widget.infotrigger > div:not(.label) {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+#navbarLeft,
+#navbarRight {
+  background: rgba(4, 18, 26, 0.92);
+}
+
+@media (max-width: 767px) {
+  #navbarTop .navbar,
+  #navbarBottom .navbar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    padding: 1px;
+    background: var(--ocean-line);
+  }
+
+  #navbarTop .navbar .widget_container,
+  #navbarBottom .navbar .widget_container {
+    display: flex;
+    float: none;
+    width: auto !important;
+    min-width: 0;
+  }
+
+  #navbarTop .navbar .widget_container[data-type='line'],
+  #navbarBottom .navbar .widget_container[data-type='line'] {
+    display: none;
+  }
+
+  #navbarTop .navbar .widget_container:last-child,
+  #navbarBottom .navbar .widget_container:last-child {
+    grid-column: 1 / -1;
+  }
+
+  #navbarTop .navbar .widget.pagejump,
+  #navbarBottom .navbar .widget.pagejump {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 2.75em;
+    margin: 0;
+    padding: 0.45em 0.35em;
+    border-bottom: 2px solid transparent;
+  }
+
+  #navbarTop .navbar .widget.pagejump > .label,
+  #navbarBottom .navbar .widget.pagejump > .label {
+    width: auto;
+    min-width: 0;
+  }
+
+  /* The widget info is absolutely positioned on desktop; on the narrow grid
+   * that makes the temperature overlap the room name. Stack it instead. */
+  #navbarTop .navbar .widget.pagejump,
+  #navbarBottom .navbar .widget.pagejump {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1em;
+  }
+
+  #navbarTop .navbar .widgetinfo,
+  #navbarBottom .navbar .widgetinfo {
+    position: static;
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  #navbarTop .navbar .widgetinfo .widget.info,
+  #navbarBottom .navbar .widgetinfo .widget.info {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 599px) {
+  body {
+    font-size: 4.2mm;
+  }
+
+  #navbarTop .navbar .widget.pagejump > .label,
+  #navbarBottom .navbar .widget.pagejump > .label {
+    font-size: 0.62em;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 399px) {
+  #navbarTop .navbar .widget.pagejump > .label,
+  #navbarBottom .navbar .widget.pagejump > .label {
+    font-size: 0.55em;
+  }
+}
+
+@media (max-width: 359px) {
+  .widget.multitrigger .actor {
+    padding: 0 0.25em;
+    font-size: 0.72em;
+  }
+}

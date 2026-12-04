@@ -96,6 +96,10 @@
         <layout colspan="0"/>
         <label><icon name="scene_bath"/>Bad</label>
       </pagejump>
+      <pagejump target="Ambiente">
+        <layout colspan="0"/>
+        <label><icon name="scene_livingroom"/>Ambiente</label>
+      </pagejump>
       <pagejump target="Technik">
         <layout colspan="0"/>
         <label><icon name="scene_cubby"/>Technik</label>
@@ -110,7 +114,7 @@
     </navbar>
     <navbar position="left" dynamic="true" width="200px">
       <group name="Räume">
-        <pagejump target="Wohnzimmer" name="Wohnen">
+        <pagejump target="Wohnzimmer" name="Wohnen" bind_click_to_widget="true">
           <label>
             <icon name="scene_livingroom"/>
           </label>
@@ -121,7 +125,7 @@
             </info>
           </widgetinfo>
         </pagejump>
-        <pagejump target="Schlafzimmer" name="Schlafen">
+        <pagejump target="Schlafzimmer" name="Schlafen" bind_click_to_widget="true">
           <label>
             <icon name="scene_sleeping_alternat"/>
           </label>
@@ -132,7 +136,7 @@
             </info>
           </widgetinfo>
         </pagejump>
-        <pagejump target="Bad" name="Bad">
+        <pagejump target="Bad" name="Bad" bind_click_to_widget="true">
           <label>
             <icon name="scene_bath"/>
           </label>
@@ -143,14 +147,19 @@
             </info>
           </widgetinfo>
         </pagejump>
-        <pagejump target="Technik" name="Technik">
+        <pagejump target="Technik" name="Technik" bind_click_to_widget="true">
           <label>
             <icon name="scene_cubby"/>
           </label>
         </pagejump>
       </group>
       <group name="Sonstiges">
-        <pagejump target="Temperaturen" name="Temperatur">
+        <pagejump target="Ambiente" name="Ambiente" bind_click_to_widget="true">
+          <label>
+            <icon name="scene_livingroom"/>
+          </label>
+        </pagejump>
+        <pagejump target="Temperaturen" name="Temperatur" bind_click_to_widget="true">
           <label>
             <icon name="temp_temperature"/>
           </label>
@@ -241,6 +250,134 @@
           <label>Helligkeit Blau</label>
           <address transform="DPT:5.001" mode="readwrite">12/7/39</address>
         </slide>
+      </group>
+    </page>
+    <page name="Ambiente" visible="false">
+      <group name="Wohnzimmer Licht" flavour="reef">
+        <layout colspan="4" colspan-m="6" colspan-s="12"/>
+        <switch mapping="Aus_An_Icon">
+          <label>Deckenlicht</label>
+          <address transform="DPT:1.001" mode="readwrite">12/7/21</address>
+        </switch>
+        <slide min="0" max="100" format="%d %%">
+          <label>Dimmlicht</label>
+          <address transform="DPT:5.001" mode="readwrite">12/7/32</address>
+        </slide>
+        <slide min="0" max="100" format="%d %%">
+          <label>Rollladen</label>
+          <address transform="DPT:5.001" mode="readwrite">12/7/33</address>
+        </slide>
+        <multitrigger showstatus="true">
+          <label>Szenen</label>
+          <address transform="DPT:5.010" mode="readwrite">12/7/5</address>
+          <buttons>
+            <button label="An">0</button>
+            <button label="Aus">1</button>
+            <button label="Essen">2</button>
+            <button label="Fernsehen">3</button>
+          </buttons>
+        </multitrigger>
+      </group>
+      <group name="Klima" flavour="lagoon">
+        <layout colspan="4" colspan-m="6" colspan-s="12"/>
+        <infotrigger uplabel="+" upvalue="0.5" downlabel="-" downvalue="-0.5" align="center" format="%.1f °C" change="absolute" min="7" max="30">
+          <label>Sollwert Wohnzimmer</label>
+          <address transform="DPT:9" mode="readwrite">12/7/9</address>
+        </infotrigger>
+        <info format="%.1f °C">
+          <label>Istwert Wohnzimmer</label>
+          <address transform="DPT:9.001" mode="readwrite">12/7/15</address>
+        </info>
+        <multitrigger showstatus="true" mapping="KonnexHVAC">
+          <label>Betriebsart</label>
+          <address transform="DPT:20.102" mode="readwrite">12/7/13</address>
+          <buttons>
+            <button label="Auto">auto</button>
+            <button label="Komfort">comfort</button>
+            <button label="Stand By">standby</button>
+            <button label="Economy">economy</button>
+          </buttons>
+        </multitrigger>
+      </group>
+      <group name="Lichtstimmung" flavour="orchid">
+        <layout colspan="4" colspan-m="6" colspan-s="12"/>
+        <slide min="0" max="100" format="%d %%" flavour="coral">
+          <label>Rot</label>
+          <address transform="DPT:5.001" mode="readwrite">12/7/37</address>
+        </slide>
+        <slide min="0" max="100" format="%d %%" flavour="reef">
+          <label>Grün</label>
+          <address transform="DPT:5.001" mode="readwrite">12/7/38</address>
+        </slide>
+        <slide min="0" max="100" format="%d %%" flavour="lagoon">
+          <label>Blau</label>
+          <address transform="DPT:5.001" mode="readwrite">12/7/39</address>
+        </slide>
+      </group>
+      <group name="System" flavour="beacon">
+        <layout colspan="4" colspan-m="6" colspan-s="12"/>
+        <themetoggle>
+          <label>Theme</label>
+        </themetoggle>
+        <notificationcenterbadge>
+          <layout colspan="2"/>
+        </notificationcenterbadge>
+      </group>
+    </page>
+    <page name="Wallpanel" visible="false">
+      <group name="Licht" flavour="reef">
+        <layout colspan="6" colspan-m="6" colspan-s="12"/>
+        <switch mapping="Aus_An_Icon">
+          <label>Deckenlicht</label>
+          <address transform="DPT:1.001" mode="readwrite">12/7/21</address>
+        </switch>
+        <slide min="0" max="100" format="%d %%">
+          <label>Dimmlicht</label>
+          <address transform="DPT:5.001" mode="readwrite">12/7/32</address>
+        </slide>
+      </group>
+      <group name="Klima" flavour="lagoon">
+        <layout colspan="6" colspan-m="6" colspan-s="12"/>
+        <infotrigger uplabel="+" upvalue="0.5" downlabel="-" downvalue="-0.5" align="center" format="%.1f °C" change="absolute" min="7" max="30">
+          <label>Sollwert</label>
+          <address transform="DPT:9" mode="readwrite">12/7/9</address>
+        </infotrigger>
+        <info format="%.1f °C">
+          <label>Istwert</label>
+          <address transform="DPT:9.001" mode="readwrite">12/7/15</address>
+        </info>
+        <multitrigger showstatus="true" mapping="KonnexHVAC">
+          <label>Betriebsart</label>
+          <address transform="DPT:20.102" mode="readwrite">12/7/13</address>
+          <buttons>
+            <button label="Auto">auto</button>
+            <button label="Komfort">comfort</button>
+            <button label="Stand By">standby</button>
+            <button label="Economy">economy</button>
+          </buttons>
+        </multitrigger>
+      </group>
+      <group name="Szenen" flavour="orchid">
+        <layout colspan="6" colspan-m="6" colspan-s="12"/>
+        <multitrigger showstatus="true">
+          <label>Szenen</label>
+          <address transform="DPT:5.010" mode="readwrite">12/7/5</address>
+          <buttons>
+            <button label="An">0</button>
+            <button label="Aus">1</button>
+            <button label="Essen">2</button>
+            <button label="Fernsehen">3</button>
+          </buttons>
+        </multitrigger>
+      </group>
+      <group name="System" flavour="beacon">
+        <layout colspan="6" colspan-m="6" colspan-s="12"/>
+        <themetoggle>
+          <label>Theme</label>
+        </themetoggle>
+        <notificationcenterbadge>
+          <layout colspan="2"/>
+        </notificationcenterbadge>
       </group>
     </page>
     <page name="Technik" visible="false" type="2d" backdrop="demo/media/demo_flat_circuit.svg" size="fixed">

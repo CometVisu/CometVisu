@@ -1,0 +1,1329 @@
+/*
+ * Ocean — design for the `tile` structure.
+ *
+ * Deep-water glass, cyan horizon lines and a warm brass accent.
+ * The existing tile design is used as the structural base; this file only
+ * supplies the design tokens and component styling.
+ */
+
+@use 'source/resource/designs/tile/tile/basic';
+
+@font-face {
+  font-family: 'Roboto';
+  src: url('../../shared/fonts/inter/Inter-Variable.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Ocean Mono';
+  src: url('../../shared/fonts/jetbrains-mono/JetBrainsMono-Variable.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --appBackground: #061923;
+  --headerBackground: #04121a;
+  --tileBackground: rgba(9, 36, 48, 0.74);
+  --buttonBackground: rgba(8, 31, 42, 0.92);
+  --primaryColor: #3ca4b8;
+  --secondaryColor: #75899e;
+  --borderColor: rgba(132, 219, 228, 0.18);
+  --chart-grid-color: rgba(132, 219, 228, 0.16);
+  --primaryText: #e7f6f8;
+  --secondaryText: #8eb2ba;
+  --disabledText: #54747c;
+  --greenBackground: #1f6f5f;
+  --tileTitleBackground: #082530;
+  --outdatedColor: #ff8f7a;
+  --overlayColor: rgba(3, 14, 20, 0.78);
+  --blockerColor: rgba(3, 14, 20, 0.82);
+  --rippleBackgroundColor: rgba(111, 227, 225, 0.18);
+  --shadowColor: rgba(0, 0, 0, 0.38);
+  --headerShadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --pvColor: #3ca4b8;
+  --gridInjectColor: #3ca4b8;
+  --gridConsumeColor: #d95f4e;
+  --batteryInjectColor: #3ca4b8;
+  --batteryConsumeColor: #d4a359;
+  --powerConsumeColor: #d95f4e;
+  --powerProductionColor: #d4a359;
+  --gasColor: #d4a359;
+  --waterColor: #3ca4b8;
+  --chart-series-1: #d4a359;
+  --chart-series-2: #3ca4b8;
+  --chart-series-3: #d8b273;
+  --chart-series-4: #a8864d;
+  --spacing: 8px;
+  --defaultButtonSize: 56px;
+
+  --ocean-glass: rgba(9, 36, 48, 0.74);
+  --ocean-line: rgba(132, 219, 228, 0.18);
+  --ocean-line-strong: rgba(132, 219, 228, 0.36);
+  --ocean-accent: #3ca4b8;
+  --ocean-accent-soft: rgba(60, 164, 184, 0.18);
+  --ocean-brass: #d4a359;
+  --ocean-danger: #d95f4e;
+  --ocean-radius: 16px;
+
+  --cv-bg-canvas: var(--appBackground);
+  --cv-bg-elevated: var(--tileBackground);
+  --cv-border-hairline: var(--ocean-line);
+  --cv-text-primary: var(--primaryText);
+  --cv-text-secondary: var(--secondaryText);
+  --cv-accent-warm: var(--ocean-brass);
+  --cv-accent-cool: var(--ocean-accent);
+  --cv-accent-alert: var(--ocean-danger);
+  --cv-radius-card: var(--ocean-radius);
+  --cv-radius-control: 10px;
+}
+
+[data-theme='light'] {
+  --appBackground: #e7f1f3;
+  --headerBackground: #dce9ec;
+  --tileBackground: rgba(255, 255, 255, 0.82);
+  --buttonBackground: rgba(255, 255, 255, 0.94);
+  --primaryColor: #0f7d86;
+  --secondaryColor: #5f7c83;
+  --borderColor: rgba(15, 125, 134, 0.22);
+  --chart-grid-color: rgba(15, 125, 134, 0.16);
+  --primaryText: #0d2a33;
+  --secondaryText: #4f6b72;
+  --disabledText: #94a8ad;
+  --greenBackground: #2c8a78;
+  --tileTitleBackground: #d4e5e8;
+  --outdatedColor: #c43d2e;
+  --overlayColor: rgba(255, 255, 255, 0.78);
+  --blockerColor: rgba(230, 240, 242, 0.86);
+  --rippleBackgroundColor: rgba(15, 125, 134, 0.14);
+  --shadowColor: rgba(13, 42, 51, 0.12);
+  --headerShadow: 0 10px 24px rgba(13, 42, 51, 0.12);
+  --pvColor: #1e5b70;
+  --gridInjectColor: #1e5b70;
+  --gridConsumeColor: #b84a39;
+  --batteryInjectColor: #1e5b70;
+  --batteryConsumeColor: #a8864d;
+  --powerConsumeColor: #b84a39;
+  --powerProductionColor: #a8864d;
+  --gasColor: #a8864d;
+  --waterColor: #1e5b70;
+  --chart-series-1: #a8864d;
+  --chart-series-2: #1e5b70;
+  --chart-series-3: #a8864d;
+  --chart-series-4: #6e5a3d;
+
+  --ocean-glass: rgba(255, 255, 255, 0.82);
+  --ocean-line: rgba(15, 125, 134, 0.18);
+  --ocean-line-strong: rgba(15, 125, 134, 0.36);
+  --ocean-accent: #1e5b70;
+  --ocean-accent-soft: rgba(30, 91, 112, 0.12);
+  --ocean-brass: #a8864d;
+  --ocean-danger: #b84a39;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(111, 227, 225, 0.12), transparent 55%),
+    radial-gradient(900px 500px at 85% 110%, rgba(216, 178, 115, 0.09), transparent 60%),
+    linear-gradient(180deg, #061923 0%, #031018 100%);
+  color: var(--primaryText);
+  font-family: 'Roboto', Arial, sans-serif;
+}
+
+[data-theme='light'] body {
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(15, 125, 134, 0.1), transparent 55%),
+    radial-gradient(900px 500px at 85% 110%, rgba(168, 117, 50, 0.08), transparent 60%),
+    linear-gradient(180deg, #eef5f6 0%, #dfeaed 100%);
+}
+
+/* The base tile design nests its component rules below `body`. Mirror that
+ * here so these overrides have the same specificity and win by source order. */
+body {
+  header,
+  footer {
+    background: rgba(4, 18, 26, 0.72);
+    border-color: var(--borderColor);
+    backdrop-filter: blur(16px);
+  }
+
+  @at-root {
+    [data-theme='light'] header,
+    [data-theme='light'] footer {
+      background: rgba(220, 233, 236, 0.82);
+    }
+  }
+
+  main {
+    padding: calc(var(--spacing) * 1.5);
+  }
+
+  main > aside {
+    flex: 0 0 240px;
+    border-radius: var(--ocean-radius);
+    border: 1px solid var(--ocean-line);
+    background: rgba(5, 22, 31, 0.62);
+    backdrop-filter: blur(14px);
+    margin: calc(var(--spacing) * 1.5) 0;
+  }
+
+  cv-page {
+    padding: calc(var(--spacing) * 1.5);
+  }
+
+  cv-page.active {
+    min-height: calc(100dvh - 2 * var(--spacing));
+    align-content: start;
+  }
+
+  cv-widget,
+  .cv-widget,
+  cv-tile {
+    position: relative;
+    border-radius: var(--ocean-radius);
+    border: 1px solid var(--ocean-line);
+    background: linear-gradient(180deg, rgba(19, 57, 72, 0.52), rgba(6, 26, 36, 0.74)), var(--tileBackground);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+    backdrop-filter: blur(16px) saturate(120%);
+    overflow: hidden;
+  }
+
+  cv-widget > cv-tile,
+  .cv-widget > cv-tile {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  cv-widget::before,
+  .cv-widget::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--ocean-accent), transparent);
+    opacity: 0.6;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  cv-widget::after,
+  .cv-widget::after {
+    content: none;
+  }
+
+  cv-group[open] > summary,
+  cv-group > summary {
+    border: 1px solid var(--ocean-line);
+    border-left: 2px solid color-mix(in srgb, var(--ocean-brass) 55%, transparent);
+    border-radius: var(--ocean-radius);
+    background: var(--tileBackground);
+    box-shadow: none;
+  }
+
+  /* In daylight the white tiles and white group headers blend into the pale
+   * page, so it was impossible to see which tiles belong to a group. Give the
+   * group itself a subtle card surface. Dark mode already reads fine. */
+  @at-root {
+    [data-theme='light'] cv-group:not(.empty) {
+      background: color-mix(in srgb, var(--tileBackground) 70%, transparent);
+      border-radius: var(--cv-radius-card);
+      box-shadow: inset 0 0 0 1px var(--cv-border-hairline);
+      /* Keep the last row off the panel edge, matching the row gap. */
+      padding-bottom: var(--spacing);
+    }
+  }
+
+  cv-group > summary > label.title::before {
+    content: none;
+  }
+
+  @at-root {
+    [data-theme='light'] cv-widget,
+    [data-theme='light'] .cv-widget,
+    [data-theme='light'] cv-tile {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.86), rgba(240, 248, 250, 0.62)), var(--tileBackground);
+      box-shadow: 0 18px 40px rgba(13, 42, 51, 0.12);
+    }
+  }
+
+  cv-button {
+    border-radius: 16px;
+    background: rgba(8, 31, 42, 0.92);
+    border-color: var(--ocean-line-strong);
+    color: var(--secondaryColor);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 0 0 1px rgba(111, 227, 225, 0.04);
+    transition:
+      background 140ms ease,
+      color 140ms ease,
+      border-color 140ms ease,
+      box-shadow 140ms ease,
+      transform 80ms ease;
+  }
+
+  cv-button:active:not(.progress) {
+    transform: translateY(1px) scale(0.98);
+  }
+
+  cv-button.active:not(.progress) {
+    color: #d9f4f7;
+    background: color-mix(in srgb, var(--ocean-accent) 18%, transparent);
+    border-color: color-mix(in srgb, var(--ocean-accent) 58%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ocean-accent) 12%, transparent);
+    font-weight: 600;
+  }
+
+  @at-root {
+    [data-theme='light'] cv-button.active:not(.progress) {
+      color: #0d2a33;
+      background: color-mix(in srgb, var(--ocean-accent) 10%, transparent);
+      border-color: color-mix(in srgb, var(--ocean-accent) 45%, transparent);
+      box-shadow: none;
+    }
+  }
+
+  cv-button.round-button {
+    border-radius: 50%;
+  }
+
+  cv-slider input[type='range'] {
+    height: 44px;
+    background: rgba(4, 18, 26, 0.82);
+    border: 1px solid var(--ocean-line);
+    border-radius: var(--cv-radius-control);
+    opacity: 1;
+  }
+
+  cv-slider input[type='range']::-webkit-slider-thumb {
+    width: 4px;
+    height: 28px;
+    border-radius: 2px;
+    background: var(--ocean-brass);
+    box-shadow: none;
+  }
+
+  cv-slider input[type='range']::-moz-range-thumb {
+    width: 4px;
+    height: 28px;
+    border-radius: 2px;
+    background: var(--ocean-brass);
+    box-shadow: none;
+  }
+
+  cv-value label.value,
+  cv-value .value,
+  cv-spinner .value {
+    color: var(--primaryText);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+  }
+
+  cv-value label.unit {
+    color: var(--secondaryText);
+    font-size: 0.72em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    margin-left: 0.2em;
+  }
+
+  header:has(> label.title) {
+    height: auto;
+    min-height: 32px;
+  }
+
+  cv-info label.title,
+  cv-status label.title,
+  cv-status-chart label.title {
+    color: var(--secondaryText);
+    font-size: 0.64em;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    line-height: 1.15;
+    max-width: 100%;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    padding: 3px 6px;
+    text-overflow: clip;
+    text-transform: uppercase;
+    white-space: normal;
+  }
+
+  cv-status-chart cv-value {
+    align-self: start;
+    justify-self: start;
+    width: fit-content;
+    margin: calc(var(--spacing) * 0.75);
+    padding: 0;
+    /* No backdrop: the value sits on top of the background chart and the
+     * graph must stay visible everywhere. Use a subtle text-shadow instead. */
+    background: none;
+    border: none;
+    backdrop-filter: none;
+    text-shadow: 0 1px 2px color-mix(in srgb, var(--appBackground) 80%, transparent);
+    position: relative;
+    z-index: 5;
+  }
+
+  cv-status cv-value {
+    align-self: start;
+    justify-self: start;
+    width: fit-content;
+    margin: calc(var(--spacing) * 0.75);
+    padding: 2px 8px;
+    border: 1px solid var(--ocean-line);
+    border-radius: var(--cv-radius-control);
+    background: rgba(4, 18, 26, 0.86);
+    backdrop-filter: blur(8px);
+    position: relative;
+    z-index: 5;
+  }
+
+  @at-root {
+    [data-theme='light'] cv-status cv-value {
+      background: rgba(255, 255, 255, 0.94);
+    }
+  }
+
+  cv-shutter cv-tile {
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(132, 219, 228, 0.08) 0,
+      rgba(132, 219, 228, 0.08) 1px,
+      transparent 1px,
+      transparent 7px
+    );
+  }
+
+  cv-rtc cv-spinner .value.primary,
+  cv-rtc .value.primary {
+    font-family: 'Roboto', Arial, sans-serif;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  cv-chart .chart-title {
+    fill: var(--primaryText);
+  }
+
+  cv-chart .grid line,
+  cv-chart .axis line {
+    stroke: var(--chart-grid-color);
+  }
+
+  cv-energy {
+    --energy-line: var(--ocean-line);
+  }
+
+  cv-list {
+    border-radius: var(--ocean-radius);
+    border: 1px solid var(--ocean-line);
+    background: rgba(5, 22, 31, 0.55);
+    overflow: hidden;
+  }
+
+  /* Only the TR-064 call list kept its dark night surface in the daylight
+   * theme. Scope the override to that list and stay transparent, so the
+   * group/tile surface underneath is not repainted. */
+  @at-root {
+    [data-theme='light'] cv-list:has(> model[class*='CallList']) {
+      background: transparent;
+    }
+  }
+
+  cv-listitem {
+    border-bottom: 1px solid var(--ocean-line);
+  }
+
+  cv-listitem:last-child {
+    border-bottom: 0;
+  }
+
+  cv-switch,
+  cv-dimmer,
+  cv-shutter,
+  cv-rtc,
+  cv-media-player {
+    border-radius: var(--ocean-radius);
+  }
+
+  cv-switch .value,
+  cv-dimmer .value,
+  cv-shutter .value,
+  cv-rtc .value,
+  cv-media-player .value {
+    font-variant-numeric: tabular-nums;
+  }
+
+  cv-info .secondary,
+  cv-status .secondary,
+  cv-small-status .secondary {
+    color: var(--secondaryText);
+    letter-spacing: 0.04em;
+  }
+
+  cv-small-status {
+    border-radius: 10px;
+    border: 1px solid var(--ocean-line);
+    background: rgba(5, 22, 31, 0.55);
+  }
+
+  cv-select {
+    border-radius: var(--cv-radius-control);
+    border: 1px solid var(--ocean-line);
+    background: rgba(5, 22, 31, 0.5);
+    overflow: visible;
+  }
+
+  cv-spinner {
+    border-radius: var(--cv-radius-control);
+    border: 1px solid var(--ocean-line);
+    background: rgba(5, 22, 31, 0.5);
+    overflow: hidden;
+  }
+
+  @at-root {
+    [data-theme='light'] cv-select,
+    [data-theme='light'] cv-spinner,
+    [data-theme='light'] cv-small-status {
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    [data-theme='light'] cv-spinner .decrease,
+    [data-theme='light'] cv-spinner .increase {
+      background: rgba(15, 30, 46, 0.05);
+      color: var(--primaryText);
+    }
+  }
+
+  cv-rtc.cv-widget,
+  cv-widget:has(cv-select .popup.open),
+  .cv-widget:has(cv-select .popup.open),
+  cv-rtc > cv-tile,
+  cv-tile:has(cv-select .popup.open) {
+    overflow: visible;
+  }
+
+  cv-rtc:has(cv-select .popup.open) {
+    position: relative;
+    z-index: 20;
+  }
+
+  cv-select cv-option {
+    border-bottom: 1px solid var(--ocean-line);
+  }
+
+  cv-select cv-option[selected] {
+    color: var(--ocean-accent);
+    background: var(--ocean-accent-soft);
+  }
+
+  cv-spinner .decrease,
+  cv-spinner .increase {
+    border-radius: 10px;
+    background: rgba(8, 31, 42, 0.9);
+  }
+
+  cv-spinner .decrease:hover,
+  cv-spinner .increase:hover {
+    color: var(--ocean-accent);
+  }
+
+  cv-spinner .decrease:active,
+  cv-spinner .increase:active {
+    color: var(--ocean-accent);
+    background: var(--ocean-accent-soft);
+  }
+
+  cv-web,
+  cv-link {
+    border-radius: var(--ocean-radius);
+    overflow: hidden;
+    border: 1px solid var(--ocean-line);
+  }
+
+  cv-web iframe {
+    border-radius: inherit;
+  }
+
+  cv-popup,
+  cv-tile.popup {
+    border-radius: var(--ocean-radius);
+    border: 1px solid var(--ocean-line);
+    background: rgba(5, 25, 35, 0.96);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(18px);
+  }
+
+  @at-root {
+    [data-theme='light'] cv-popup,
+    [data-theme='light'] cv-tile.popup {
+      background: rgba(247, 252, 253, 0.97);
+    }
+  }
+
+  .modal-popup-blocker {
+    background: rgba(3, 14, 20, 0.62);
+    backdrop-filter: blur(4px);
+  }
+
+  footer > nav > cv-menu[appearance='dock'] {
+    background: rgba(8, 31, 42, 0.92);
+    border: 1px solid var(--ocean-line);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(18px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  @at-root {
+    [data-theme='light'] footer > nav > cv-menu[appearance='dock'] {
+      background: rgba(255, 255, 255, 0.92);
+    }
+  }
+
+  cv-menu {
+    --menu-active: var(--ocean-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    cv-tile,
+    cv-button,
+    cv-popup {
+      transition: none;
+    }
+  }
+}
+
+/* Message centre and toasts — Ocean marine palette. */
+:root {
+  --cv-msg-bg: rgba(5, 25, 35, 0.97);
+  --cv-msg-text: #e7f6f8;
+  --cv-msg-border: rgba(132, 219, 228, 0.26);
+  --cv-msg-accent: #6fe3e1;
+  --cv-msg-badge: #0c3340;
+  --cv-msg-badge-text: #e7f6f8;
+  --cv-msg-urgent: #ff8f7a;
+  --cv-msg-urgent-text: #04121a;
+  --cv-msg-high: #d8b273;
+  --cv-msg-high-text: #04121a;
+  --cv-msg-normal: #f3ffff;
+  --cv-msg-normal-text: #04121a;
+  --cv-msg-low: #1d4652;
+  --cv-msg-low-text: #e7f6f8;
+  --cv-msg-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme='light'] {
+  --cv-msg-bg: rgba(247, 252, 253, 0.98);
+  --cv-msg-text: #0b2a33;
+  --cv-msg-border: rgba(15, 125, 134, 0.22);
+  --cv-msg-accent: #0f7d86;
+  --cv-msg-badge: #0f7d86;
+  --cv-msg-badge-text: #ffffff;
+  --cv-msg-urgent: #b44935;
+  --cv-msg-urgent-text: #ffffff;
+  --cv-msg-high: #a87532;
+  --cv-msg-high-text: #ffffff;
+  --cv-msg-normal: #d9eef0;
+  --cv-msg-normal-text: #0b2a33;
+  --cv-msg-low: #e6eff1;
+  --cv-msg-low-text: #0b2a33;
+  --cv-msg-shadow: 0 18px 44px rgba(13, 42, 51, 0.18);
+}
+
+#notification-center {
+  background: var(--cv-msg-bg);
+  border-left: 3px solid var(--cv-msg-accent);
+  color: var(--cv-msg-text);
+  box-shadow: var(--cv-msg-shadow);
+  font-family: 'Roboto', Arial, sans-serif;
+}
+
+#notification-center > header,
+#notification-center .message > header,
+#notification-center > footer {
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+#notification-center .message > header {
+  border: 0;
+  padding: 0;
+}
+
+#notification-center > .badge {
+  background: var(--cv-msg-badge);
+  border-color: var(--cv-msg-accent);
+  color: var(--cv-msg-badge-text);
+}
+
+#notification-center > .badge:hover {
+  border-color: var(--cv-msg-accent);
+  filter: brightness(1.08);
+}
+
+#notification-center > .badge.urgent,
+#toast-list .toast.urgent {
+  background: var(--cv-msg-urgent);
+  color: var(--cv-msg-urgent-text);
+}
+
+#notification-center > .badge.high,
+#toast-list .toast.high {
+  background: var(--cv-msg-high);
+  color: var(--cv-msg-high-text);
+}
+
+#notification-center > .badge.normal,
+#toast-list .toast.normal {
+  background: var(--cv-msg-normal);
+  color: var(--cv-msg-normal-text);
+}
+
+#notification-center > .badge.low,
+#toast-list .toast.low {
+  background: var(--cv-msg-low);
+  color: var(--cv-msg-low-text);
+}
+
+#notification-center > header {
+  border-bottom: 2px solid var(--cv-msg-border);
+}
+
+#notification-center > header > h3 {
+  color: var(--cv-msg-text);
+  font-family: 'Roboto', Arial, sans-serif;
+  font-size: 1.05em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+#notification-center > header .hide a {
+  color: var(--cv-msg-accent);
+}
+
+#notification-center .message {
+  border-bottom-color: var(--cv-msg-border);
+}
+
+#notification-center .message.urgent {
+  border-left-color: var(--cv-msg-urgent);
+}
+
+#notification-center .message.high {
+  border-left-color: var(--cv-msg-high);
+}
+
+#notification-center .message.normal {
+  border-left-color: var(--cv-msg-normal);
+}
+
+#notification-center .message.low {
+  border-left-color: var(--cv-msg-low);
+}
+
+#notification-center a {
+  color: var(--cv-msg-accent);
+}
+
+#notification-center .message .delete {
+  color: var(--cv-msg-accent);
+}
+
+#notification-center footer {
+  border-top: 2px solid var(--cv-msg-border);
+}
+
+#notification-center footer .clear:hover {
+  background: var(--cv-msg-border);
+}
+
+#toast-list .toast {
+  background: var(--cv-msg-bg);
+  border: 1px solid var(--cv-msg-border);
+  border-left: 5px solid var(--cv-msg-accent);
+  border-radius: 12px;
+  box-shadow: var(--cv-msg-shadow);
+  color: var(--cv-msg-text);
+  font-family: 'Roboto', Arial, sans-serif;
+}
+
+#toast-list .toast.urgent {
+  border-left-color: var(--cv-msg-urgent);
+}
+
+#toast-list .toast.high {
+  border-left-color: var(--cv-msg-high);
+}
+
+#toast-list .toast.normal {
+  border-left-color: var(--cv-msg-normal);
+}
+
+#toast-list .toast.low {
+  border-left-color: var(--cv-msg-low);
+}
+
+:root {
+  --cv-msg-accent-text: #04121a;
+}
+
+[data-theme='light'] {
+  --cv-msg-accent-text: #ffffff;
+}
+
+.popup_background,
+.popup.notification,
+.popup_background.notification {
+  background: var(--cv-msg-bg);
+  border: 1px solid var(--cv-msg-border);
+  border-radius: var(--ocean-radius);
+  box-shadow: var(--cv-msg-shadow);
+  color: var(--cv-msg-text);
+  font-family: 'Roboto', Arial, sans-serif;
+}
+
+.popup_background.error {
+  background: var(--cv-msg-urgent);
+  border-color: var(--cv-msg-urgent);
+  color: var(--cv-msg-urgent-text);
+}
+
+.popup_background.error a {
+  color: var(--cv-msg-urgent-text);
+  text-decoration: underline;
+}
+
+.popup div.head {
+  border-bottom-color: var(--cv-msg-border);
+  color: var(--cv-msg-text);
+}
+
+.popup_close {
+  background: var(--cv-msg-accent);
+  border-color: var(--cv-msg-accent);
+  color: var(--cv-msg-accent-text);
+}
+
+body cv-widget.cv-widget > header,
+body .cv-widget.cv-widget > header {
+  height: auto;
+  min-height: 32px;
+}
+
+body cv-widget.cv-widget cv-button .button-label {
+  font-size: 0.55em;
+  letter-spacing: 0;
+  line-height: 1.1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+body cv-widget.cv-widget cv-button label.primary,
+body cv-widget.cv-widget cv-button label.secondary,
+body cv-widget.cv-widget cv-listitem label.primary,
+body cv-widget.cv-widget cv-listitem label.secondary {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+body cv-widget.cv-widget > header label.title,
+body .cv-widget.cv-widget > header label.title {
+  font-size: 0.64em;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  padding: 3px 6px;
+  text-overflow: clip;
+  text-transform: uppercase;
+  white-space: normal;
+}
+
+cv-value,
+cv-spinner,
+cv-chart text,
+.value,
+.badge {
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ocean-line-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: var(--ocean-line-strong);
+}
+
+  /* ---------------------------------------------------------------------- *
+   * Round progress / gauges
+   *
+   * The base design centers the value label on the whole (square) box, which
+   * makes it cover the arc of a semi-circle gauge. Pin it into the open area
+   * below the arc instead and keep it from growing beyond the tile.
+   * ---------------------------------------------------------------------- */
+  cv-info cv-round-progress,
+  cv-value cv-round-progress,
+  body cv-round-progress {
+    width: 100%;
+    max-width: 100%;
+    /* the value label sits below the arc, so don't clip it and reserve space */
+    overflow: visible;
+    padding-bottom: 2.6rem;
+
+    &[type='semiCircle']:not(svg) {
+      padding-bottom: 0;
+    }
+
+    svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    label {
+      position: absolute;
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: 0 4px;
+      font-weight: 500;
+      line-height: 1.15;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    label.value {
+      color: var(--primaryText);
+    }
+
+    label:not(.value) {
+      font-size: 0.7rem;
+      color: var(--secondaryText);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    &[type='semiCircle']:not(svg) label.value {
+      /* place the value in the flat, open area below the arc instead of
+       * centering it on the box where it would cross the arc */
+      top: calc(var(--cv-progress-radius, 60px) - 0.55em);
+      bottom: auto;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    &[type='semiCircle']:not(svg) .value {
+      font-size: 1.1rem;
+      letter-spacing: 0.01em;
+    }
+
+
+    path.bar,
+    circle.bar {
+      stroke: var(--ocean-accent);
+    }
+
+    path.bg,
+    circle.bg {
+      stroke: var(--ocean-line-strong);
+    }
+  }
+
+  /* Energy flow: the base design draws inactive connections with
+   * `--borderColor`, a translucent hairline colour here, which makes the lines
+   * and arrow heads nearly invisible. Use a visible muted colour instead so the
+   * flow graph stays readable. */
+  cv-flow path.connection.disabled {
+    stroke: color-mix(in srgb, var(--secondaryText) 60%, transparent);
+  }
+
+  cv-flow defs > marker.connection.disabled {
+    stroke: var(--secondaryText);
+    fill: var(--secondaryText);
+  }
+
+  /* Charts: keep the series area free of overlaid values/labels. */
+  cv-status-chart,
+  cv-status-chart cv-tile {
+    position: relative;
+  }
+
+  cv-status-chart cv-value,
+  cv-status-chart .value {
+    max-width: calc(100% - var(--spacing) * 2);
+  }
+
+  cv-status-chart label.value[value-size='large'] {
+    font-size: clamp(1.4rem, 7cqi, 2.2rem);
+    line-height: 1;
+  }
+
+  cv-status-chart cv-chart[background='true'] > svg {
+    opacity: 0.7 !important;
+  }
+
+  cv-status-chart svg.chart,
+  cv-chart svg.chart {
+    margin-top: calc(var(--spacing) * 2);
+  }
+
+  /* A chart that is the only widget of its group fills the card instead of
+   * leaving half of the group empty. */
+  cv-group > cv-status-chart,
+  cv-group > cv-chart,
+  cv-group > cv-energy {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* Media player gets the full card width instead of a narrow corner. */
+  cv-group > cv-media-player {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* Scene buttons keep their circular shape but share the row evenly. */
+  cv-group > cv-button.scene-button {
+    flex: 0 0 auto;
+    margin-inline: auto;
+  }
+
+  /* Keep the fixed dock above all page content. */
+  main > cv-page.active {
+    padding-bottom: calc(var(--spacing) * 14);
+  }
+
+  body:has(> footer) > footer,
+  body > footer {
+    position: relative;
+    z-index: 100;
+  }
+
+  /* Dock the navigation menu to the bottom edge of the screen instead of
+   * floating it above the footer. */
+  body > footer > nav > cv-menu[appearance='dock'],
+  body > nav > cv-menu[appearance='dock'] {
+    bottom: var(--spacing);
+    transform: translateX(-50%);
+    border-radius: var(--alpine-radius, 16px) var(--alpine-radius, 16px) 0 0;
+
+    &[show-labels='false'] {
+      transform: translateX(-50%);
+    }
+  }
+
+  body:has(> footer) {
+    padding-bottom: 0;
+  }
+
+/* =========================================================================
+ * Design-review fixes
+ * =========================================================================*/
+
+body {
+  /* Group chevrons must stay readable on both themes. The base design hard
+   * codes a near-white glyph which disappears on daylight surfaces. */
+  cv-group > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  cv-group > summary::before {
+    position: static;
+    inset: auto;
+    flex: 0 0 auto;
+    margin: 0;
+    color: var(--primaryText);
+    background: color-mix(in srgb, var(--primaryText) 12%, transparent);
+  }
+
+  cv-group[open] > summary::before {
+    color: var(--primaryColor);
+    background: color-mix(in srgb, var(--primaryColor) 18%, transparent);
+  }
+
+  /* Spinner values (RTC, target temperature) must stay on one line and keep
+   * clear of the chevrons. */
+  cv-spinner {
+    column-gap: 0.3em;
+  }
+
+  cv-spinner .value {
+    white-space: nowrap;
+  }
+
+  cv-spinner > .left,
+  cv-spinner > .right {
+    flex: 0 0 auto;
+    padding: 0 0.3em;
+  }
+
+  /* Top status bar: value and label need a visible gap ("0 an"). */
+  cv-small-status cv-value {
+    margin-right: 0.35em;
+  }
+
+  /* Dock: reserve space at both ends so the expander chevron is never cut. */
+  body > footer > nav > cv-menu[appearance='dock'],
+  body > nav > cv-menu[appearance='dock'] {
+    padding-inline: 0.4em;
+  }
+
+  cv-menu[appearance='dock'] .expander {
+    margin-inline: 0.2em;
+  }
+
+  /* Chart metric keeps its own Ocean palette instead of the stock bright
+   * orange. Deliberately no clean zone and no value plate: the graph has to
+   * stay completely visible behind the value. */
+  cv-status-chart cv-value,
+  cv-status-chart .value {
+    position: relative;
+    z-index: 5;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    text-shadow:
+      0 1px 3px color-mix(in srgb, var(--appBackground) 90%, transparent),
+      0 0 10px color-mix(in srgb, var(--appBackground) 75%, transparent);
+  }
+
+  cv-status-chart svg g.line > path {
+    stroke: var(--chart-series-3) !important;
+  }
+
+  cv-status-chart svg g.area > path {
+    fill: color-mix(in srgb, var(--chart-series-3) 22%, transparent) !important;
+  }
+
+  cv-status-chart cv-chart[background='true'] > svg {
+    opacity: 0.5 !important;
+  }
+
+  /* Media player volume: value above the track instead of on top of it. */
+  cv-media-player cv-slider {
+    padding-top: 1.6em;
+  }
+
+  cv-media-player cv-slider label.value {
+    top: 0;
+    transform: translate(-50%, 0);
+  }
+
+  cv-media-player cv-slider cv-icon {
+    margin: 0 0.25em;
+  }
+
+  /* Dimmer: breathing room above the vertical slider and a sub-label that
+   * stays on two lines. */
+  cv-dimmer > cv-tile {
+    padding-top: var(--spacing);
+  }
+
+  cv-dimmer cv-slider.vertical label.value {
+    top: 0.35em;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--appBackground) 78%, transparent);
+  }
+
+  cv-dimmer label.secondary {
+    font-size: 0.76em;
+    line-height: 1.15;
+    overflow-wrap: normal;
+    word-break: normal;
+    max-height: 2.35em;
+    overflow: hidden;
+  }
+
+  /* Dock: align with the content column (aside is 240px wide) and show the
+   * active page as a proper pill instead of a colour-only change. */
+  body:has(main > aside) > footer > nav > cv-menu[appearance='dock'] {
+    left: calc(50% + 120px);
+  }
+
+  @media (max-width: 900px) {
+    body:has(main > aside) > footer > nav > cv-menu[appearance='dock'] {
+      left: 50%;
+    }
+  }
+
+  cv-menu[appearance='dock'] li.active > .link {
+    color: var(--menu-active, var(--primaryColor));
+    background: color-mix(in srgb, var(--menu-active, var(--primaryColor)) 16%, transparent);
+    border-radius: 999px;
+  }
+
+  /* Wall panels: use two group columns to form a Bento grid. The curated
+   * wall page uses the full width, so the demo sidebar is not needed. */
+  main:has(cv-page#wallpanel.active) > aside {
+    display: none;
+  }
+
+  /* Tighter cells let three cards sit side by side on a 1280px panel. */
+  main:has(cv-page#wallpanel.active) cv-page#wallpanel {
+    --tileCellWidth: 62px;
+  }
+
+  /* Inactive pages must not reserve 24px of flex space each; otherwise the
+   * active page is shifted right and loses usable width on every screen. */
+  main > cv-page:not(.active):not(.sub-active) {
+    display: none;
+  }
+
+  @media (min-width: 1100px) {
+    cv-page.active > cv-group {
+      flex: 1 1 calc(50% - var(--spacing));
+    }
+
+    /* Content-proportional Bento grid. Groups that hold one small row get a
+     * narrow span; widget-dense groups get the wide one. */
+    main > cv-page#wallpanel.active,
+    main > cv-page#showcase.active {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: var(--spacing);
+      align-items: start;
+      align-content: start;
+      /* fixed dock overlays the bottom edge */
+      padding-bottom: calc(var(--spacing) * 9);
+    }
+
+    main > cv-page#wallpanel.active > h1,
+    main > cv-page#showcase.active > h1 {
+      grid-column: 1 / -1;
+    }
+
+    main > cv-page#wallpanel.active > cv-group {
+      flex: none;
+    }
+
+    cv-page#wallpanel > cv-group:nth-of-type(1) {
+      grid-column: span 3;
+    }
+
+    cv-page#wallpanel > cv-group:nth-of-type(2) {
+      grid-column: span 3;
+    }
+
+    cv-page#wallpanel > cv-group:nth-of-type(3) {
+      grid-column: span 4;
+    }
+
+    cv-page#wallpanel > cv-group:nth-of-type(4) {
+      grid-column: span 2;
+    }
+
+    main > cv-page#showcase.active > cv-group {
+      flex: none;
+    }
+
+    cv-page#showcase > cv-group:nth-of-type(1),
+    cv-page#showcase > cv-group:nth-of-type(2) {
+      grid-column: span 3;
+    }
+
+    cv-page#showcase > cv-group:nth-of-type(3),
+    cv-page#showcase > cv-group:nth-of-type(4),
+    cv-page#showcase > cv-group:nth-of-type(5) {
+      grid-column: span 2;
+    }
+  }
+
+  /* Short landscape panels need a more compact tile rhythm. */
+  /* Scene buttons need a readable label below the glyph. */
+  cv-button.scene-button .button-label {
+    font-size: 0.62em;
+    line-height: 1.1;
+    max-height: 2.2em;
+    white-space: normal;
+    text-overflow: clip;
+    overflow: hidden;
+  }
+}
+
+/* Short landscape panels need a more compact tile rhythm so the Bento grid
+ * fits without scrolling. */
+@media (min-width: 1100px) and (max-height: 900px) {
+  :root {
+    --tileCellHeight: 64px;
+  }
+
+  body main {
+    padding: 4px;
+  }
+
+  body cv-page.active {
+    min-height: auto;
+    padding: 4px;
+  }
+
+  body cv-page.active > h1 {
+    margin: 0 0 4px;
+  }
+
+  body main.has-dock > cv-page.active,
+  body main > cv-page.active {
+    padding-bottom: var(--spacing);
+  }
+}
+
+/* Riviera Daylight: replace the charcoal control blocks that were lifted from
+ * the dark theme with the light surface tokens. */
+[data-theme='light'] body cv-button {
+  background: var(--buttonBackground);
+  border-color: var(--borderColor);
+  color: var(--primaryText);
+}
+
+[data-theme='light'] body cv-button.active:not(.progress) {
+  color: var(--primaryColor);
+  background: color-mix(in srgb, var(--primaryColor) 12%, transparent);
+  border-color: color-mix(in srgb, var(--primaryColor) 45%, transparent);
+}
+
+[data-theme='light'] body cv-slider input[type='range'] {
+  background: rgba(30, 91, 112, 0.16);
+  border-color: var(--borderColor);
+}
+
+[data-theme='light'] body cv-spinner .decrease,
+[data-theme='light'] body cv-spinner .increase {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--primaryText);
+}
+
+[data-theme='light'] body cv-media-player cv-slider label.value,
+[data-theme='light'] body cv-dimmer cv-slider label.value {
+  color: var(--primaryText);
+  background: color-mix(in srgb, #ffffff 82%, transparent);
+}
