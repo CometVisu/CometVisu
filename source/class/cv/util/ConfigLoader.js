@@ -38,6 +38,10 @@ qx.Class.define('cv.util.ConfigLoader', {
     this.__loadQueue = new qx.data.Array();
   },
 
+  events: {
+    loadError: 'qx.event.type.Event'
+  },
+
   /*
   ******************************************************
     MEMBERS
@@ -346,6 +350,7 @@ qx.Class.define('cv.util.ConfigLoader', {
 
       this.error(this, message.toString());
       qx.core.Init.getApplication().block(false);
+      this.fireEvent('loadError');
     }
   },
 
