@@ -21,6 +21,16 @@
  * Unit tests for the documented design_setup.js lifecycle API (#1540)
  */
 describe('testing the design_setup.js lifecycle API', function () {
+  let originalDomFinished;
+
+  beforeEach(function () {
+    originalDomFinished = cv.TemplateEngine.getInstance().isDomFinished();
+  });
+
+  afterEach(function () {
+    cv.TemplateEngine.getInstance().setDomFinished(originalDomFinished);
+  });
+
   it('should call onDesignInit once when setup.dom.finished is dispatched', function () {
     cv.TemplateEngine.getInstance().setDomFinished(false);
     let calls = 0;
@@ -86,19 +96,22 @@ describe('testing the design_setup.js lifecycle API', function () {
   });
 
   it('should call onResize on window resize and stop after unsubscribe', function () {
-    let calls = 0;
-    const off = cv.ui.DesignLifecycle.onResize(() => {
-      calls++;
-    });
+    const addSpy = spyOn(window, 'addEventListener').and.callThrough();
+    const removeSpy = spyOn(window, 'removeEventListener').and.callThrough();
+    const callback = jasmine.createSpy('resizeCallback');
 
-    window.dispatchEvent(new Event('resize'));
+    const off = cv.ui.DesignLifecycle.onResize(callback);
 
-    expect(calls).toBe(1);
+    expect(addSpy).toHaveBeenCalledWith('resize', jasmine.any(Function));
+    const handler = addSpy.calls.mostRecent().args[1];
+
+    handler(new Event('resize'));
+
+    expect(callback).toHaveBeenCalledTimes(1);
 
     off();
-    window.dispatchEvent(new Event('resize'));
 
-    expect(calls).toBe(1);
+    expect(removeSpy).toHaveBeenCalledWith('resize', handler);
   });
 
   it('should pass the callback context to all hooks', function () {
