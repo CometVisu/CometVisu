@@ -44,6 +44,12 @@ Des weiteren kann mit ``colspan-m`` und ``colspan-s`` auch das Layout im Hochfor
 auf mehreren Devices verwendet wird oder auf einem Gerät beim Drehen des Bildschirms die Anzeige anders angeordnet werden
 soll.
 
+Die "pure" Struktur stellt die konfigurierten Spalten zusätzlich als Attribute
+``data-colspan``, ``data-colspan-s``, ``data-colspan-m`` und ``data-rowspan``
+an jedem Widget-Container bereit. Designs können diese Attribute für CSS-Grid-Layouts
+nutzen; ``data-colspan="0"`` kennzeichnet ein Widget mit automatischer Breite. Dies ist
+rein additiv und verändert das klassische Layout mit prozentualen Breiten nicht.
+
 .. IMPORTANT::
 
       Ob ein Display als normal, medium oder small erkannt wird, hängt nicht von der physikalischen Auflösung des Displays

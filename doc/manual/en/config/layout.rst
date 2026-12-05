@@ -53,6 +53,12 @@ in portrait format, if the same config is used on several devices
 or if the display should be rearranged on a device when the
 screen is rotated.
 
+The pure structure additionally exposes the configured spans as
+``data-colspan``, ``data-colspan-s``, ``data-colspan-m`` and ``data-rowspan``
+attributes on every widget container. Designs can use these attributes for CSS
+grid layouts; ``data-colspan="0"`` marks an auto-width widget. This is purely
+additive and does not change the classic percentage-width layout.
+
 .. IMPORTANT::
 
     Whether a display is recognized as normal, medium or small
