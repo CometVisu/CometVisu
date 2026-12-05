@@ -140,7 +140,7 @@ Design in seinem CSS nutzen kann:
 * Jeder Widget-Container enthält ``data-colspan``, ``data-colspan-s``,
   ``data-colspan-m`` und (wenn konfiguriert) ``data-rowspan``. Der Wert
   ``data-colspan="0"`` kennzeichnet ein Widget mit automatischer Breite. So kann ein
-  Design ein CSS-Grid-Layout erstellen, ohne auf die prozentualen Inline-Styles
+  Design ein CSS-Grid-Layout erstellen, ohne auf die prozentualen Inline-Stile
   angewiesen zu sein.
 
 
