@@ -387,6 +387,11 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
     _applyValue(value) {
       if (this.isConnected()) {
         this._element.setAttribute('value', value || '');
+        if (value !== undefined && value !== null) {
+          this._element.setAttribute('data-value', String(value));
+        } else {
+          this._element.removeAttribute('data-value');
+        }
         let mappedValue = this._mapValue(value);
         mappedValue = this._formatValue(mappedValue);
         this._updateValue(mappedValue, value);
@@ -394,6 +399,7 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
         if (styleClass !== undefined) {
           this.setStyleClass(styleClass);
         }
+        this._syncTileState();
       }
     },
 
@@ -408,7 +414,55 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
       }
       if (value) {
         classes.add(value);
+        this._element.setAttribute('data-state', value);
+      } else {
+        this._element.removeAttribute('data-state');
       }
+      this._syncTileState();
+    },
+
+    /**
+     * Propagate the normalized state of this component to the enclosing
+     * <code>&lt;cv-tile&gt;</code> host so that whole-card effects work without
+     * JavaScript. Only the primary child component of a tile is propagated;
+     * nested components (e.g. icons inside a value) and popup contents are
+     * ignored.
+     */
+    _syncTileState() {
+      const tile = this._getTileParent();
+      if (!tile || tile === this._element) {
+        return;
+      }
+      if (this.isInPopup && this.isInPopup()) {
+        return;
+      }
+      if (!this._isPrimaryTileChild(tile)) {
+        return;
+      }
+      const attributes = ['data-state', 'data-value', 'data-pending', 'data-moving', 'data-error'];
+      for (const name of attributes) {
+        if (this._element.hasAttribute(name)) {
+          tile.setAttribute(name, this._element.getAttribute(name));
+        } else {
+          tile.removeAttribute(name);
+        }
+      }
+    },
+
+    /**
+     * @param tile {HTMLElement} the enclosing cv-tile
+     * @return {Boolean} true if this component is the primary (outermost) child
+     *   of the tile and not nested inside another component
+     */
+    _isPrimaryTileChild(tile) {
+      let node = this._element.parentElement;
+      while (node && node !== tile) {
+        if (node._instance instanceof cv.ui.structure.tile.components.AbstractComponent) {
+          return false;
+        }
+        node = node.parentElement;
+      }
+      return node === tile;
     },
 
     _applyEnabled(value) {
