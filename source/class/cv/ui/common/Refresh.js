@@ -77,6 +77,7 @@ qx.Mixin.define('cv.ui.common.Refresh', {
     __lastRun: null,
     __restartTimer: null,
     __restartOnVisible: false,
+    __refreshFailed: false,
 
     _applyRestartOnVisible(value) {
       if (value) {
@@ -205,7 +206,9 @@ qx.Mixin.define('cv.ui.common.Refresh', {
               break;
 
             case 'force':
-              cv.ui.common.Refresh.__forceImgReload(src);
+              cv.ui.common.Refresh.__forceImgReload(src).then(success => {
+                this.__reportRefreshResult(src, success);
+              });
 
             // not needed as those are NOP:
             // case 'none':
@@ -213,6 +216,45 @@ qx.Mixin.define('cv.ui.common.Refresh', {
           }
         }
       }
+    },
+
+    /**
+     * Tell the user that a forced refresh failed (and that it works again).
+     * The polling timer is not affected by a failed fetch, so the widget
+     * recovers on its own with the next successful attempt. To make that
+     * visible, a message in the message center is created on the first
+     * failure and removed again on the first successful refresh afterwards.
+     *
+     * @param src {String} source that is being refreshed
+     * @param success {Boolean} true if the last refresh attempt succeeded
+     */
+    __reportRefreshResult(src, success) {
+      if (this.isDisposed && this.isDisposed()) {
+        // the widget has been destroyed while the fetch was running
+        return;
+      }
+      const failed = !success;
+      if (failed === this.__refreshFailed) {
+        // nothing changed, no need to touch the message center
+        return;
+      }
+      this.__refreshFailed = failed;
+      const topic = 'cv.refresh.' + this.getPath();
+      cv.core.notifications.Router.dispatchMessage(topic, {
+        topic: topic,
+        target: 'notificationCenter',
+        unique: true,
+        severity: failed ? 'high' : 'normal',
+        title: qx.locale.Manager.tr('Refreshing failed'),
+        message: qx.locale.Manager.tr(
+          'Refreshing %1 failed, the displayed content may be outdated. The refresh is retried automatically and this message disappears as soon as it works again.',
+          src
+        ),
+        deletable: true,
+        // a unique message with a false condition is removed again, so the
+        // message disappears as soon as the refresh works again
+        condition: failed
+      });
     }
   },
 
@@ -226,6 +268,17 @@ qx.Mixin.define('cv.ui.common.Refresh', {
       this._timer.stop();
       this._disposeObjects('_timer');
     }
+    if (this.__refreshFailed) {
+      // do not leave a stale failure message in the message center
+      this.__refreshFailed = false;
+      const topic = 'cv.refresh.' + this.getPath();
+      cv.core.notifications.Router.dispatchMessage(topic, {
+        topic: topic,
+        target: 'notificationCenter',
+        unique: true,
+        condition: false
+      });
+    }
   },
 
   /*
@@ -236,9 +289,33 @@ qx.Mixin.define('cv.ui.common.Refresh', {
   statics: {
     // based on https://stackoverflow.com/questions/1077041/refresh-image-with-a-new-one-at-the-same-url
     __forceImgReload(src) {
-      window
-        .fetch(src, { cache: 'reload', mode: 'no-cors' })
-        .then(() => document.body.querySelectorAll(`img[src='${src}']`).forEach(img => (img.src = src)));
+      if (!src) {
+        return Promise.resolve(false);
+      }
+      return window.fetch(src, { cache: 'reload', mode: 'no-cors' }).then(
+        () => {
+          document.body.querySelectorAll('img').forEach(img => {
+            if (img.getAttribute('src') === src) {
+              img.src = src;
+            }
+          });
+          return true;
+        },
+        error => {
+          // A failed fetch is not an application error: the resource can be
+          // unreachable (offline, backend temporarily down, DNS failure) or
+          // blocked (mixed content, CSP, browser extension). Without handling
+          // the rejection here it is reported as unhandled promise rejection
+          // by the global error handler, which shows the full screen
+          // "An error occured" popup. The caller reports it as a message
+          // instead, the timer keeps running and retries automatically.
+          qx.log.Logger.debug(
+            this,
+            'forcing image reload failed for "' + src + '": ' + (error && error.message ? error.message : error)
+          );
+          return false;
+        }
+      );
     }
   }
 });
