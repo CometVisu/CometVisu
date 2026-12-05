@@ -30,7 +30,7 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
   construct() {
     super();
     this.__HTML_STRUCT =
-      '<div id="top" class="loading"><div class="nav_path">-</div></div><div id="navbarTop" class="loading"></div><div id="centerContainer" class="clearfix"><div id="navbarLeft" class="loading page"></div><div id="main" style="position:relative; overflow: hidden;" class="loading"><div id="pages" style="position:relative;clear:both;"><!-- all pages will be inserted here --></div></div><div id="navbarRight" class="loading page"></div></div><div id="navbarBottom" class="loading"></div><div id="bottom" class="loading"><hr /><div class="footer"></div></div>';
+      '<div id="top" class="loading"><div class="nav_path">-</div></div><nav id="navbarTop" data-position="top" class="loading"></nav><div id="centerContainer" class="clearfix"><nav id="navbarLeft" data-position="left" class="loading page"></nav><div id="main" style="position:relative; overflow: hidden;" class="loading"><div id="pages" style="position:relative;clear:both;"><!-- all pages will be inserted here --></div></div><nav id="navbarRight" data-position="right" class="loading page"></nav></div><nav id="navbarBottom" data-position="bottom" class="loading"></nav><footer id="bottom" data-position="bottom" class="loading"><hr /><div class="footer"></div></footer>';
     this.__supportedFeatures = {
       cache: true
     };
