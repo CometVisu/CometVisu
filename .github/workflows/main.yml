@@ -136,12 +136,12 @@ jobs:
         run: mv release build
       - run: |
           curl -sL https://sentry.io/get-cli/ | bash
-          export SENTRY_RELEASE=$(sentry releases propose-version)
-          sentry releases new -p $SENTRY_PROJECT $SENTRY_RELEASE
-          sentry releases set-commits --auto $SENTRY_RELEASE
-          sentry sourcemaps inject --ignore node_modules/ --ignore test/ ./build
-          sentry sourcemaps upload -r $SENTRY_RELEASE --no-rewrite --ignore node_modules/ --ignore test/ ./build
-          sentry releases finalize $SENTRY_RELEASE
+          export SENTRY_RELEASE=$(sentry release propose-version)
+          sentry release create --project "$SENTRY_PROJECT" "$SENTRY_RELEASE"
+          sentry release set-commits "$SENTRY_RELEASE"
+          sentry sourcemap inject --ignore node_modules/ --ignore test/ ./build
+          sentry sourcemap upload --release "$SENTRY_RELEASE" --no-rewrite --no-wait --ignore node_modules/ --ignore test/ ./build
+          sentry release finalize "$SENTRY_RELEASE"
         env:
           SENTRY_ORG: cometvisu
           SENTRY_PROJECT: cometvisu
