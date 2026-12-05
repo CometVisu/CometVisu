@@ -413,6 +413,7 @@ qx.Class.define('cv.Application', {
       if (typeof cv.Config.mobileDevice === 'boolean') {
         this.setMobile(cv.Config.mobileDevice);
       }
+      cv.ui.DeviceAttributes.init();
       this._onResize(null, true);
       qx.event.Registration.addListener(window, 'resize', this._onResize, this);
     },
@@ -1060,6 +1061,7 @@ qx.Class.define('cv.Application', {
       if (cv.Config.mobileDevice === undefined) {
         this.setMobile(window.innerWidth < cv.Config.maxMobileScreenWidth);
       }
+      cv.ui.DeviceAttributes.refresh();
     },
 
     _applyStructureLoaded() {

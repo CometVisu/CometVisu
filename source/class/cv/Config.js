@@ -55,6 +55,24 @@ qx.Class.define('cv.Config', {
      */
     maxMobileScreenWidth: 599,
     /**
+     * Whether kiosk mode is active (no context menu, no text selection).
+     * Can be enabled via the URL parameter <code>kiosk</code>.
+     * @type {Boolean}
+     */
+    kiosk: false,
+    /**
+     * Device class override from the URL parameter <code>device</code>
+     * (panel, tablet or mobile).
+     * @type {String|null}
+     */
+    forcedDevice: null,
+    /**
+     * Input type override from the URL parameter <code>input</code>
+     * (touch or pointer).
+     * @type {String|null}
+     */
+    forcedInput: null,
+    /**
      * Threshold where colspan-s is used
      * @type {Number}
      */
@@ -562,6 +580,15 @@ qx.Class.define('cv.Config', {
           cv.Config.mobileDevice = false;
           break;
       }
+    }
+
+    // Kiosk mode and device ergonomics overrides
+    cv.Config.kiosk = req.queryKey.kiosk === 'true' || req.queryKey.kiosk === '1';
+    if (['panel', 'tablet', 'mobile'].indexOf(req.queryKey.device) >= 0) {
+      cv.Config.forcedDevice = req.queryKey.device;
+    }
+    if (['touch', 'pointer'].indexOf(req.queryKey.input) >= 0) {
+      cv.Config.forcedInput = req.queryKey.input;
     }
 
     // Disable features that aren't ready yet
