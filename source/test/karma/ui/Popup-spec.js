@@ -38,3 +38,39 @@ describe('cv.ui.Popup placement', function () {
     }
   });
 });
+
+describe('cv.ui.Popup DOM robustness', function () {
+  it('re-attaches its element when it has been removed from the DOM', function () {
+    const popup = new cv.ui.Popup('test');
+
+    try {
+      const element = popup.create({title: 'First', content: 'one'});
+
+      expect(element.parentNode).toBe(document.body);
+
+      // e.g. the page structure has been replaced while the popup was open
+      element.remove();
+
+      const recreated = popup.create({title: 'Second', content: 'two'});
+
+      expect(recreated.parentNode).toBe(document.body);
+      expect(recreated.querySelector('.head').textContent).toBe('Second');
+    } finally {
+      popup.dispose();
+    }
+  });
+
+  it('closes without error when its element is no longer in the DOM', function () {
+    const popup = new cv.ui.Popup('test');
+
+    try {
+      popup.create({title: 'Test', content: 'content'});
+      popup.getCurrentDomElement().remove();
+
+      expect(() => popup.close()).not.toThrow();
+      expect(popup.isClosed()).toBe(true);
+    } finally {
+      popup.dispose();
+    }
+  });
+});
