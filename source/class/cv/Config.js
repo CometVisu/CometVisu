@@ -55,6 +55,12 @@ qx.Class.define('cv.Config', {
      */
     maxMobileScreenWidth: 599,
     /**
+     * Threshold (in px) that is still considered a tablet. Wider screens are
+     * classified as panel by {@link cv.ui.DeviceAttributes}.
+     * @type {Number}
+     */
+    maxTabletScreenWidth: 1199,
+    /**
      * Whether kiosk mode is active (no context menu, no text selection).
      * Can be enabled via the URL parameter <code>kiosk</code>.
      * @type {Boolean}

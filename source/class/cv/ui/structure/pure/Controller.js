@@ -172,9 +172,7 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
       }
       settings.screensave_page = pagesElement.getAttribute('screensave_page');
 
-      if (pagesElement.getAttribute('kiosk') === 'true') {
-        cv.ui.DeviceAttributes.enableKiosk(true);
-      }
+      cv.ui.DeviceAttributes.applySettings(pagesElement);
 
       if (pagesElement.getAttribute('max_mobile_screen_width') !== null) {
         settings.maxMobileScreenWidth = pagesElement.getAttribute('max_mobile_screen_width');

@@ -37,10 +37,6 @@ qx.Class.define('cv.ui.DeviceAttributes', {
   statics: {
     /**
      * Maximum screen width (in px) that is still considered a tablet.
-     * Wider screens are classified as <code>panel</code>.
-     */
-    TABLET_MAX_WIDTH: 1199,
-
     __kioskHandler: null,
 
     __touchCapable: null,
@@ -55,7 +51,7 @@ qx.Class.define('cv.ui.DeviceAttributes', {
       if (width <= cv.Config.maxMobileScreenWidth) {
         return 'mobile';
       }
-      if (width <= cv.ui.DeviceAttributes.TABLET_MAX_WIDTH) {
+      if (width <= cv.Config.maxTabletScreenWidth) {
         return 'tablet';
       }
       return 'panel';
@@ -66,7 +62,7 @@ qx.Class.define('cv.ui.DeviceAttributes', {
      * @return {Boolean} whether the device is classified as mobile
      */
     isMobile(width) {
-      return cv.ui.DeviceAttributes.getDeviceType(width || window.innerWidth) === 'mobile';
+      return cv.ui.DeviceAttributes.resolveDevice(width) === 'mobile';
     },
 
     /**
@@ -81,12 +77,20 @@ qx.Class.define('cv.ui.DeviceAttributes', {
     },
 
     /**
-     * Resolve the device type, honoring the URL override.
+     * Resolve the device type, honoring the URL overrides
+     * (<code>device</code> and the legacy <code>forceDevice=mobile</code>).
      *
+     * @param width {Number?} viewport width, defaults to the current window width
      * @return {String} <code>panel</code>, <code>tablet</code> or <code>mobile</code>
      */
-    resolveDevice() {
-      return cv.Config.forcedDevice || cv.ui.DeviceAttributes.getDeviceType(window.innerWidth);
+    resolveDevice(width) {
+      if (cv.Config.forcedDevice) {
+        return cv.Config.forcedDevice;
+      }
+      if (cv.Config.mobileDevice === true) {
+        return 'mobile';
+      }
+      return cv.ui.DeviceAttributes.getDeviceType(width || window.innerWidth);
     },
 
     /**
@@ -147,6 +151,18 @@ qx.Class.define('cv.ui.DeviceAttributes', {
           document.removeEventListener('contextmenu', cv.ui.DeviceAttributes.__kioskHandler, true);
           cv.ui.DeviceAttributes.__kioskHandler = null;
         }
+      }
+    },
+
+    /**
+     * Apply settings read from the root element of the configuration file
+     * (currently only <code>kiosk</code>). Shared by both structures.
+     *
+     * @param root {Element?} the root element of the configuration
+     */
+    applySettings(root) {
+      if (root && root.getAttribute('kiosk') === 'true') {
+        cv.ui.DeviceAttributes.enableKiosk(true);
       }
     },
 

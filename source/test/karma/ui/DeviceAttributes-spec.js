@@ -25,6 +25,7 @@ describe('testing the device ergonomics attributes', function () {
     cv.ui.DeviceAttributes.enableKiosk(false);
     cv.Config.forcedDevice = null;
     cv.Config.forcedInput = null;
+    cv.Config.mobileDevice = undefined;
     cv.Config.kiosk = false;
   });
 
@@ -40,6 +41,28 @@ describe('testing the device ergonomics attributes', function () {
     expect(cv.ui.DeviceAttributes.isMobile(400)).toBe(true);
     expect(cv.ui.DeviceAttributes.isMobile(600)).toBe(false);
     expect(cv.ui.DeviceAttributes.isMobile(1920)).toBe(false);
+  });
+
+  it('should honor the legacy forceDevice=mobile in resolveDevice()', function () {
+    cv.Config.mobileDevice = true;
+
+    expect(cv.ui.DeviceAttributes.resolveDevice(1200)).toBe('mobile');
+  });
+
+  it('should prefer the explicit device override', function () {
+    cv.Config.forcedDevice = 'tablet';
+    cv.Config.mobileDevice = true;
+
+    expect(cv.ui.DeviceAttributes.resolveDevice(1200)).toBe('tablet');
+  });
+
+  it('should enable kiosk mode from the root config settings', function () {
+    const root = document.createElement('pages');
+    root.setAttribute('kiosk', 'true');
+
+    cv.ui.DeviceAttributes.applySettings(root);
+
+    expect(document.documentElement.getAttribute('data-kiosk')).toBe('true');
   });
 
   it('should apply the device and input attributes to a target element', function () {
