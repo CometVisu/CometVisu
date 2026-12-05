@@ -114,6 +114,49 @@ describe('testing the design_setup.js lifecycle API', function () {
     expect(removeSpy).toHaveBeenCalledWith('resize', handler);
   });
 
+  it('should call onPageChange on every page change', function () {
+    const pages = [];
+    const off = cv.ui.DesignLifecycle.onPageChange(page => {
+      pages.push(page);
+    });
+
+    qx.event.message.Bus.dispatchByName('path.pageChanged', 'page1');
+    qx.event.message.Bus.dispatchByName('path.pageChanged', 'page2');
+    qx.event.message.Bus.dispatchByName('cv.ui.structure.tile.currentPage', 'page3');
+
+    expect(pages).toEqual(['page1', 'page2', 'page3']);
+    off();
+  });
+
+  it('should call onModeChange on every mode change', function () {
+    const modes = [];
+    const off = cv.ui.DesignLifecycle.onModeChange(mode => {
+      modes.push(mode);
+    });
+
+    qx.event.message.Bus.dispatchByName('cv.design.modeChanged', 'dark');
+    qx.event.message.Bus.dispatchByName('cv.design.modeChanged', 'light');
+    qx.event.message.Bus.dispatchByName('cv.design.modeChanged', 'dark');
+
+    expect(modes).toEqual(['dark', 'light', 'dark']);
+    off();
+  });
+
+  it('should call onResize on every resize event', function () {
+    const addSpy = spyOn(window, 'addEventListener').and.callThrough();
+    const callback = jasmine.createSpy('resizeCallback');
+
+    const off = cv.ui.DesignLifecycle.onResize(callback);
+    const handler = addSpy.calls.mostRecent().args[1];
+
+    handler(new Event('resize'));
+    handler(new Event('resize'));
+    handler(new Event('resize'));
+
+    expect(callback).toHaveBeenCalledTimes(3);
+    off();
+  });
+
   it('should pass the callback context to all hooks', function () {
     cv.TemplateEngine.getInstance().setDomFinished(false);
     const context = { count: 0 };
