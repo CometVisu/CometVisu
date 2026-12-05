@@ -139,6 +139,18 @@ A CometVisu design consists of at least the following files:
     `./generate source` (clone once and each time a new file is added to the design).
 
 
+Design-facing structure hooks
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The pure structure exposes some layout information as attributes that a design
+can use for its CSS:
+
+*   Every widget container carries ``data-colspan``, ``data-colspan-s``,
+    ``data-colspan-m`` and (when configured) ``data-rowspan``. The value
+    ``data-colspan="0"`` marks an auto-width widget. This allows a design to build
+    a CSS-grid layout without relying on the percentage-width inline styles.
+
+
 .. _custom_plugins:
 
 Write your own widgets via plugins
