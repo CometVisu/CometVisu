@@ -66,7 +66,8 @@ a, img {
   padding-left: 0;   /* left bar width */
   padding-right: 0;  /* right bar width */
 }
-#centerContainer > div {
+#centerContainer > div,
+#centerContainer > nav {
   position: relative;
   float: left;
   display: block;
