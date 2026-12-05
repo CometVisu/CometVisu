@@ -43,6 +43,8 @@ qx.Class.define('cv.ui.DeviceAttributes', {
 
     __kioskHandler: null,
 
+    __touchCapable: null,
+
     /**
      * Classify the device by the given viewport width.
      *
@@ -60,10 +62,22 @@ qx.Class.define('cv.ui.DeviceAttributes', {
     },
 
     /**
+     * @param width {Number?} viewport width, defaults to the current window width
+     * @return {Boolean} whether the device is classified as mobile
+     */
+    isMobile(width) {
+      return cv.ui.DeviceAttributes.getDeviceType(width || window.innerWidth) === 'mobile';
+    },
+
+    /**
      * @return {Boolean} whether the current device is touch capable
      */
     isTouchCapable() {
-      return 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0;
+      if (cv.ui.DeviceAttributes.__touchCapable === null) {
+        cv.ui.DeviceAttributes.__touchCapable =
+          'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0;
+      }
+      return cv.ui.DeviceAttributes.__touchCapable;
     },
 
     /**

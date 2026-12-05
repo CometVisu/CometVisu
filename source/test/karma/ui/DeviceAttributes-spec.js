@@ -36,6 +36,12 @@ describe('testing the device ergonomics attributes', function () {
     expect(cv.ui.DeviceAttributes.getDeviceType(1920)).toBe('panel');
   });
 
+  it('should report mobile devices via isMobile()', function () {
+    expect(cv.ui.DeviceAttributes.isMobile(400)).toBe(true);
+    expect(cv.ui.DeviceAttributes.isMobile(600)).toBe(false);
+    expect(cv.ui.DeviceAttributes.isMobile(1920)).toBe(false);
+  });
+
   it('should apply the device and input attributes to a target element', function () {
     const target = document.createElement('div');
     const result = cv.ui.DeviceAttributes.apply({ device: 'tablet', input: 'touch', kiosk: false }, target);
