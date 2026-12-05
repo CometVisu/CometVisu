@@ -424,6 +424,15 @@ afterEach(function () {
     this.creator = null;
   }
 
+  // close open popups before wiping the DOM: a popup keeps a reference to its
+  // (now detached) element otherwise and would reuse it without re-attaching it
+  // in the next test that opens a popup
+  Object.values(cv.ui.PopupHandler.popups).forEach(function (popup) {
+    if (!popup.isClosed()) {
+      popup.close();
+    }
+  });
+
   // load empty HTML structure
   document.body.innerHTML = '';
   cv.TemplateEngine.getInstance().resetDomFinished();

@@ -90,7 +90,13 @@ qx.Class.define('cv.ui.Popup', {
         classes.push(attributes.type);
       }
 
-      if (!this.__domElement) {
+      if (!this.__domElement || !this.__domElement.isConnected) {
+        if (this.__domElement) {
+          // the element was removed from the DOM without closing this popup,
+          // e.g. because the page structure has been replaced or cleared
+          this.__domElement = null;
+          this.__elementMap = {};
+        }
         ret_val = this.__domElement = qx.dom.Element.create('div', {
           id: 'popup_' + this.__counter,
           class: classes.join(' '),
@@ -372,7 +378,9 @@ qx.Class.define('cv.ui.Popup', {
     close() {
       if (this.__domElement) {
         cv.ui.BodyBlocker.getInstance().unblock(this.__domElement.$$topic);
-        this.__domElement.parentNode.removeChild(this.__domElement);
+        if (this.__domElement.parentNode) {
+          this.__domElement.parentNode.removeChild(this.__domElement);
+        }
         this.__domElement = null;
         this.__elementMap = {};
       } else {
