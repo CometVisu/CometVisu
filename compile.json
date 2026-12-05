@@ -22,6 +22,7 @@
       "default": true,
       "include": [
         "cv.Application",
+        "cv.ui.common.MOptimisticState",
         "cv.ui.structure.pure.*",
         "cv.ui.structure.tile.*",
         "cv.ui.manager.*",
