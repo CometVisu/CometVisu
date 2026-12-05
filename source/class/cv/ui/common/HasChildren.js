@@ -97,7 +97,9 @@ qx.Mixin.define('cv.ui.common.HasChildren', {
             (widget.getRowspanClass ? ' ' + widget.getRowspanClass() : '') +
             (widget.getContainerClass && widget.getContainerClass() ? ' ' + widget.getContainerClass() : '') +
             (widget.get$$type() === 'break' ? ' break_container' : '') + // special case for break widget
-            '" id="' +
+            '"' +
+            (widget.getLayoutDataAttributes ? widget.getLayoutDataAttributes() : '') +
+            ' id="' +
             widget.getPath() +
             '" data-type="' +
             widget.get$$type() +
