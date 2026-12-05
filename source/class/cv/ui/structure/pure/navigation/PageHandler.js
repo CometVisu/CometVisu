@@ -98,6 +98,11 @@ qx.Class.define('cv.ui.structure.pure.navigation.PageHandler', {
       let direction = null;
       let animationEnabled = speed > 0 && this.getAnimationType() !== 'none';
 
+      if (oldPageWidget) {
+        this.addTransitionClass(oldPageWidget, 'page-leave');
+      }
+      this.addTransitionClass(pageWidget, 'page-enter');
+
       // browser check
       if (
         qx.core.Environment.get('browser.name') === 'safari' &&
@@ -200,11 +205,38 @@ qx.Class.define('cv.ui.structure.pure.navigation.PageHandler', {
     },
 
     /**
+     * Add a transition hook class (e.g. <code>page-enter</code> / <code>page-leave</code>)
+     * to the given page.
+     *
+     * @param pageWidget {cv.ui.structure.pure.Page}
+     * @param className {String}
+     */
+    addTransitionClass(pageWidget, className) {
+      const element = pageWidget && pageWidget.getDomElement && pageWidget.getDomElement();
+      if (element && element.classList) {
+        element.classList.add(className);
+      }
+    },
+
+    /**
+     * Remove a previously added transition hook class.
+     *
+     * @param pageWidget {cv.ui.structure.pure.Page}
+     * @param className {String}
+     */
+    removeTransitionClass(pageWidget, className) {
+      const element = pageWidget && pageWidget.getDomElement && pageWidget.getDomElement();
+      if (element && element.classList) {
+        element.classList.remove(className);
+      }
+    },
+
+    /**
      * Cleanup after page has been left
      * @param oldPageWidget {cv.ui.structure.pure.Page}
      */
     __onLeavePage(oldPageWidget) {
-      oldPageWidget.getDomElement().classList.remove('pageActive', 'activePage');
+      oldPageWidget.getDomElement().classList.remove('pageActive', 'activePage', 'page-leave');
       oldPageWidget.getDomElement().style.overflow = null;
       qx.event.message.Bus.dispatchByName(
         'path.' + oldPageWidget.getPath() + '.afterPageChange',
@@ -226,6 +258,7 @@ qx.Class.define('cv.ui.structure.pure.navigation.PageHandler', {
       const page = pageWidget.getDomElement();
       const target = pageWidget.getPath();
       page.classList.add('pageActive', 'activePage'); // show new page
+      page.classList.remove('page-enter');
       if (updateVisibility === true) {
         // set it to visible
         pageWidget.setVisible(true);
