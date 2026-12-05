@@ -24,6 +24,7 @@
         "cv.Application",
         "cv.ui.DeviceAttributes",
         "cv.ui.DesignLifecycle",
+        "cv.ui.common.MOptimisticState",
         "cv.ui.structure.pure.*",
         "cv.ui.structure.tile.*",
         "cv.ui.manager.*",

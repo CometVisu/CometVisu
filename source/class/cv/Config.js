@@ -79,6 +79,14 @@ qx.Class.define('cv.Config', {
      */
     forcedInput: null,
     /**
+     * Timeout (in ms) to wait for a backend acknowledgement of a command
+     * before the widget reverts to its last confirmed state (see #1531).
+     * Can be overridden per configuration via the root attribute
+     * <code>ack_timeout</code> or per widget via <code>ack-timeout</code>.
+     * @type {Number}
+     */
+    ackTimeout: 3000,
+    /**
      * Threshold where colspan-s is used
      * @type {Number}
      */

@@ -89,6 +89,15 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
     _triggerOnValue: null,
     __pendingTimers: null,
 
+    getConfirmedValue() {
+      return this.isOn() ? this.getOnValue() : this.getOffValue();
+    },
+
+    applyConfirmedValue(value) {
+      // noinspection EqualityComparisonWithCoercionJS
+      this.setOn(value == this.getOnValue());
+    },
+
     _init() {
       super._init();
       this.__pendingTimers = [];
@@ -389,6 +398,9 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
           }, 500);
         }
         wa.forEach(address => address.dispatchEvent(ev));
+        if (typeof this.beginCommand === 'function') {
+          this.beginCommand(ev.detail.value);
+        }
         event.stopPropagation();
       }
     },
@@ -405,6 +417,9 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
               }
             })
           );
+          if (typeof this.beginCommand === 'function') {
+            this.beginCommand(address.getAttribute('value'));
+          }
         });
     },
 
@@ -420,6 +435,9 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
               }
             })
           );
+          if (typeof this.beginCommand === 'function') {
+            this.beginCommand(address.getAttribute('value'));
+          }
         });
     },
 
