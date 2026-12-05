@@ -223,6 +223,9 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
       const settings = cv.Config.configSettings;
       const configElement = config.documentElement;
       settings.bindClickToWidget = configElement.getAttribute('bind_click_to_widget') === 'true';
+      if (configElement.getAttribute('ack_timeout') !== null) {
+        cv.Config.ackTimeout = parseInt(configElement.getAttribute('ack_timeout'), 10);
+      }
       this.translate(config, true);
 
       if (!cv.Config.cacheUsed) {

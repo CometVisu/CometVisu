@@ -81,6 +81,9 @@ qx.Mixin.define('cv.ui.common.Update', {
           this.handleUpdate(value, address);
         }
       }
+      if (typeof this.confirmCommand === 'function') {
+        this.confirmCommand();
+      }
     },
 
     processIncomingValue(address, data) {
