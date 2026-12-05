@@ -1,0 +1,162 @@
+{
+ "selector": "cv-page.active",
+ "sleep": "2500",
+ "screenshots": [
+  {
+   "name": "design-alpine-tile-light",
+   "theme": "light",
+   "background": "#f4f0e8",
+   "gotoPage": "living-room",
+   "data": [
+    {
+     "address": "1/4/0",
+     "value": 1,
+     "transform": "DPT:1.001"
+    },
+    {
+     "address": "1/4/1",
+     "value": 1,
+     "transform": "DPT:1.001"
+    },
+    {
+     "address": "1/4/2",
+     "value": 1,
+     "transform": "DPT:1.001"
+    },
+    {
+     "address": "1/4/5",
+     "value": 1,
+     "transform": "DPT:1.001"
+    },
+    {
+     "address": "1/4/6",
+     "value": 60,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "1/4/9",
+     "value": 40,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "1/4/11",
+     "value": 55,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "1/4/16",
+     "value": 1,
+     "transform": "raw"
+    },
+    {
+     "address": "1/4/25",
+     "value": 213,
+     "transform": "DPT:12.001"
+    },
+    {
+     "address": "1/4/32",
+     "value": 21.5,
+     "transform": "DPT:9.001"
+    }
+   ],
+   "screenWidth": 760,
+   "screenHeight": 1850
+  },
+  {
+   "name": "design-alpine-tile-dark",
+   "theme": "dark",
+   "background": "#151b17",
+   "gotoPage": "living-room",
+   "data": [
+    {
+     "address": "1/4/0",
+     "value": 1,
+     "transform": "DPT:1.001"
+    },
+    {
+     "address": "1/4/1",
+     "value": 1,
+     "transform": "DPT:1.001"
+    },
+    {
+     "address": "1/4/2",
+     "value": 1,
+     "transform": "DPT:1.001"
+    },
+    {
+     "address": "1/4/5",
+     "value": 1,
+     "transform": "DPT:1.001"
+    },
+    {
+     "address": "1/4/6",
+     "value": 60,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "1/4/9",
+     "value": 40,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "1/4/11",
+     "value": 55,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "1/4/16",
+     "value": 1,
+     "transform": "raw"
+    },
+    {
+     "address": "1/4/25",
+     "value": 213,
+     "transform": "DPT:12.001"
+    },
+    {
+     "address": "1/4/32",
+     "value": 21.5,
+     "transform": "DPT:9.001"
+    }
+   ],
+   "screenWidth": 760,
+   "screenHeight": 1850
+  }
+ ],
+ "screenshotDir": "doc/manual/en/config/designs/_static",
+ "mode": "real",
+ "opaque": true,
+ "background": "#f4f0e8",
+ "config": "http://localhost:8000/build/index.html?config=demo-tile&design=alpine",
+ "structure": "tile",
+ "fullElement": true,
+ "extraViewports": [
+  {
+   "suffix": "-wall-1920",
+   "width": 1920,
+   "height": 1080,
+   "gotoPage": "living-room",
+   "fullViewport": true
+  },
+  {
+   "suffix": "-wall-1280",
+   "width": 1280,
+   "height": 800,
+   "gotoPage": "living-room",
+   "fullViewport": true
+  },
+  {
+   "suffix": "-tablet",
+   "width": 1024,
+   "height": 1200,
+   "gotoPage": "living-room",
+   "fullViewport": true
+  },
+  {
+   "suffix": "-mobile",
+   "width": 390,
+   "height": 2000,
+   "fullViewport": true
+  }
+ ]
+}

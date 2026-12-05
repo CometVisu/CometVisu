@@ -82,6 +82,7 @@ qx.Class.define('cv.ui.structure.tile.components.RoundProgress', {
     __normalizedRadius: null,
     __radius: null,
     __label: null,
+    __valueElement: null,
     __canvas: null,
     __availableLabelWidth: null,
     __defaultLabelFontSize: null,
@@ -181,7 +182,20 @@ qx.Class.define('cv.ui.structure.tile.components.RoundProgress', {
         }
         svg.appendChild(bar);
       }
-      element.replaceChildren(svg, document.createElement('label'));
+      // The value label may be followed by a caption (e.g. "PV production
+      // today"). Keep the value in its own element so it can be fitted to the
+      // gauge independently of the caption. We created the DOM ourselves, so
+      // keep direct references instead of querying for them later.
+      const label = document.createElement('label');
+      const valueElement = document.createElement('span');
+      valueElement.classList.add('value');
+      label.appendChild(valueElement);
+      this.__label = label;
+      this.__valueElement = valueElement;
+      element.replaceChildren(svg, label);
+      // expose the concrete arc radius to the stylesheet so designs can place
+      // the value label below a semi-circle arc without guessing sizes
+      element.style.setProperty('--cv-progress-radius', radius + 'px');
 
       this.__availableLabelWidth = radius * 2 - strokeWidth * 2 - 24;
 
@@ -288,14 +302,18 @@ qx.Class.define('cv.ui.structure.tile.components.RoundProgress', {
     _fitText() {
       if (this.__label && this.__label.textContent) {
         if (this.isVisible()) {
+          // only the value itself has to fit the gauge (the semi-circle has a
+          // dedicated spot for it, the caption is a separate element)
+          const valueElement = this.__valueElement || this.__label;
+          const text = valueElement.textContent || '';
           if (!this.__canvas) {
             this.__canvas = document.createElement('canvas');
             this.__context = this.__canvas.getContext('2d');
-            const compStyle = window.getComputedStyle(this.__label);
+            const compStyle = window.getComputedStyle(valueElement);
             this.__context.font = compStyle.getPropertyValue('font');
             this.__defaultLabelFontSize = compStyle.getPropertyValue('font-size');
           }
-          const metrics = this.__context.measureText(this.__label.textContent);
+          const metrics = this.__context.measureText(text);
           if (metrics.width > this.__availableLabelWidth) {
             // adjust font-size
             const factor = this.__availableLabelWidth / metrics.width;
@@ -324,7 +342,9 @@ qx.Class.define('cv.ui.structure.tile.components.RoundProgress', {
         if (!this.__label) {
           return;
         }
-        this.__label.textContent = value;
+        // prefer the value element we created ourselves in _init()
+        const valueElement = this.__valueElement || this.__label;
+        valueElement.textContent = value ?? '';
         if (!value) {
           // empty text, just reset to default font size
           if (this.__defaultLabelFontSize) {
@@ -344,6 +364,7 @@ qx.Class.define('cv.ui.structure.tile.components.RoundProgress', {
   */
   destruct() {
     this.__label = null;
+    this.__valueElement = null;
   },
 
   defer(QxClass) {

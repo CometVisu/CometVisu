@@ -145,10 +145,10 @@
       <line>
         <layout colspan="12"/>
       </line>
-      <pagejump target="Flavour: Lithium" name="Lithium">
+      <pagejump target="Flavour: Lithium" name="Lithium" bind_click_to_widget="true">
         <label>Flavour</label>
       </pagejump>
-      <pagejump target="Flavour: Potassium" name="Potassium">
+      <pagejump target="Flavour: Potassium" name="Potassium" bind_click_to_widget="true">
         <label>Flavour</label>
         <widgetinfo>
           <info format="%d">
@@ -157,10 +157,10 @@
           </info>
         </widgetinfo>
       </pagejump>
-      <pagejump path="Flavour Test/Flavour: Boron" target="Subpage" name="Subpage">
-        <label>Flavour: Boron</label>
+      <pagejump path="Flavour Test/Flavour: Boron" target="Subpage" name="Subpage" bind_click_to_widget="true">
+        <label>Flavour</label>
       </pagejump>
-      <pagejump target="2D fixed Bitmap" name="2D">
+      <pagejump target="2D fixed Bitmap" name="2D" bind_click_to_widget="true">
         <!--
         <label>2D</label>
         -->
@@ -181,6 +181,9 @@
     <designtoggle>
       <label>Wechsle Design</label>
     </designtoggle>
+    <themetoggle>
+      <label>Wechsle Theme</label>
+    </themetoggle>
     <line>
       <layout colspan="12"/>
     </line>
@@ -380,25 +383,35 @@
       <text>
         <label>
           Die Flavour (englisch für Geschmacksrichtung) definieren eine, vom
-          Design abhängige, Variation des Aussehens einzelner Sub-Seiten. 
+          Design abhängige, Variation des Aussehens einzelner Sub-Seiten. Die
+          folgenden Seiten zeigen die design-spezifischen Farbwelten von
+          Ocean und Alpine.
         </label>
       </text>
       <line>
         <layout colspan="12"/>
       </line>
       <text align="center">
-        <label>Design: &lt;b&gt;Pure&lt;/b&gt;</label>
+        <label>Designs: &lt;b&gt;Ocean&lt;/b&gt; &amp; &lt;b&gt;Alpine&lt;/b&gt;</label>
       </text>
       <text>
         <label>
-          Das Design "Pure" ist inspiriert von den Farben, in denen ein Komet
-          scheinen würde, wenn er aus dem jeweiligen Element bestehen würde.
+          Ocean folgt der Farbwelt von Tiefsee, Lagune und Leuchtfeuer.
+          Alpine übersetzt Lodge, Loden und Gletscherlicht in eine warme
+          Holz- und Messingpalette. Die klassischen Flavour-Seiten bleiben für
+          alle anderen Designs erhalten.
         </label>
       </text>
       <break/>
+      <text align="center">
+        <label>Classic flavours (all designs)</label>
+      </text>
+      <line>
+        <layout colspan="12"/>
+      </line>
       <page name="Flavour: Antimony" align="center" flavour="antimony">
         <text align="center">
-          <label>CometVisu Antimony flavour</label>
+          <label>Classic Antimony flavour</label>
         </text>
         <line>
           <layout colspan="12"/>
@@ -418,12 +431,12 @@
       </page>
       <page name="Flavour: Boron" align="center" flavour="boron">
         <text align="center">
-          <label>CometVisu Boron flavour</label>
+          <label>Classic Boron flavour</label>
         </text>
         <line>
           <layout colspan="12"/>
         </line>
-        <page name="Subpage" ga="12/7/100">
+        <page name="Subpage">
           <text>
             <label>An empty page</label>
           </text>
@@ -438,7 +451,7 @@
       </page>
       <page name="Flavour: Lithium" align="center" flavour="lithium">
         <text align="center">
-          <label>CometVisu Lithium flavour</label>
+          <label>Classic Lithium flavour</label>
         </text>
         <line>
           <layout colspan="12"/>
@@ -458,7 +471,7 @@
       </page>
       <page name="Flavour: Potassium" align="center" flavour="potassium">
         <text align="center">
-          <label>CometVisu Potassium flavour</label>
+          <label>Classic Potassium flavour</label>
         </text>
         <line>
           <layout colspan="12"/>
@@ -478,7 +491,153 @@
       </page>
       <page name="Flavour: Sodium" align="center" flavour="sodium">
         <text align="center">
-          <label>CometVisu Sodium flavour</label>
+          <label>Classic Sodium flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <page name="Flavour: black" align="center" flavour="black">
+        <text align="center">
+          <label>Classic black flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <page name="Flavour: white" align="center" flavour="white">
+        <text align="center">
+          <label>Classic white flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <text align="center">
+        <label>Ocean flavours</label>
+      </text>
+      <line>
+        <layout colspan="12"/>
+      </line>
+      <page name="Flavour: Lagoon" align="center" flavour="lagoon">
+        <text align="center">
+          <label>Ocean Lagoon flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <page name="Flavour: Reef" align="center" flavour="reef">
+        <text align="center">
+          <label>Ocean Reef flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage" ga="12/7/100">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <page name="Flavour: Coral" align="center" flavour="coral">
+        <text align="center">
+          <label>Ocean Coral flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <page name="Flavour: Orchid" align="center" flavour="orchid">
+        <text align="center">
+          <label>Ocean Orchid flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <page name="Flavour: Beacon" align="center" flavour="beacon">
+        <text align="center">
+          <label>Ocean Beacon flavour</label>
         </text>
         <line>
           <layout colspan="12"/>
@@ -499,9 +658,9 @@
       <line>
         <layout colspan="12"/>
       </line>
-      <page name="Flavour: black" align="center" flavour="black">
+      <page name="Flavour: Abyss" align="center" flavour="abyss">
         <text align="center">
-          <label>CometVisu black flavour</label>
+          <label>Ocean Abyss flavour</label>
         </text>
         <line>
           <layout colspan="12"/>
@@ -519,9 +678,155 @@
             <icon name="CometVisu" type="64"/>Text with Icon</label>
         </text>
       </page>
-      <page name="Flavour: white" align="center" flavour="white">
+      <page name="Flavour: Foam" align="center" flavour="foam">
         <text align="center">
-          <label>CometVisu white flavour</label>
+          <label>Ocean Foam flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <text align="center">
+        <label>Alpine flavours</label>
+      </text>
+      <line>
+        <layout colspan="12"/>
+      </line>
+      <page name="Flavour: Spruce" align="center" flavour="spruce">
+        <text align="center">
+          <label>Alpine Spruce flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <page name="Flavour: Snow" align="center" flavour="snow">
+        <text align="center">
+          <label>Alpine Snow flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <page name="Flavour: Slate" align="center" flavour="slate">
+        <text align="center">
+          <label>Alpine Slate flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <page name="Flavour: Loden" align="center" flavour="loden">
+        <text align="center">
+          <label>Alpine Loden flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <page name="Flavour: Ember" align="center" flavour="ember">
+        <text align="center">
+          <label>Alpine Ember flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <page name="Flavour: Burgundy" align="center" flavour="burgundy">
+        <text align="center">
+          <label>Alpine Burgundy flavour</label>
+        </text>
+        <line>
+          <layout colspan="12"/>
+        </line>
+        <page name="Subpage">
+          <text>
+            <label>An empty page</label>
+          </text>
+          <line>
+            <layout colspan="12"/>
+          </line>
+        </page>
+        <text>
+          <label>
+            <icon name="CometVisu" type="64"/>Text with Icon</label>
+        </text>
+      </page>
+      <page name="Flavour: Brass" align="center" flavour="brass">
+        <text align="center">
+          <label>Alpine Brass flavour</label>
         </text>
         <line>
           <layout colspan="12"/>
@@ -1166,10 +1471,10 @@
         <line>
           <layout colspan="12"/>
         </line>
-        <pagejump target="Flavour: Lithium" name="Lithium">
+        <pagejump target="Flavour: Lithium" name="Lithium" bind_click_to_widget="true">
           <label>Flavour</label>
         </pagejump>
-        <pagejump target="Flavour: Potassium" name="Potassium">
+        <pagejump target="Flavour: Potassium" name="Potassium" bind_click_to_widget="true">
           <label>Flavour</label>
         </pagejump>
         <pagejump target="2D fixed Bitmap">
@@ -1187,10 +1492,10 @@
           <line>
             <layout colspan="12"/>
           </line>
-          <pagejump target="Flavour: Lithium" name="Lithium">
+          <pagejump target="Flavour: Lithium" name="Lithium" bind_click_to_widget="true">
             <label>Flavour</label>
           </pagejump>
-          <pagejump target="Flavour: Potassium" name="Potassium">
+          <pagejump target="Flavour: Potassium" name="Potassium" bind_click_to_widget="true">
             <label>Flavour</label>
           </pagejump>
           <pagejump target="2D fixed Bitmap">

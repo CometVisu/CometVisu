@@ -71,6 +71,11 @@
                 <tr key="Office">Büro</tr>
                 <tr key="Bathroom">Badezimmer</tr>
                 <tr key="Living room">Wohnzimmer</tr>
+                <tr key="Salon">Salon</tr>
+                <tr key="Morning">Morgen</tr>
+                <tr key="Evening">Abend</tr>
+                <tr key="Cooking">Kochen</tr>
+                <tr key="Scenes">Szenen</tr>
                 <tr key="Kitchen">Küche</tr>
                 <tr key="All lights">Alle Lichter</tr>
                 <tr key="Currently no lights are switched on">Zur Zeit sind keine Lampen eingeschaltet</tr>
@@ -806,6 +811,96 @@
                     <cv-address slot="temperatureAddress" transform="DPT:9.001">4/6/2</cv-address>
                     <span slot="label" tr="true">Bedroom</span>
                 </cv-rtc>
+            </cv-group>
+        </cv-page>
+        <cv-page id="living-room" name="tr('Living room')" icon="ri-gallery-line">
+            <h1 tr="true">Living room</h1>
+            <cv-group name="tr('Salon')" open="true">
+                <cv-switch>
+                    <cv-address slot="address" transform="DPT:1.001">1/4/0</cv-address>
+                    <span slot="primaryLabel" tr="true">Living room light</span>
+                    <span slot="secondaryLabel" tr="true">Light 1</span>
+                </cv-switch>
+                <cv-dimmer>
+                    <cv-address slot="switchAddress" transform="DPT:1.001">1/4/5</cv-address>
+                    <cv-address slot="brightnessAddress" transform="DPT:5.001">1/4/6</cv-address>
+                    <span slot="primaryLabel" tr="true">Dimmer</span>
+                    <span slot="secondaryLabel" tr="true">with sub label</span>
+                </cv-dimmer>
+                <cv-shutter>
+                    <cv-address slot="downAddress" transform="DPT:1.008" mode="write" value="1">1/4/7</cv-address>
+                    <cv-address slot="stopAddress" transform="DPT:1.010" mode="write" value="1">1/4/8</cv-address>
+                    <cv-address slot="upAddress" transform="DPT:1.008" mode="write" value="0">1/4/7</cv-address>
+                    <cv-address slot="positionAddress" transform="DPT:5.001" mode="read">1/4/9</cv-address>
+                    <span slot="primaryLabel" tr="true">Shutter</span>
+                </cv-shutter>
+                <cv-widget-pair>
+                    <cv-switch button-size="normal">
+                        <cv-address slot="address" transform="DPT:1.001">1/4/0</cv-address>
+                        <span slot="secondaryLabel" tr="true">Light 1</span>
+                    </cv-switch>
+                    <cv-switch button-size="normal">
+                        <cv-address slot="address" transform="DPT:1.001">1/4/1</cv-address>
+                        <span slot="secondaryLabel" tr="true">Light 2</span>
+                    </cv-switch>
+                </cv-widget-pair>
+            </cv-group>
+            <cv-group name="tr('Climate')" open="true">
+                <cv-rtc>
+                    <cv-address slot="hvacAddress" transform="DPT:20.102">1/4/16</cv-address>
+                    <cv-address slot="temperatureAddress" transform="DPT:9.001">1/4/32</cv-address>
+                    <span slot="label" tr="true">RTC</span>
+                </cv-rtc>
+                <cv-widget>
+                    <cv-tile>
+                        <cv-spinner rowspan="3" colspan="3" format="%.1f °C" min="15" max="25" step-width="0.5">
+                            <cv-address transform="DPT:9.001">1/4/32</cv-address>
+                            <label class="value primary"/>
+                        </cv-spinner>
+                    </cv-tile>
+                    <footer>
+                        <label class="title" tr="true">Target temperature</label>
+                    </footer>
+                </cv-widget>
+                <cv-info format="%d">
+                    <cv-address slot="address" mode="read" transform="DPT:5.001">1/4/11</cv-address>
+                    <span slot="label" tr="true">Humidity</span>
+                    <span slot="unit">%</span>
+                </cv-info>
+            </cv-group>
+            <cv-group name="tr('Scenes')" open="true">
+                <cv-button class="round-button scene-button" name="tr('Morning')" styling="tile-button" size="small">
+                    <cv-address transform="DPT:1.001">1/4/0</cv-address>
+                    <cv-icon class="ri-sun-line"/>
+                </cv-button>
+                <cv-button class="round-button scene-button" name="tr('Evening')" styling="tile-button" size="small">
+                    <cv-address transform="DPT:1.001">1/4/1</cv-address>
+                    <cv-icon class="ri-moon-line"/>
+                </cv-button>
+                <cv-button class="round-button scene-button" name="tr('Cooking')" styling="tile-button" size="small">
+                    <cv-address transform="DPT:1.001">1/4/2</cv-address>
+                    <cv-icon class="ri-fire-line"/>
+                </cv-button>
+            </cv-group>
+            <cv-group name="tr('Media player')" open="true">
+                <cv-media-player>
+                    <cv-address slot="subtitleAddress" transform="DPT:24.001" mode="read">1/4/18</cv-address>
+                    <cv-address slot="titleAddress" transform="DPT:24.001" mode="read">1/4/19</cv-address>
+                    <cv-address slot="previousAddress" transform="DPT:1.001" value="0" mode="write">1/4/20</cv-address>
+                    <cv-address slot="playPauseAddress" transform="DPT:1.001">1/4/21</cv-address>
+                    <cv-address slot="playTimeAddress" transform="DPT:7.001" mode="read">1/4/22</cv-address>
+                    <cv-address slot="durationAddress" transform="DPT:7.001" mode="read">1/4/23</cv-address>
+                    <cv-address slot="nextAddress" transform="DPT:1.001" value="1" mode="write">1/4/20</cv-address>
+                    <cv-address slot="volumeAddress" transform="DPT:5.001">1/4/24</cv-address>
+                </cv-media-player>
+            </cv-group>
+            <cv-group name="tr('Charts')" open="true">
+                <cv-status-chart format="%d" y-format="%d W" series="hour" x-format="%H:%M" mobile-size="1x1">
+                    <cv-address slot="address" transform="DPT:12.001" mode="read">1/4/25</cv-address>
+                    <span slot="title" tr="true">Power consumption</span>
+                    <span slot="unit">W</span>
+                    <dataset slot="dataset" src="demo://generator@grid-current-import" show-area="true" curve="natural" title="tr('Power consumption')" />
+                </cv-status-chart>
             </cv-group>
         </cv-page>
         <cv-page id="widgets" name="tr('Widgets')" icon="ri-slideshow-line">
