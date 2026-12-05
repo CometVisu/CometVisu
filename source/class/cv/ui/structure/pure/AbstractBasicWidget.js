@@ -22,6 +22,7 @@
  */
 qx.Class.define('cv.ui.structure.pure.AbstractBasicWidget', {
   extend: qx.core.Object,
+  include: [cv.ui.common.MOptimisticState],
   type: 'abstract',
 
   /*
@@ -139,6 +140,31 @@ qx.Class.define('cv.ui.structure.pure.AbstractBasicWidget', {
       }
       return elem.closest ? elem.closest('.widget_container') : null;
     },
+
+    /**
+     * Element that receives the optimistic state attributes (<code>data-pending</code>, ...).
+     * @return {Element|null}
+     */
+    getStateTargetElement() {
+      const container = this.getContainerElement();
+      return container || this.getDomElement();
+    },
+
+    /**
+     * @return {var} the last confirmed value used to revert on timeout
+     */
+    getConfirmedValue() {
+      return typeof this.getBasicValue === 'function' ? this.getBasicValue() : undefined;
+    },
+
+    /**
+     * Re-apply the confirmed value (default: nothing to do, the pure widgets
+     * only change on backend echo). Can be overridden by widgets that optimistically
+     * change their DOM.
+     *
+     * @param value {var} the last confirmed value
+     */
+    applyConfirmedValue(value) {},
 
     /**
      * Generates the DOM string for this widget

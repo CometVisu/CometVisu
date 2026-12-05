@@ -444,6 +444,9 @@ qx.Class.define('cv.ui.structure.pure.AbstractWidget', {
       this.__deferredParentInit.dispose();
       this.__deferredParentInit = null;
     }
+    if (typeof this._stopAckTimer === 'function') {
+      this._stopAckTimer();
+    }
     qx.event.Registration.removeListener(document, 'pointerup', this._onPointerUp, this);
   }
 });
