@@ -122,6 +122,25 @@ qx.Class.define('cv.ui.structure.pure.AbstractBasicWidget', {
     },
 
     /**
+     * Return the outermost <code>.widget_container</code> element that belongs
+     * to this widget. This is where the normalized state attributes
+     * (<code>data-state</code>, <code>data-value</code>, <code>data-pending</code>)
+     * are exposed.
+     *
+     * @return {Element|null} the container element or null if it cannot be found
+     */
+    getContainerElement() {
+      const elem = this.getDomElement();
+      if (!elem) {
+        return null;
+      }
+      if (elem.classList && elem.classList.contains('widget_container')) {
+        return elem;
+      }
+      return elem.closest ? elem.closest('.widget_container') : null;
+    },
+
+    /**
      * Generates the DOM string for this widget
      * @return {String|null}
      */

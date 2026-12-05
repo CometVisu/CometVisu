@@ -313,6 +313,9 @@ qx.Mixin.define('cv.ui.common.BasicUpdate', {
       }
 
       this.applyStyling(this.getBasicValue());
+      if (typeof this.updateContainerState === 'function') {
+        this.updateContainerState();
+      }
       // #4 will happen outside: style the value to be pretty
       return value;
     },
