@@ -130,6 +130,6 @@ wird, und eine Whitelist, damit nur das Tür-Panel reagiert:
 .. code-block:: xml
 
     <!-- Gruppenadresse 1/2/3 wird beim Öffnen der Haustür gesendet -->
-    <systemtrigger target="page" select="openings" value="1" whitelist="visu-door">
+    <systemtrigger target="page" select="house_status" value="1" whitelist="visu-door">
       <address transform="DPT:1.001" mode="readwrite">1/2/3</address>
     </systemtrigger>

@@ -126,6 +126,6 @@ reacts:
 .. code-block:: xml
 
     <!-- group address 1/2/3 fires when the front door is opened -->
-    <systemtrigger target="page" select="openings" value="1" whitelist="visu-door">
+    <systemtrigger target="page" select="house_status" value="1" whitelist="visu-door">
       <address transform="DPT:1.001" mode="readwrite">1/2/3</address>
     </systemtrigger>
