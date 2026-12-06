@@ -31,17 +31,22 @@ describe('testing the OLED burn-in protection of the visu content', function () 
     cv.Config.burnInRadius = null;
     cv.Config.burnInRespectReducedMotion = null;
     cv.Config.burnInTarget = null;
+    cv.Config.burnInWhitelist = null;
+    cv.Config.burnInBlacklist = null;
     settings.burnIn = undefined;
     settings.burnInInterval = undefined;
     settings.burnInRadius = undefined;
     settings.burnInRespectReducedMotion = undefined;
     settings.burnInTarget = undefined;
+    settings.burnInWhitelist = undefined;
+    settings.burnInBlacklist = undefined;
   };
 
   beforeEach(function () {
     burnIn = cv.ui.BurnInProtection.getInstance();
     burnIn.destroy();
     resetConfig();
+    cv.Config.clientID = null;
     target = document.createElement('div');
     target.id = 'cv-test-main';
     document.body.appendChild(target);
@@ -50,6 +55,7 @@ describe('testing the OLED burn-in protection of the visu content', function () 
   afterEach(function () {
     burnIn.destroy();
     resetConfig();
+    cv.Config.clientID = null;
     target.remove();
   });
 
@@ -67,6 +73,19 @@ describe('testing the OLED burn-in protection of the visu content', function () 
     expect(config.burnInRadius).toBe(2);
     expect(config.burnInRespectReducedMotion).toBe(false);
     expect(config.burnInTarget).toBe('#foo');
+  });
+
+  it('respects the client whitelist/blacklist', function () {
+    cv.Config.clientID = 'mobile-1';
+
+    burnIn.init({ enabled: true, targetSelector: '#cv-test-main', whitelist: 'panel-*' });
+    expect(burnIn.isActive()).toBe(false);
+
+    burnIn.init({ enabled: true, targetSelector: '#cv-test-main', whitelist: 'mobile-*' });
+    expect(burnIn.isActive()).toBe(true);
+
+    burnIn.init({ enabled: true, targetSelector: '#cv-test-main', blacklist: 'mobile-*' });
+    expect(burnIn.isActive()).toBe(false);
   });
 
   it('stays disabled when it is not configured', function () {

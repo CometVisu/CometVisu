@@ -53,12 +53,14 @@ describe('testing the screen saver manager', function () {
     manager = cv.ui.screensaver.Manager.getInstance();
     manager.destroy();
     resetConfig();
+    cv.Config.clientID = null;
     cleanDom();
   });
 
   afterEach(function () {
     manager.destroy();
     resetConfig();
+    cv.Config.clientID = null;
     cleanDom();
   });
 
@@ -168,6 +170,30 @@ describe('testing the screen saver manager', function () {
     expect(select(new Date(2026, 11, 24, 21, 0)).name).toBe('slideshow');
     expect(select(new Date(2026, 11, 24, 22, 30)).name).toBe('fireworks');
     expect(select(new Date(2026, 11, 25, 0, 0)).name).toBe('slideshow');
+  });
+
+  it('filters configured screen savers by client whitelist/blacklist', function () {
+    manager.init({
+      idleTime: 45,
+      configuredScreenSavers: [
+        { name: 'clock', priority: 100, whitelist: 'panel-*' },
+        { name: 'black', priority: 10, whitelist: 'mobile-*' }
+      ]
+    });
+    const select = () => manager._selectConfiguredScreenSaver(new Date(2026, 11, 24, 12, 0));
+
+    cv.Config.clientID = 'panel-1';
+    expect(select().name).toBe('clock');
+
+    cv.Config.clientID = 'mobile-2';
+    expect(select().name).toBe('black');
+
+    cv.Config.clientID = 'other';
+    expect(select()).toBeNull();
+
+    // a filtered entry cannot be triggered manually on a non-matching client
+    manager.trigger('clock');
+    expect(manager.isVisible()).toBe(false);
   });
 
   it('actively shows a scheduled screen saver and falls back to the default', function () {

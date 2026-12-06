@@ -76,15 +76,16 @@ konfiguriert. Dazu dient ein ``<screensaver>``-Element in ``<meta>``
     <meta>
       <!-- immer verfügbarer Standard (höchste Prioritätszahl) -->
       <screensaver name="clock" priority="100" standby="45"
-                   values="1/2/3:Außen"/>
+                   values="1/2/3:Außen" blacklist="mobile-*"/>
 
       <!-- niedrigere Prioritätszahl, überschreibt den Standard im Zeitfenster -->
       <screensaver name="fireworks" priority="10"
                    from="12-31T23:59" to="01-01T00:05"
+                   whitelist="panel-*"
                    options="message=Frohes neues Jahr"/>
 
-      <!-- unabhängiger OLED-Einbrennschutz -->
-      <burn-in enabled="true" interval="300" radius="4"/>
+      <!-- unabhängiger OLED-Einbrennschutz (nur auf OLED-Panels) -->
+      <burn-in enabled="true" interval="300" radius="4" whitelist="panel-*"/>
     </meta>
 
 Jedes ``<screensaver>``-Element konfiguriert einen Bildschirmschoner. Wenn
@@ -115,6 +116,15 @@ Zeitfenster gültig; Einträge ohne Zeitfenster sind immer gültig (Standard).
     Bildschirmschoner-spezifische Optionen als semikolon-getrennte
     ``key=value``-Paare. Die unterstützten Schlüssel hängen vom gewählten
     Bildschirmschoner ab (siehe unten).
+
+``whitelist`` / ``blacklist``
+    Optionale komma-getrennte Client-ID-Muster (mit ``*`` und ``?``), die einen
+    ``<screensaver>``-Eintrag (oder das ``<burn-in>``-Element) auf bestimmte
+    Clients beschränken. Es gelten dieselben Regeln wie beim
+    ``systemtrigger``-Widget: Eine Blacklist gewinnt immer, und wenn eine
+    Whitelist gesetzt ist, sind nur passende Clients erlaubt (unbekannte
+    Client-IDs sind dann ausgeschlossen). So kann z. B. der Einbrennschutz nur
+    auf OLED-Panels aktiv sein und ein Bildschirmschoner nur auf Touch-Panels.
 
 Der Einbrennschutz wird vollständig getrennt von den Bildschirmschonern über
 ein eigenes ``<burn-in>``-Element konfiguriert (``enabled``, ``interval`` in

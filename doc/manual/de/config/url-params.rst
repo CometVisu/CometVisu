@@ -309,6 +309,10 @@ Der OLED-Einbrennschutz wird unabhängig von den Bildschirmschonern konfiguriert
 * ``burn_in_respect_reduced_motion`` - ``true``/``false`` (Standard ``true``).
 * ``burn_in_target`` - CSS-Selektor des zu verschiebenden Visu-Inhaltselements
   (Standard ``#main, main``).
+* ``burn_in_whitelist`` - komma-getrennte Client-ID-Muster, die Einbrennschutz
+  erhalten (``*``/``?``-Platzhalter).
+* ``burn_in_blacklist`` - komma-getrennte Client-ID-Muster, die nie
+  Einbrennschutz erhalten.
 
 .. code::
 

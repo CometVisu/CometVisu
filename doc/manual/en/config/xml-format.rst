@@ -70,15 +70,16 @@ structure) or ``<cv-meta>`` (tile structure):
     <meta>
       <!-- always available default (highest priority number) -->
       <screensaver name="clock" priority="100" standby="45"
-                   values="1/2/3:Outside"/>
+                   values="1/2/3:Outside" blacklist="mobile-*"/>
 
       <!-- lower priority number, overrides the default during its window -->
       <screensaver name="fireworks" priority="10"
                    from="12-31T23:59" to="01-01T00:05"
+                   whitelist="panel-*"
                    options="message=Happy New Year"/>
 
-      <!-- independent OLED burn-in protection -->
-      <burn-in enabled="true" interval="300" radius="4"/>
+      <!-- independent OLED burn-in protection (only on OLED panels) -->
+      <burn-in enabled="true" interval="300" radius="4" whitelist="panel-*"/>
     </meta>
 
 Each ``<screensaver>`` element configures one screen saver. When several match
@@ -107,6 +108,15 @@ without a window are always eligible (the default).
 ``options="directory=media/slides;delay=10;transition=soft"``
     Screen saver specific options as semicolon separated ``key=value`` pairs.
     Supported keys depend on the selected screen saver (see below).
+
+``whitelist`` / ``blacklist``
+    Optional comma separated client ID patterns (with ``*`` and ``?``) that
+    restrict a ``<screensaver>`` entry (or the ``<burn-in>`` element) to
+    specific clients. These use the same semantics as the ``systemtrigger``
+    widget: a blacklist always wins, and when a whitelist is set only matching
+    clients are allowed (an unknown client ID is then excluded). This lets you,
+    for example, enable burn-in only on OLED panels and run a screen saver only
+    on touch panel PCs.
 
 Burn-in protection is configured completely separately from the screen savers
 via its own ``<burn-in>`` element (``enabled``, ``interval`` in seconds,

@@ -228,6 +228,8 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         to: element.getAttribute('to') || null,
         values: element.getAttribute('values'),
         standby: isNaN(standby) ? null : standby,
+        whitelist: element.getAttribute('whitelist'),
+        blacklist: element.getAttribute('blacklist'),
         options: cv.ui.screensaver.Manager.parseOptions(element.getAttribute('options'))
       };
     }
@@ -453,6 +455,15 @@ qx.Class.define('cv.ui.screensaver.Manager', {
      * @return {cv.ui.screensaver.Manager} this
      */
     trigger(name) {
+      // respect the client filter of configured entries with this name; an
+      // unconfigured name (manual API) is always allowed
+      const entries = (this.getConfiguredScreenSavers() || []).filter(entry => entry.name === name);
+      if (
+        entries.length &&
+        !entries.some(entry => cv.util.ClientFilter.isAllowed(cv.Config.clientID, entry.whitelist, entry.blacklist))
+      ) {
+        return this;
+      }
       this.__userDismissed = false;
       return this.show(name, 'manual', this._findEntryForName(name));
     },
@@ -528,6 +539,10 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       const entries = this.getConfiguredScreenSavers() || [];
       let best = null;
       entries.forEach(entry => {
+        // only for clients allowed by whitelist/blacklist
+        if (!cv.util.ClientFilter.isAllowed(cv.Config.clientID, entry.whitelist, entry.blacklist)) {
+          return;
+        }
         // entries with from/to are only eligible inside their window
         if (entry.from && entry.to && !this._isRuleActive(entry, date)) {
           return;
@@ -548,6 +563,9 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       const entries = this.getConfiguredScreenSavers() || [];
       let best = null;
       entries.forEach(entry => {
+        if (!cv.util.ClientFilter.isAllowed(cv.Config.clientID, entry.whitelist, entry.blacklist)) {
+          return;
+        }
         // the lowest priority number wins
         if (entry.name === name && (!best || (entry.priority || 0) < (best.priority || 0))) {
           best = entry;
@@ -809,7 +827,9 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       const entry = this._selectConfiguredScreenSaver(new Date());
       if (entry) {
         this.show(entry.name, 'idle', entry);
-      } else {
+      } else if (!(this.getConfiguredScreenSavers() || []).length) {
+        // only use the fallback when nothing was configured; if entries exist
+        // but are filtered out for this client, stay off
         this.show(this.getDefaultScreenSaver(), 'idle');
       }
     },

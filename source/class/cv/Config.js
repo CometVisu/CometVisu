@@ -184,6 +184,18 @@ qx.Class.define('cv.Config', {
     burnInTarget: null,
 
     /**
+     * URL override for the burn-in client whitelist (#1530).
+     * @type {String|null}
+     */
+    burnInWhitelist: null,
+
+    /**
+     * URL override for the burn-in client blacklist (#1530).
+     * @type {String|null}
+     */
+    burnInBlacklist: null,
+
+    /**
      * Maturity level
      * @type {var}
      */
@@ -590,6 +602,16 @@ qx.Class.define('cv.Config', {
     if (req.queryKey.burn_in_target) {
       // CSS selector of the visu content element to shift (#1530)
       cv.Config.burnInTarget = req.queryKey.burn_in_target;
+    }
+
+    if (req.queryKey.burn_in_whitelist) {
+      // client IDs that should get burn-in protection (#1530)
+      cv.Config.burnInWhitelist = req.queryKey.burn_in_whitelist;
+    }
+
+    if (req.queryKey.burn_in_blacklist) {
+      // client IDs that must not get burn-in protection (#1530)
+      cv.Config.burnInBlacklist = req.queryKey.burn_in_blacklist;
     }
 
     if (req.queryKey.design) {

@@ -297,6 +297,10 @@ The OLED burn-in protection is configured independently of the screen savers:
 * ``burn_in_respect_reduced_motion`` - ``true``/``false`` (default ``true``).
 * ``burn_in_target`` - CSS selector of the visu content element to shift
   (default ``#main, main``).
+* ``burn_in_whitelist`` - comma separated client ID patterns that get burn-in
+  protection (``*``/``?`` wildcards).
+* ``burn_in_blacklist`` - comma separated client ID patterns that never get
+  burn-in protection.
 
 .. code::
 

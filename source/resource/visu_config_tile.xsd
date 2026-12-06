@@ -78,6 +78,20 @@
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>
+    <xsd:attribute name="whitelist" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Comma separated client ID patterns (with * and ?) that get burn-in protection. When set, unknown client IDs do not.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Komma-getrennte Client-ID-Muster (mit * und ?), die Einbrennschutz erhalten. Wenn gesetzt, erhalten unbekannte Client-IDs keinen.</xsd:documentation>
+        <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="blacklist" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Comma separated client ID patterns that never get burn-in protection, regardless of the whitelist.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Komma-getrennte Client-ID-Muster, die nie Einbrennschutz erhalten, unabhängig von der Whitelist.</xsd:documentation>
+        <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="screensaver">
@@ -127,6 +141,20 @@
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Screen saver specific options as semicolon separated key=value pairs, e.g. directory/delay/transition for the slideshow or message for fireworks.</xsd:documentation>
         <xsd:documentation xml:lang="de">Bildschirmschoner-spezifische Optionen als semikolon-getrennte key=value-Paare, z. B. directory/delay/transition für die Diashow oder message für das Feuerwerk.</xsd:documentation>
+        <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="whitelist" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Comma separated client ID patterns (with * and ?) on which this screen saver entry is used. When set, unknown client IDs are excluded.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Komma-getrennte Client-ID-Muster (mit * und ?), auf denen dieser Bildschirmschoner-Eintrag verwendet wird. Wenn gesetzt, sind unbekannte Client-IDs ausgeschlossen.</xsd:documentation>
+        <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="blacklist" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Comma separated client ID patterns that never use this screen saver entry, regardless of the whitelist.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Komma-getrennte Client-ID-Muster, die diesen Bildschirmschoner-Eintrag nie verwenden, unabhängig von der Whitelist.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>

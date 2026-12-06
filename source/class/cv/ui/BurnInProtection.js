@@ -84,6 +84,26 @@ qx.Class.define('cv.ui.BurnInProtection', {
     targetSelector: {
       check: 'String',
       init: '#main, main'
+    },
+
+    /**
+     * Comma separated client ID whitelist patterns. When set, burn-in is only
+     * active on matching clients.
+     */
+    whitelist: {
+      check: 'String',
+      nullable: true,
+      init: null
+    },
+
+    /**
+     * Comma separated client ID blacklist patterns. Matching clients never get
+     * burn-in protection.
+     */
+    blacklist: {
+      check: 'String',
+      nullable: true,
+      init: null
     }
   },
 
@@ -111,7 +131,9 @@ qx.Class.define('cv.ui.BurnInProtection', {
         burnInInterval: interval === null ? null : parseFloat(interval),
         burnInRadius: radius === null ? null : parseInt(radius, 10),
         burnInRespectReducedMotion: element.getAttribute('respect-reduced-motion') !== 'false',
-        burnInTarget: target || null
+        burnInTarget: target || null,
+        burnInWhitelist: element.getAttribute('whitelist'),
+        burnInBlacklist: element.getAttribute('blacklist')
       };
     }
   },
@@ -149,6 +171,14 @@ qx.Class.define('cv.ui.BurnInProtection', {
       enabled = enabled === undefined || enabled === null ? false : enabled === true || enabled === 'true';
       this.setEnabled(enabled);
       if (!enabled) {
+        this.destroy();
+        return this;
+      }
+
+      this.setWhitelist(firstDefined(settings.whitelist, cv.Config.burnInWhitelist, config.burnInWhitelist) || null);
+      this.setBlacklist(firstDefined(settings.blacklist, cv.Config.burnInBlacklist, config.burnInBlacklist) || null);
+      if (!cv.util.ClientFilter.isAllowed(cv.Config.clientID, this.getWhitelist(), this.getBlacklist())) {
+        // not meant for this client (e.g. a non-OLED touch panel)
         this.destroy();
         return this;
       }
