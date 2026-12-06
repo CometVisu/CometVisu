@@ -126,11 +126,11 @@ Demo&lt;/a&gt;</status>
       <status type="html" hrefextend="config">- &lt;a href="check_config.php"&gt;Check 
 Config&lt;/a&gt;</status>
     </statusbar>
-  </meta>
-  <page name="Übersicht" showtopnavigation="false" showfooter="false" shownavbar-left="false">
     <systemtrigger target="page" select="Alarmanlage" value="1">
       <address transform="DPT:1.001" mode="readwrite">12/3/0</address>
     </systemtrigger>
+  </meta>
+  <page name="Übersicht" showtopnavigation="false" showfooter="false" shownavbar-left="false">
     <navbar position="top">
       <pagejump target="Übersicht">
         <layout colspan="0"/>

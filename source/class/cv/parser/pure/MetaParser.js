@@ -44,7 +44,35 @@ qx.Class.define('cv.parser.pure.MetaParser', {
 
       this.parseStateNotifications(xml);
 
+      this.parseSystemTriggers(xml);
+
       await this.parseTemplates(xml);
+    },
+
+    /**
+     * Parse global <code>systemtrigger</code> widgets placed inside the
+     * <code>meta</code> element. They are instantiated directly because they
+     * are not part of a page and therefore have no DOM element.
+     * @param xml {XMLDocument}
+     */
+    parseSystemTriggers(xml) {
+      const triggers = xml.querySelectorAll('meta > systemtrigger');
+      let index = 0;
+      triggers.forEach(elem => {
+        const path = '_meta_systemtrigger_' + index++;
+        cv.parser.pure.widgets.SystemTrigger.parse(elem, path, null, 'text');
+        const data = cv.data.Model.getInstance().getWidgetData(path);
+        if (!data) {
+          return;
+        }
+        data.path = path;
+        data.$$type = 'systemtrigger';
+        const instance = cv.ui.structure.WidgetFactory.createInstance('systemtrigger', data);
+        if (instance && !instance.$$domReady) {
+          instance._onDomReady();
+          instance.$$domReady = true;
+        }
+      });
     },
 
     parseFiles(xml) {

@@ -602,6 +602,7 @@
       <xsd:element name="notifications" type="notifications" />
       <xsd:element name="files" type="files" />
       <xsd:element name="templates" type="templates" />
+      <xsd:element name="systemtrigger" type="systemtrigger" />
     </xsd:choice>
   </xsd:complexType>
 

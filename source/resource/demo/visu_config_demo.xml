@@ -136,11 +136,11 @@
           <div style="float:right;padding-right:0.5em">Version: Git</div>
         ]]></status>
     </statusbar>
-  </meta>
-  <page name="CometVisu Widget Demo">
     <systemtrigger target="page" select="Subpage" value="1">
       <address transform="DPT:1.001" mode="readwrite">12/7/100</address>
     </systemtrigger>
+  </meta>
+  <page name="CometVisu Widget Demo">
     <navbar position="left" dynamic="true" width="200px">
       <text>
         <label>Test 1</label>

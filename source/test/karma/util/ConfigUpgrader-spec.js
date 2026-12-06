@@ -37,7 +37,7 @@ describe('testing cv.util.ConfigUpgrader pure 9 -> 10', function () {
     expect(err).toBeNull();
     expect(result.documentElement.getAttribute('lib_version')).toBe('10');
 
-    const trigger = result.querySelector('systemtrigger');
+    const trigger = result.querySelector('meta > systemtrigger');
     expect(trigger).not.toBeNull();
     expect(trigger.getAttribute('target')).toBe('page');
     expect(trigger.getAttribute('select')).toBe('Alarm');
@@ -54,7 +54,7 @@ describe('testing cv.util.ConfigUpgrader pure 9 -> 10', function () {
 
     const [, result] = upgrader.upgrade(source);
 
-    const triggers = result.querySelectorAll('systemtrigger');
+    const triggers = result.querySelectorAll('meta > systemtrigger');
     expect(triggers.length).toBe(2);
     expect(triggers[0].getAttribute('whitelist')).toBe('floor_basement');
     expect(triggers[0].getAttribute('value')).toBe('0');
@@ -69,9 +69,22 @@ describe('testing cv.util.ConfigUpgrader pure 9 -> 10', function () {
 
     const [, result] = upgrader.upgrade(source);
 
-    const triggers = result.querySelectorAll('systemtrigger');
+    const triggers = result.querySelectorAll('meta > systemtrigger');
     expect(triggers.length).toBe(1);
     expect(triggers[0].hasAttribute('whitelist')).toBe(false);
     expect(triggers[0].getAttribute('value')).toBe('1');
+  });
+
+  it('should assign a placeholder name to a page without a name', function () {
+    const source =
+      '<pages lib_version="9"><page name="Start"></page>' +
+      '<page ga="1/2/3"></page></pages>';
+
+    const [, result] = upgrader.upgrade(source);
+
+    const pages = result.querySelectorAll('page');
+    expect(pages[1].getAttribute('name')).toBe('page0');
+    const trigger = result.querySelector('meta > systemtrigger');
+    expect(trigger.getAttribute('select')).toBe('page0');
   });
 });

@@ -16,6 +16,10 @@ Hell/Dunkel-Modus oder die aktuelle Seite umschalten:
 * ``target="theme"`` - zwischen Hell und Dunkel wechseln
 * ``target="page"`` - zu einer Seite navigieren
 
+Das Widget wird im ``<meta>``-Element platziert, damit es auf allen Seiten
+aktiv ist - unabhängig von der gerade angezeigten Seite (empfohlen). Es kann
+auch auf einer Seite platziert werden.
+
 Der eingehende Adresswert kann der reine Name (z.B. ``metal``) oder eine Zahl
 sein. Ist ``select`` gesetzt, wird eine Zahl als Index in die komma-getrennte
 Liste verwendet und ein Name als sein Index zurückgesendet. Damit lassen sich

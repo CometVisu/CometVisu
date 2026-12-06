@@ -160,25 +160,32 @@ qx.Class.define('cv.util.ConfigUpgrader', {
      */
     from9to10Pure(source) {
       let c = 0;
-      const host = source.querySelector('page');
+      const root = source.documentElement;
       const legacyPages = Array.from(source.querySelectorAll('page[ga]'));
+
+      // collect existing page names so placeholder names do not clash
+      const usedNames = new Set();
+      source.querySelectorAll('page[name]').forEach(page => usedNames.add(page.getAttribute('name')));
+      let placeholder = 0;
+
+      const host = this.__getOrCreateMeta(source, root);
       legacyPages.forEach(page => {
         const ga = page.getAttribute('ga');
         const transform = page.getAttribute('transform') || 'DPT:1.001';
         const clients = page.getAttribute('clients') || '';
-        const name = page.getAttribute('name');
 
         page.removeAttribute('ga');
         page.removeAttribute('transform');
         page.removeAttribute('clients');
 
+        let name = page.getAttribute('name');
         if (!name) {
-          this.__log.push('page without a name: could not convert bus page switch for GA "' + ga + '"');
-          return;
-        }
-        if (!host) {
-          this.__log.push('no page found to host the systemtrigger for GA "' + ga + '"');
-          return;
+          do {
+            name = 'page' + placeholder++;
+          } while (usedNames.has(name));
+          usedNames.add(name);
+          page.setAttribute('name', name);
+          this.__log.push('assigned placeholder name "' + name + '" to a page without a name');
         }
 
         let entries;
@@ -203,7 +210,7 @@ qx.Class.define('cv.util.ConfigUpgrader', {
 
       this.__setVersion(source, 10);
       if (c > 0) {
-        this.__log.push('converted ' + c + ' bus initiated page switch(es) to systemtrigger');
+        this.__log.push('converted ' + c + ' bus initiated page switch(es) to <systemtrigger> in <meta>');
       }
       return 10;
     },
@@ -234,6 +241,19 @@ qx.Class.define('cv.util.ConfigUpgrader', {
       host.appendChild(source.createTextNode('\n      '));
       host.appendChild(trigger);
       host.appendChild(source.createTextNode('\n    '));
+    },
+
+    /**
+     * Get the <code>meta</code> element, creating it if necessary.
+     * @private
+     */
+    __getOrCreateMeta(source, root) {
+      let meta = Array.from(root.children).find(child => child.nodeName.toLowerCase() === 'meta');
+      if (!meta) {
+        meta = source.createElement('meta');
+        root.insertBefore(meta, root.firstChild);
+      }
+      return meta;
     },
 
     __getLevel(node) {

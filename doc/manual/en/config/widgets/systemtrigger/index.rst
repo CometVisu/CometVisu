@@ -16,6 +16,10 @@ or the current page:
 * ``target="theme"`` - switch between light and dark mode
 * ``target="page"`` - navigate to a page
 
+Place the widget inside the ``<meta>`` element so it is active on all pages,
+independent of the currently shown page (recommended). It can also be placed on
+a page.
+
 The incoming address value can be the plain name (e.g. ``metal``) or a number.
 When ``select`` is set, a number is used as index into the comma separated list
 and a name is sent back as its index. This makes it possible to use a numeric
