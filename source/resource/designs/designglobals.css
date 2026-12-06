@@ -982,8 +982,8 @@ pre.inline { display: inline-block; }
  * Generic screen saver framework (#1530).
  * Shown after `standby` seconds without user interaction. The manager owns the
  * overlay shell; the individual screen savers render their content inside it.
- * Burn-in protection (pixel shift) is applied by cv.util.PixelShift to the
- * element returned by the screen saver's getBurnInTarget().
+ * Burn-in protection (pixel shift) is independent of the screen savers: it is
+ * applied by cv.ui.BurnInProtection to the visu content, never to the overlay.
  */
 .cv-screensaver-overlay {
   position: fixed;

@@ -103,11 +103,6 @@ qx.Class.define('cv.ui.screensaver.SlideShow', {
       this.__index = -1;
     },
 
-    // overridden: full screen images change constantly, no pixel shifting
-    getBurnInTarget() {
-      return null;
-    },
-
     /*
     -----------------------------------------------
       public helpers (also used by tests)

@@ -175,6 +175,14 @@ qx.Class.define('cv.Config', {
      * @type {Boolean|null}
      */
     burnInRespectReducedMotion: null,
+
+    /**
+     * URL override for the CSS selector of the visu content element that is
+     * shifted to prevent burn-in (#1530).
+     * @type {String|null}
+     */
+    burnInTarget: null,
+
     /**
      * Maturity level
      * @type {var}
@@ -577,6 +585,11 @@ qx.Class.define('cv.Config', {
       // whether burn-in respects prefers-reduced-motion (#1530)
       cv.Config.burnInRespectReducedMotion =
         req.queryKey.burn_in_respect_reduced_motion === 'true';
+    }
+
+    if (req.queryKey.burn_in_target) {
+      // CSS selector of the visu content element to shift (#1530)
+      cv.Config.burnInTarget = req.queryKey.burn_in_target;
     }
 
     if (req.queryKey.design) {

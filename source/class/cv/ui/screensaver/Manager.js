@@ -32,17 +32,15 @@
  * The manager owns the overlay shell, wake handling and the idle/schedule
  * timers. The actual content is provided by the screen savers.
  *
- * Burn-in (OLED pixel shift) protection is a completely separate concern: it is
- * configured through its own `<burn-in>` element and implemented by the
- * independent {@link cv.util.PixelShift} utility. The manager only attaches it
- * to the element returned by the screen saver's `getBurnInTarget()`.
+ * Burn-in protection is NOT handled here: it protects the visu content and is
+ * managed by {@link cv.ui.BurnInProtection}, completely independently of the
+ * screen savers.
  *
  * Configuration (see {@link #init}):
  * - `standby` (framework): seconds without interaction before the overlay
  *   appears, configured on any `<screensaver>` element
  * - one or more `<screensaver name="..." priority="...">` entries, each with
  *   optional `from`/`to` (schedule window), `values` and `options`
- * - an optional `<burn-in enabled="..." interval="..." radius="..."/>` element
  */
 qx.Class.define('cv.ui.screensaver.Manager', {
   extend: qx.core.Object,
@@ -61,7 +59,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     this.__overlay = null;
     this.__contentEl = null;
     this.__saver = null;
-    this.__burnIn = null;
     this.__activeName = null;
     this.__reason = null;
     this.__idleTimer = null;
@@ -127,38 +124,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     options: {
       check: 'Object',
       init: {}
-    },
-
-    /**
-     * Enable the independent OLED pixel shift (burn-in protection).
-     */
-    burnInProtection: {
-      check: 'Boolean',
-      init: true
-    },
-
-    /**
-     * Burn-in shift interval in ms.
-     */
-    burnInInterval: {
-      check: 'Integer',
-      init: 300000
-    },
-
-    /**
-     * Burn-in shift radius in pixels.
-     */
-    burnInRadius: {
-      check: 'Integer',
-      init: 4
-    },
-
-    /**
-     * Whether the burn-in shift should respect `prefers-reduced-motion`.
-     */
-    burnInRespectReducedMotion: {
-      check: 'Boolean',
-      init: true
     },
 
     /**
@@ -265,27 +230,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         standby: isNaN(standby) ? null : standby,
         options: cv.ui.screensaver.Manager.parseOptions(element.getAttribute('options'))
       };
-    },
-
-    /**
-     * Read a `<burn-in>` configuration element. Burn-in protection is
-     * deliberately independent of the screen savers.
-     *
-     * @param element {Element} the `<burn-in>` element
-     * @return {Object|null} parsed burn-in settings
-     */
-    parseBurnInConfig(element) {
-      if (!element) {
-        return null;
-      }
-      const interval = element.getAttribute('interval');
-      const radius = element.getAttribute('radius');
-      return {
-        burnIn: element.getAttribute('enabled') !== 'false',
-        burnInInterval: interval === null ? null : parseFloat(interval),
-        burnInRadius: radius === null ? null : parseInt(radius, 10),
-        burnInRespectReducedMotion: element.getAttribute('respect-reduced-motion') !== 'false'
-      };
     }
   },
 
@@ -300,7 +244,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     __overlay: null,
     __contentEl: null,
     __saver: null,
-    __burnIn: null,
     __activeName: null,
     __reason: null,
     __idleTimer: null,
@@ -393,45 +336,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
           : cv.ui.screensaver.Manager.parseOptions(rawOptions)
       );
 
-      // independent burn-in protection
-      let burnIn = settings.burnInProtection;
-      if (burnIn === undefined || burnIn === null) {
-        burnIn =
-          cv.Config.burnIn !== undefined && cv.Config.burnIn !== null ? cv.Config.burnIn : config.burnIn;
-      }
-      this.setBurnInProtection(burnIn === undefined || burnIn === null ? true : burnIn === true || burnIn === 'true');
-
-      let burnInInterval = settings.burnInInterval;
-      if (burnInInterval === undefined || burnInInterval === null) {
-        burnInInterval =
-          cv.Config.burnInInterval !== undefined && cv.Config.burnInInterval !== null
-            ? cv.Config.burnInInterval
-            : config.burnInInterval;
-      }
-      this.setBurnInInterval(
-        burnInInterval === undefined || burnInInterval === null
-          ? 300000
-          : Math.round(parseFloat(burnInInterval) * 1000)
-      );
-
-      let burnInRadius = settings.burnInRadius;
-      if (burnInRadius === undefined || burnInRadius === null) {
-        burnInRadius =
-          cv.Config.burnInRadius !== undefined && cv.Config.burnInRadius !== null
-            ? cv.Config.burnInRadius
-            : config.burnInRadius;
-      }
-      this.setBurnInRadius(burnInRadius === undefined || burnInRadius === null ? 4 : parseInt(burnInRadius, 10));
-
-      let respectReducedMotion = settings.burnInRespectReducedMotion;
-      if (respectReducedMotion === undefined || respectReducedMotion === null) {
-        respectReducedMotion =
-          cv.Config.burnInRespectReducedMotion !== undefined && cv.Config.burnInRespectReducedMotion !== null
-            ? cv.Config.burnInRespectReducedMotion
-            : config.burnInRespectReducedMotion;
-      }
-      this.setBurnInRespectReducedMotion(!!respectReducedMotion);
-
       if (settings.scheduleCheckInterval != null) {
         this.setScheduleCheckInterval(settings.scheduleCheckInterval);
       }
@@ -512,19 +416,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       if (!wasVisible) {
         // each screen saver may opt out of the blend-in
         this.__applyBlendIn(saver);
-      }
-
-      if (this.getBurnInProtection()) {
-        const target = saver.getBurnInTarget();
-        if (target) {
-          this.__burnIn = new cv.util.PixelShift({
-            interval: this.getBurnInInterval(),
-            radius: this.getBurnInRadius()
-          });
-          this.__burnIn.attach(target, {
-            respectReducedMotion: this.getBurnInRespectReducedMotion()
-          });
-        }
       }
 
       qx.event.message.Bus.dispatchByName('cv.screensaver.show', { name });
@@ -808,13 +699,9 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     },
 
     /**
-     * Destroy the current saver and its burn-in protection.
+     * Destroy the current saver.
      */
     _teardownSaver() {
-      if (this.__burnIn) {
-        this.__burnIn.detach();
-        this.__burnIn = null;
-      }
       if (this.__saver) {
         this.__saver.destroy();
         this.__saver = null;

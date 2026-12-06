@@ -97,20 +97,6 @@ describe('testing the screen saver manager', function () {
     expect(config.options.message).toBe('Hi');
   });
 
-  it('parses the independent <burn-in> element', function () {
-    const xml = new DOMParser().parseFromString(
-      '<pages><meta><burn-in enabled="false" interval="120" radius="2" respect-reduced-motion="false"/></meta><page/></pages>',
-      'application/xml'
-    );
-
-    const config = cv.ui.screensaver.Manager.parseBurnInConfig(xml.querySelector('burn-in'));
-
-    expect(config.burnIn).toBe(false);
-    expect(config.burnInInterval).toBe(120);
-    expect(config.burnInRadius).toBe(2);
-    expect(config.burnInRespectReducedMotion).toBe(false);
-  });
-
   it('registers all built-in screen savers', function () {
     expect(manager.getRegisteredScreenSavers()).toEqual(
       jasmine.arrayContaining(['clock', 'black', 'slideshow', 'snowfall', 'fireworks'])
@@ -239,9 +225,6 @@ describe('testing the screen saver manager', function () {
     };
     FakeSaver.prototype.hide = function () {};
     FakeSaver.prototype.destroy = function () {};
-    FakeSaver.prototype.getBurnInTarget = function () {
-      return null;
-    };
     FakeSaver.prototype.shouldBlendIn = function () {
       return true;
     };
@@ -288,9 +271,6 @@ describe('testing the screen saver manager', function () {
     };
     NoBlendSaver.prototype.hide = function () {};
     NoBlendSaver.prototype.destroy = function () {};
-    NoBlendSaver.prototype.getBurnInTarget = function () {
-      return null;
-    };
     NoBlendSaver.prototype.shouldBlendIn = function () {
       return false;
     };

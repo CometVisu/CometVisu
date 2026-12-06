@@ -35,11 +35,6 @@ qx.Class.define('cv.ui.screensaver.SnowFall', {
       label.textContent = qx.locale.Manager.tr('Snowfall');
       root.appendChild(label);
       return root;
-    },
-
-    // overridden: a full screen animation does not need pixel shifting
-    getBurnInTarget() {
-      return null;
     }
   }
 });

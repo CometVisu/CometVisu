@@ -39,7 +39,6 @@ describe('testing the screen saver implementations', function () {
     saver.show(container);
 
     expect(container.querySelector('.cv-screensaver-black')).not.toBeNull();
-    expect(saver.getBurnInTarget()).toBeNull();
 
     saver.destroy();
   });
@@ -51,7 +50,6 @@ describe('testing the screen saver implementations', function () {
     saver.show(container);
 
     expect(container.querySelector('.cv-screensaver-snowfall')).not.toBeNull();
-    expect(saver.getBurnInTarget()).toBeNull();
 
     saver.destroy();
   });
@@ -91,7 +89,6 @@ describe('testing the screen saver implementations', function () {
     const first = saver.getCurrentImage();
     saver.next();
     expect(saver.getCurrentImage()).not.toBe(first);
-    expect(saver.getBurnInTarget()).toBeNull();
 
     saver.destroy();
   });

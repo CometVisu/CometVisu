@@ -307,12 +307,14 @@ Der OLED-Einbrennschutz wird unabhängig von den Bildschirmschonern konfiguriert
 * ``burn_in_interval`` - Sekunden zwischen zwei Pixelverschiebungen (Standard 300).
 * ``burn_in_radius`` - maximale Verschiebung in Pixeln (Standard 4).
 * ``burn_in_respect_reduced_motion`` - ``true``/``false`` (Standard ``true``).
+* ``burn_in_target`` - CSS-Selektor des zu verschiebenden Visu-Inhaltselements
+  (Standard ``#main, main``).
 
 .. code::
 
     Beispiel: standby=45&screensaver=clock&screensaver_values=1/2/3:Außen
     Beispiel: burn_in=true&burn_in_interval=300&burn_in_radius=4
 
-Der Einbrennschutz (Pixelverschiebung) ist unabhängig vom Bildschirmschoner: Jeder
-Bildschirmschoner entscheidet, ob er verschoben werden kann, und der Schutz ist
-deaktiviert, wenn der Benutzer reduzierte Bewegung bevorzugt.
+Der Einbrennschutz (Pixelverschiebung) wirkt auf den Visu-Inhalt, nicht auf den
+Bildschirmschoner, und ist deaktiviert, wenn der Benutzer reduzierte Bewegung
+bevorzugt.

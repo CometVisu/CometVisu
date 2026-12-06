@@ -75,39 +75,51 @@ describe('testing the screen saver meta configuration', function () {
     const xml = new DOMParser().parseFromString(
       '<config><cv-meta>' +
         '<screensaver name="clock" priority="5" standby="45" values="1/2/3:Outside"/>' +
-        '<burn-in enabled="false" interval="120" radius="2"/>' +
+        '<burn-in enabled="true" interval="120" radius="2" target="#test-main"/>' +
         '</cv-meta><main/></config>',
       'application/xml'
     );
     const instance = cv.TemplateEngine.getInstance();
     const manager = cv.ui.screensaver.Manager.getInstance();
+    const burnIn = cv.ui.BurnInProtection.getInstance();
     const settings = cv.Config.configSettings;
-    const withStandby = instance
+    const entries = instance
       ._findScreensaverConfigs(xml.documentElement)
       .map(element => cv.ui.screensaver.Manager.parseScreenSaverConfig(element));
 
+    const target = document.createElement('div');
+    target.id = 'test-main';
+    document.body.appendChild(target);
+
     manager.destroy();
-    settings.screenSavers = withStandby;
-    settings.standbyTime = withStandby[0].standby;
+    burnIn.destroy();
+    settings.screenSavers = entries;
+    settings.standbyTime = entries[0].standby;
     Object.assign(
       settings,
-      cv.ui.screensaver.Manager.parseBurnInConfig(instance._findBurnInConfig(xml.documentElement))
+      cv.ui.BurnInProtection.parseConfig(instance._findBurnInConfig(xml.documentElement))
     );
 
     manager.init();
+    burnIn.init();
 
     expect(manager.getIdleTime()).toBe(45);
     expect(manager.getConfiguredScreenSavers().length).toBe(1);
-    expect(manager.getBurnInProtection()).toBe(false);
-    expect(manager.getBurnInInterval()).toBe(120000);
-    expect(manager.getBurnInRadius()).toBe(2);
+    // burn-in protects the visu content (here the explicit test target)
+    expect(burnIn.isActive()).toBe(true);
+    expect(burnIn.getInterval()).toBe(120000);
+    expect(burnIn.getRadius()).toBe(2);
+    expect(burnIn.getTarget()).toBe(target);
 
     manager.destroy();
+    burnIn.destroy();
+    target.remove();
     settings.screenSavers = undefined;
     settings.standbyTime = undefined;
     settings.burnIn = undefined;
     settings.burnInInterval = undefined;
     settings.burnInRadius = undefined;
     settings.burnInRespectReducedMotion = undefined;
+    settings.burnInTarget = undefined;
   });
 });

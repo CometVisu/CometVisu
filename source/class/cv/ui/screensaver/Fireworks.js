@@ -44,11 +44,6 @@ qx.Class.define('cv.ui.screensaver.Fireworks', {
       label.textContent = message ? String(message) : qx.locale.Manager.tr('Fireworks');
       root.appendChild(label);
       return root;
-    },
-
-    // overridden: a full screen animation does not need pixel shifting
-    getBurnInTarget() {
-      return null;
     }
   }
 });

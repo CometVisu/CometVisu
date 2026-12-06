@@ -20,7 +20,7 @@
 /**
  * Base class for screen savers. Subclasses only need to implement
  * {@link #_createContent}; the base class handles mounting/unmounting the
- * content and forwards the burn-in target.
+ * content.
  */
 qx.Class.define('cv.ui.screensaver.AbstractScreenSaver', {
   extend: qx.core.Object,
@@ -81,13 +81,6 @@ qx.Class.define('cv.ui.screensaver.AbstractScreenSaver', {
     destroy() {
       this.hide();
       this.__config = {};
-    },
-
-    /**
-     * @return {Element|null} element that should be protected against burn-in
-     */
-    getBurnInTarget() {
-      return this.__content;
     },
 
     /**

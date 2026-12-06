@@ -295,12 +295,13 @@ The OLED burn-in protection is configured independently of the screen savers:
 * ``burn_in_interval`` - seconds between two pixel shifts (default 300).
 * ``burn_in_radius`` - maximum shift in pixels (default 4).
 * ``burn_in_respect_reduced_motion`` - ``true``/``false`` (default ``true``).
+* ``burn_in_target`` - CSS selector of the visu content element to shift
+  (default ``#main, main``).
 
 .. code::
 
     Example: standby=45&screensaver=clock&screensaver_values=1/2/3:Outside
     Example: burn_in=true&burn_in_interval=300&burn_in_radius=4
 
-The burn-in protection (pixel shift) is independent of the screen saver: every
-screen saver decides whether it can be shifted, and the protection is disabled
-when the user prefers reduced motion.
+The burn-in protection (pixel shift) applies to the visu content, not to the
+screen saver, and is disabled when the user prefers reduced motion.

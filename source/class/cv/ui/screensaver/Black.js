@@ -19,8 +19,6 @@
 
 /**
  * Simple screen saver that just shows a black screen.
- *
- * It has no moving parts, so there is nothing to protect from burn-in.
  */
 qx.Class.define('cv.ui.screensaver.Black', {
   extend: cv.ui.screensaver.AbstractScreenSaver,
@@ -31,11 +29,6 @@ qx.Class.define('cv.ui.screensaver.Black', {
       const root = document.createElement('div');
       root.className = 'cv-screensaver-black';
       return root;
-    },
-
-    // overridden: a black screen does not need pixel shifting
-    getBurnInTarget() {
-      return null;
     }
   }
 });

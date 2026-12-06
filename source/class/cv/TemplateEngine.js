@@ -373,10 +373,11 @@ qx.Class.define('cv.TemplateEngine', {
           settings.standbyTime = withStandby.standby;
         }
       }
-      // burn-in protection is configured independently of the screen savers
+      // burn-in protection is configured independently of the screen savers and
+      // protects the visu content itself
       const burnInElement = this._findBurnInConfig(rootNode);
       if (burnInElement) {
-        Object.assign(settings, cv.ui.screensaver.Manager.parseBurnInConfig(burnInElement));
+        Object.assign(settings, cv.ui.BurnInProtection.parseConfig(burnInElement));
       }
 
       // design by url
@@ -487,6 +488,7 @@ qx.Class.define('cv.TemplateEngine', {
       this.resetConfigSource(); // not needed anymore - free the space
       this.startScreensaver();
       this.startScreenSaverFramework();
+      this.startBurnInProtection();
       if (qx.core.Environment.get('qx.aspects')) {
         qx.dev.Profile.stop();
         qx.dev.Profile.showResults(50);
@@ -518,6 +520,15 @@ qx.Class.define('cv.TemplateEngine', {
      */
     startScreenSaverFramework() {
       cv.ui.screensaver.Manager.getInstance().init();
+    },
+
+    /**
+     * Start the independent OLED burn-in protection for the visu content
+     * (#1530). It stays disabled unless a `<burn-in>` element or URL parameter
+     * enables it.
+     */
+    startBurnInProtection() {
+      cv.ui.BurnInProtection.getInstance().init();
     },
 
     /**

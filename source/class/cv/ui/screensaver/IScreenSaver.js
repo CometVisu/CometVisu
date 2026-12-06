@@ -24,9 +24,8 @@
  * handling and wake handling. A screen saver only renders its content into the
  * element handed to {@link #show} and owns its own timers/subscriptions.
  *
- * Burn-in protection is intentionally not part of this interface. The manager
- * attaches an independent {@link cv.util.PixelShift} instance to the element
- * returned by {@link #getBurnInTarget} (or skips it when null is returned).
+ * Burn-in protection is not part of screen savers: it protects the visu
+ * content and is managed by {@link cv.ui.BurnInProtection}.
  */
 qx.Interface.define('cv.ui.screensaver.IScreenSaver', {
   members: {
@@ -51,11 +50,6 @@ qx.Interface.define('cv.ui.screensaver.IScreenSaver', {
      * Release everything.
      */
     destroy() {},
-
-    /**
-     * @return {Element|null} element that should be protected against burn-in
-     */
-    getBurnInTarget() {},
 
     /**
      * Whether the overlay should blend (fade) in when shown. Most screen

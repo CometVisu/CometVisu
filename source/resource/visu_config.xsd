@@ -595,8 +595,8 @@
   <xsd:complexType name="burn-in">
     <xsd:attribute name="enabled" type="xsd:boolean" use="optional" default="true">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Enable the OLED burn-in protection (pixel shift). This is independent of the screen savers.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Aktiviert den OLED-Einbrennschutz (Pixelverschiebung). Dies ist unabhängig von den Bildschirmschonern.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Enable the OLED burn-in protection (pixel shift) for the visu content. This is independent of the screen savers.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Aktiviert den OLED-Einbrennschutz (Pixelverschiebung) für den Visu-Inhalt. Dies ist unabhängig von den Bildschirmschonern.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>
@@ -618,6 +618,13 @@
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Disable the shift when the user prefers reduced motion.</xsd:documentation>
         <xsd:documentation xml:lang="de">Verschiebung deaktivieren, wenn der Benutzer reduzierte Bewegung bevorzugt.</xsd:documentation>
+        <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="target" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">CSS selector of the visu content element to shift (default "#main, main").</xsd:documentation>
+        <xsd:documentation xml:lang="de">CSS-Selektor des zu verschiebenden Visu-Inhaltselements (Standard "#main, main").</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>
