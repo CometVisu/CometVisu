@@ -451,5 +451,6 @@ Format vollständig über die Konfiguration gesteuert werden:
 - ``%A, %d.%m.%Y %H:%M`` - Wochentag, Datum und Uhrzeit
 
 Ohne dieses Attribut wird kein Datum und keine Uhrzeit angezeigt. Der Wert wird
-jede Sekunde aktualisiert. Die Formatangaben entsprechen denen des
-``strftime``-Widgets.
+jede Sekunde aktualisiert, wenn das Format Sekunden enthält, sonst einmal pro
+Minute. Die Formatangaben entsprechen denen des :ref:`strftime-Widgets
+<strftime>`.

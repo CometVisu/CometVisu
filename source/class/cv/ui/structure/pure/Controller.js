@@ -79,7 +79,7 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
     main_scroll: null,
     old_scroll: '',
     pagePartsHandler: null,
-    __navDateTimeTimer: null,
+    __stopNavDateTime: null,
 
     getHtmlStructure() {
       return this.__HTML_STRUCT;
@@ -675,18 +675,23 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
     },
 
     /**
-     * Show a live date/time in the top bar next to the breadcrumb navigation when
-     * the global <code>nav_datetime</code> attribute (strftime pattern) is set.
-     * Nothing is shown when it is not configured, so existing configs are
-     * unaffected.
+     * Show a live date/time in the top bar next to the breadcrumb navigation.
+     * The <code>nav_datetime</code> attribute (strftime pattern) controls the
+     * content and format; without it the element stays empty.
      */
     _initNavDateTime() {
       const format = cv.Config.configSettings.navDatetime;
       const top = document.querySelector('#top');
-      const target = top && top.querySelector('.nav_datetime');
       this._stopNavDateTime();
-      if (!top || !target) {
+      if (!top) {
         return;
+      }
+      // create the element when a cached DOM does not contain it yet
+      let target = top.querySelector('.nav_datetime');
+      if (!target) {
+        target = document.createElement('div');
+        target.className = 'nav_datetime';
+        top.appendChild(target);
       }
       if (!format) {
         target.textContent = '';
@@ -694,23 +699,16 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
         return;
       }
       top.classList.add('has-nav-datetime');
-      const update = () => {
-        target.textContent = cv.util.Time.format(new Date(), format);
-      };
-      update();
-      this.__navDateTimeTimer = new qx.event.Timer(1000);
-      this.__navDateTimeTimer.addListener('interval', update, this);
-      this.__navDateTimeTimer.start();
+      this.__stopNavDateTime = cv.util.Time.startClock(target, format);
     },
 
     /**
      * Stop updating the nav bar date/time.
      */
     _stopNavDateTime() {
-      if (this.__navDateTimeTimer) {
-        this.__navDateTimeTimer.stop();
-        this.__navDateTimeTimer.dispose();
-        this.__navDateTimeTimer = null;
+      if (this.__stopNavDateTime) {
+        this.__stopNavDateTime();
+        this.__stopNavDateTime = null;
       }
     }
   },

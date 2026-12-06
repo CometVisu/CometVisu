@@ -56,6 +56,77 @@ qx.Class.define('cv.util.Time', {
         d.locale = locale;
       }
       return typeof d.strftime === 'function' ? d.strftime(pattern) : d.toString();
+    },
+
+    /**
+     * Whether a strftime pattern renders seconds, i.e. the displayed value can
+     * change every second. Patterns like <code>%H:%M</code> only change once per
+     * minute, so they do not need a per-second refresh.
+     *
+     * @param pattern {String} the strftime pattern
+     * @return {Boolean} true when the pattern shows seconds
+     */
+    hasSeconds(pattern) {
+      if (!pattern) {
+        return false;
+      }
+      // %S, %T, %r, %X, %c and %s all carry second granularity
+      const secondSpecifiers = 'STrXcs';
+      for (let i = 0; i < pattern.length; i++) {
+        if (pattern[i] === '%' && i + 1 < pattern.length) {
+          if (secondSpecifiers.indexOf(pattern[i + 1]) > -1) {
+            return true;
+          }
+          // skip the specifier so an escaped "%%" does not leak into the next char
+          i++;
+        }
+      }
+      return false;
+    },
+
+    /**
+     * Keep a DOM element updated with the current date/time.
+     *
+     * The refresh interval follows the pattern: formats that show seconds update
+     * every second, all other formats only once per minute. The next update is
+     * aligned to the next full second or minute, so the displayed value flips
+     * exactly when the unit changes instead of drifting by the timer frequency.
+     *
+     * @param target {Element} element whose text content is replaced
+     * @param pattern {String} the strftime pattern
+     * @param locale {String?} optional strftime locale
+     * @return {Function} stops the clock
+     */
+    startClock(target, pattern, locale) {
+      const period = cv.util.Time.hasSeconds(pattern) ? 1000 : 60000;
+      let timer = null;
+      let stopped = false;
+
+      const render = () => {
+        target.textContent = cv.util.Time.format(new Date(), pattern, locale);
+      };
+      const schedule = () => {
+        // align to the next full second/minute so the value flips on time
+        const delay = period - (Date.now() % period) || period;
+        timer = setTimeout(() => {
+          if (stopped) {
+            return;
+          }
+          render();
+          schedule();
+        }, delay);
+      };
+
+      render();
+      schedule();
+
+      return () => {
+        stopped = true;
+        if (timer !== null) {
+          clearTimeout(timer);
+          timer = null;
+        }
+      };
     }
   }
 });

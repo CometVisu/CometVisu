@@ -447,5 +447,5 @@ by the configuration:
 - ``%A, %d.%m.%Y %H:%M`` - weekday, date and time
 
 When the attribute is omitted, no date and time is shown. The value updates
-every second. The format specifiers are the same as those of the
-``strftime`` widget.
+every second when the format contains seconds, otherwise once per minute. The
+format specifiers are the same as those of the :ref:`strftime widget <strftime>`.
