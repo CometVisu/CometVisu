@@ -6,11 +6,9 @@
  * Plugin and chart design tokens (#1539)
  *
  * Plugins that render into a canvas, SVG or a chart library cannot read CSS
- * directly. They resolve the values below through cv.util.DesignTokens, so a
- * design can theme every plugin by overriding these custom properties instead
- * of patching the plugin CSS. Every token maps to the corresponding tile
- * design token when it exists and finally to the historical, neutral default,
- * so legacy designs and configurations keep their current look.
+ * directly. They read the values below through cv.util.DesignTokens. Every
+ * token maps to the corresponding tile design token when it exists, otherwise
+ * to a neutral default.
  *
  * Two namespaces:
  *  - --cv-chart-*  : shared by every chart/diagram plugin (diagram, diagram2

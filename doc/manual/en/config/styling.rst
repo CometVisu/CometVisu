@@ -135,10 +135,10 @@ Plugin design tokens
 ====================
 
 Some plugins draw into a canvas, SVG or a chart library and therefore cannot
-read CSS directly. They resolve the following custom properties through
-``cv.util.DesignTokens`` so a design can theme them without patching the plugin
-CSS. All tokens are defined on ``:root`` with neutral defaults; designs may
-override them, also per color mode (``[data-theme="light|"]``).
+read CSS directly. They read the following custom properties through
+``cv.util.DesignTokens``. All tokens are defined on ``:root`` with neutral
+defaults; designs can override them, also per color mode
+(``[data-theme="light|"]``).
 
 .. list-table::
    :header-rows: 1
@@ -160,17 +160,15 @@ override them, also per color mode (``[data-theme="light|"]``).
    * - ``--cv-plugin-gauge-surface``, ``--cv-plugin-gauge-value``, ``--cv-plugin-gauge-pointer``
      - ``gauge`` surface and steelseries color names (e.g. ``RED``, ``BLUE``)
 
-The ``--cv-chart-*`` tokens are the single place a design themes all chart
-plugins: ``powerspectrum`` is a diagram as well and therefore reuses the same
-tokens. The ``--cv-plugin-*`` tokens cover the general plugin surfaces and the
-canvas gauge. When the design switches between light and dark mode, canvas and
-chart plugins re-render automatically with the new token values.
+The ``--cv-chart-*`` tokens apply to every chart plugin. ``powerspectrum`` is a
+diagram and uses the same tokens. The ``--cv-plugin-*`` tokens cover the general
+plugin surfaces and the canvas gauge. When the design switches between light and
+dark mode, canvas and chart plugins re-render with the new token values.
 
 Semantic plugin classes
 -----------------------
 
-To make plugins stylable without per-plugin CSS hacks, the plugins use the
-following stable classes:
+Plugins provide the following classes for styling:
 
 - ``rss``: wrapper, ``rss_inline``: the ``<ul>`` list (size via
   ``--rss-width`` / ``--rss-height``)
@@ -179,10 +177,9 @@ following stable classes:
 - ``upnpcontroller``: buttons are grouped by the ``upnpc-row`` class,
   centered values use ``upnpc-center``
 - ``calllist`` / ``TR064_calllist``: the TR-064 call list is a semantic
-  ``<ul>``/``<li>`` list with ``tr064-row`` and per-column ``column-*``
-  classes instead of a table
-- ``clock`` and ``clock-svg``: stable classes on the clock actor and SVG
-- ``strftime`` and ``strftime_value``: stable classes on the rendered value
-- ``openweathermap``: ``icon-set="design"`` adds ``owm-icon-set-design`` so a
-  design can replace the weather icons
+  ``<ul>``/``<li>`` list with ``tr064-row`` and per-column ``column-*`` classes
+- ``clock`` and ``clock-svg``: classes on the clock actor and SVG
+- ``strftime`` and ``strftime_value``: classes on the rendered value
+- ``openweathermap``: ``icon-set="design"`` adds the ``owm-icon-set-design``
+  class
 

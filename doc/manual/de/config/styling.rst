@@ -143,8 +143,7 @@ Plugin-Design-Tokens
 
 Einige Plugins zeichnen in ein Canvas, SVG oder eine Diagramm-Bibliothek und
 können CSS daher nicht direkt lesen. Sie lesen die folgenden Custom Properties
-über ``cv.util.DesignTokens``, sodass ein Design sie gestalten kann, ohne das
-Plugin-CSS zu ändern. Alle Tokens sind auf ``:root`` mit neutralen
+über ``cv.util.DesignTokens``. Alle Tokens sind auf ``:root`` mit neutralen
 Standardwerten definiert; Designs können sie überschreiben, auch pro Farbmodus
 (``[data-theme="light|"]``).
 
@@ -168,18 +167,16 @@ Standardwerten definiert; Designs können sie überschreiben, auch pro Farbmodus
    * - ``--cv-plugin-gauge-surface``, ``--cv-plugin-gauge-value``, ``--cv-plugin-gauge-pointer``
      - ``gauge``-Oberfläche und steelseries-Farbnamen (z. B. ``RED``, ``BLUE``)
 
-Die ``--cv-chart-*``-Tokens sind die einzige Stelle, an der ein Design alle
-Diagramm-Plugins gestaltet: ``powerspectrum`` ist ebenfalls ein Diagramm und
-verwendet daher dieselben Tokens. Die ``--cv-plugin-*``-Tokens decken die
-allgemeinen Plugin-Oberflächen und das Canvas-Gauge ab. Wechselt das Design
-zwischen Hell- und Dunkelmodus, rendern Canvas- und Diagramm-Plugins automatisch
-mit den neuen Token-Werten neu.
+Die ``--cv-chart-*``-Tokens gelten für alle Diagramm-Plugins. ``powerspectrum``
+ist ein Diagramm und verwendet dieselben Tokens. Die ``--cv-plugin-*``-Tokens
+decken die allgemeinen Plugin-Oberflächen und das Canvas-Gauge ab. Wechselt das
+Design zwischen Hell- und Dunkelmodus, rendern Canvas- und Diagramm-Plugins mit
+den neuen Token-Werten neu.
 
 Semantische Plugin-Klassen
 --------------------------
 
-Damit Plugins ohne CSS-Hacks pro Plugin gestaltet werden können, verwenden sie
-die folgenden stabilen Klassen:
+Plugins stellen die folgenden Klassen zur Gestaltung bereit:
 
 - ``rss``: Wrapper, ``rss_inline``: die ``<ul>``-Liste (Größe über
   ``--rss-width`` / ``--rss-height``)
@@ -188,10 +185,9 @@ die folgenden stabilen Klassen:
 - ``upnpcontroller``: Schaltflächen sind über ``upnpc-row`` gruppiert,
   zentrierte Werte nutzen ``upnpc-center``
 - ``calllist`` / ``TR064_calllist``: die TR-064-Anrufliste ist eine semantische
-  ``<ul>``/``<li>``-Liste mit ``tr064-row`` und ``column-*``-Klassen statt einer
-  Tabelle
-- ``clock`` und ``clock-svg``: stabile Klassen am Clock-Actor und -SVG
-- ``strftime`` und ``strftime_value``: stabile Klassen am gerenderten Wert
-- ``openweathermap``: ``icon-set="design"`` fügt ``owm-icon-set-design``
-  hinzu, sodass ein Design die Wettersymbole ersetzen kann
+  ``<ul>``/``<li>``-Liste mit ``tr064-row`` und ``column-*``-Klassen
+- ``clock`` und ``clock-svg``: Klassen am Clock-Actor und -SVG
+- ``strftime`` und ``strftime_value``: Klassen am gerenderten Wert
+- ``openweathermap``: ``icon-set="design"`` fügt die Klasse
+  ``owm-icon-set-design`` hinzu
 
