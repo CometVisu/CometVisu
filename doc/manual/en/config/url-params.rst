@@ -260,3 +260,41 @@ console. In the developer version, these are turned on by default.
 
     Default: false for Release, true for develop
     Options: true  (log=true), false (log=false)
+
+.. _standby:
+
+*standby* - Screen saver
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+The parameter ``standby`` enables the generic screen saver framework. After the
+given number of seconds without user interaction the configured default screen
+saver is shown. The first tap or key press wakes the UI and is not passed on to
+the widget underneath.
+
+.. code::
+
+    Default: disabled
+    Example: standby=45
+
+The following parameters configure the framework and override the matching
+attributes of the configuration file:
+
+* ``screensaver`` - name of the default screen saver (e.g. ``clock`` or
+  ``fireworks``).
+* ``screensaver_values`` - comma separated list of addresses shown live by the
+  ``clock`` screen saver, each entry a bare address or an ``address:label``
+  pair.
+* ``screensaver_rules`` - semicolon separated schedule rules that override the
+  default screen saver, each in the form ``name@from..to``. Times are either
+  yearly recurring (``MM-DDTHH:mm``) or absolute (``YYYY-MM-DDTHH:mm``).
+* ``screensaver_burn_in`` - ``true``/``false`` to enable/disable the independent
+  OLED burn-in protection (pixel shift).
+
+.. code::
+
+    Example: standby=45&screensaver=clock&screensaver_values=1/2/3:Outside,1/2/4:Inside
+    Example: screensaver_rules=fireworks@12-31T23:59..01-01T00:05
+
+The burn-in protection (pixel shift) is independent of the screen saver: every
+screen saver decides whether it can be shifted, and the protection is disabled
+when the user prefers reduced motion.

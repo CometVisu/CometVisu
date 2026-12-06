@@ -54,6 +54,54 @@ In der zweiten Zeile sind folgende Einstellungen relevant:
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 
 
+.. _xml-format_standby:
+
+Bildschirmschoner
+~~~~~~~~~~~~~~~~~
+
+Das Bildschirmschoner-Framework zeigt nach einer Zeit ohne Benutzerinteraktion
+einen konfigurierbaren Bildschirmschoner. Es werden mehrere Bildschirmschoner
+unterstützt, die über Zeitplan-Regeln ausgewählt werden können (z. B. ein
+spezieller Bildschirmschoner an Silvester). Der Einbrennschutz (OLED-Pixelverschiebung)
+ist davon getrennt; er wird nur auf Bildschirmschoner angewendet, die ihn
+unterstützen, und ist deaktiviert, wenn reduzierte Bewegung bevorzugt wird.
+
+Die folgenden optionalen Attribute konfigurieren das Framework am Wurzelelement
+(``<pages>`` für die pure-Struktur, ``<config>`` für die Tile-Struktur):
+
+``standby="45"``
+    Zeit in Sekunden ohne Benutzerinteraktion, bevor ein Bildschirmschoner
+    angezeigt wird. Weglassen deaktiviert das Framework.
+
+``screensaver="clock"``
+    Name des Standard-Bildschirmschoners. Eingebaut sind ``clock`` und
+    ``fireworks``. Standard ist ``clock``.
+
+``screensaver_values="1/2/3:Außen,1/2/4:Innen"``
+    Komma-getrennte Adressen (oder ``Adresse:Bezeichnung``-Paare), die der
+    Bildschirmschoner ``clock`` live anzeigt.
+
+``screensaver_rules="fireworks@12-31T23:59..01-01T00:05"``
+    Semikolon-getrennte Zeitplan-Regeln, die den Standard-Bildschirmschoner
+    überschreiben. Jede Regel hat die Form ``Name@von..bis``. Zeiten sind
+    entweder jährlich wiederkehrend (``MM-DDTHH:mm``) oder absolut
+    (``YYYY-MM-DDTHH:mm``). Eine Regel zeigt ihren Bildschirmschoner aktiv beim
+    Start ihres Zeitfensters und versteckt ihn wieder am Ende.
+
+``screensaver_burn_in="true"``
+    Ein-/Ausschalten des unabhängigen OLED-Einbrennschutzes (Pixelverschiebung).
+
+Alle Optionen stehen auch als URL-Parameter zur Verfügung, siehe :ref:`url-params`.
+Die bestehenden Optionen ``screensave_time`` / ``screensave_page`` und das
+timeout-Plugin sind vom Bildschirmschoner-Framework unabhängig.
+
+.. note::
+
+    Die Bildschirmschoner-Konfiguration ist darauf vorbereitet, später über eine
+    Gruppenadresse geändert zu werden (siehe PR #1574 ``systemtrigger``). Der
+    Manager stellt dafür die stabile API ``trigger(name)`` /
+    ``setActiveScreenSaver(name)`` bereit.
+
 Als nächstes kommen in der visu_config.xml innerhalb des meta-tags alle Definitionen für
 Plugins, Mappings, Stylings, Icons und die Statusleiste. Die richtige Reihenfolge ist dabei
 einzuhalten!

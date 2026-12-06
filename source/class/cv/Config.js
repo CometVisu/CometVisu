@@ -117,6 +117,46 @@ qx.Class.define('cv.Config', {
      * @type {String|null}
      */
     clientID: null,
+
+    /**
+     * URL override for the standby overlay timeout in seconds (#1530).
+     * When set it takes precedence over the `standby` config attribute.
+     * @type {Number|null}
+     */
+    standbyTime: null,
+
+    /**
+     * Legacy URL alias for {@link #screensaverValues} (#1530),
+     * a comma separated list of `address` or `address:label` entries.
+     * @type {String|null}
+     */
+    standbyValues: null,
+
+    /**
+     * URL override for the default screen saver name (#1530).
+     * @type {String|null}
+     */
+    screensaver: null,
+
+    /**
+     * URL override for the clock screen saver values (#1530),
+     * a comma separated list of `address` or `address:label` entries.
+     * @type {String|null}
+     */
+    screensaverValues: null,
+
+    /**
+     * URL override for the screen saver schedule rules (#1530),
+     * a `name@from..to;...` string.
+     * @type {String|null}
+     */
+    screensaverRules: null,
+
+    /**
+     * URL override for the screen saver burn-in protection (#1530).
+     * @type {Boolean|null}
+     */
+    screensaverBurnIn: null,
     /**
      * Maturity level
      * @type {var}
@@ -473,6 +513,36 @@ qx.Class.define('cv.Config', {
 
     if (req.queryKey.clientID) {
       cv.Config.clientID = req.queryKey.clientID;
+    }
+
+    if (req.queryKey.standby) {
+      // optional ambient standby overlay timeout in seconds (#1530)
+      cv.Config.standbyTime = parseInt(req.queryKey.standby, 10);
+    }
+
+    if (req.queryKey.standby_values) {
+      // optional list of values shown on the standby overlay (#1530)
+      cv.Config.standbyValues = req.queryKey.standby_values;
+    }
+
+    if (req.queryKey.screensaver) {
+      // optional default screen saver name (#1530)
+      cv.Config.screensaver = req.queryKey.screensaver;
+    }
+
+    if (req.queryKey.screensaver_values) {
+      // optional list of values shown by the clock screen saver (#1530)
+      cv.Config.screensaverValues = req.queryKey.screensaver_values;
+    }
+
+    if (req.queryKey.screensaver_rules) {
+      // optional schedule rules, e.g. "fireworks@12-31T23:59..01-01T00:05" (#1530)
+      cv.Config.screensaverRules = req.queryKey.screensaver_rules;
+    }
+
+    if (req.queryKey.screensaver_burn_in) {
+      // optional burn-in (pixel shift) toggle (#1530)
+      cv.Config.screensaverBurnIn = req.queryKey.screensaver_burn_in === 'true';
     }
 
     if (req.queryKey.design) {

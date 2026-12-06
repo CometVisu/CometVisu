@@ -359,6 +359,29 @@ qx.Class.define('cv.TemplateEngine', {
         }
       }
       settings.structure = structure;
+
+      // optional screen saver framework (#1530)
+      const standby = rootNode.getAttribute('standby');
+      if (standby !== null && standby !== '') {
+        settings.standbyTime = parseInt(standby, 10);
+      }
+      const screensaver = rootNode.getAttribute('screensaver');
+      if (screensaver !== null) {
+        settings.screensaver = screensaver;
+      }
+      const screensaverValues = rootNode.getAttribute('screensaver_values');
+      if (screensaverValues !== null) {
+        settings.screensaverValues = screensaverValues;
+      }
+      const screensaverRules = rootNode.getAttribute('screensaver_rules');
+      if (screensaverRules !== null) {
+        settings.screensaverRules = screensaverRules;
+      }
+      const screensaverBurnIn = rootNode.getAttribute('screensaver_burn_in');
+      if (screensaverBurnIn !== null) {
+        settings.screensaverBurnIn = screensaverBurnIn === 'true';
+      }
+
       // design by url
       // design by config file
       if (!cv.Config.clientDesign && !settings.clientDesign) {
@@ -466,6 +489,7 @@ qx.Class.define('cv.TemplateEngine', {
       cv.Application.structureController.createUI(this.getConfigSource());
       this.resetConfigSource(); // not needed anymore - free the space
       this.startScreensaver();
+      this.startScreenSaverFramework();
       if (qx.core.Environment.get('qx.aspects')) {
         qx.dev.Profile.stop();
         qx.dev.Profile.showResults(50);
@@ -488,6 +512,15 @@ qx.Class.define('cv.TemplateEngine', {
         this.screensave.start();
         qx.event.Registration.addListener(window, 'useraction', this.screensave.restart, this.screensave);
       }
+    },
+
+    /**
+     * Start the optional generic screen saver framework (#1530). It stays
+     * disabled unless a timeout is configured via the `standby` attribute or
+     * URL param.
+     */
+    startScreenSaverFramework() {
+      cv.ui.screensaver.Manager.getInstance().init();
     },
 
     _applyHighlightedWidget(value, old) {

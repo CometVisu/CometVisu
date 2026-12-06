@@ -1368,3 +1368,15 @@ msgstr "Ignorieren"
 #: cv/Application.js
 msgid "Yes"
 msgstr "Ja"
+
+#: cv/ui/screensaver/Manager.js
+msgid "Screen saver"
+msgstr "Bildschirmschoner"
+
+#: cv/ui/screensaver/Clock.js
+msgid "Tap or press any key to wake up"
+msgstr "Zum Aufwachen tippen oder eine beliebige Taste drücken"
+
+#: cv/ui/screensaver/Fireworks.js
+msgid "Fireworks"
+msgstr "Feuerwerk"

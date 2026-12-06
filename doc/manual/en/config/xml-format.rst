@@ -49,6 +49,53 @@ The following settings are relevant in the second line:
 | ``lib_version="9"``        | Version of the CometVisu-library. This value is only required for the upgrade script.                        | The CometVisu version 0.12.0 uses the value ``9``                          | YES        |
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 
+.. _xml-format_standby:
+
+Screen saver
+~~~~~~~~~~~~
+
+The screen saver framework shows a configurable screen saver after a period
+without user interaction. Several screen savers are supported and can be
+selected by schedule rules (e.g. a special screen saver on New Year's Eve).
+The burn-in (OLED pixel shift) protection is a separate concern; it is applied
+to screen savers that support it and disabled when the user prefers reduced
+motion.
+
+The following optional attributes configure the framework on the root element
+(``<pages>`` for the pure structure, ``<config>`` for the tile structure):
+
+``standby="45"``
+    Time in seconds without user interaction before a screen saver is shown.
+    Omit to disable the framework.
+
+``screensaver="clock"``
+    Name of the default screen saver. Built-in screen savers are ``clock`` and
+    ``fireworks``. Defaults to ``clock``.
+
+``screensaver_values="1/2/3:Outside,1/2/4:Inside"``
+    Comma separated addresses (or ``address:label`` pairs) shown live by the
+    ``clock`` screen saver.
+
+``screensaver_rules="fireworks@12-31T23:59..01-01T00:05"``
+    Semicolon separated schedule rules that override the default screen saver.
+    Each rule has the form ``name@from..to``. Times are either yearly recurring
+    (``MM-DDTHH:mm``) or absolute (``YYYY-MM-DDTHH:mm``). A rule actively shows
+    its screen saver when its time window starts and hides it again when the
+    window ends.
+
+``screensaver_burn_in="true"``
+    Enable or disable the independent OLED burn-in protection (pixel shift).
+
+All options are also available as URL parameters, see :ref:`url-params`. The
+existing ``screensave_time`` / ``screensave_page`` options and the timeout
+plugin are independent of the screen saver framework.
+
+.. note::
+
+    The screen saver configuration is prepared to be changed by a group address
+    later (see PR #1574 ``systemtrigger``). The manager exposes a stable
+    ``trigger(name)`` / ``setActiveScreenSaver(name)`` API for this.
+
 Next in the visu_config.xml within the meta tag are all definitions for
 plugins, mappings, stylings, icons and the status bar. The correct
 order must be adhered to!

@@ -582,6 +582,41 @@
           <xsd:appinfo>level:expert</xsd:appinfo>
         </xsd:annotation>
       </xsd:attribute>
+      <xsd:attribute name="standby" type="xsd:decimal" use="optional">
+        <xsd:annotation>
+          <xsd:documentation xml:lang="en">Time in seconds without user interaction before an ambient standby overlay with clock, date and optional values is shown. Omit to disable the overlay. The URL parameter "standby" overrides this value.</xsd:documentation>
+          <xsd:documentation xml:lang="de">Zeit in Sekunden ohne Benutzerinteraktion, nach der eine Standby-Überlagerung mit Uhrzeit, Datum und optionalen Werten angezeigt wird. Ohne Angabe ist die Überlagerung deaktiviert. Der URL-Parameter "standby" überschreibt diesen Wert.</xsd:documentation>
+          <xsd:appinfo>level:expert</xsd:appinfo>
+        </xsd:annotation>
+      </xsd:attribute>
+      <xsd:attribute name="screensaver" type="xsd:string" use="optional">
+        <xsd:annotation>
+          <xsd:documentation xml:lang="en">Name of the default screen saver shown after "standby" seconds without user interaction. Built-in screen savers are "clock" and "fireworks".</xsd:documentation>
+          <xsd:documentation xml:lang="de">Name des Standard-Screensavers, der nach "standby" Sekunden ohne Benutzerinteraktion angezeigt wird. Eingebaute Screensaver sind "clock" und "fireworks".</xsd:documentation>
+          <xsd:appinfo>level:expert</xsd:appinfo>
+        </xsd:annotation>
+      </xsd:attribute>
+      <xsd:attribute name="screensaver_values" type="xsd:string" use="optional">
+        <xsd:annotation>
+          <xsd:documentation xml:lang="en">Comma separated list of addresses shown live by the "clock" screen saver. Each entry is either an address or an "address:label" pair, e.g. "1/2/3:Outside,1/2/4:Inside".</xsd:documentation>
+          <xsd:documentation xml:lang="de">Komma-getrennte Liste von Adressen, die der Screensaver "clock" live anzeigt. Jeder Eintrag ist entweder eine Adresse oder ein "Adresse:Bezeichnung"-Paar, z. B. "1/2/3:Außen,1/2/4:Innen".</xsd:documentation>
+          <xsd:appinfo>level:expert</xsd:appinfo>
+        </xsd:annotation>
+      </xsd:attribute>
+      <xsd:attribute name="screensaver_rules" type="xsd:string" use="optional">
+        <xsd:annotation>
+          <xsd:documentation xml:lang="en">Semicolon separated schedule rules that override the default screen saver, each in the form "name@from..to". Times are either yearly recurring "MM-DDTHH:mm" or absolute "YYYY-MM-DDTHH:mm", e.g. "fireworks@12-31T23:59..01-01T00:05".</xsd:documentation>
+          <xsd:documentation xml:lang="de">Semikolon-getrennte Zeitplan-Regeln, die den Standard-Screensaver überschreiben, jeweils in der Form "Name@von..bis". Zeiten sind entweder jährlich wiederkehrend "MM-DDTHH:mm" oder absolut "YYYY-MM-DDTHH:mm", z. B. "fireworks@12-31T23:59..01-01T00:05".</xsd:documentation>
+          <xsd:appinfo>level:expert</xsd:appinfo>
+        </xsd:annotation>
+      </xsd:attribute>
+      <xsd:attribute name="screensaver_burn_in" type="xsd:boolean" use="optional" default="true">
+        <xsd:annotation>
+          <xsd:documentation xml:lang="en">Enable the independent OLED burn-in protection (pixel shift) for screen savers that support it.</xsd:documentation>
+          <xsd:documentation xml:lang="de">Aktiviert den unabhängigen OLED-Einbrennschutz (Pixelverschiebung) für Screensaver, die ihn unterstützen.</xsd:documentation>
+          <xsd:appinfo>level:expert</xsd:appinfo>
+        </xsd:annotation>
+      </xsd:attribute>
       <xsd:attribute name="class" type="xsd:string" use="optional">
         <xsd:annotation>
           <xsd:documentation xml:lang="en">CSS class that will be added to the document body.</xsd:documentation>

@@ -271,3 +271,43 @@ trotzdem eingeschaltet werden
 
     Default: false (worker=false)
     Options: true  (worker=true) [nur in Entwicklungsversion, in einem Release hat dieser Parameter eine Funktion]
+
+.. _standby:
+
+*standby* - Bildschirmschoner
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Der Parameter ``standby`` aktiviert das generische Bildschirmschoner-Framework.
+Nach der angegebenen Anzahl Sekunden ohne Benutzerinteraktion wird der
+konfigurierte Standard-Bildschirmschoner angezeigt. Die erste Berührung oder
+Tasteneingabe weckt die Oberfläche und wird nicht an das darunterliegende Widget
+weitergegeben.
+
+.. code::
+
+    Default: deaktiviert
+    Beispiel: standby=45
+
+Die folgenden Parameter konfigurieren das Framework und überschreiben die
+gleichnamigen Attribute der Konfigurationsdatei:
+
+* ``screensaver`` - Name des Standard-Bildschirmschoners (z. B. ``clock`` oder
+  ``fireworks``).
+* ``screensaver_values`` - komma-getrennte Liste von Adressen, die der
+  Bildschirmschoner ``clock`` live anzeigt, jeweils eine reine Adresse oder ein
+  ``Adresse:Bezeichnung``-Paar.
+* ``screensaver_rules`` - semikolon-getrennte Zeitplan-Regeln, die den
+  Standard-Bildschirmschoner überschreiben, jeweils in der Form ``Name@von..bis``.
+  Zeiten sind entweder jährlich wiederkehrend (``MM-DDTHH:mm``) oder absolut
+  (``YYYY-MM-DDTHH:mm``).
+* ``screensaver_burn_in`` - ``true``/``false`` zum Ein-/Ausschalten des
+  unabhängigen OLED-Einbrennschutzes (Pixelverschiebung).
+
+.. code::
+
+    Beispiel: standby=45&screensaver=clock&screensaver_values=1/2/3:Außen,1/2/4:Innen
+    Beispiel: screensaver_rules=fireworks@12-31T23:59..01-01T00:05
+
+Der Einbrennschutz (Pixelverschiebung) ist unabhängig vom Bildschirmschoner: Jeder
+Bildschirmschoner entscheidet, ob er verschoben werden kann, und der Schutz ist
+deaktiviert, wenn der Benutzer reduzierte Bewegung bevorzugt.
