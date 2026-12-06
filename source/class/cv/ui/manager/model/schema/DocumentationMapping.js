@@ -105,6 +105,7 @@ qx.Class.define('cv.ui.manager.model.schema.DocumentationMapping', {
       'switch': '/1.1/manual/#switch',
       'system-voraussetzungen': '/1.1/manual/#system-voraussetzungen',
       'text': '/1.1/manual/#text',
+      'themetoggle': '/1.1/manual/#themetoggle',
       'tile-backend-system': '/1.1/manual/#tile-backend-system',
       'tile-component-breadcrumbs': '/1.1/manual/#tile-component-breadcrumbs',
       'tile-component-button': '/1.1/manual/#tile-component-button',
