@@ -63,11 +63,10 @@ qx.Class.define('cv.plugins.MobileMenu', {
   */
   members: {
     __navLeft: null,
-    __isTouchDevice: null,
 
     // overridden
     getDomString() {
-      if (window.innerWidth <= cv.Config.maxMobileScreenWidth) {
+      if (cv.ui.DeviceAttributes.isMobile()) {
         const navLeft = (this.__navLeft = document.querySelector('#navbarLeft'));
         if (!navLeft.classList.contains('mobilemenu')) {
           navLeft.classList.add('mobilemenu');
@@ -88,14 +87,14 @@ qx.Class.define('cv.plugins.MobileMenu', {
     },
 
     _onDomReady() {
-      if (this.isTouchDevice()) {
+      if (cv.ui.DeviceAttributes.isTouchCapable()) {
         this.touchScroll('navbarLeft');
       }
     },
 
     _action() {
-      if (window.innerWidth <= cv.Config.maxMobileScreenWidth) {
-        if (this.isTouchDevice()) {
+      if (cv.ui.DeviceAttributes.isMobile()) {
+        if (cv.ui.DeviceAttributes.isTouchCapable()) {
           this.__navLeft.style.display = 'block';
           const navbar = this.__navLeft.querySelector('.navbar.navbarActive');
           qx.bom.element.Animation.animate(navbar, qx.util.Animation.SLIDE_LEFT_IN);
@@ -126,18 +125,6 @@ qx.Class.define('cv.plugins.MobileMenu', {
         },
         false
       );
-    },
-
-    isTouchDevice() {
-      if (this.__isTouchDevice === null) {
-        try {
-          document.createEvent('TouchEvent');
-          this.__isTouchDevice = true;
-        } catch (e) {
-          this.__isTouchDevice = false;
-        }
-      }
-      return this.__isTouchDevice;
     }
   },
 
