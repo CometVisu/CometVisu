@@ -109,6 +109,9 @@ qx.Mixin.define('cv.ui.common.Operate', {
           }
         }
       }
+      if (Object.keys(encodedValues).length > 0 && typeof this.beginCommand === 'function') {
+        this.beginCommand(value);
+      }
       return encodedValues;
     }
   }
