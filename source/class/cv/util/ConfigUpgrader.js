@@ -157,6 +157,8 @@ qx.Class.define('cv.util.ConfigUpgrader', {
      * attribute (e.g. <code>floor_basement:0, floor_ground:1</code>) are kept
      * by emitting one systemtrigger per entry, using <code>whitelist</code> and
      * <code>value</code>.
+     *
+     * @param source {Document} the parsed config document
      */
     from9to10Pure(source) {
       let c = 0;
@@ -217,6 +219,13 @@ qx.Class.define('cv.util.ConfigUpgrader', {
 
     /**
      * Create and append one systemtrigger element.
+     *
+     * @param source {Document} the parsed config document
+     * @param host {Element} the <code>meta</code> element to append to
+     * @param ga {String} the group address
+     * @param transform {String} the transform of the group address
+     * @param pageName {String} the target page name
+     * @param entry {Object} the parsed legacy client entry
      * @private
      */
     __appendSystemTrigger(source, host, ga, transform, pageName, entry) {
@@ -245,6 +254,10 @@ qx.Class.define('cv.util.ConfigUpgrader', {
 
     /**
      * Get the <code>meta</code> element, creating it if necessary.
+     *
+     * @param source {Document} the parsed config document
+     * @param root {Element} the root element of the config
+     * @return {Element} the <code>meta</code> element
      * @private
      */
     __getOrCreateMeta(source, root) {

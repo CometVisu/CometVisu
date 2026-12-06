@@ -160,12 +160,12 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
     _isClientAllowed() {
       const clientID = cv.Config.clientID;
       const blacklist = this.__getPatterns('blacklist');
-      if (clientID != null && blacklist.length && this.__matchesAny(clientID, blacklist)) {
+      if (clientID !== null && clientID !== undefined && blacklist.length && this.__matchesAny(clientID, blacklist)) {
         return false;
       }
       const whitelist = this.__getPatterns('whitelist');
       if (whitelist.length) {
-        return clientID != null && this.__matchesAny(clientID, whitelist);
+        return clientID !== null && clientID !== undefined && this.__matchesAny(clientID, whitelist);
       }
       return true;
     },
