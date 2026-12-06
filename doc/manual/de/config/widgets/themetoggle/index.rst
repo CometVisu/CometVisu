@@ -15,6 +15,10 @@ Der Modus folgt dieser Reihenfolge: eine gespeicherte manuelle Auswahl hat Vorra
 vor einem Wert aus einer Adresse, der wiederum Vorrang vor der
 Betriebssystem-Einstellung (``prefers-color-scheme``) hat.
 
+Ein Design aktiviert den Hell/Dunkel-Modus, indem es die CSS-Custom-Property
+``--cv-default-theme`` (z.B. ``light`` oder ``dark``) definiert. Ist sie im
+aktuellen Design nicht definiert, wird das Widget deaktiviert.
+
 Einstellungen
 -------------
 

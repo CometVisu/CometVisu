@@ -47,6 +47,10 @@ qx.Class.define('cv.ui.structure.pure.ThemeToggle', {
     // overridden
     _onDomReady() {
       super._onDomReady();
+      if (!this._supportsThemeMode()) {
+        this.__setDisabled();
+        return;
+      }
       const model = cv.data.Model.getInstance();
       model.addUpdateListener('theme', this.__onThemeUpdate, this, 'system');
 
@@ -67,6 +71,34 @@ qx.Class.define('cv.ui.structure.pure.ThemeToggle', {
       }
     },
 
+    /**
+     * A design enables light/dark mode support by defining the CSS custom
+     * property <code>--cv-default-theme</code>.
+     * @return {Boolean} true if the current design supports light/dark modes
+     */
+    _supportsThemeMode() {
+      return getComputedStyle(document.documentElement).getPropertyValue('--cv-default-theme').trim() !== '';
+    },
+
+    /**
+     * Mark the widget as disabled because the current design has no
+     * light/dark mode.
+     */
+    __setDisabled() {
+      const message = 'This design does not support light/dark mode';
+      const actor = this.getActor();
+      if (actor) {
+        actor.classList.add('disabled');
+        actor.setAttribute('aria-disabled', 'true');
+        actor.setAttribute('aria-label', message);
+        actor.setAttribute('title', message);
+      }
+      const value = this.getValueElement();
+      if (value) {
+        value.textContent = '-';
+      }
+    },
+
     __getCurrentTheme() {
       return (
         cv.data.Model.getInstance().getState('theme', 'system') ||
@@ -80,6 +112,9 @@ qx.Class.define('cv.ui.structure.pure.ThemeToggle', {
      * Action performed when the widget got clicked.
      */
     _action() {
+      if (!this._supportsThemeMode()) {
+        return;
+      }
       const model = cv.data.Model.getInstance();
       const next = this.__getCurrentTheme() === 'light' ? 'dark' : 'light';
       const system = cv.io.BackendConnections.getClient('system');

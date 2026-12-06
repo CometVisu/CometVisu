@@ -36,25 +36,6 @@ Allowed child-elements and their attributes
 
 .. elements-information:: designtoggle
 
-Light/dark mode
----------------
-
-By default the widget cycles through the available designs. With
-``mode-only="true"`` it instead toggles the light/dark mode of the current design
-**without reloading the page**:
-
-.. code-block:: xml
-
-    <designtoggle mode-only="true">
-      <label>Light/Dark</label>
-    </designtoggle>
-
-The mode follows this cascade: a persisted manual choice wins over a value coming
-from an address, which in turn wins over the operating system preference
-(``prefers-color-scheme``). A dedicated :ref:`themetoggle` widget is also
-available, and the system backend targets ``theme`` (light/dark) and ``design``
-(design name) can be driven by an address.
-
 Examples
 --------
 

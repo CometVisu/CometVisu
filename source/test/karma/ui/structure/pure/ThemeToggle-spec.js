@@ -40,4 +40,45 @@ describe('testing a themetoggle widget', function() {
     expect(widget.getActor()).toHaveClass('switchUnpressed');
     expect(widget.getActor().getAttribute('aria-label')).toBe('Switch to light theme');
   });
+
+  it('should detect design support via --cv-default-theme', function() {
+    const [widget] = this.createTestWidgetString('themetoggle', {id: 'test'}, '<label>Theme</label>');
+
+    document.documentElement.style.removeProperty('--cv-default-theme');
+    expect(widget._supportsThemeMode()).toBe(false);
+
+    document.documentElement.style.setProperty('--cv-default-theme', 'dark');
+    expect(widget._supportsThemeMode()).toBe(true);
+
+    document.documentElement.style.removeProperty('--cv-default-theme');
+  });
+
+  it('should not switch the theme when the design does not support it', function() {
+    document.documentElement.style.removeProperty('--cv-default-theme');
+    const [widget] = this.createTestWidgetString('themetoggle', {id: 'test'}, '<label>Theme</label>');
+
+    const writeSpy = jasmine.createSpy('write');
+    spyOn(cv.io.BackendConnections, 'getClient').and.returnValue({ write: writeSpy });
+
+    widget._action();
+
+    expect(writeSpy).not.toHaveBeenCalled();
+  });
+
+  it('should switch the theme when the design supports it', function() {
+    document.documentElement.style.setProperty('--cv-default-theme', 'dark');
+    document.documentElement.setAttribute('data-theme', 'dark');
+    const [widget] = this.createTestWidgetString('themetoggle', {id: 'test'}, '<label>Theme</label>');
+
+    spyOn(cv.data.Model.getInstance(), 'getState').and.returnValue(undefined);
+    const writeSpy = jasmine.createSpy('write');
+    spyOn(cv.io.BackendConnections, 'getClient').and.returnValue({ write: writeSpy });
+
+    widget._action();
+
+    expect(writeSpy).toHaveBeenCalledWith('theme', 'light');
+
+    document.documentElement.style.removeProperty('--cv-default-theme');
+    document.documentElement.removeAttribute('data-theme');
+  });
 });
