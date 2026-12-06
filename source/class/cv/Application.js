@@ -135,6 +135,35 @@ qx.Class.define('cv.Application', {
     },
 
     /**
+     * Build identification of the running CometVisu (version and git short hash), e.g.
+     * "CometVisu 0.13.0 (5551e19)". Used for error reports to know which build is affected.
+     *
+     * @return {String}
+     */
+    getVersionInfo() {
+      const version = (cv.Version && cv.Version.VERSION) || '';
+      const revision = (cv.Version && cv.Version.REV) || '';
+      let info = version ? 'CometVisu ' + version : 'CometVisu';
+      if (revision) {
+        info += ' (' + revision.substring(0, 7) + ')';
+      }
+      return info;
+    },
+
+    /**
+     * Get the exception from a window "error" event.
+     * Events without an exception object (e.g. failed resource loads or
+     * cross-origin "Script error.") are not reported, they carry no usable
+     * stack trace.
+     *
+     * @param event {ErrorEvent}
+     * @return {Error|null}
+     */
+    _getUncaughtError(event) {
+      return event && event.error instanceof Error ? event.error : null;
+    },
+
+    /**
      * Client factory method -> create a client
      * @param {...any} args
      * @return {cv.io.Client|cv.io.Mockup}
@@ -333,6 +362,19 @@ qx.Class.define('cv.Application', {
         this.addListenerOnce('serverCheckedChanged', this._checkBackend, this);
       }
       qx.event.GlobalError.setErrorHandler(this.__globalErrorHandler, this);
+      // qx.globalErrorHandling is provided at runtime by qx.event.GlobalError and is
+      // not enabled by our build configuration, so qooxdoo does not route uncaught
+      // exceptions (e.g. from event handlers or timers) to the error handler. Those
+      // errors would only appear in the browser console. Install an own listener so
+      // they are reported like unhandled promise rejections.
+      if (qx.core.Environment.get('qx.globalErrorHandling') !== true) {
+        window.addEventListener('error', event => {
+          const error = cv.Application._getUncaughtError(event);
+          if (error) {
+            this.__globalErrorHandler(error);
+          }
+        });
+      }
       if (qx.core.Environment.get('qx.debug')) {
         if (typeof replayLog !== 'undefined' && replayLog) {
           cv.report.Replay.prepare(replayLog);
@@ -617,7 +659,10 @@ qx.Class.define('cv.Application', {
     },
 
     __formatErrorPopupMessage(message) {
-      return '<pre>' + message + '</pre>';
+      return (
+        '<pre>' + message + '</pre>' +
+        '<div class="cv-version-info">' + cv.Application.getVersionInfo() + '</div>'
+      );
     },
 
     __isMappableStackFrame(fileName) {
