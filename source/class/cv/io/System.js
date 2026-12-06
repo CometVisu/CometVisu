@@ -192,6 +192,7 @@ qx.Class.define('cv.io.System', {
     _applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
       cv.data.Model.getInstance().onUpdate('theme', theme, 'system');
+      qx.event.message.Bus.dispatchByName('cv.design.modeChanged', theme);
     },
 
     restart() {},

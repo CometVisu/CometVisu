@@ -131,6 +131,45 @@ Ein CometVisu Design besteht mindestens aus folgenden Dateien:
     wenn eine neue Datei für das Design hinzugefügt wird).
 
 
+Design-relevante Struktur-Attribute
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Die "pure" Struktur stellt einige Layout-Informationen als Attribute bereit, die ein
+Design in seinem CSS nutzen kann:
+
+* Jeder Widget-Container enthält ``data-colspan``, ``data-colspan-s``,
+  ``data-colspan-m`` und (wenn konfiguriert) ``data-rowspan``. Der Wert
+  ``data-colspan="0"`` kennzeichnet ein Widget mit automatischer Breite. So kann ein
+  Design ein CSS-Grid-Layout erstellen, ohne auf die prozentualen Inline-Stile
+  angewiesen zu sein.
+  
+  
+Die Lifecycle-API von `design_setup.js`
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Die optionale *design_setup.js* Datei kann Callbacks für die wichtigsten Lifecycle-Ereignisse registrieren, ohne die
+internen Event-Namen kennen zu müssen. Die Helfer in `cv.ui.DesignLifecycle` funktionieren sowohl für die *pure* als
+auch für die *tile* Struktur und geben jeweils eine Funktion zurück, die den Listener wieder entfernt:
+
+.. code-block:: javascript
+    :caption: Lifecycle-Callbacks in `design_setup.js` registrieren
+
+    cv.ui.DesignLifecycle.onDesignInit(function () {
+        // das DOM ist bereit
+    });
+    cv.ui.DesignLifecycle.onModeChange(function (mode) {
+        // mode ist 'light' oder 'dark'
+    });
+    cv.ui.DesignLifecycle.onPageChange(function (page) {
+        // die sichtbare Seite hat gewechselt (Pfad bei pure, Element bei tile)
+    });
+    cv.ui.DesignLifecycle.onResize(function () {
+        // das Fenster wurde in der Größe verändert
+    });
+
+Bestehende *design_setup.js* Dateien, die die Bus-Events direkt abonnieren, funktionieren unverändert weiter.
+
+
 .. _custom_plugins:
 
 Eigene Widgets schreiben über Plugins
