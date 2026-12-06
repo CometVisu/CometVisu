@@ -148,6 +148,94 @@ qx.Class.define('cv.util.ConfigUpgrader', {
       return 9;
     },
 
+    /**
+     * Convert the legacy bus initiated page switch (attributes <code>ga</code>,
+     * <code>transform</code> and <code>clients</code> on a page) into one or
+     * more invisible <code>systemtrigger</code> widgets on the first page.
+     *
+     * The per-client trigger values of the legacy <code>clients</code>
+     * attribute (e.g. <code>floor_basement:0, floor_ground:1</code>) are kept
+     * by emitting one systemtrigger per entry, using <code>whitelist</code> and
+     * <code>value</code>.
+     */
+    from9to10Pure(source) {
+      let c = 0;
+      const host = source.querySelector('page');
+      const legacyPages = Array.from(source.querySelectorAll('page[ga]'));
+      legacyPages.forEach(page => {
+        const ga = page.getAttribute('ga');
+        const transform = page.getAttribute('transform') || 'DPT:1.001';
+        const clients = page.getAttribute('clients') || '';
+        const name = page.getAttribute('name');
+
+        page.removeAttribute('ga');
+        page.removeAttribute('transform');
+        page.removeAttribute('clients');
+
+        if (!name) {
+          this.__log.push('page without a name: could not convert bus page switch for GA "' + ga + '"');
+          return;
+        }
+        if (!host) {
+          this.__log.push('no page found to host the systemtrigger for GA "' + ga + '"');
+          return;
+        }
+
+        let entries;
+        if (clients.trim() === '') {
+          // legacy default: trigger on value 1
+          entries = [{ client: null, value: '1' }];
+        } else {
+          entries = clients
+            .split(',')
+            .map(part => {
+              const match = part.trim().match(/^([^: ]+) *(?:: *([^ ]+))?$/);
+              return match ? { client: match[1], value: match[2] } : null;
+            })
+            .filter(entry => entry !== null);
+        }
+
+        entries.forEach(entry => {
+          this.__appendSystemTrigger(source, host, ga, transform, name, entry);
+          c++;
+        });
+      });
+
+      this.__setVersion(source, 10);
+      if (c > 0) {
+        this.__log.push('converted ' + c + ' bus initiated page switch(es) to systemtrigger');
+      }
+      return 10;
+    },
+
+    /**
+     * Create and append one systemtrigger element.
+     * @private
+     */
+    __appendSystemTrigger(source, host, ga, transform, pageName, entry) {
+      const trigger = source.createElement('systemtrigger');
+      trigger.setAttribute('target', 'page');
+      trigger.setAttribute('select', pageName);
+      if (entry.client && entry.client !== '*') {
+        trigger.setAttribute('whitelist', entry.client);
+      }
+      if (entry.value !== undefined && entry.value !== null && entry.value !== '') {
+        trigger.setAttribute('value', entry.value);
+      }
+      const address = source.createElement('address');
+      address.setAttribute('transform', transform);
+      address.setAttribute('mode', 'readwrite');
+      address.textContent = ga;
+
+      trigger.appendChild(source.createTextNode('\n        '));
+      trigger.appendChild(address);
+      trigger.appendChild(source.createTextNode('\n      '));
+
+      host.appendChild(source.createTextNode('\n      '));
+      host.appendChild(trigger);
+      host.appendChild(source.createTextNode('\n    '));
+    },
+
     __getLevel(node) {
       let level = 1;
       let parent = node.parentNode;

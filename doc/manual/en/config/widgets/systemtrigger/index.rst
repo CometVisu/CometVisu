@@ -40,6 +40,11 @@ Allowed attributes in the SystemTrigger-element
    every real bus message triggers that entry. The value restored from the
    cache on startup is ignored then; only real bus events trigger the action.
 
+``value``
+   When set, the action is only performed when the decoded address value equals
+   this value (``true``/``false`` are treated as ``1``/``0``). Use it to react
+   only to e.g. a ``1`` and ignore a ``0``.
+
 ``whitelist``
    Comma separated list of client ID patterns. When set, the widget only acts
    on clients whose ID matches one of the patterns.
@@ -109,14 +114,14 @@ Show the building status when leaving
 
 A typical use case: the visualization next to the front door should show all
 open doors and windows as soon as the door is opened, so you can quickly check
-the building before leaving. Use a single entry in ``select`` (the content is
-ignored, any message to the group address triggers it) and a whitelist so only
-the door panel reacts. The value of ``select`` must be the id of the page that
-lists the open doors and windows:
+the building before leaving. Use a single entry in ``select`` (the id of the
+page that lists the open doors and windows), ``value="1"`` to react only when
+the door is opened (a ``1`` is sent) and a whitelist so only the door panel
+reacts:
 
 .. code-block:: xml
 
     <!-- group address 1/2/3 fires when the front door is opened -->
-    <systemtrigger target="page" select="openings" whitelist="visu-door">
+    <systemtrigger target="page" select="openings" value="1" whitelist="visu-door">
       <address transform="DPT:1.001" mode="readwrite">1/2/3</address>
     </systemtrigger>

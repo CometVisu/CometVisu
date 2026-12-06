@@ -110,6 +110,30 @@ describe('testing a systemtrigger widget', function () {
     expect(widget._shouldApplyCachedValue()).toBe(true);
   });
 
+  it('should only act when the decoded value matches the configured value', function () {
+    const widget = createWidget.call(this, { target: 'design', select: 'pure,metal', value: '1' });
+    const writeSpy = jasmine.createSpy('write');
+    spyOn(cv.io.BackendConnections, 'getClient').and.returnValue({ write: writeSpy });
+
+    widget._update('1/2/3', 0);
+    expect(writeSpy).not.toHaveBeenCalled();
+
+    widget._update('1/2/3', 1);
+    expect(writeSpy).toHaveBeenCalledWith('design', 'metal');
+  });
+
+  it('should treat boolean true as 1 for the value filter', function () {
+    const widget = createWidget.call(this, { target: 'theme', select: 'light,dark', value: '1' });
+    const writeSpy = jasmine.createSpy('write');
+    spyOn(cv.io.BackendConnections, 'getClient').and.returnValue({ write: writeSpy });
+
+    widget._update('1/2/3', false);
+    expect(writeSpy).not.toHaveBeenCalled();
+
+    widget._update('1/2/3', true);
+    expect(writeSpy).toHaveBeenCalledWith('theme', 'dark');
+  });
+
   describe('client ID filter', function () {
     let original;
 

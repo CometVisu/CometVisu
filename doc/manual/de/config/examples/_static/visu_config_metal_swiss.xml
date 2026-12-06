@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<pages design="metal" lib_version="8" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../visu_config.xsd">
+<pages design="metal" lib_version="10" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../visu_config.xsd">
   <meta>
     <mappings>
       <mapping name="OpenClose">
@@ -128,6 +128,9 @@ Config&lt;/a&gt;</status>
     </statusbar>
   </meta>
   <page name="Übersicht" showtopnavigation="false" showfooter="false" shownavbar-left="false">
+    <systemtrigger target="page" select="Alarmanlage" value="1">
+      <address transform="DPT:1.001" mode="readwrite">12/3/0</address>
+    </systemtrigger>
     <navbar position="top">
       <pagejump target="Übersicht">
         <layout colspan="0"/>
@@ -826,7 +829,7 @@ Config&lt;/a&gt;</status>
     <group name="Wetter Stäfa">
       <image src="https://www.yr.no/place/Switzerland/Z%C3%BCrich/St%C3%A4fa~2658518/meteogram.png&#10;" refresh="30" height="250px"/>
     </group>
-    <page name="Alarmanlage" visible="false" shownavbar-left="false" ga="12/3/0">
+    <page name="Alarmanlage" visible="false" shownavbar-left="false">
       <group name="Letzte Türzustände">
         <layout colspan="6"/>
         <rsslog src="plugins/rsslog/rsslog.php?state=0" refresh="10" filter="doortest" mode="last" datetime="true" timeformat="%d.%m. %H:%M">

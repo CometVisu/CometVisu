@@ -26,7 +26,7 @@
 qx.Class.define('cv.ui.structure.pure.Page', {
   extend: cv.ui.structure.pure.AbstractWidget,
 
-  include: [cv.ui.common.HasChildren, cv.ui.common.Update],
+  include: [cv.ui.common.HasChildren],
 
   /*
   ******************************************************
@@ -37,12 +37,6 @@ qx.Class.define('cv.ui.structure.pure.Page', {
     super(props);
 
     this.addListener('changeVisible', this._onChangeVisible, this);
-
-    // prevent listening to the first message to the GA in the first second
-    // as it might be of the trigger type and still be in the knxd cache
-    this.__inhibitGA4Startup = setTimeout(() => {
-      this.__inhibitGA4Startup = null;
-    }, 1000);
 
     // break out of the constructor
     new qx.util.DeferredCall(function () {
@@ -76,10 +70,6 @@ qx.Class.define('cv.ui.structure.pure.Page', {
         }
       }, this);
     }, this).schedule();
-
-    if (this.getAddress()) {
-      this._initOnCreate = true;
-    }
   },
 
   /*
@@ -184,7 +174,6 @@ qx.Class.define('cv.ui.structure.pure.Page', {
     __waitForProperties: null,
     __colspanClass: null,
     __normalizedDomId: null,
-    __inhibitGA4Startup: null,
 
     _beforePropsApplied(props) {
       this.__waitForProperties = ['showNavbarTop', 'showNavbarBottom', 'showNavbarLeft', 'showNavbarRight'];
@@ -316,82 +305,6 @@ qx.Class.define('cv.ui.structure.pure.Page', {
       subpage += container + '</div></div>';
       cv.ui.structure.pure.Page.allPages = subpage + cv.ui.structure.pure.Page.allPages;
       return undefined;
-    },
-
-    _update(address, data) {
-      // widgetData  = cv.data.Model.getInstance().getWidgetDataByElement( element );
-      // var value = this.defaultValueHandling( ga, data, widgetData );
-      // var type = widgetData.address[ ga ][2];
-      // switch( type )
-      // {
-      //   case 'azimut':
-      //     widgetData.JSFloorPlan3D.setState('currentAzimut', value, true);
-      //     element.trigger( 'update3d', widgetData.JSFloorPlan3D );
-      //     break;
-      //
-      //   case 'elevation':
-      //     widgetData.JSFloorPlan3D.setState('currentElevation', value, true);
-      //     element.trigger( 'update3d', widgetData.JSFloorPlan3D );
-      //     break;
-      //
-      //   case 'floor':
-      //     widgetData.JSFloorPlan3D.moveToRoom( value, false, true, true, function(){
-      //       element.trigger( 'update3d', widgetData.JSFloorPlan3D );
-      //     });
-      //     break;
-      //
-      //   default:
-
-      if (this.__inhibitGA4Startup !== null) {
-        // ignore first bus message during this timeout
-        clearTimeout(this.__inhibitGA4Startup);
-        this.__inhibitGA4Startup = null;
-        return;
-      }
-
-      const value = this.applyTransform(address, data);
-      const filters = this.getAddress()[address]?.clients ?? '';
-      let filterMatch = parseInt(data) === 1; // fallback for old behavior
-      if (cv.Config.clientID !== null && filters !== '') {
-        // apply filter
-        filterMatch = false;
-        for (const filter of filters.split(',')) {
-          const [, id, , triggerValue] = filter.match(/ *([^: ]+) *(: *([^ ]+))? */);
-          if (id === cv.Config.clientID || (id.at(-1) === '*' && id.substring(0, id.length-1) === cv.Config.clientID.substring(0, id.length-1))) {
-            // the clientID matches the filter
-            if (triggerValue === undefined || triggerValue === `${value}`) {
-              // the value matches the filter as well
-              filterMatch = true;
-            }
-          }
-        }
-      }
-      if (filterMatch) {
-        cv.Application.structureController.scrollToPage(this.getPath());
-        // TODO: the page used to send a '0' when the page was switched.
-        // But as that was completely hard coded it is now disabled to prevent
-        // any side effects. It is also not documented.
-        // When the infrastructure for bus initiated page switches is moved
-        // from using the attribute `ga` to a full blown `address` element
-        // it can be activated again by respecting the `write` mode.
-        //this.sendToBackend('0');
-      }
-      // }
-    },
-
-    sendToBackend(value) {
-      if (this.getAddress) {
-        const list = this.getAddress();
-        for (let id in list) {
-          if (Object.prototype.hasOwnProperty.call(list, id)) {
-            const address = list[id];
-            const client = cv.io.BackendConnections.getClient(address.backendType);
-            if (cv.data.Model.isWriteAddress(address) && client) {
-              client.write(id, cv.Transform.encode(address, value));
-            }
-          }
-        }
-      }
     }
   },
 

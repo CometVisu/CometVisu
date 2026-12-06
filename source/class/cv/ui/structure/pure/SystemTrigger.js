@@ -84,6 +84,16 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
       check: 'String',
       nullable: true,
       init: null
+    },
+
+    /**
+     * Optional trigger value. When set, the action is only performed when the
+     * decoded address value equals this value (booleans are compared as 1/0).
+     */
+    triggerValue: {
+      check: 'String',
+      nullable: true,
+      init: null
     }
   },
 
@@ -256,12 +266,30 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
       return String(raw);
     },
 
+    /**
+     * Check an incoming value against the optional trigger value.
+     * @param raw {var} decoded address value
+     * @return {Boolean} true when the value may trigger the action
+     */
+    __matchesTriggerValue(raw) {
+      const expected = this.getTriggerValue();
+      if (expected === null || expected === undefined || expected === '') {
+        return true;
+      }
+      const actual = typeof raw === 'boolean' ? (raw ? '1' : '0') : String(raw);
+      return actual === String(expected);
+    },
+
     // overridden
     _update(address, data) {
       if (!this._isClientAllowed()) {
         return;
       }
-      const value = this.__toTargetValue(this.applyTransform(address, data));
+      const raw = this.applyTransform(address, data);
+      if (!this.__matchesTriggerValue(raw)) {
+        return;
+      }
+      const value = this.__toTargetValue(raw);
       if (value === null || value === undefined || value === '') {
         return;
       }

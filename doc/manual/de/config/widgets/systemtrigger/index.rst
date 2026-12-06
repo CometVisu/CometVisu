@@ -42,6 +42,11 @@ Erlaubte Attribute im SystemTrigger-Element
    diesen Eintrag aus. Der beim Start aus dem Cache geladene Wert wird dann
    ignoriert; nur echte Bus-Ereignisse lösen die Aktion aus.
 
+``value``
+   Wenn gesetzt, wird die Aktion nur ausgeführt, wenn der dekodierte Adresswert
+   diesem Wert entspricht (``true``/``false`` werden als ``1``/``0`` behandelt).
+   Damit kann z.B. nur auf eine ``1`` reagiert und eine ``0`` ignoriert werden.
+
 ``whitelist``
    Komma-getrennte Liste von Client-ID-Mustern. Wenn gesetzt, reagiert das
    Widget nur auf Clients, deren ID einem der Muster entspricht.
@@ -113,14 +118,13 @@ Gebäudestatus beim Verlassen anzeigen
 Ein typischer Anwendungsfall: Die Visualisierung neben der Haustür soll beim
 Öffnen der Tür automatisch alle offenen Türen und Fenster anzeigen, damit man
 vor dem Verlassen schnell den Gebäudestatus prüfen kann. Dazu wird ein einzelner
-Eintrag in ``select`` verwendet (der Inhalt wird ignoriert, jede Nachricht auf
-der Gruppenadresse löst aus) und eine Whitelist, damit nur das Tür-Panel
-reagiert. Der Wert von ``select`` muss die ID der Seite sein, die die offenen
-Türen und Fenster auflistet:
+Eintrag in ``select`` verwendet (die ID der Seite mit den offenen Türen und
+Fenstern), ``value="1"`` damit nur beim Öffnen (Senden einer ``1``) reagiert
+wird, und eine Whitelist, damit nur das Tür-Panel reagiert:
 
 .. code-block:: xml
 
     <!-- Gruppenadresse 1/2/3 wird beim Öffnen der Haustür gesendet -->
-    <systemtrigger target="page" select="openings" whitelist="visu-door">
+    <systemtrigger target="page" select="openings" value="1" whitelist="visu-door">
       <address transform="DPT:1.001" mode="readwrite">1/2/3</address>
     </systemtrigger>

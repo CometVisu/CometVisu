@@ -931,27 +931,6 @@
     </xsd:attribute>
     <xsd:attribute ref="flavour" use="optional" />
     <xsd:attribute ref="align" use="optional" />
-    <xsd:attribute name="ga" type="addr" use="optional">
-      <xsd:annotation>
-        <xsd:appinfo>level:expert</xsd:appinfo>
-        <xsd:documentation xml:lang="en">Address to switch to this page by sending a bus message.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Adresse um über den Bus auf diese Seite zu wechseln.</xsd:documentation>
-      </xsd:annotation>
-    </xsd:attribute>
-    <xsd:attribute ref="transform" use="optional">
-      <xsd:annotation>
-        <xsd:appinfo>level:expert</xsd:appinfo>
-        <xsd:documentation xml:lang="en">Transformation of the bus system value to be shown.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Umwandlung des Bus-System Wertes um angezeigt werden zu können.</xsd:documentation>
-      </xsd:annotation>
-    </xsd:attribute>
-    <xsd:attribute name="clients" type="xsd:string" use="optional">
-      <xsd:annotation>
-        <xsd:appinfo>level:expert</xsd:appinfo>
-        <xsd:documentation xml:lang="en">Filter with all clientIDs where this GA applies. Comma separated list.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Filter mit allen ClientIDs für die die GA gültig ist. Komma separierte Liste.</xsd:documentation>
-      </xsd:annotation>
-    </xsd:attribute>
     <xsd:attribute name="visible" type="xsd:boolean">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Displays a widget with the page name being a link to the page</xsd:documentation>
@@ -1351,6 +1330,12 @@
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Comma separated list of client ID patterns that never act, regardless of the whitelist.</xsd:documentation>
         <xsd:documentation xml:lang="de">Komma-getrennte Liste von Client-ID-Mustern, die nie reagieren - unabhängig von der Whitelist.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="value" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Only act when the decoded address value equals this value (true/false are treated as 1/0).</xsd:documentation>
+        <xsd:documentation xml:lang="de">Nur reagieren, wenn der dekodierte Adresswert diesem Wert entspricht (true/false werden als 1/0 behandelt).</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:complexType>

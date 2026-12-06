@@ -50,7 +50,7 @@ In der zweiten Zeile sind folgende Einstellungen relevant:
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 | ``password="secret"``      | Veraltet, nur für openHAB: Passwort                                                                          |                                                                            | NEIN       |
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
-| ``lib_version="9"``        | Version der CometVisu-library. Dieser Wert ist nur für die korrekte Funktion des Upgrade-Scripts notwendig.  | In der CometVisu Version 0.12.0 muss der Wert ``9`` sein                   | JA         |
+| ``lib_version="10"``        | Version der CometVisu-library. Dieser Wert ist nur für die korrekte Funktion des Upgrade-Scripts notwendig.  | In der CometVisu Version 0.12.0 muss der Wert ``9`` sein                   | JA         |
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 
 

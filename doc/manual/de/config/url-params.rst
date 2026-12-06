@@ -85,8 +85,8 @@ Unter-Seite als erstes anzuzeigen, die dem Raum entspricht.
 entsprechende Client-ID zugewiesen.
 
 Gewisse Widgets können sich in Abhängigkeit der Client-ID unterschiedlich
-verhalten, z.B. ist es bei dem :ref:`page-Widget <pageClientAuswahl>`
-möglich auszuwählen welche Clients auf eine Aufforderung über den Bus
+verhalten, z.B. kann beim :ref:`systemtrigger <systemtrigger>`-Widget
+ausgewählt werden, welche Clients auf eine Aufforderung über den Bus
 mit einem Seitenwechsel reagieren sollen.
 
 *forceDevice* - Ausgabegerät übersteuern

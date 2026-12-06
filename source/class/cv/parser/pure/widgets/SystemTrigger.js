@@ -49,7 +49,8 @@ qx.Class.define('cv.parser.pure.widgets.SystemTrigger', {
         target: { default: 'design' },
         select: {},
         whitelist: {},
-        blacklist: {}
+        blacklist: {},
+        value: { target: 'triggerValue' }
       };
     },
 

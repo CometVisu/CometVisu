@@ -83,7 +83,6 @@ qx.Class.define('cv.ui.manager.model.schema.DocumentationMapping', {
       'openhab-plugin': '/1.1/manual/#openhab-plugin',
       'openweathermap': '/1.1/manual/#openweathermap',
       'page': '/1.1/manual/#page',
-      'pageclientauswahl': '/1.1/manual/#pageclientauswahl',
       'pagejump': '/1.1/manual/#pagejump',
       'powerspectrum': '/1.1/manual/#powerspectrum',
       'pushbutton': '/1.1/manual/#pushbutton',

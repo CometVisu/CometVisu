@@ -45,7 +45,7 @@
     }
   ],
   "org_cometvisu": {
-    "libraryVersionPure": 9,
+    "libraryVersionPure": 10,
     "libraryVersionTile": 1
   },
   "devDependencies": {
