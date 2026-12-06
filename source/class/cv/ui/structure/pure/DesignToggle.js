@@ -36,13 +36,30 @@ qx.Class.define('cv.ui.structure.pure.DesignToggle', {
 
   /*
    ******************************************************
+     PROPERTIES
+   ******************************************************
+   */
+  properties: {
+    /**
+     * When true the widget only toggles the light/dark mode of the current
+     * design instead of cycling through the available designs.
+     */
+    modeOnly: {
+      check: 'Boolean',
+      init: false
+    }
+  },
+
+  /*
+   ******************************************************
    MEMBERS
    ******************************************************
    */
   members: {
     // overridden
     _getInnerDomString() {
-      return '<div class="actor switchUnpressed"><div class="value">' + cv.Config.getDesign() + '</div></div>';
+      const value = this.getModeOnly() ? this.__getCurrentTheme() : cv.Config.getDesign();
+      return '<div class="actor switchUnpressed"><div class="value">' + value + '</div></div>';
     },
     /**
      * Action performed when the widget got clicked
@@ -54,6 +71,11 @@ qx.Class.define('cv.ui.structure.pure.DesignToggle', {
      */
     _action(path, actor, isCanceled) {
       if (isCanceled) {
+        return;
+      }
+
+      if (this.getModeOnly()) {
+        this.__toggleMode();
         return;
       }
 
@@ -77,6 +99,46 @@ qx.Class.define('cv.ui.structure.pure.DesignToggle', {
           req += '#' + parts[1];
         }
         cv.util.Location.setHref(req);
+      }
+    },
+
+    /**
+     * Return the currently active light/dark mode.
+     * @return {String} either "light" or "dark"
+     */
+    __getCurrentTheme() {
+      return (
+        cv.data.Model.getInstance().getState('theme', 'system') ||
+        document.documentElement.getAttribute('data-theme') ||
+        'dark'
+      );
+    },
+
+    /**
+     * Toggle the light/dark mode of the current design without reloading.
+     */
+    __toggleMode() {
+      const next = this.__getCurrentTheme() === 'light' ? 'dark' : 'light';
+      const system = cv.io.BackendConnections.getClient('system');
+      if (system) {
+        system.write('theme', next);
+      } else {
+        document.documentElement.setAttribute('data-theme', next);
+        cv.data.Model.getInstance().onUpdate('theme', next, 'system');
+        qx.event.message.Bus.dispatchByName('cv.design.modeChanged', next);
+      }
+      // Update the shown mode after the animated button has reset its state.
+      new qx.util.DeferredCall(() => this.__updateModeLabel(next), this).schedule();
+    },
+
+    /**
+     * Refresh the widget label to show the newly active mode.
+     * @param theme {String} the active mode
+     */
+    __updateModeLabel(theme) {
+      const value = this.getDomElement() && this.getDomElement().querySelector('.value');
+      if (value) {
+        value.textContent = theme;
       }
     }
   },

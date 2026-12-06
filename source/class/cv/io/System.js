@@ -40,6 +40,7 @@ qx.Class.define('cv.io.System', {
     this.addresses = [];
     this.__persistedTargets = {
       theme: '_applyTheme',
+      design: '_applyDesign',
       'client:id': '_applyCid'
     };
     qx.event.message.Bus.subscribe('cv.ui.structure.tile.currentPage', this._onPageChange, this);
@@ -76,6 +77,8 @@ qx.Class.define('cv.io.System', {
     addresses: null,
     implementedAddresses: null,
     __persistedTargets: null,
+    __themeMediaQuery: null,
+    __themeChangeHandler: null,
 
     _onPageChange(ev) {
       const page = ev.getData();
@@ -106,16 +109,24 @@ qx.Class.define('cv.io.System', {
       this.addresses = addresses ? addresses : [];
       if (qx.core.Environment.get('html.storage.local')) {
         let value;
+        let themeApplied = false;
         for (const name in this.__persistedTargets) {
           value = localStorage.getItem('system:' + name);
           if (value) {
             const func = this[this.__persistedTargets[name]];
             if (typeof func === 'function') {
-              func(value);
+              func.call(this, value);
+              if (name === 'theme') {
+                themeApplied = true;
+              }
             } else {
               this.error(name + 'is no function');
             }
           }
+        }
+        if (!themeApplied) {
+          // No manual/backend override: follow the operating system preference.
+          this._initThemeFallback();
         }
       }
     },
@@ -168,6 +179,8 @@ qx.Class.define('cv.io.System', {
           }
         } else if (target === 'theme') {
           this._applyTheme(value);
+        } else if (target === 'design') {
+          this._applyDesign(value);
         } else if (target === 'http' || target === 'https') {
           // send HTTP request, ignore the answer
           if (parts.length >= 2 && parts[0] === 'proxy') {
@@ -189,10 +202,94 @@ qx.Class.define('cv.io.System', {
       }
     },
 
+    /**
+     * Apply an explicit light/dark mode chosen by the user or the backend.
+     * An explicit choice always wins over the operating system preference,
+     * therefore the OS theme fallback is detached.
+     *
+     * @param theme {String} "light" or "dark"
+     */
     _applyTheme(theme) {
+      this.__detachThemeFallback();
       document.documentElement.setAttribute('data-theme', theme);
       cv.data.Model.getInstance().onUpdate('theme', theme, 'system');
       qx.event.message.Bus.dispatchByName('cv.design.modeChanged', theme);
+    },
+
+    /**
+     * Follow the operating system light/dark preference as long as no explicit
+     * theme has been selected. This is the lowest priority in the theme
+     * cascade (manual override -> backend address -> prefers-color-scheme).
+     */
+    _initThemeFallback() {
+      if (!window.matchMedia) {
+        return;
+      }
+      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      const apply = dark => {
+        const theme = dark ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        cv.data.Model.getInstance().onUpdate('theme', theme, 'system');
+        qx.event.message.Bus.dispatchByName('cv.design.modeChanged', theme);
+      };
+      apply(mediaQuery.matches);
+      this.__themeMediaQuery = mediaQuery;
+      this.__themeChangeHandler = event => apply(event.matches);
+      if (typeof mediaQuery.addEventListener === 'function') {
+        mediaQuery.addEventListener('change', this.__themeChangeHandler);
+      } else if (typeof mediaQuery.addListener === 'function') {
+        mediaQuery.addListener(this.__themeChangeHandler);
+      }
+    },
+
+    /**
+     * Stop following the operating system theme preference.
+     */
+    __detachThemeFallback() {
+      if (!this.__themeMediaQuery) {
+        return;
+      }
+      if (typeof this.__themeMediaQuery.removeEventListener === 'function') {
+        this.__themeMediaQuery.removeEventListener('change', this.__themeChangeHandler);
+      } else if (typeof this.__themeMediaQuery.removeListener === 'function') {
+        this.__themeMediaQuery.removeListener(this.__themeChangeHandler);
+      }
+      this.__themeMediaQuery = null;
+      this.__themeChangeHandler = null;
+    },
+
+    /**
+     * Switch to another design. Used for the system target "design" so the
+     * design can be changed by a group address (e.g. day/night designs).
+     * Because the design and its assets are resolved during startup a reload
+     * is used to apply the new design.
+     *
+     * @param design {String} name of the design
+     */
+    _applyDesign(design) {
+      if (!design) {
+        return;
+      }
+      const structure = cv.Config.getStructureName();
+      const designs = cv.Config.designStructureMap[structure] || [];
+      if (designs.indexOf(design) === -1) {
+        this.warn('unknown design "' + design + '" for structure "' + structure + '"');
+        return;
+      }
+      document.documentElement.setAttribute('data-design', design);
+      // Persist before the reload so the choice survives the navigation.
+      if (qx.core.Environment.get('html.storage.local')) {
+        localStorage.setItem('system:design', design);
+      }
+      if (design === cv.Config.getDesign()) {
+        return;
+      }
+      const parts = window.location.href.split('#');
+      let url = qx.util.Uri.appendParamsToUrl(parts[0], { design: design });
+      if (parts.length > 1) {
+        url += '#' + parts[1];
+      }
+      cv.util.Location.setHref(url);
     },
 
     restart() {},

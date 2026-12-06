@@ -406,4 +406,55 @@ describe('testing cv.io.System', () => {
       }).not.toThrow();
     });
   });
+
+  describe('design target', () => {
+    it('should handle design address', () => {
+      spyOn(systemClient, '_applyDesign');
+      systemClient.write('design', 'pure');
+      expect(systemClient._applyDesign).toHaveBeenCalledWith('pure');
+    });
+
+    it('should load persisted design on subscribe', () => {
+      if (qx.core.Environment.get('html.storage.local')) {
+        localStorage.setItem('system:design', 'pure');
+        spyOn(systemClient, '_applyDesign');
+        systemClient.subscribe([]);
+        expect(systemClient._applyDesign).toHaveBeenCalledWith('pure');
+        localStorage.removeItem('system:design');
+      }
+    });
+
+    it('should ignore unknown designs and not navigate', () => {
+      spyOn(cv.util.Location, 'setHref');
+      spyOn(systemClient, 'warn');
+      systemClient._applyDesign('does-not-exist');
+      expect(cv.util.Location.setHref).not.toHaveBeenCalled();
+      expect(systemClient.warn).toHaveBeenCalled();
+    });
+  });
+
+  describe('theme fallback', () => {
+    it('should init OS theme fallback when no theme is persisted', () => {
+      if (qx.core.Environment.get('html.storage.local')) {
+        localStorage.removeItem('system:theme');
+        localStorage.removeItem('system:design');
+        spyOn(systemClient, '_initThemeFallback');
+        systemClient.subscribe([]);
+        expect(systemClient._initThemeFallback).toHaveBeenCalled();
+      }
+    });
+
+    it('should detach the OS fallback when an explicit theme is applied', () => {
+      const mediaQuery = {
+        matches: false,
+        addEventListener: jasmine.createSpy('addEventListener'),
+        removeEventListener: jasmine.createSpy('removeEventListener')
+      };
+      spyOn(window, 'matchMedia').and.returnValue(mediaQuery);
+      systemClient._initThemeFallback();
+      expect(mediaQuery.addEventListener).toHaveBeenCalled();
+      systemClient._applyTheme('light');
+      expect(mediaQuery.removeEventListener).toHaveBeenCalled();
+    });
+  });
 });

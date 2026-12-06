@@ -30,7 +30,25 @@ qx.Class.define('cv.parser.pure.widgets.DesignToggle', {
    */
   statics: {
     parse(xml, path, flavour, pageType) {
-      return cv.parser.pure.WidgetParser.parseElement(this, xml, path, flavour, pageType);
+      return cv.parser.pure.WidgetParser.parseElement(
+        this,
+        xml,
+        path,
+        flavour,
+        pageType,
+        this.getAttributeToPropertyMappings()
+      );
+    },
+
+    getAttributeToPropertyMappings() {
+      return {
+        'mode-only': {
+          target: 'modeOnly',
+          transform(value) {
+            return value === 'true';
+          }
+        }
+      };
     },
 
     getDefaultClasses() {

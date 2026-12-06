@@ -216,6 +216,28 @@ Sofern das Design Light & Dark-Themes unterstützt, kann über das System Backen
       <span slot="primaryLabel">Light-Theme</span>
     </cv-switch>
 
+Das Theme folgt dieser Reihenfolge: eine gespeicherte manuelle Auswahl (z.B. über
+den Schalter oben) hat Vorrang vor einem Wert aus einer Adresse, der wiederum
+Vorrang vor der Betriebssystem-Einstellung (``prefers-color-scheme``) hat. In der
+*Pure*-Struktur wechselt das Widget ``<designtoggle mode-only="true">`` zwischen
+Hell und Dunkel, ohne die Seite neu zu laden.
+
+Design per Adresse umschalten
+.............................
+
+Das aktive Design kann ebenfalls über das System Backend gewechselt werden, indem
+ein Design-Name auf das Ziel ``design`` geschrieben wird. So lassen sich Tag-/
+Nacht- oder spezielle Designs über eine Gruppenadresse auswählen.
+
+.. code-block:: xml
+
+    <cv-switch on-value="metal" off-value="pure" mapping="" styling="DesignStyling">
+      <cv-address slot="address" backend="system">design</cv-address>
+      <span slot="primaryLabel">Design wechseln</span>
+    </cv-switch>
+
+Der aktuelle Design-Name steht im Attribut ``data-design`` des ``<html>``-Elements
+zur Verfügung, unabhängig vom Hell/Dunkel-Modus in ``data-theme``.
 
 Interne Stati
 .............

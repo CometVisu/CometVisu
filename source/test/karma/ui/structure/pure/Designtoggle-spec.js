@@ -70,4 +70,25 @@ describe('testing a designtoggle widget', function() {
 
     expect(cv.util.Location.setHref).toHaveBeenCalledWith(loc+'?other=parameter&design=metal'+anchor);
   });
+
+  it('should toggle the light/dark mode when mode-only is set', function() {
+    const widget = this.createTestElement(
+      'designtoggle',
+      { 'mode-only': 'true' },
+      '<label>Mode</label>',
+      false
+    );
+    const actor = widget.getActor();
+    this.initWidget(widget);
+
+    const writeSpy = jasmine.createSpy('write');
+    spyOn(cv.io.BackendConnections, 'getClient').and.returnValue({ write: writeSpy });
+    spyOn(cv.data.Model.getInstance(), 'getState').and.returnValue('dark');
+    spyOn(cv.util.Location, 'setHref');
+
+    qx.event.Registration.fireEvent(actor, 'tap', qx.event.type.Event, []);
+
+    expect(writeSpy).toHaveBeenCalledWith('theme', 'light');
+    expect(cv.util.Location.setHref).not.toHaveBeenCalled();
+  });
 });
