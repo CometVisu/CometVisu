@@ -446,6 +446,6 @@ by the configuration:
 - ``%d.%m.%Y`` - date only
 - ``%A, %d.%m.%Y %H:%M`` - weekday, date and time
 
-When the attribute is omitted nothing is shown, so existing configurations are
-unaffected. The value updates every second and reuses the same formatting as the
+When the attribute is omitted, no date and time is shown. The value updates
+every second. The format specifiers are the same as those of the
 ``strftime`` widget.
