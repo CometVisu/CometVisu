@@ -98,12 +98,17 @@ position in pixel.
 Bus initiated page switch
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Switching a page by a bus message is now done with the
-:ref:`systemtrigger <systemtrigger>` widget using ``target="page"``. It
-replaces the former ``ga``, ``transform`` and ``clients`` attributes of the
-``<page>`` element and supports ``select``, ``value``, ``whitelist`` and
-``blacklist`` (see :ref:`systemtrigger` for examples, including limiting the
-reaction to specific client IDs).
+To switch a page by a bus message use the
+:ref:`systemtrigger <systemtrigger>` widget with ``target="page"`` inside the
+``<meta>`` element. ``select``, ``value``, ``whitelist`` and ``blacklist``
+define which values and which client IDs trigger the switch (see
+:ref:`systemtrigger` for examples).
+
+.. note:: Up to config version 9 the page switch was configured directly on the
+    ``<page>`` element with the ``ga``, ``transform`` and ``clients``
+    attributes. Since config version 10 the ``systemtrigger`` widget provides
+    this feature. Existing configurations are converted automatically on load
+    and raised to config version 10.
 
 
 Allowed child-elements and their attributes

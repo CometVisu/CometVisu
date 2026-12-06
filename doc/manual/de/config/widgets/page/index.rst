@@ -125,12 +125,17 @@ Erklärung zu den Menübezeichnungen
 Bus initiierter Seitenwechsel
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Der Seitenwechsel per Bus-Botschaft erfolgt jetzt über das
-:ref:`systemtrigger <systemtrigger>`-Widget mit ``target="page"``. Es ersetzt
-die früheren Attribute ``ga``, ``transform`` und ``clients`` des
-``<page>``-Elements und unterstützt ``select``, ``value``, ``whitelist`` und
-``blacklist`` (siehe :ref:`systemtrigger` für Beispiele, inklusive der
-Beschränkung auf bestimmte Client-IDs).
+Zum Umschalten einer Seite per Bus-Botschaft wird das
+:ref:`systemtrigger <systemtrigger>`-Widget mit ``target="page"`` im
+``<meta>``-Element verwendet. Mit ``select``, ``value``, ``whitelist`` und
+``blacklist`` wird festgelegt, auf welche Werte und auf welche Client-IDs
+reagiert wird (siehe :ref:`systemtrigger` für Beispiele).
+
+.. note:: Bis zur Config-Version 9 wurde der Seitenwechsel direkt am
+    ``<page>``-Element über die Attribute ``ga``, ``transform`` und ``clients``
+    konfiguriert. Seit Config-Version 10 übernimmt das
+    ``systemtrigger``-Widget diese Aufgabe. Bestehende Konfigurationen werden
+    beim Laden automatisch konvertiert und auf Config-Version 10 angehoben.
 
 XML Syntax
 ----------
