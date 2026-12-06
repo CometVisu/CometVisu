@@ -337,12 +337,7 @@ qx.Class.define('cv.Application', {
     },
 
     _applyMobile(value) {
-      // maintain old value for compatibility
-      if (value && !document.body.classList.contains('mobile')) {
-        document.body.classList.add('mobile');
-      } else if (!value && document.body.classList.contains('mobile')) {
-        document.body.classList.remove('mobile');
-      }
+      document.body.classList.toggle('mobile', value);
     },
 
     isReady() {
@@ -455,6 +450,7 @@ qx.Class.define('cv.Application', {
       if (typeof cv.Config.mobileDevice === 'boolean') {
         this.setMobile(cv.Config.mobileDevice);
       }
+      cv.ui.DeviceAttributes.init();
       this._onResize(null, true);
       qx.event.Registration.addListener(window, 'resize', this._onResize, this);
     },
@@ -1103,8 +1099,9 @@ qx.Class.define('cv.Application', {
 
     _onResize() {
       if (cv.Config.mobileDevice === undefined) {
-        this.setMobile(window.innerWidth < cv.Config.maxMobileScreenWidth);
+        this.setMobile(cv.ui.DeviceAttributes.isMobile());
       }
+      cv.ui.DeviceAttributes.refresh();
     },
 
     _applyStructureLoaded() {
