@@ -124,9 +124,7 @@ qx.Class.define('cv.plugins.Strftime', {
 
     __update() {
       const elem = this.getValueElement();
-      const d = new Date();
-      d.locale = this.getLocale();
-      elem.innerText = d.strftime(this.getFormat());
+      elem.innerText = cv.util.Time.format(new Date(), this.getFormat(), this.getLocale());
     }
   },
 
