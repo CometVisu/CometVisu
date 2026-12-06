@@ -1235,7 +1235,6 @@
       <xsd:element name="infotrigger" type="infotrigger" />
       <xsd:element name="designtoggle" type="designtoggle" />
       <xsd:element name="themetoggle" type="themetoggle" />
-      <xsd:element name="systemtrigger" type="systemtrigger" />
       <xsd:element name="slide" type="slide" />
       <xsd:element name="reload" type="reload" />
       <xsd:element name="include" type="include" />

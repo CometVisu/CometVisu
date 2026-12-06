@@ -57,9 +57,5 @@ qx.Class.define('cv.parser.pure.widgets.SystemTrigger', {
     getDefaultClasses() {
       return 'widget clearfix systemtrigger';
     }
-  },
-
-  defer(statics) {
-    cv.parser.pure.WidgetParser.addHandler('systemtrigger', statics);
   }
 });

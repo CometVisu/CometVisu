@@ -28,11 +28,6 @@
  * 0 to pure, 1 to metal and 2 to discreet). Changes of the target made
  * elsewhere in the UI are sent back to the address (as the mapped number if
  * <code>select</code> is set).
- *
- * @widgetexample
- * <systemtrigger target="design" select="pure,metal,discreet">
- *   <address transform="DPT:5.010" mode="readwrite">1/2/3</address>
- * </systemtrigger>
  */
 qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
   extend: cv.ui.structure.pure.AbstractWidget,

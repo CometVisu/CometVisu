@@ -21,10 +21,21 @@
  * Unit tests for the systemtrigger widget (#604)
  */
 describe('testing a systemtrigger widget', function () {
-  const addressXml = '<address transform="DPT:5.010" mode="readwrite">1/2/3</address>';
-
   function createWidget(attributes) {
-    const [widget] = this.createTestWidgetString('systemtrigger', attributes, addressXml);
+    attributes = attributes || {};
+    const attrString = Object.keys(attributes)
+      .map(key => ' ' + key + '="' + attributes[key] + '"')
+      .join('');
+    const source = qx.xml.Document.fromString(
+      '<pages lib_version="10"><meta>' +
+        '<systemtrigger' + attrString + '>' +
+        '<address transform="DPT:5.010" mode="readwrite">1/2/3</address>' +
+        '</systemtrigger>' +
+        '</meta><page name="Start"></page></pages>'
+    );
+    cv.ui.structure.WidgetFactory.clear();
+    new cv.parser.pure.MetaParser().parseSystemTriggers(source);
+    const widget = cv.ui.structure.WidgetFactory.getInstanceById('_meta_systemtrigger_0', true);
     // Decoding the transform is not relevant for the mapping, feed the
     // already decoded value straight through.
     spyOn(widget, 'applyTransform').and.callFake((address, value) => value);
