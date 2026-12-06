@@ -68,6 +68,35 @@ qx.Class.define('cv.ui.structure.pure.AbstractWidget', {
 
   /*
   ******************************************************
+    STATICS
+  ******************************************************
+  */
+  statics: {
+    /** Known CSS text-align keywords mapped to a styled class (#1535). */
+    ALIGN_CLASSES: {
+      left: 'align-left',
+      right: 'align-right',
+      center: 'align-center',
+      justify: 'align-justify',
+      start: 'align-start',
+      end: 'align-end'
+    },
+
+    /**
+     * Map an align value to a CSS class so the alignment can be styled by a
+     * design instead of an inline style (#1535). Unknown values return an empty
+     * string; callers keep their inline fallback for those.
+     *
+     * @param align {String?} configured alignment
+     * @return {String} the class name or an empty string
+     */
+    getAlignClass(align) {
+      return (align && cv.ui.structure.pure.AbstractWidget.ALIGN_CLASSES[align]) || '';
+    }
+  },
+
+  /*
+  ******************************************************
     PROPERTIES
   ******************************************************
   */

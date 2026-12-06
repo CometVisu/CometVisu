@@ -63,30 +63,29 @@ qx.Class.define('cv.ui.structure.pure.Image', {
 
     // overridden
     _getInnerDomString() {
-      // create the actor
+      // #1535: dynamic geometry as CSS custom properties, applied by the design
+      // CSS instead of hard width/height/crop inline styles.
       let imgStyle = '';
       if (this.getWidth()) {
-        imgStyle += 'width:' + this.getWidth() + ';';
-      }
-      if (this.getWidthFit() === true) {
-        imgStyle += 'max-width:100%;';
+        imgStyle += '--cv-image-width:' + this.getWidth() + ';';
       }
       if (this.getHeight()) {
-        imgStyle += 'height:' + this.getHeight() + ';';
+        imgStyle += '--cv-image-height:' + this.getHeight() + ';';
       }
       if (this.getCropTop() !== '' || this.getCropBottom() !== '') {
         let top = '0%';
         let bottom = '';
         if (this.getCropTop() !== '') {
           top = '-' + this.getCropTop();
-          bottom = 'margin-bottom:' + top;
+          bottom = '--cv-image-margin-bottom:' + top + ';';
         }
         if (this.getCropBottom() !== '') {
-          bottom = 'margin-bottom:calc(' + top + ' - ' + this.getCropBottom() + ');';
+          bottom = '--cv-image-margin-bottom:calc(' + top + ' - ' + this.getCropBottom() + ');';
         }
-        imgStyle += 'object-position:0% ' + top + ';' + bottom;
+        imgStyle += '--cv-image-object-position:0% ' + top + ';' + bottom;
       }
 
+      let hidden = false;
       let src = this.__getSrc();
       if (!src) {
         switch (this.getPlaceholder()) {
@@ -96,7 +95,7 @@ qx.Class.define('cv.ui.structure.pure.Image', {
             break;
 
           case 'exclude':
-            imgStyle += 'display:none;';
+            hidden = true;
             break;
 
           case 'src':
@@ -104,7 +103,22 @@ qx.Class.define('cv.ui.structure.pure.Image', {
             break;
         }
       }
-      return '<div class="actor"><img src="' + src + '" style="' + imgStyle + '" /></div>';
+
+      const classes = [];
+      if (imgStyle !== '') {
+        classes.push('cv-image-styled');
+      }
+      if (this.getWidthFit() === true) {
+        classes.push('cv-image-fit');
+      }
+      if (this.getCropTop() !== '' || this.getCropBottom() !== '') {
+        classes.push('cv-image-cropped');
+      }
+      if (hidden) {
+        classes.push('cv-image-hidden');
+      }
+      const classAttr = classes.length ? ' class="' + classes.join(' ') + '"' : '';
+      return '<div class="actor"><img src="' + src + '"' + classAttr + ' style="' + imgStyle + '" /></div>';
     },
 
     /**
