@@ -68,11 +68,11 @@ structure) or ``<cv-meta>`` (tile structure):
 .. code-block:: xml
 
     <meta>
-      <!-- always available default (lowest priority) -->
-      <screensaver name="clock" priority="0" standby="45"
+      <!-- always available default (highest priority number) -->
+      <screensaver name="clock" priority="100" standby="45"
                    values="1/2/3:Outside"/>
 
-      <!-- higher priority screen saver, only during its time window -->
+      <!-- lower priority number, overrides the default during its window -->
       <screensaver name="fireworks" priority="10"
                    from="12-31T23:59" to="01-01T00:05"
                    options="message=Happy New Year"/>
@@ -82,16 +82,16 @@ structure) or ``<cv-meta>`` (tile structure):
     </meta>
 
 Each ``<screensaver>`` element configures one screen saver. When several match
-at the same time, the one with the highest ``priority`` is shown. Entries with
-``from``/``to`` are only eligible inside that window; entries without a window
-are always eligible (the default).
+at the same time, the one with the **lowest** ``priority`` number is shown.
+Entries with ``from``/``to`` are only eligible inside that window; entries
+without a window are always eligible (the default).
 
 ``name="clock"``
     Screen saver to use: ``clock``, ``black``, ``slideshow``, ``snowfall`` or
     ``fireworks``.
 
 ``priority="0"``
-    Higher values win when multiple entries match.
+    Lower values win when multiple entries match (default ``0``).
 
 ``from`` / ``to``
     Optional time window, yearly (``MM-DDTHH:mm``) or absolute

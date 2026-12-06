@@ -73,11 +73,11 @@ konfiguriert. Dazu dient ein ``<screensaver>``-Element in ``<meta>``
 .. code-block:: xml
 
     <meta>
-      <!-- immer verfügbarer Standard (niedrigste Priorität) -->
-      <screensaver name="clock" priority="0" standby="45"
+      <!-- immer verfügbarer Standard (höchste Prioritätszahl) -->
+      <screensaver name="clock" priority="100" standby="45"
                    values="1/2/3:Außen"/>
 
-      <!-- Bildschirmschoner mit höherer Priorität, nur im Zeitfenster -->
+      <!-- niedrigere Prioritätszahl, überschreibt den Standard im Zeitfenster -->
       <screensaver name="fireworks" priority="10"
                    from="12-31T23:59" to="01-01T00:05"
                    options="message=Frohes neues Jahr"/>
@@ -87,16 +87,16 @@ konfiguriert. Dazu dient ein ``<screensaver>``-Element in ``<meta>``
     </meta>
 
 Jedes ``<screensaver>``-Element konfiguriert einen Bildschirmschoner. Wenn
-mehrere gleichzeitig zutreffen, wird der mit der höchsten ``priority``
-angezeigt. Einträge mit ``from``/``to`` sind nur in diesem Zeitfenster gültig;
-Einträge ohne Zeitfenster sind immer gültig (Standard).
+mehrere gleichzeitig zutreffen, wird der mit der **niedrigsten**
+``priority``-Zahl angezeigt. Einträge mit ``from``/``to`` sind nur in diesem
+Zeitfenster gültig; Einträge ohne Zeitfenster sind immer gültig (Standard).
 
 ``name="clock"``
     Zu verwendender Bildschirmschoner: ``clock``, ``black``, ``slideshow``,
     ``snowfall`` oder ``fireworks``.
 
 ``priority="0"``
-    Höhere Werte gewinnen, wenn mehrere Einträge zutreffen.
+    Niedrigere Werte gewinnen, wenn mehrere Einträge zutreffen (Standard ``0``).
 
 ``from`` / ``to``
     Optionales Zeitfenster, jährlich (``MM-DDTHH:mm``) oder absolut

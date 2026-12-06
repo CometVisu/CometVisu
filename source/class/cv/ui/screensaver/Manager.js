@@ -373,7 +373,8 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       if (!defaultScreenSaver) {
         const always = entries.filter(entry => !entry.from && !entry.to);
         if (always.length) {
-          always.sort((a, b) => (b.priority || 0) - (a.priority || 0));
+          // the lowest priority number wins
+          always.sort((a, b) => (a.priority || 0) - (b.priority || 0));
           defaultScreenSaver = always[0].name;
         }
       }
@@ -640,7 +641,8 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         if (entry.from && entry.to && !this._isRuleActive(entry, date)) {
           return;
         }
-        if (!best || (entry.priority || 0) > (best.priority || 0)) {
+        // the lowest priority number wins
+        if (!best || (entry.priority || 0) < (best.priority || 0)) {
           best = entry;
         }
       });
@@ -655,7 +657,8 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       const entries = this.getConfiguredScreenSavers() || [];
       let best = null;
       entries.forEach(entry => {
-        if (entry.name === name && (!best || (entry.priority || 0) > (best.priority || 0))) {
+        // the lowest priority number wins
+        if (entry.name === name && (!best || (entry.priority || 0) < (best.priority || 0))) {
           best = entry;
         }
       });

@@ -83,8 +83,8 @@
     </xsd:attribute>
     <xsd:attribute name="priority" type="xsd:integer" use="optional" default="0">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Priority of this screen saver. When several entries match, the one with the highest priority is shown.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Priorität dieses Bildschirmschoners. Wenn mehrere Einträge zutreffen, wird der mit der höchsten Priorität angezeigt.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Priority of this screen saver. When several entries match, the lowest priority value is shown.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Priorität dieses Bildschirmschoners. Wenn mehrere Einträge zutreffen, wird der mit der niedrigsten Prioritätszahl angezeigt.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>

@@ -170,8 +170,8 @@ describe('testing the screen saver manager', function () {
     manager.init({
       idleTime: 45,
       configuredScreenSavers: [
-        { name: 'clock', priority: 0 },
-        { name: 'slideshow', priority: 5, from: '12-24T20:00', to: '12-25T06:00' },
+        { name: 'clock', priority: 100 },
+        { name: 'slideshow', priority: 50, from: '12-24T20:00', to: '12-25T06:00' },
         { name: 'fireworks', priority: 10, from: '12-24T22:00', to: '12-24T23:00' }
       ]
     });
@@ -188,7 +188,7 @@ describe('testing the screen saver manager', function () {
     manager.init({
       idleTime: 45,
       configuredScreenSavers: [
-        { name: 'clock', priority: 0 },
+        { name: 'clock', priority: 100 },
         { name: 'fireworks', priority: 10, from: '12-24T20:00', to: '12-25T06:00' }
       ]
     });
@@ -207,7 +207,7 @@ describe('testing the screen saver manager', function () {
     manager.init({
       idleTime: 45,
       configuredScreenSavers: [
-        { name: 'clock', priority: 0 },
+        { name: 'clock', priority: 100 },
         { name: 'fireworks', priority: 10, from: '12-31T23:59', to: '01-01T00:05' }
       ]
     });

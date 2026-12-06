@@ -70,4 +70,44 @@ describe('testing the screen saver meta configuration', function () {
     expect(instance._findScreensaverConfigs(xml.documentElement)).toEqual([]);
     expect(instance._findBurnInConfig(xml.documentElement)).toBeNull();
   });
+
+  it('configures screensaver and burn-in from the tile cv-meta section', function () {
+    const xml = new DOMParser().parseFromString(
+      '<config><cv-meta>' +
+        '<screensaver name="clock" priority="5" standby="45" values="1/2/3:Outside"/>' +
+        '<burn-in enabled="false" interval="120" radius="2"/>' +
+        '</cv-meta><main/></config>',
+      'application/xml'
+    );
+    const instance = cv.TemplateEngine.getInstance();
+    const manager = cv.ui.screensaver.Manager.getInstance();
+    const settings = cv.Config.configSettings;
+    const withStandby = instance
+      ._findScreensaverConfigs(xml.documentElement)
+      .map(element => cv.ui.screensaver.Manager.parseScreenSaverConfig(element));
+
+    manager.destroy();
+    settings.screenSavers = withStandby;
+    settings.standbyTime = withStandby[0].standby;
+    Object.assign(
+      settings,
+      cv.ui.screensaver.Manager.parseBurnInConfig(instance._findBurnInConfig(xml.documentElement))
+    );
+
+    manager.init();
+
+    expect(manager.getIdleTime()).toBe(45);
+    expect(manager.getConfiguredScreenSavers().length).toBe(1);
+    expect(manager.getBurnInProtection()).toBe(false);
+    expect(manager.getBurnInInterval()).toBe(120000);
+    expect(manager.getBurnInRadius()).toBe(2);
+
+    manager.destroy();
+    settings.screenSavers = undefined;
+    settings.standbyTime = undefined;
+    settings.burnIn = undefined;
+    settings.burnInInterval = undefined;
+    settings.burnInRadius = undefined;
+    settings.burnInRespectReducedMotion = undefined;
+  });
 });
