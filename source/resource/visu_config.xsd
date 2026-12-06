@@ -1341,6 +1341,18 @@
         <xsd:documentation xml:lang="de">Komma-getrennte Liste von Namen. Numerische Adresswerte werden als Index in diese Liste verwendet, Namen werden als ihr Index zurückgesendet.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
+    <xsd:attribute name="whitelist" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Comma separated list of client ID patterns. When set, the widget only acts on matching clients. "*" matches any characters, "?" one character.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Komma-getrennte Liste von Client-ID-Mustern. Wenn gesetzt, reagiert das Widget nur auf passende Clients. "*" steht für beliebig viele Zeichen, "?" für ein Zeichen.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="blacklist" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Comma separated list of client ID patterns that never act, regardless of the whitelist.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Komma-getrennte Liste von Client-ID-Mustern, die nie reagieren - unabhängig von der Whitelist.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="label" mixed="true">

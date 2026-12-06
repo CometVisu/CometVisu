@@ -47,7 +47,9 @@ qx.Class.define('cv.parser.pure.widgets.SystemTrigger', {
     getAttributeToPropertyMappings() {
       return {
         target: { default: 'design' },
-        select: {}
+        select: {},
+        whitelist: {},
+        blacklist: {}
       };
     },
 

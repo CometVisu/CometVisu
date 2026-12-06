@@ -40,6 +40,20 @@ Allowed attributes in the SystemTrigger-element
    every real bus message triggers that entry. The value restored from the
    cache on startup is ignored then; only real bus events trigger the action.
 
+``whitelist``
+   Comma separated list of client ID patterns. When set, the widget only acts
+   on clients whose ID matches one of the patterns.
+
+``blacklist``
+   Comma separated list of client ID patterns that never act, regardless of the
+   whitelist.
+
+Patterns support ``*`` (any number of characters) and ``?`` (exactly one
+character). For example ``visu-*`` matches ``visu-floor`` and ``visu-kitchen``;
+``visu-?`` matches ``visu-a`` but not ``visu-ab``. Without a whitelist the
+widget acts on all clients, and a blacklisted client never acts. Both may be
+combined: a client must match the whitelist and must not match the blacklist.
+
 Allowed child-elements and their attributes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -78,4 +92,31 @@ Trigger an action on every bus message (single entry, content ignored):
 
     <systemtrigger target="page" select="home">
       <address transform="DPT:1.001" mode="readwrite">10/11/12</address>
+    </systemtrigger>
+
+Restrict to certain clients (whitelist) but never act on an excluded one
+(blacklist):
+
+.. code-block:: xml
+
+    <systemtrigger target="design" select="pure,metal"
+                   whitelist="visu-*" blacklist="visu-kitchen-old">
+      <address transform="DPT:5.010" mode="readwrite">1/2/3</address>
+    </systemtrigger>
+
+Show the building status when leaving
+-------------------------------------
+
+A typical use case: the visualization next to the front door should show all
+open doors and windows as soon as the door is opened, so you can quickly check
+the building before leaving. Use a single entry in ``select`` (the content is
+ignored, any message to the group address triggers it) and a whitelist so only
+the door panel reacts. The value of ``select`` must be the id of the page that
+lists the open doors and windows:
+
+.. code-block:: xml
+
+    <!-- group address 1/2/3 fires when the front door is opened -->
+    <systemtrigger target="page" select="openings" whitelist="visu-door">
+      <address transform="DPT:1.001" mode="readwrite">1/2/3</address>
     </systemtrigger>

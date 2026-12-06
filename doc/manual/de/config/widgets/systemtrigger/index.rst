@@ -42,6 +42,21 @@ Erlaubte Attribute im SystemTrigger-Element
    diesen Eintrag aus. Der beim Start aus dem Cache geladene Wert wird dann
    ignoriert; nur echte Bus-Ereignisse lösen die Aktion aus.
 
+``whitelist``
+   Komma-getrennte Liste von Client-ID-Mustern. Wenn gesetzt, reagiert das
+   Widget nur auf Clients, deren ID einem der Muster entspricht.
+
+``blacklist``
+   Komma-getrennte Liste von Client-ID-Mustern, die nie reagieren - unabhängig
+   von der Whitelist.
+
+Muster unterstützen ``*`` (beliebig viele Zeichen) und ``?`` (genau ein
+Zeichen). Zum Beispiel passt ``visu-*`` auf ``visu-floor`` und ``visu-kitchen``;
+``visu-?`` passt auf ``visu-a``, aber nicht auf ``visu-ab``. Ohne Whitelist
+reagiert das Widget auf alle Clients, ein Client aus der Blacklist nie. Beides
+kann kombiniert werden: Ein Client muss zur Whitelist passen und darf nicht in
+der Blacklist stehen.
+
 Erlaubte Kind-Elemente und deren Attribute
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -80,4 +95,32 @@ Aktion bei jeder Bus-Nachricht auslösen (ein Eintrag, Inhalt ignoriert):
 
     <systemtrigger target="page" select="home">
       <address transform="DPT:1.001" mode="readwrite">10/11/12</address>
+    </systemtrigger>
+
+Auf bestimmte Clients beschränken (Whitelist), aber nie auf einen
+ausgeschlossenen reagieren (Blacklist):
+
+.. code-block:: xml
+
+    <systemtrigger target="design" select="pure,metal"
+                   whitelist="visu-*" blacklist="visu-kitchen-old">
+      <address transform="DPT:5.010" mode="readwrite">1/2/3</address>
+    </systemtrigger>
+
+Gebäudestatus beim Verlassen anzeigen
+-------------------------------------
+
+Ein typischer Anwendungsfall: Die Visualisierung neben der Haustür soll beim
+Öffnen der Tür automatisch alle offenen Türen und Fenster anzeigen, damit man
+vor dem Verlassen schnell den Gebäudestatus prüfen kann. Dazu wird ein einzelner
+Eintrag in ``select`` verwendet (der Inhalt wird ignoriert, jede Nachricht auf
+der Gruppenadresse löst aus) und eine Whitelist, damit nur das Tür-Panel
+reagiert. Der Wert von ``select`` muss die ID der Seite sein, die die offenen
+Türen und Fenster auflistet:
+
+.. code-block:: xml
+
+    <!-- Gruppenadresse 1/2/3 wird beim Öffnen der Haustür gesendet -->
+    <systemtrigger target="page" select="openings" whitelist="visu-door">
+      <address transform="DPT:1.001" mode="readwrite">1/2/3</address>
     </systemtrigger>

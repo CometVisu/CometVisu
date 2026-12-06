@@ -62,6 +62,28 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
       check: 'String',
       nullable: true,
       init: null
+    },
+
+    /**
+     * Optional comma separated list of client ID patterns. When set, the
+     * widget only acts on clients whose ID matches one of the patterns.
+     * Patterns support "*" (any number of characters) and "?" (one
+     * character), e.g. "visu-*" or "visu-?".
+     */
+    whitelist: {
+      check: 'String',
+      nullable: true,
+      init: null
+    },
+
+    /**
+     * Optional comma separated list of client ID patterns. Clients whose ID
+     * matches one of these patterns never act, regardless of the whitelist.
+     */
+    blacklist: {
+      check: 'String',
+      nullable: true,
+      init: null
     }
   },
 
@@ -82,6 +104,10 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
     // overridden
     _onDomReady() {
       super._onDomReady();
+
+      if (!this._isClientAllowed()) {
+        return;
+      }
 
       // Subscribe manually instead of using the Update mixin: for a single
       // select entry the mere arrival of a real bus message triggers the
@@ -118,6 +144,62 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
      */
     _shouldApplyCachedValue() {
       return this.__getSelectOptions().length !== 1;
+    },
+
+    /**
+     * Check whether the current client is allowed to act. When a whitelist is
+     * set only matching clients act, blacklisted clients never act.
+     *
+     * @return {Boolean} true when this client may act
+     */
+    _isClientAllowed() {
+      const clientID = cv.Config.clientID;
+      const blacklist = this.__getPatterns('blacklist');
+      if (clientID != null && blacklist.length && this.__matchesAny(clientID, blacklist)) {
+        return false;
+      }
+      const whitelist = this.__getPatterns('whitelist');
+      if (whitelist.length) {
+        return clientID != null && this.__matchesAny(clientID, whitelist);
+      }
+      return true;
+    },
+
+    /**
+     * Split a comma separated pattern list.
+     * @param property {String} "whitelist" or "blacklist"
+     * @return {String[]} the patterns
+     */
+    __getPatterns(property) {
+      const value = property === 'whitelist' ? this.getWhitelist() : this.getBlacklist();
+      return value
+        ? value
+            .split(',')
+            .map(item => item.trim())
+            .filter(item => item !== '')
+        : [];
+    },
+
+    /**
+     * Test the client ID against the patterns.
+     * "*" matches any number of characters, "?" matches a single character.
+     *
+     * @param clientID {String} the client ID
+     * @param patterns {String[]} patterns to test
+     * @return {Boolean} true when at least one pattern matches
+     */
+    __matchesAny(clientID, patterns) {
+      return patterns.some(pattern => this.__patternToRegExp(pattern).test(clientID));
+    },
+
+    /**
+     * Convert a simple placeholder pattern into a RegExp.
+     * @param pattern {String} pattern with "*" and "?" placeholders
+     * @return {RegExp} the compiled expression
+     */
+    __patternToRegExp(pattern) {
+      const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+      return new RegExp('^' + escaped.replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
     },
 
     /**
@@ -176,6 +258,9 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
 
     // overridden
     _update(address, data) {
+      if (!this._isClientAllowed()) {
+        return;
+      }
       const value = this.__toTargetValue(this.applyTransform(address, data));
       if (value === null || value === undefined || value === '') {
         return;
@@ -207,6 +292,9 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
      * @param value {String} target value
      */
     __sendToAddress(value) {
+      if (!this._isClientAllowed()) {
+        return;
+      }
       value = String(value);
       let out = value;
       const options = this.__getSelectOptions();

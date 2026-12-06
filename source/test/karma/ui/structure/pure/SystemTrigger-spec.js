@@ -109,4 +109,72 @@ describe('testing a systemtrigger widget', function () {
     const widget = createWidget.call(this, { target: 'design', select: 'a,b' });
     expect(widget._shouldApplyCachedValue()).toBe(true);
   });
+
+  describe('client ID filter', function () {
+    let original;
+
+    beforeEach(function () {
+      original = cv.Config.clientID;
+    });
+
+    afterEach(function () {
+      cv.Config.clientID = original;
+    });
+
+    it('should act on all clients by default', function () {
+      cv.Config.clientID = 'visu-kitchen';
+      const widget = createWidget.call(this, { target: 'design' });
+      expect(widget._isClientAllowed()).toBe(true);
+    });
+
+    it('should only allow whitelisted clients', function () {
+      cv.Config.clientID = 'visu-kitchen';
+      const widget = createWidget.call(this, { target: 'design', whitelist: 'visu-*' });
+      expect(widget._isClientAllowed()).toBe(true);
+    });
+
+    it('should reject clients that are not whitelisted', function () {
+      cv.Config.clientID = 'panel-1';
+      const widget = createWidget.call(this, { target: 'design', whitelist: 'visu-*' });
+      expect(widget._isClientAllowed()).toBe(false);
+    });
+
+    it('should support ? as a single character placeholder', function () {
+      cv.Config.clientID = 'visu-a';
+      const widget = createWidget.call(this, { target: 'design', whitelist: 'visu-?' });
+      expect(widget._isClientAllowed()).toBe(true);
+
+      cv.Config.clientID = 'visu-ab';
+      expect(widget._isClientAllowed()).toBe(false);
+    });
+
+    it('should never act on a blacklisted client', function () {
+      cv.Config.clientID = 'visu-kitchen';
+      const widget = createWidget.call(this, { target: 'design', whitelist: 'visu-*', blacklist: 'visu-kitchen' });
+      expect(widget._isClientAllowed()).toBe(false);
+    });
+
+    it('should allow clients that are not blacklisted', function () {
+      cv.Config.clientID = 'visu-floor';
+      const widget = createWidget.call(this, { target: 'design', blacklist: 'visu-kitchen' });
+      expect(widget._isClientAllowed()).toBe(true);
+    });
+
+    it('should reject a whitelist when no client ID is known', function () {
+      cv.Config.clientID = null;
+      const widget = createWidget.call(this, { target: 'design', whitelist: 'visu-*' });
+      expect(widget._isClientAllowed()).toBe(false);
+    });
+
+    it('should not act when the client is not allowed', function () {
+      cv.Config.clientID = 'panel-1';
+      const widget = createWidget.call(this, { target: 'design', whitelist: 'visu-*' });
+      const writeSpy = jasmine.createSpy('write');
+      spyOn(cv.io.BackendConnections, 'getClient').and.returnValue({ write: writeSpy });
+
+      widget._update('1/2/3', 0);
+
+      expect(writeSpy).not.toHaveBeenCalled();
+    });
+  });
 });
