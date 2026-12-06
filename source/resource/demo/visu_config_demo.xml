@@ -179,8 +179,13 @@
       <label>Für die CometVisu gibt es verschiedene Designs.</label>
     </text>
     <designtoggle>
+      <layout colspan="3" colspan-m="6" colspan-s="12"/>
       <label>Wechsle Design</label>
     </designtoggle>
+    <themetoggle>
+      <layout colspan="3" colspan-m="6" colspan-s="12"/>
+      <label>Wechsle Hell/Dunkel</label>
+    </themetoggle>
     <line>
       <layout colspan="12"/>
     </line>
