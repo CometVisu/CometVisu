@@ -179,14 +179,12 @@ qx.Class.define('cv.util.DesignTokens', {
      * @private
      */
     __notify(mode) {
-      // Always invalidate the cache: an explicit mode event means the design
-      // colors may have changed even when the mode label stayed the same.
-      this.__cache = {};
-      this.__cacheMode = mode;
       if (mode === this.__lastNotifiedMode) {
         return;
       }
       this.__lastNotifiedMode = mode;
+      this.__cache = {};
+      this.__cacheMode = mode;
       this.__subscribers.slice().forEach(entry => entry.callback.call(entry.context, mode));
     },
 

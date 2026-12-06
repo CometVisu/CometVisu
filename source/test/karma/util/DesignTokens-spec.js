@@ -23,9 +23,13 @@
 describe('testing the plugin design tokens', function () {
   let tokens;
 
-  beforeEach(function () {
+  beforeEach(function (done) {
     tokens = cv.util.DesignTokens.getInstance();
+    // Start from a known mode and let any pending MutationObserver callbacks
+    // from a previous spec settle before the test body runs.
+    document.documentElement.setAttribute('data-theme', 'light');
     tokens.refresh();
+    setTimeout(done, 0);
   });
 
   afterEach(function () {
@@ -101,7 +105,7 @@ describe('testing the plugin design tokens', function () {
 
     // change the value behind the cache and trigger a mode change
     document.documentElement.style.setProperty('--cv-plugin-test-token', 'second');
-    qx.event.message.Bus.dispatchByName('cv.design.modeChanged', 'light');
+    qx.event.message.Bus.dispatchByName('cv.design.modeChanged', 'dark');
 
     expect(tokens.token('test-token', '')).toBe('second');
     off();
