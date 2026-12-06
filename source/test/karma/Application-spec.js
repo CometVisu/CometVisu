@@ -322,3 +322,54 @@ describe('cv.Application manager-first startup', function () {
     }
   });
 });
+
+describe('cv.Application build identification', function () {
+  it('reports the CometVisu version and the git short hash', function () {
+    const info = cv.Application.getVersionInfo();
+
+    expect(info).toContain('CometVisu ' + cv.Version.VERSION);
+    expect(info).toContain('(' + cv.Version.REV.substring(0, 7) + ')');
+  });
+
+  it('reports only the version when no revision is known', function () {
+    const originalRevision = cv.Version.REV;
+    try {
+      cv.Version.REV = '';
+
+      expect(cv.Application.getVersionInfo()).toBe('CometVisu ' + cv.Version.VERSION);
+    } finally {
+      cv.Version.REV = originalRevision;
+    }
+  });
+});
+
+describe('cv.Application global error popup', function () {
+  it('shows the build identification less intense below the error message', function () {
+    const showPopup = spyOn(cv.ui.PopupHandler, 'showPopup');
+
+    qx.event.GlobalError.handleError(new Error('unit test error'));
+
+    expect(showPopup).toHaveBeenCalled();
+    const attributes = showPopup.calls.mostRecent().args[1];
+    // the info must not be part of the pre-formatted stack trace so it can be
+    // rendered separately (smaller and less intense)
+    expect(attributes.content).toContain('</pre><div class="cv-version-info">');
+    expect(attributes.content).toContain(cv.Application.getVersionInfo());
+  });
+});
+
+describe('cv.Application uncaught exception handling', function () {
+  it('extracts the exception from a window error event', function () {
+    const error = new Error('uncaught test error');
+    const event = new ErrorEvent('error', { error, message: error.message });
+
+    expect(cv.Application._getUncaughtError(event)).toBe(error);
+  });
+
+  it('ignores error events without an exception, e.g. failed resource loads', function () {
+    // cross-origin errors only contain "Script error." and no exception object
+    const event = new ErrorEvent('error', { message: 'Script error.' });
+
+    expect(cv.Application._getUncaughtError(event)).toBeNull();
+  });
+});
