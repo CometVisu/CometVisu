@@ -131,6 +131,19 @@ Ein CometVisu Design besteht mindestens aus folgenden Dateien:
     wenn eine neue Datei für das Design hinzugefügt wird).
 
 
+Design-relevante Struktur-Attribute
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Die "pure" Struktur stellt einige Layout-Informationen als Attribute bereit, die ein
+Design in seinem CSS nutzen kann:
+
+* Jeder Widget-Container enthält ``data-colspan``, ``data-colspan-s``,
+  ``data-colspan-m`` und (wenn konfiguriert) ``data-rowspan``. Der Wert
+  ``data-colspan="0"`` kennzeichnet ein Widget mit automatischer Breite. So kann ein
+  Design ein CSS-Grid-Layout erstellen, ohne auf die prozentualen Inline-Stile
+  angewiesen zu sein.
+  
+  
 Die Lifecycle-API von `design_setup.js`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

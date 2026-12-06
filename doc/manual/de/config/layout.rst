@@ -44,6 +44,7 @@ Des weiteren kann mit ``colspan-m`` und ``colspan-s`` auch das Layout im Hochfor
 auf mehreren Devices verwendet wird oder auf einem Gerät beim Drehen des Bildschirms die Anzeige anders angeordnet werden
 soll.
 
+
 .. IMPORTANT::
 
       Ob ein Display als normal, medium oder small erkannt wird, hängt nicht von der physikalischen Auflösung des Displays
