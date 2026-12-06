@@ -70,4 +70,43 @@ describe('testing a systemtrigger widget', function () {
 
     expect(writeSpy).not.toHaveBeenCalled();
   });
+
+  it('should map boolean true/false to the second/first select entry', function () {
+    const widget = createWidget.call(this, { target: 'theme', select: 'light,dark' });
+    const writeSpy = jasmine.createSpy('write');
+    spyOn(cv.io.BackendConnections, 'getClient').and.returnValue({ write: writeSpy });
+
+    widget._update('1/2/3', true);
+    expect(writeSpy).toHaveBeenCalledWith('theme', 'dark');
+
+    widget._update('1/2/3', false);
+    expect(writeSpy).toHaveBeenCalledWith('theme', 'light');
+  });
+
+  it('should ignore the address content with a single select entry', function () {
+    const widget = createWidget.call(this, { target: 'page', select: 'home' });
+    const writeSpy = jasmine.createSpy('write');
+    spyOn(cv.io.BackendConnections, 'getClient').and.returnValue({ write: writeSpy });
+
+    widget._update('1/2/3', 0);
+    expect(writeSpy).toHaveBeenCalledWith('nav:current-page', 'home');
+
+    widget._update('1/2/3', 'anything');
+    expect(writeSpy).toHaveBeenCalledWith('nav:current-page', 'home');
+  });
+
+  it('should not apply the cached value for a single select entry', function () {
+    const widget = createWidget.call(this, { target: 'page', select: 'home' });
+    expect(widget._shouldApplyCachedValue()).toBe(false);
+  });
+
+  it('should apply the cached value when no select is configured', function () {
+    const widget = createWidget.call(this, { target: 'design' });
+    expect(widget._shouldApplyCachedValue()).toBe(true);
+  });
+
+  it('should apply the cached value with multiple select entries', function () {
+    const widget = createWidget.call(this, { target: 'design', select: 'a,b' });
+    expect(widget._shouldApplyCachedValue()).toBe(true);
+  });
 });

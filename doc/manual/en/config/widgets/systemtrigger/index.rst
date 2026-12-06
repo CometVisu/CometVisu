@@ -34,7 +34,11 @@ Allowed attributes in the SystemTrigger-element
 ``select``
    Comma separated list of names, e.g. ``pure,metal,discreet``. Numeric address
    values are used as index into this list (0: pure, 1: metal, 2: discreet) and
-   names are sent back as their index.
+   names are sent back as their index. With a two entry list a binary address
+   (e.g. ``DPT:1.001``) works as well: ``true`` is treated as ``1`` and
+   ``false`` as ``0``. With a single entry the address content is ignored -
+   every real bus message triggers that entry. The value restored from the
+   cache on startup is ignored then; only real bus events trigger the action.
 
 Allowed child-elements and their attributes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -52,12 +56,12 @@ Switch the design by a numeric group address:
       <address transform="DPT:5.010" mode="readwrite">1/2/3</address>
     </systemtrigger>
 
-Switch the light/dark theme by a numeric group address:
+Switch the light/dark theme by a binary group address:
 
 .. code-block:: xml
 
     <systemtrigger target="theme" select="light,dark">
-      <address transform="DPT:5.010" mode="readwrite">4/5/6</address>
+      <address transform="DPT:1.001" mode="readwrite">4/5/6</address>
     </systemtrigger>
 
 Navigate to a page by a numeric group address:
@@ -66,4 +70,12 @@ Navigate to a page by a numeric group address:
 
     <systemtrigger target="page" select="page1,page2">
       <address transform="DPT:5.010" mode="readwrite">7/8/9</address>
+    </systemtrigger>
+
+Trigger an action on every bus message (single entry, content ignored):
+
+.. code-block:: xml
+
+    <systemtrigger target="page" select="home">
+      <address transform="DPT:1.001" mode="readwrite">10/11/12</address>
     </systemtrigger>

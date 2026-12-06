@@ -35,7 +35,12 @@ Erlaubte Attribute im SystemTrigger-Element
 ``select``
    Komma-getrennte Liste von Namen, z.B. ``pure,metal,discreet``. Numerische
    Adresswerte werden als Index in diese Liste verwendet (0: pure, 1: metal,
-   2: discreet) und Namen werden als ihr Index zurückgesendet.
+   2: discreet) und Namen werden als ihr Index zurückgesendet. Mit zwei
+   Einträgen funktioniert auch eine binäre Adresse (z.B. ``DPT:1.001``):
+   ``true`` wird als ``1`` und ``false`` als ``0`` behandelt. Bei nur einem
+   Eintrag wird der Adressinhalt ignoriert - jede echte Bus-Nachricht löst
+   diesen Eintrag aus. Der beim Start aus dem Cache geladene Wert wird dann
+   ignoriert; nur echte Bus-Ereignisse lösen die Aktion aus.
 
 Erlaubte Kind-Elemente und deren Attribute
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -53,12 +58,12 @@ Design per numerischer Gruppenadresse wechseln:
       <address transform="DPT:5.010" mode="readwrite">1/2/3</address>
     </systemtrigger>
 
-Hell/Dunkel-Modus per numerischer Gruppenadresse wechseln:
+Hell/Dunkel-Modus per binärer Gruppenadresse wechseln:
 
 .. code-block:: xml
 
     <systemtrigger target="theme" select="light,dark">
-      <address transform="DPT:5.010" mode="readwrite">4/5/6</address>
+      <address transform="DPT:1.001" mode="readwrite">4/5/6</address>
     </systemtrigger>
 
 Zu einer Seite per numerischer Gruppenadresse navigieren:
@@ -67,4 +72,12 @@ Zu einer Seite per numerischer Gruppenadresse navigieren:
 
     <systemtrigger target="page" select="page1,page2">
       <address transform="DPT:5.010" mode="readwrite">7/8/9</address>
+    </systemtrigger>
+
+Aktion bei jeder Bus-Nachricht auslösen (ein Eintrag, Inhalt ignoriert):
+
+.. code-block:: xml
+
+    <systemtrigger target="page" select="home">
+      <address transform="DPT:1.001" mode="readwrite">10/11/12</address>
     </systemtrigger>

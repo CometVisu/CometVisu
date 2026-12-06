@@ -36,7 +36,7 @@
  */
 qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
   extend: cv.ui.structure.pure.AbstractWidget,
-  include: [cv.ui.common.Update, cv.ui.common.Operate],
+  include: [cv.ui.common.BasicUpdate, cv.ui.common.Operate],
 
   /*
   ******************************************************
@@ -82,11 +82,42 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
     // overridden
     _onDomReady() {
       super._onDomReady();
+
+      // Subscribe manually instead of using the Update mixin: for a single
+      // select entry the mere arrival of a real bus message triggers the
+      // action, so the value cached at startup (getState) must be ignored.
+      const model = cv.data.Model.getInstance();
+      const addresses = this.getAddress() || {};
+      Object.getOwnPropertyNames(addresses).forEach(address => {
+        const settings = addresses[address];
+        if (!cv.data.Model.isReadAddress(settings)) {
+          return;
+        }
+        if (this._shouldApplyCachedValue()) {
+          const state = model.getState(address);
+          if (state !== undefined) {
+            this._update(address, state);
+          }
+        }
+        model.addUpdateListener(address, this._update, this, settings.backendType);
+      }, this);
+
       if (this.getTarget() === 'theme') {
-        cv.data.Model.getInstance().addUpdateListener('theme', this.__onThemeChange, this, 'system');
+        model.addUpdateListener('theme', this.__onThemeChange, this, 'system');
       } else if (this.getTarget() === 'page') {
         qx.event.message.Bus.subscribe('path.pageChanged', this.__onPageChange, this);
       }
+    },
+
+    /**
+     * Whether the value cached in the model may be applied on startup. With a
+     * single select entry only a real bus message should trigger the action,
+     * so the cached value must be ignored.
+     *
+     * @return {Boolean} true when the cached value may be applied
+     */
+    _shouldApplyCachedValue() {
+      return this.__getSelectOptions().length !== 1;
     },
 
     /**
@@ -116,9 +147,26 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
         return null;
       }
       const options = this.__getSelectOptions();
-      if (options.length) {
-        const text = String(raw).trim();
-        const index = typeof raw === 'number' ? raw : /^-?\d+$/.test(text) ? parseInt(text, 10) : NaN;
+      if (options.length === 1) {
+        // Single entry: the content is irrelevant, every real bus message
+        // triggers this entry.
+        return options[0];
+      }
+      if (options.length > 1) {
+        let index = NaN;
+        if (typeof raw === 'boolean') {
+          // DPT:1.001 and similar: true == 1, false == 0
+          index = raw ? 1 : 0;
+        } else if (typeof raw === 'number') {
+          index = raw;
+        } else {
+          const text = String(raw).trim();
+          if (/^(true|false)$/i.test(text)) {
+            index = text.toLowerCase() === 'true' ? 1 : 0;
+          } else if (/^-?\d+$/.test(text)) {
+            index = parseInt(text, 10);
+          }
+        }
         if (!Number.isNaN(index)) {
           return options[index] !== undefined ? options[index] : null;
         }
@@ -190,7 +238,12 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
 
     // overridden
     destruct() {
-      cv.data.Model.getInstance().removeUpdateListener('theme', this.__onThemeChange, this, 'system');
+      const model = cv.data.Model.getInstance();
+      const addresses = this.getAddress() || {};
+      Object.getOwnPropertyNames(addresses).forEach(address => {
+        model.removeUpdateListener(address, this._update, this, addresses[address].backendType);
+      });
+      model.removeUpdateListener('theme', this.__onThemeChange, this, 'system');
       qx.event.message.Bus.unsubscribe('path.pageChanged', this.__onPageChange, this);
       super.destruct();
     }
