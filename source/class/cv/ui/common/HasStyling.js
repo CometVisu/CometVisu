@@ -88,6 +88,35 @@ qx.Mixin.define('cv.ui.common.HasStyling', {
       }
 
       return false;
+    },
+
+    /**
+     * Expose a normalized state on the outermost <code>.widget_container</code>
+     * so that designs can style whole cards without relying on the deep
+     * <code>.actor</code> classes. This is additive: the existing
+     * <code>switchPressed</code>/<code>styling</code>/<code>custom_*</code>
+     * classes stay untouched.
+     */
+    updateContainerState() {
+      if (typeof this.getContainerElement !== 'function') {
+        return;
+      }
+      const container = this.getContainerElement();
+      if (!container) {
+        return;
+      }
+      const isPrimitive = v => v === null || ['string', 'number', 'boolean'].indexOf(typeof v) >= 0;
+      const state = typeof this.getBasicValue === 'function' ? this.getBasicValue() : undefined;
+      if (isPrimitive(state)) {
+        container.setAttribute('data-state', String(state));
+      }
+      const value = typeof this.getValue === 'function' ? this.getValue() : undefined;
+      if (isPrimitive(value)) {
+        container.setAttribute('data-value', String(value));
+      }
+      if (!container.hasAttribute('data-pending')) {
+        container.setAttribute('data-pending', 'false');
+      }
     }
   }
 });

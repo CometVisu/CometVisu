@@ -238,6 +238,42 @@ qx.Class.define('cv.ui.structure.pure.AbstractWidget', {
     },
 
     /**
+     * Numeric rowspan parsed from the rowspan class, or null when unset.
+     * @return {Number|null}
+     */
+    getRowspanValue() {
+      const rowspanClass = this.getRowspanClass ? this.getRowspanClass() : '';
+      const match = /rowspan\s+rowspan(\d+)/.exec(rowspanClass || '');
+      return match ? parseInt(match[1], 10) : null;
+    },
+
+    /**
+     * Semantic grid attributes for this widget, emitted on the enclosing
+     * <code>.widget_container</code> (#1536). Designs can style spans through
+     * these attributes instead of relying on percentage widths. This is purely
+     * additive, the layout itself is unchanged.
+     *
+     * @return {String} space separated HTML attributes (may be empty)
+     */
+    getLayoutDataAttributes() {
+      const attributes = [];
+      if (typeof this.getColspan === 'function') {
+        attributes.push('data-colspan="' + this.getColspan() + '"');
+      }
+      if (typeof this.getColspanS === 'function') {
+        attributes.push('data-colspan-s="' + this.getColspanS() + '"');
+      }
+      if (typeof this.getColspanM === 'function') {
+        attributes.push('data-colspan-m="' + this.getColspanM() + '"');
+      }
+      const rowspan = this.getRowspanValue();
+      if (rowspan !== null) {
+        attributes.push('data-rowspan="' + rowspan + '"');
+      }
+      return attributes.length ? ' ' + attributes.join(' ') : '';
+    },
+
+    /**
      * Return the element which should be used to attach listeners too.
      * Unsually this would be the actor but if bindClickToWidget is true
      * it would be the DomElement (aka widget-container)
@@ -443,6 +479,9 @@ qx.Class.define('cv.ui.structure.pure.AbstractWidget', {
       this.__deferredParentInit.cancel();
       this.__deferredParentInit.dispose();
       this.__deferredParentInit = null;
+    }
+    if (typeof this._stopAckTimer === 'function') {
+      this._stopAckTimer();
     }
     qx.event.Registration.removeListener(document, 'pointerup', this._onPointerUp, this);
   }

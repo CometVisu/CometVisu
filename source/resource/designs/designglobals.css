@@ -121,7 +121,8 @@ a, img {
   padding-left: 0;   /* left bar width */
   padding-right: 0;  /* right bar width */
 }
-#centerContainer > div {
+#centerContainer > div,
+#centerContainer > nav {
   position: relative;
   float: left;
   display: block;
@@ -779,6 +780,16 @@ button.ui-slider-handle {
   overflow: auto;
   white-space: pre-wrap;
   font-size: 0.8em;
+}
+
+/* build identification (version and git hash) in error popups, deliberately
+   unobtrusive in the bottom right corner */
+.popup .cv-version-info {
+  margin-top: 0.5em;
+  text-align: right;
+  font-size: 0.75em;
+  opacity: 0.6;
+  user-select: text;
 }
 
 .popup .reload,

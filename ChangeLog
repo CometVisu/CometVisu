@@ -1,5 +1,17 @@
 ## Change Log
 
+Unreleased
+==========
+
+### Notable / potentially breaking changes
+
+- **pure structure (designs):** the navbars are now rendered as `<nav>` elements and the footer as a
+  `<footer>` element (previously `<div>`), each with a `data-position` attribute. The provided designs
+  were updated accordingly (`#centerContainer > div` now also matches `> nav`). Custom designs that
+  select these elements by tag name (for example `div#navbarLeft`, `#centerContainer > div`) must be
+  adapted. Additive hooks added in the same change: `group-header`/`group-body` classes on groups and
+  transient `page-enter`/`page-leave` classes during page transitions (#1538).
+
 1.0.0
 =====
 
