@@ -91,6 +91,13 @@ qx.Class.define('cv.ui.screensaver.AbstractScreenSaver', {
     },
 
     /**
+     * @return {Boolean} true when the overlay should blend (fade) in
+     */
+    shouldBlendIn() {
+      return true;
+    },
+
+    /**
      * @return {Element|null} the rendered content root
      */
     getContent() {

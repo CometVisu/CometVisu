@@ -360,26 +360,11 @@ qx.Class.define('cv.TemplateEngine', {
       }
       settings.structure = structure;
 
-      // optional screen saver framework (#1530)
-      const standby = rootNode.getAttribute('standby');
-      if (standby !== null && standby !== '') {
-        settings.standbyTime = parseInt(standby, 10);
-      }
-      const screensaver = rootNode.getAttribute('screensaver');
-      if (screensaver !== null) {
-        settings.screensaver = screensaver;
-      }
-      const screensaverValues = rootNode.getAttribute('screensaver_values');
-      if (screensaverValues !== null) {
-        settings.screensaverValues = screensaverValues;
-      }
-      const screensaverRules = rootNode.getAttribute('screensaver_rules');
-      if (screensaverRules !== null) {
-        settings.screensaverRules = screensaverRules;
-      }
-      const screensaverBurnIn = rootNode.getAttribute('screensaver_burn_in');
-      if (screensaverBurnIn !== null) {
-        settings.screensaverBurnIn = screensaverBurnIn === 'true';
+      // optional screen saver framework (#1530). It is not page related, so it
+      // is configured in the <meta> (pure) / <cv-meta> (tile) section.
+      const screensaverElement = this._findScreensaverConfig(rootNode);
+      if (screensaverElement) {
+        Object.assign(settings, cv.ui.screensaver.Manager.parseConfig(screensaverElement));
       }
 
       // design by url
@@ -521,6 +506,30 @@ qx.Class.define('cv.TemplateEngine', {
      */
     startScreenSaverFramework() {
       cv.ui.screensaver.Manager.getInstance().init();
+    },
+
+    /**
+     * Find the `<screensaver>` configuration element inside the meta section.
+     *
+     * @param rootNode {Element} config root (`<pages>` or `<config>`)
+     * @return {Element|null} the `<screensaver>` element
+     */
+    _findScreensaverConfig(rootNode) {
+      if (!rootNode || !rootNode.children) {
+        return null;
+      }
+      for (let i = 0; i < rootNode.children.length; i++) {
+        const meta = rootNode.children[i];
+        const tag = (meta.tagName || '').toLowerCase();
+        if (tag === 'meta' || tag === 'cv-meta') {
+          for (let j = 0; j < meta.children.length; j++) {
+            if ((meta.children[j].tagName || '').toLowerCase() === 'screensaver') {
+              return meta.children[j];
+            }
+          }
+        }
+      }
+      return null;
     },
 
     _applyHighlightedWidget(value, old) {

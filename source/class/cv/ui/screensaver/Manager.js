@@ -72,6 +72,9 @@ qx.Class.define('cv.ui.screensaver.Manager', {
 
     this.__registry = {};
     this.__registry[cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER] = cv.ui.screensaver.Clock;
+    this.__registry.black = cv.ui.screensaver.Black;
+    this.__registry.slideshow = cv.ui.screensaver.SlideShow;
+    this.__registry.snowfall = cv.ui.screensaver.SnowFall;
     this.__registry.fireworks = cv.ui.screensaver.Fireworks;
   },
 
@@ -104,6 +107,15 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     values: {
       check: 'Array',
       init: []
+    },
+
+    /**
+     * Screen saver specific options, e.g. `directory`, `delay`, `transition`
+     * for the slideshow or `message` for fireworks.
+     */
+    options: {
+      check: 'Object',
+      init: {}
     },
 
     /**
@@ -226,6 +238,79 @@ qx.Class.define('cv.ui.screensaver.Manager', {
           };
         })
         .filter(Boolean);
+    },
+
+    /**
+     * Parse a `screensaver_options` string (`key=value;key=value`).
+     *
+     * @param input {String|Object} raw value from config or URL
+     * @return {Object} parsed options
+     */
+    parseOptions(input) {
+      if (!input) {
+        return {};
+      }
+      if (typeof input === 'object') {
+        return input;
+      }
+      const options = {};
+      String(input)
+        .split(';')
+        .forEach(part => {
+          const trimmed = part.trim();
+          if (!trimmed) {
+            return;
+          }
+          const separator = trimmed.indexOf('=');
+          if (separator === -1) {
+            options[trimmed] = true;
+          } else {
+            options[trimmed.substring(0, separator).trim()] = trimmed.substring(separator + 1).trim();
+          }
+        });
+      return options;
+    },
+
+    /**
+     * Read a `<screensaver>` configuration element (inside `<meta>` for the
+     * pure structure or `<cv-meta>` for the tile structure) into a settings
+     * object with the same keys as {@link cv.Config#configSettings}.
+     *
+     * @param element {Element} the `<screensaver>` element
+     * @return {Object|null} parsed settings or null
+     */
+    parseConfig(element) {
+      if (!element) {
+        return null;
+      }
+      const config = {};
+      const attribute = name => element.getAttribute(name);
+
+      const standby = attribute('standby');
+      if (standby !== null && standby !== '') {
+        config.standbyTime = parseInt(standby, 10);
+      }
+      const defaultScreenSaver = attribute('default');
+      if (defaultScreenSaver !== null) {
+        config.screensaver = defaultScreenSaver;
+      }
+      const values = attribute('values');
+      if (values !== null) {
+        config.screensaverValues = values;
+      }
+      const rules = attribute('rules');
+      if (rules !== null) {
+        config.screensaverRules = rules;
+      }
+      const burnIn = attribute('burn-in');
+      if (burnIn !== null) {
+        config.screensaverBurnIn = burnIn === 'true';
+      }
+      const options = attribute('options');
+      if (options !== null) {
+        config.screensaverOptions = options;
+      }
+      return config;
     }
   },
 
@@ -303,6 +388,16 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         Array.isArray(rawValues) ? rawValues : cv.ui.screensaver.Manager.parseValues(rawValues)
       );
 
+      let rawOptions = settings.options;
+      if (rawOptions === undefined || rawOptions === null) {
+        rawOptions = this.__firstDefined([cv.Config.screensaverOptions, config.screensaverOptions]);
+      }
+      this.setOptions(
+        rawOptions && typeof rawOptions === 'object'
+          ? rawOptions
+          : cv.ui.screensaver.Manager.parseOptions(rawOptions)
+      );
+
       let rawRules = settings.rules;
       if (rawRules === undefined || rawRules === null) {
         rawRules = this.__firstDefined([cv.Config.screensaverRules, config.screensaverRules]);
@@ -376,7 +471,8 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         return this;
       }
 
-      if (this.__visible) {
+      const wasVisible = this.__visible;
+      if (wasVisible) {
         if (this.__activeName === name) {
           return this;
         }
@@ -393,6 +489,14 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       this.__saver = saver;
       this.__activeName = name;
       this.__reason = reason;
+      if (this.__overlay) {
+        // lets designs target a specific screen saver
+        this.__overlay.setAttribute('data-screensaver', name);
+      }
+      if (!wasVisible) {
+        // each screen saver may opt out of the blend-in
+        this.__applyBlendIn(saver);
+      }
 
       if (this.getBurnInProtection()) {
         const target = saver.getBurnInTarget();
@@ -643,12 +747,12 @@ qx.Class.define('cv.ui.screensaver.Manager', {
      * @return {Object} saver configuration
      */
     _getSaverConfig(name) {
-      // the clock saver shows the configured values; other savers may extend
-      // this once their content is implemented
+      // generic saver options (slideshow directory, fireworks message, ...)
+      const config = Object.assign({}, this.getOptions());
       if (name === 'clock') {
-        return { values: this.getValues() };
+        config.values = this.getValues();
       }
-      return {};
+      return config;
     },
 
     /**
@@ -686,6 +790,33 @@ qx.Class.define('cv.ui.screensaver.Manager', {
 
       this.__overlay = overlay;
       this.__contentEl = content;
+    },
+
+    /**
+     * Fade the overlay in unless the screen saver opts out. The transition
+     * itself lives in CSS (and is disabled for reduced motion there), so
+     * designs can adjust the duration via `--cv-screensaver-blend-duration`.
+     *
+     * @param saver {cv.ui.screensaver.IScreenSaver} active screen saver
+     */
+    __applyBlendIn(saver) {
+      const overlay = this.__overlay;
+      if (!overlay) {
+        return;
+      }
+      const blendIn = !saver || typeof saver.shouldBlendIn !== 'function' || saver.shouldBlendIn();
+      if (!blendIn) {
+        overlay.classList.add('no-blend');
+        overlay.classList.add('cv-screensaver-visible');
+        return;
+      }
+      overlay.classList.remove('no-blend');
+      // reveal on the next frame so the CSS opacity transition runs
+      window.requestAnimationFrame(() => {
+        if (this.__overlay === overlay) {
+          overlay.classList.add('cv-screensaver-visible');
+        }
+      });
     },
 
     /**

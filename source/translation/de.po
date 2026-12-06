@@ -1380,3 +1380,7 @@ msgstr "Zum Aufwachen tippen oder eine beliebige Taste drücken"
 #: cv/ui/screensaver/Fireworks.js
 msgid "Fireworks"
 msgstr "Feuerwerk"
+
+#: cv/ui/screensaver/SnowFall.js
+msgid "Snowfall"
+msgstr "Schneefall"

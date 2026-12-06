@@ -157,6 +157,13 @@ qx.Class.define('cv.Config', {
      * @type {Boolean|null}
      */
     screensaverBurnIn: null,
+
+    /**
+     * URL override for screen saver specific options (#1530),
+     * a `key=value;key=value` string.
+     * @type {String|null}
+     */
+    screensaverOptions: null,
     /**
      * Maturity level
      * @type {var}
@@ -543,6 +550,11 @@ qx.Class.define('cv.Config', {
     if (req.queryKey.screensaver_burn_in) {
       // optional burn-in (pixel shift) toggle (#1530)
       cv.Config.screensaverBurnIn = req.queryKey.screensaver_burn_in === 'true';
+    }
+
+    if (req.queryKey.screensaver_options) {
+      // optional screen saver specific options, e.g. directory/delay/message (#1530)
+      cv.Config.screensaverOptions = req.queryKey.screensaver_options;
     }
 
     if (req.queryKey.design) {

@@ -66,30 +66,85 @@ spezieller Bildschirmschoner an Silvester). Der Einbrennschutz (OLED-Pixelversch
 ist davon getrennt; er wird nur auf Bildschirmschoner angewendet, die ihn
 unterstützen, und ist deaktiviert, wenn reduzierte Bewegung bevorzugt wird.
 
-Die folgenden optionalen Attribute konfigurieren das Framework am Wurzelelement
-(``<pages>`` für die pure-Struktur, ``<config>`` für die Tile-Struktur):
+Da der Bildschirmschoner nicht zu den Seiten gehört, wird er im meta-Bereich
+konfiguriert. Dazu dient ein ``<screensaver>``-Element in ``<meta>``
+(pure-Struktur) bzw. ``<cv-meta>`` (Tile-Struktur):
+
+.. code-block:: xml
+
+    <meta>
+      <screensaver standby="45" default="slideshow"
+                   values="1/2/3:Außen"
+                   rules="fireworks@12-31T23:59..01-01T00:05"
+                   burn-in="true"
+                   options="directory=media/slides;delay=10;transition=soft"/>
+    </meta>
 
 ``standby="45"``
     Zeit in Sekunden ohne Benutzerinteraktion, bevor ein Bildschirmschoner
     angezeigt wird. Weglassen deaktiviert das Framework.
 
-``screensaver="clock"``
-    Name des Standard-Bildschirmschoners. Eingebaut sind ``clock`` und
-    ``fireworks``. Standard ist ``clock``.
+``default="clock"``
+    Name des Standard-Bildschirmschoners. Eingebaut sind ``clock``,
+    ``black``, ``slideshow``, ``snowfall`` und ``fireworks``. Standard ist
+    ``clock``.
 
-``screensaver_values="1/2/3:Außen,1/2/4:Innen"``
+``values="1/2/3:Außen,1/2/4:Innen"``
     Komma-getrennte Adressen (oder ``Adresse:Bezeichnung``-Paare), die der
     Bildschirmschoner ``clock`` live anzeigt.
 
-``screensaver_rules="fireworks@12-31T23:59..01-01T00:05"``
+``rules="fireworks@12-31T23:59..01-01T00:05"``
     Semikolon-getrennte Zeitplan-Regeln, die den Standard-Bildschirmschoner
     überschreiben. Jede Regel hat die Form ``Name@von..bis``. Zeiten sind
     entweder jährlich wiederkehrend (``MM-DDTHH:mm``) oder absolut
     (``YYYY-MM-DDTHH:mm``). Eine Regel zeigt ihren Bildschirmschoner aktiv beim
     Start ihres Zeitfensters und versteckt ihn wieder am Ende.
 
-``screensaver_burn_in="true"``
+``burn-in="true"``
     Ein-/Ausschalten des unabhängigen OLED-Einbrennschutzes (Pixelverschiebung).
+
+``options="directory=media/slides;delay=10;transition=soft"``
+    Bildschirmschoner-spezifische Optionen als semikolon-getrennte
+    ``key=value``-Paare. Die unterstützten Schlüssel hängen vom gewählten
+    Bildschirmschoner ab (siehe unten).
+
+Verfügbare Bildschirmschoner
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``clock``
+    Uhrzeit, Datum und die Adressen aus ``values``.
+
+``black``
+    Ein einfacher schwarzer Bildschirm.
+
+``slideshow``
+    Zeigt Bilder aus einem Verzeichnis in zufälliger Reihenfolge. Optionen:
+    ``directory`` (Bildverzeichnis), ``manifest`` (Datei mit der Bildliste,
+    Standard ``slides.json``), ``images`` (explizite komma-/leerzeichengetrennte
+    Liste statt Verzeichnis), ``delay`` (Sekunden zwischen den Bildern, Standard
+    10), ``transition`` (``soft`` = Überblenden, Standard, oder ``hard``) und
+    ``shuffle`` (``true``/``false``).
+
+``snowfall``
+    Platzhalter für eine Schneefall-Animation (Inhalt folgt).
+
+``fireworks``
+    Platzhalter für ein Feuerwerk mit konfigurierbarer ``message``, z. B.
+    ``message=Frohes neues Jahr`` (Inhalt folgt).
+
+Einblenden und Design-Anpassungen
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Standardmäßig blendet die Überlagerung (fade-in) ein; ein Bildschirmschoner kann
+dies abwählen. Die Überlagerung liegt im Light-DOM und stellt stabile
+``.cv-screensaver-*``-Klassen sowie ein ``data-screensaver="<Name>"``-Attribut
+bereit, sodass Designs jeden Bildschirmschoner anpassen können. Für die Uhr kann
+ein Design z. B. die Schrift über ``--cv-screensaver-time-font`` /
+``--cv-screensaver-font-family`` und die Größe über
+``--cv-screensaver-time-size`` setzen. Die Einblenddauer steuert
+``--cv-screensaver-blend-duration``; Designs können zusätzlich über
+``cv.ui.screensaver.Manager.getInstance().registerScreenSaver()`` eigene
+Bildschirmschoner registrieren.
 
 Alle Optionen stehen auch als URL-Parameter zur Verfügung, siehe :ref:`url-params`.
 Die bestehenden Optionen ``screensave_time`` / ``screensave_page`` und das

@@ -55,6 +55,14 @@ qx.Interface.define('cv.ui.screensaver.IScreenSaver', {
     /**
      * @return {Element|null} element that should be protected against burn-in
      */
-    getBurnInTarget() {}
+    getBurnInTarget() {},
+
+    /**
+     * Whether the overlay should blend (fade) in when shown. Most screen
+     * savers want this, but a saver may opt out.
+     *
+     * @return {Boolean} true to fade in
+     */
+    shouldBlendIn() {}
   }
 });

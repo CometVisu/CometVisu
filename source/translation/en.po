@@ -1500,3 +1500,7 @@ msgstr ""
 #: cv/ui/screensaver/Fireworks.js
 msgid "Fireworks"
 msgstr ""
+
+#: cv/ui/screensaver/SnowFall.js
+msgid "Snowfall"
+msgstr ""

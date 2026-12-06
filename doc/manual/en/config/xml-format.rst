@@ -61,30 +61,82 @@ The burn-in (OLED pixel shift) protection is a separate concern; it is applied
 to screen savers that support it and disabled when the user prefers reduced
 motion.
 
-The following optional attributes configure the framework on the root element
-(``<pages>`` for the pure structure, ``<config>`` for the tile structure):
+Because the screen saver is not related to the pages, it is configured in the
+meta section. Use a ``<screensaver>`` element inside ``<meta>`` (pure
+structure) or ``<cv-meta>`` (tile structure):
+
+.. code-block:: xml
+
+    <meta>
+      <screensaver standby="45" default="slideshow"
+                   values="1/2/3:Outside"
+                   rules="fireworks@12-31T23:59..01-01T00:05"
+                   burn-in="true"
+                   options="directory=media/slides;delay=10;transition=soft"/>
+    </meta>
 
 ``standby="45"``
     Time in seconds without user interaction before a screen saver is shown.
     Omit to disable the framework.
 
-``screensaver="clock"``
-    Name of the default screen saver. Built-in screen savers are ``clock`` and
-    ``fireworks``. Defaults to ``clock``.
+``default="clock"``
+    Name of the default screen saver. Built-in screen savers are ``clock``,
+    ``black``, ``slideshow``, ``snowfall`` and ``fireworks``. Defaults to
+    ``clock``.
 
-``screensaver_values="1/2/3:Outside,1/2/4:Inside"``
+``values="1/2/3:Outside,1/2/4:Inside"``
     Comma separated addresses (or ``address:label`` pairs) shown live by the
     ``clock`` screen saver.
 
-``screensaver_rules="fireworks@12-31T23:59..01-01T00:05"``
+``rules="fireworks@12-31T23:59..01-01T00:05"``
     Semicolon separated schedule rules that override the default screen saver.
     Each rule has the form ``name@from..to``. Times are either yearly recurring
     (``MM-DDTHH:mm``) or absolute (``YYYY-MM-DDTHH:mm``). A rule actively shows
     its screen saver when its time window starts and hides it again when the
     window ends.
 
-``screensaver_burn_in="true"``
+``burn-in="true"``
     Enable or disable the independent OLED burn-in protection (pixel shift).
+
+``options="directory=media/slides;delay=10;transition=soft"``
+    Screen saver specific options as semicolon separated ``key=value`` pairs.
+    Supported keys depend on the selected screen saver (see below).
+
+Available screen savers
+^^^^^^^^^^^^^^^^^^^^^^^
+
+``clock``
+    Clock, date and the addresses from ``values``.
+
+``black``
+    A plain black screen.
+
+``slideshow``
+    Shows images from a directory in random order. Options: ``directory``
+    (image directory), ``manifest`` (file listing the images, default
+    ``slides.json``), ``images`` (explicit comma/space separated list
+    instead of a directory), ``delay`` (seconds between images, default 10),
+    ``transition`` (``soft`` crossfade default, or ``hard``) and ``shuffle``
+    (``true``/``false``).
+
+``snowfall``
+    Placeholder for a snowfall animation (content to be added).
+
+``fireworks``
+    Placeholder for a fireworks animation with a configurable ``message``,
+    e.g. ``message=Happy New Year`` (content to be added).
+
+Blending and design adjustments
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+By default the overlay blends (fades) in; a screen saver can opt out of this.
+The overlay is rendered in the light DOM and exposes stable ``.cv-screensaver-*``
+classes plus a ``data-screensaver="<name>"`` attribute, so designs can adjust
+every screen saver. For the clock, for example, a design can set the font with
+``--cv-screensaver-time-font`` / ``--cv-screensaver-font-family`` and the size
+with ``--cv-screensaver-time-size``. The blend duration is controlled by
+``--cv-screensaver-blend-duration``; designs may also register additional
+screen savers through ``cv.ui.screensaver.Manager.getInstance().registerScreenSaver()``.
 
 All options are also available as URL parameters, see :ref:`url-params`. The
 existing ``screensave_time`` / ``screensave_page`` options and the timeout

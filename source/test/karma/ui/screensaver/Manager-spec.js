@@ -74,6 +74,38 @@ describe('testing the screen saver manager', function () {
     expect(rules[1].from).toBe('2027-06-01T08:00');
   });
 
+  it('parses saver options', function () {
+    const options = cv.ui.screensaver.Manager.parseOptions('directory=media/slides;delay=10;shuffle');
+
+    expect(options.directory).toBe('media/slides');
+    expect(options.delay).toBe('10');
+    expect(options.shuffle).toBe(true);
+  });
+
+  it('parses a <screensaver> meta element', function () {
+    const xml = new DOMParser().parseFromString(
+      '<pages><meta><screensaver standby="45" default="black" values="1/2/3:Outside" ' +
+        'rules="fireworks@12-31T23:59..01-01T00:05" burn-in="false" options="message=Hi"/>' +
+        '</meta><page/></pages>',
+      'application/xml'
+    );
+
+    const config = cv.ui.screensaver.Manager.parseConfig(xml.querySelector('screensaver'));
+
+    expect(config.standbyTime).toBe(45);
+    expect(config.screensaver).toBe('black');
+    expect(config.screensaverValues).toBe('1/2/3:Outside');
+    expect(config.screensaverRules).toContain('fireworks');
+    expect(config.screensaverBurnIn).toBe(false);
+    expect(config.screensaverOptions).toBe('message=Hi');
+  });
+
+  it('registers all built-in screen savers', function () {
+    expect(manager.getRegisteredScreenSavers()).toEqual(
+      jasmine.arrayContaining(['clock', 'black', 'slideshow', 'snowfall', 'fireworks'])
+    );
+  });
+
   it('is disabled when no idle time is configured', function () {
     manager.init({ idleTime: 0 });
 
@@ -183,6 +215,79 @@ describe('testing the screen saver manager', function () {
 
     expect(manager.getActiveScreenSaver()).toBe('fake');
     expect(document.querySelector('.fake-saver')).not.toBeNull();
+  });
+
+  it('passes saver specific options to the saver', function () {
+    manager.init({ idleTime: 45, options: { message: 'Happy Birthday' } });
+
+    manager.trigger('fireworks');
+
+    expect(document.querySelector('.cv-screensaver-fireworks-message').textContent).toBe(
+      'Happy Birthday'
+    );
+  });
+
+  it('blends in by default and exposes the saver name for designs', function () {
+    manager.init({ idleTime: 45 });
+
+    manager.show();
+
+    const overlay = document.querySelector('#cv-screensaver-overlay');
+    expect(overlay.getAttribute('data-screensaver')).toBe('clock');
+    expect(overlay).not.toHaveClass('no-blend');
+  });
+
+  it('lets a screen saver opt out of the blend-in', function () {
+    function NoBlendSaver() {}
+    NoBlendSaver.prototype.init = function () {};
+    NoBlendSaver.prototype.show = function (container) {
+      container.appendChild(document.createElement('div'));
+    };
+    NoBlendSaver.prototype.hide = function () {};
+    NoBlendSaver.prototype.destroy = function () {};
+    NoBlendSaver.prototype.getBurnInTarget = function () {
+      return null;
+    };
+    NoBlendSaver.prototype.shouldBlendIn = function () {
+      return false;
+    };
+
+    manager.init({ idleTime: 45 });
+    manager.registerScreenSaver('noblend', NoBlendSaver);
+    manager.trigger('noblend');
+
+    const overlay = document.querySelector('#cv-screensaver-overlay');
+    expect(overlay).toHaveClass('no-blend');
+    expect(overlay).toHaveClass('cv-screensaver-visible');
+  });
+
+  it('can show the black and snowfall savers', function () {
+    manager.init({ idleTime: 45 });
+
+    manager.trigger('black');
+    expect(manager.getActiveScreenSaver()).toBe('black');
+    expect(document.querySelector('.cv-screensaver-black')).not.toBeNull();
+
+    manager.trigger('snowfall');
+    expect(manager.getActiveScreenSaver()).toBe('snowfall');
+    expect(document.querySelector('.cv-screensaver-snowfall')).not.toBeNull();
+  });
+
+  it('shows a slideshow from an explicit image list', function () {
+    manager.init({
+      idleTime: 45,
+      options: { images: 'a.jpg,b.jpg,c.jpg', delay: 5, transition: 'hard' }
+    });
+
+    manager.trigger('slideshow');
+
+    expect(manager.getActiveScreenSaver()).toBe('slideshow');
+    const root = document.querySelector('.cv-screensaver-slideshow');
+    expect(root).not.toBeNull();
+    expect(root).toHaveClass('hard');
+    const slides = root.querySelectorAll('.cv-screensaver-slide');
+    expect(slides.length).toBe(2);
+    expect(['a.jpg', 'b.jpg', 'c.jpg']).toContain(slides[0].getAttribute('src'));
   });
 
   it('wakes on pointerdown and consumes the following tap', function () {

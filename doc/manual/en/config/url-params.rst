@@ -277,7 +277,8 @@ the widget underneath.
     Example: standby=45
 
 The following parameters configure the framework and override the matching
-attributes of the configuration file:
+attributes of the ``<screensaver>`` element in the meta section of the
+configuration file:
 
 * ``screensaver`` - name of the default screen saver (e.g. ``clock`` or
   ``fireworks``).
@@ -289,6 +290,9 @@ attributes of the configuration file:
   yearly recurring (``MM-DDTHH:mm``) or absolute (``YYYY-MM-DDTHH:mm``).
 * ``screensaver_burn_in`` - ``true``/``false`` to enable/disable the independent
   OLED burn-in protection (pixel shift).
+* ``screensaver_options`` - screen saver specific options as
+  ``key=value;key=value`` (e.g. ``directory=media/slides;delay=10;transition=soft``
+  for the slideshow, ``message=Happy New Year`` for fireworks).
 
 .. code::
 

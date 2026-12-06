@@ -25,6 +25,9 @@
  * proves that the framework can register and switch to arbitrary screen
  * savers. Once implemented it should render a full screen animation into the
  * provided container.
+ *
+ * Configuration (`screensaver_options`): `message` - the jubilee message shown
+ * on the fireworks, e.g. "Happy New Year" or "Happy Birthday".
  */
 qx.Class.define('cv.ui.screensaver.Fireworks', {
   extend: cv.ui.screensaver.AbstractScreenSaver,
@@ -36,8 +39,9 @@ qx.Class.define('cv.ui.screensaver.Fireworks', {
       const root = document.createElement('div');
       root.className = 'cv-screensaver-fireworks';
       const label = document.createElement('div');
-      label.className = 'cv-screensaver-fireworks-placeholder';
-      label.textContent = qx.locale.Manager.tr('Fireworks');
+      label.className = 'cv-screensaver-fireworks-message';
+      const message = this.getConfig().message;
+      label.textContent = message ? String(message) : qx.locale.Manager.tr('Fireworks');
       root.appendChild(label);
       return root;
     },

@@ -289,7 +289,8 @@ weitergegeben.
     Beispiel: standby=45
 
 Die folgenden Parameter konfigurieren das Framework und überschreiben die
-gleichnamigen Attribute der Konfigurationsdatei:
+gleichnamigen Attribute des ``<screensaver>``-Elements im meta-Bereich der
+Konfigurationsdatei:
 
 * ``screensaver`` - Name des Standard-Bildschirmschoners (z. B. ``clock`` oder
   ``fireworks``).
@@ -302,6 +303,9 @@ gleichnamigen Attribute der Konfigurationsdatei:
   (``YYYY-MM-DDTHH:mm``).
 * ``screensaver_burn_in`` - ``true``/``false`` zum Ein-/Ausschalten des
   unabhängigen OLED-Einbrennschutzes (Pixelverschiebung).
+* ``screensaver_options`` - bildschirmschoner-spezifische Optionen als
+  ``key=value;key=value`` (z. B. ``directory=media/slides;delay=10;transition=soft``
+  für die Diashow, ``message=Frohes neues Jahr`` für das Feuerwerk).
 
 .. code::
 
