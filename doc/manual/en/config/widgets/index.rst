@@ -66,6 +66,7 @@ actions, e.g. you can switch on a lamp by clicking a switch-widget, or you can n
     colorchooser/index
     designtoggle/index
     themetoggle/index
+    systemtrigger/index
     imagetrigger/index
     infoaction/index
     infotrigger/index

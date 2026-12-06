@@ -1255,6 +1255,7 @@
       <xsd:element name="infotrigger" type="infotrigger" />
       <xsd:element name="designtoggle" type="designtoggle" />
       <xsd:element name="themetoggle" type="themetoggle" />
+      <xsd:element name="systemtrigger" type="systemtrigger" />
       <xsd:element name="slide" type="slide" />
       <xsd:element name="reload" type="reload" />
       <xsd:element name="include" type="include" />
@@ -1321,6 +1322,25 @@
       <xsd:element name="layout" type="layout" minOccurs="0" maxOccurs="1"/>
       <xsd:element name="label" type="label" minOccurs="0" maxOccurs="1"/>
     </xsd:sequence>
+  </xsd:complexType>
+
+  <xsd:complexType name="systemtrigger">
+    <xsd:sequence>
+      <xsd:element name="layout" type="layout" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="address" type="address" minOccurs="1" maxOccurs="unbounded"/>
+    </xsd:sequence>
+    <xsd:attribute name="target" type="xsd:string" use="optional" default="design">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">System target to control: "design", "theme" or "page". Defaults to "design".</xsd:documentation>
+        <xsd:documentation xml:lang="de">Zu steuerndes System-Ziel: "design", "theme" oder "page". Standard ist "design".</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="select" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Comma separated list of names. Numeric address values are used as index into this list, and names are sent back as their index.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Komma-getrennte Liste von Namen. Numerische Adresswerte werden als Index in diese Liste verwendet, Namen werden als ihr Index zurückgesendet.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="label" mixed="true">
