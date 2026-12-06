@@ -1254,6 +1254,7 @@
       <xsd:element name="multitrigger" type="multitrigger" />
       <xsd:element name="infotrigger" type="infotrigger" />
       <xsd:element name="designtoggle" type="designtoggle" />
+      <xsd:element name="themetoggle" type="themetoggle" />
       <xsd:element name="slide" type="slide" />
       <xsd:element name="reload" type="reload" />
       <xsd:element name="include" type="include" />
@@ -1309,6 +1310,19 @@
   </xsd:complexType>
 
   <xsd:complexType name="designtoggle">
+    <xsd:sequence>
+      <xsd:element name="layout" type="layout" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="label" type="label" minOccurs="0" maxOccurs="1"/>
+    </xsd:sequence>
+    <xsd:attribute name="mode-only" type="xsd:boolean" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">When true, only the light/dark mode is toggled instead of cycling through the designs.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Wenn true, wird nur der Hell/Dunkel-Modus umgeschaltet statt die Designs zu wechseln.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+  </xsd:complexType>
+
+  <xsd:complexType name="themetoggle">
     <xsd:sequence>
       <xsd:element name="layout" type="layout" minOccurs="0" maxOccurs="1"/>
       <xsd:element name="label" type="label" minOccurs="0" maxOccurs="1"/>

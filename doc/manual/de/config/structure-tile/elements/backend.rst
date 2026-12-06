@@ -218,9 +218,7 @@ Sofern das Design Light & Dark-Themes unterstützt, kann über das System Backen
 
 Das Theme folgt dieser Reihenfolge: eine gespeicherte manuelle Auswahl (z.B. über
 den Schalter oben) hat Vorrang vor einem Wert aus einer Adresse, der wiederum
-Vorrang vor der Betriebssystem-Einstellung (``prefers-color-scheme``) hat. In der
-*Pure*-Struktur wechselt das Widget ``<designtoggle mode-only="true">`` zwischen
-Hell und Dunkel, ohne die Seite neu zu laden.
+Vorrang vor der Betriebssystem-Einstellung (``prefers-color-scheme``) hat.
 
 Design per Adresse umschalten
 .............................

@@ -205,9 +205,7 @@ If the design supports light & dark themes, the theme can also be changed via th
 
 The theme follows this cascade: a persisted manual choice (for example made with
 the switch above) wins over a value from an address, which in turn wins over the
-operating system preference (``prefers-color-scheme``). In the ``pure`` structure
-the ``<designtoggle mode-only="true">`` widget switches between light and dark
-without reloading the page.
+operating system preference (``prefers-color-scheme``).
 
 Switch the design by address
 ............................
