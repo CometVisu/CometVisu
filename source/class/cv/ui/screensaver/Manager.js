@@ -21,25 +21,28 @@
  * Generic screen saver framework.
  *
  * Responsibilities of the manager:
- * - detect user inactivity and show the configured default screen saver,
+ * - detect user inactivity and show a configured screen saver,
  * - support multiple, pluggable screen savers ({@link #registerScreenSaver}),
- * - override the default by time based schedule rules (special days / events),
+ * - select among multiple configured screen savers by their `priority` and an
+ *   optional time window (`from`/`to`),
  * - actively show a scheduled screen saver when its time window starts,
  * - expose a small API so the active/default screen saver can later be changed
  *   by a group address (see PR #1574 `systemtrigger`).
  *
  * The manager owns the overlay shell, wake handling and the idle/schedule
- * timers. The actual content is provided by the screen savers. Burn-in (OLED
- * pixel shift) protection is a separate concern: the manager only attaches an
- * independent {@link cv.util.PixelShift} instance to the element returned by
- * the screen saver's `getBurnInTarget()`.
+ * timers. The actual content is provided by the screen savers.
+ *
+ * Burn-in (OLED pixel shift) protection is a completely separate concern: it is
+ * configured through its own `<burn-in>` element and implemented by the
+ * independent {@link cv.util.PixelShift} utility. The manager only attaches it
+ * to the element returned by the screen saver's `getBurnInTarget()`.
  *
  * Configuration (see {@link #init}):
- * - `idleTime`: seconds without interaction before the screen saver appears
- * - `defaultScreenSaver`: name of the default screen saver ("clock")
- * - `values`: list of `{ address, label }` for the clock screen saver
- * - `rules`: list of `{ name, from, to }` schedule overrides
- * - `burnInProtection`: enable the independent OLED pixel shift
+ * - `standby` (framework): seconds without interaction before the overlay
+ *   appears, configured on any `<screensaver>` element
+ * - one or more `<screensaver name="..." priority="...">` entries, each with
+ *   optional `from`/`to` (schedule window), `values` and `options`
+ * - an optional `<burn-in enabled="..." interval="..." radius="..."/>` element
  */
 qx.Class.define('cv.ui.screensaver.Manager', {
   extend: qx.core.Object,
@@ -68,7 +71,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     this.__swallowUntil = 0;
     this.__lastActivity = 0;
     this.__userDismissed = false;
-    this.__scheduledSaver = null;
+    this.__scheduledKey = null;
 
     this.__registry = {};
     this.__registry[cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER] = cv.ui.screensaver.Clock;
@@ -94,7 +97,16 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     },
 
     /**
-     * Name of the screen saver used when no schedule rule is active.
+     * Configured screen savers: `[{ name, priority, from, to, values, options }]`.
+     * Higher priority wins when several entries match.
+     */
+    configuredScreenSavers: {
+      check: 'Array',
+      init: []
+    },
+
+    /**
+     * Name used when none of the configured entries matches (e.g. manual API).
      */
     defaultScreenSaver: {
       check: 'String',
@@ -102,7 +114,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     },
 
     /**
-     * Values shown by the clock screen saver: `[{ address, label }]`.
+     * Fallback values for the clock screen saver (older API).
      */
     values: {
       check: 'Array',
@@ -110,21 +122,11 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     },
 
     /**
-     * Screen saver specific options, e.g. `directory`, `delay`, `transition`
-     * for the slideshow or `message` for fireworks.
+     * Global fallback options, merged with the options of the selected entry.
      */
     options: {
       check: 'Object',
       init: {}
-    },
-
-    /**
-     * Schedule overrides: `[{ name, from, to }]`. `from`/`to` are either
-     * yearly recurring (`MM-DDTHH:mm`) or absolute (`YYYY-MM-DDTHH:mm`).
-     */
-    rules: {
-      check: 'Array',
-      init: []
     },
 
     /**
@@ -152,6 +154,14 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     },
 
     /**
+     * Whether the burn-in shift should respect `prefers-reduced-motion`.
+     */
+    burnInRespectReducedMotion: {
+      check: 'Boolean',
+      init: true
+    },
+
+    /**
      * How often schedule rules are re-evaluated in ms.
      */
     scheduleCheckInterval: {
@@ -169,8 +179,8 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     DEFAULT_SCREENSAVER: 'clock',
 
     /**
-     * Parse a `screensaver_values` list. Each entry is either a bare address or
-     * an `address:label` pair, entries are separated by commas.
+     * Parse a `values` list. Each entry is either a bare address or an
+     * `address:label` pair, entries are separated by commas.
      *
      * @param input {String|Array} raw value from config or URL
      * @return {Array<Object>} list of `{ address, label }`
@@ -202,46 +212,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     },
 
     /**
-     * Parse a `screensaver_rules` string. Rules are separated by `;` and each
-     * rule has the form `name@from..to`, e.g.
-     * `fireworks@12-31T23:59..01-01T00:05`.
-     *
-     * @param input {String|Array} raw value from config or URL
-     * @return {Array<Object>} list of `{ name, from, to }`
-     */
-    parseRules(input) {
-      if (!input) {
-        return [];
-      }
-      if (Array.isArray(input)) {
-        return input;
-      }
-      return String(input)
-        .split(';')
-        .map(part => part.trim())
-        .filter(Boolean)
-        .map(part => {
-          const at = part.indexOf('@');
-          if (at === -1) {
-            return null;
-          }
-          const name = part.substring(0, at).trim();
-          const range = part.substring(at + 1).trim();
-          const separator = range.indexOf('..');
-          if (!name || separator === -1) {
-            return null;
-          }
-          return {
-            name,
-            from: range.substring(0, separator).trim(),
-            to: range.substring(separator + 2).trim()
-          };
-        })
-        .filter(Boolean);
-    },
-
-    /**
-     * Parse a `screensaver_options` string (`key=value;key=value`).
+     * Parse an `options` string (`key=value;key=value`).
      *
      * @param input {String|Object} raw value from config or URL
      * @return {Object} parsed options
@@ -272,45 +243,49 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     },
 
     /**
-     * Read a `<screensaver>` configuration element (inside `<meta>` for the
-     * pure structure or `<cv-meta>` for the tile structure) into a settings
-     * object with the same keys as {@link cv.Config#configSettings}.
+     * Read a `<screensaver>` configuration element into a configured saver
+     * entry.
      *
      * @param element {Element} the `<screensaver>` element
-     * @return {Object|null} parsed settings or null
+     * @return {Object|null} `{ name, priority, from, to, values, standby, options }`
      */
-    parseConfig(element) {
+    parseScreenSaverConfig(element) {
       if (!element) {
         return null;
       }
-      const config = {};
-      const attribute = name => element.getAttribute(name);
+      let standby = element.getAttribute('standby');
+      standby = standby === null || standby === '' ? null : parseInt(standby, 10);
+      const priority = parseInt(element.getAttribute('priority'), 10);
+      return {
+        name: element.getAttribute('name') || cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER,
+        priority: isNaN(priority) ? 0 : priority,
+        from: element.getAttribute('from') || null,
+        to: element.getAttribute('to') || null,
+        values: element.getAttribute('values'),
+        standby: isNaN(standby) ? null : standby,
+        options: cv.ui.screensaver.Manager.parseOptions(element.getAttribute('options'))
+      };
+    },
 
-      const standby = attribute('standby');
-      if (standby !== null && standby !== '') {
-        config.standbyTime = parseInt(standby, 10);
+    /**
+     * Read a `<burn-in>` configuration element. Burn-in protection is
+     * deliberately independent of the screen savers.
+     *
+     * @param element {Element} the `<burn-in>` element
+     * @return {Object|null} parsed burn-in settings
+     */
+    parseBurnInConfig(element) {
+      if (!element) {
+        return null;
       }
-      const defaultScreenSaver = attribute('default');
-      if (defaultScreenSaver !== null) {
-        config.screensaver = defaultScreenSaver;
-      }
-      const values = attribute('values');
-      if (values !== null) {
-        config.screensaverValues = values;
-      }
-      const rules = attribute('rules');
-      if (rules !== null) {
-        config.screensaverRules = rules;
-      }
-      const burnIn = attribute('burn-in');
-      if (burnIn !== null) {
-        config.screensaverBurnIn = burnIn === 'true';
-      }
-      const options = attribute('options');
-      if (options !== null) {
-        config.screensaverOptions = options;
-      }
-      return config;
+      const interval = element.getAttribute('interval');
+      const radius = element.getAttribute('radius');
+      return {
+        burnIn: element.getAttribute('enabled') !== 'false',
+        burnInInterval: interval === null ? null : parseFloat(interval),
+        burnInRadius: radius === null ? null : parseInt(radius, 10),
+        burnInRespectReducedMotion: element.getAttribute('respect-reduced-motion') !== 'false'
+      };
     }
   },
 
@@ -335,7 +310,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     __swallowUntil: null,
     __lastActivity: null,
     __userDismissed: null,
-    __scheduledSaver: null,
+    __scheduledKey: null,
     __registry: null,
 
     /**
@@ -349,14 +324,14 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       settings = settings || {};
       const config = cv.Config.configSettings || {};
 
-      let idleTime = settings.idleTime;
-      if (idleTime === undefined || idleTime === null) {
-        idleTime =
-          cv.Config.standbyTime !== undefined && cv.Config.standbyTime !== null
+      const idleTime = parseInt(
+        settings.idleTime !== undefined && settings.idleTime !== null
+          ? settings.idleTime
+          : cv.Config.standbyTime !== undefined && cv.Config.standbyTime !== null
             ? cv.Config.standbyTime
-            : config.standbyTime;
-      }
-      idleTime = parseInt(idleTime, 10);
+            : config.standbyTime,
+        10
+      );
       if (isNaN(idleTime) || idleTime <= 0) {
         // no (valid) timeout -> feature stays disabled
         this.destroy();
@@ -364,60 +339,98 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       }
       this.setIdleTime(idleTime);
 
-      let defaultScreenSaver = settings.defaultScreenSaver;
-      if (defaultScreenSaver === undefined || defaultScreenSaver === null) {
-        defaultScreenSaver =
-          cv.Config.screensaver !== undefined && cv.Config.screensaver !== null
+      // configured screen savers (array of entries)
+      let entries = settings.configuredScreenSavers;
+      if (entries === undefined || entries === null) {
+        entries = config.screenSavers;
+      }
+      entries = Array.isArray(entries) ? entries.map(entry => Object.assign({}, entry)) : [];
+
+      // apply URL/programmatic overrides for the clock values
+      const clockValues =
+        settings.values !== undefined && settings.values !== null
+          ? settings.values
+          : cv.Config.screensaverValues !== undefined && cv.Config.screensaverValues !== null
+            ? cv.Config.screensaverValues
+            : null;
+      if (clockValues !== null) {
+        const clock = entries.find(entry => entry.name === 'clock');
+        if (clock) {
+          clock.values = clockValues;
+        } else {
+          entries.push({ name: 'clock', priority: 0, values: clockValues });
+        }
+      }
+      this.setConfiguredScreenSavers(entries);
+
+      // fallback default name
+      let defaultScreenSaver =
+        settings.defaultScreenSaver !== undefined && settings.defaultScreenSaver !== null
+          ? settings.defaultScreenSaver
+          : cv.Config.screensaver !== undefined && cv.Config.screensaver !== null
             ? cv.Config.screensaver
             : config.screensaver;
+      if (!defaultScreenSaver) {
+        const always = entries.filter(entry => !entry.from && !entry.to);
+        if (always.length) {
+          always.sort((a, b) => (b.priority || 0) - (a.priority || 0));
+          defaultScreenSaver = always[0].name;
+        }
       }
-      this.setDefaultScreenSaver(
-        defaultScreenSaver || cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER
-      );
+      this.setDefaultScreenSaver(defaultScreenSaver || cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER);
 
-      let rawValues = settings.values;
-      if (rawValues === undefined || rawValues === null) {
-        rawValues = this.__firstDefined([
-          cv.Config.screensaverValues,
-          config.screensaverValues,
-          cv.Config.standbyValues,
-          config.standbyValues
-        ]);
-      }
-      this.setValues(
-        Array.isArray(rawValues) ? rawValues : cv.ui.screensaver.Manager.parseValues(rawValues)
-      );
-
-      let rawOptions = settings.options;
-      if (rawOptions === undefined || rawOptions === null) {
-        rawOptions = this.__firstDefined([cv.Config.screensaverOptions, config.screensaverOptions]);
-      }
+      // global fallback options
+      const rawOptions =
+        settings.options !== undefined && settings.options !== null
+          ? settings.options
+          : cv.Config.screensaverOptions !== undefined && cv.Config.screensaverOptions !== null
+            ? cv.Config.screensaverOptions
+            : config.screensaverOptions;
       this.setOptions(
         rawOptions && typeof rawOptions === 'object'
           ? rawOptions
           : cv.ui.screensaver.Manager.parseOptions(rawOptions)
       );
 
-      let rawRules = settings.rules;
-      if (rawRules === undefined || rawRules === null) {
-        rawRules = this.__firstDefined([cv.Config.screensaverRules, config.screensaverRules]);
-      }
-      this.setRules(
-        Array.isArray(rawRules) ? rawRules : cv.ui.screensaver.Manager.parseRules(rawRules)
-      );
-
+      // independent burn-in protection
       let burnIn = settings.burnInProtection;
       if (burnIn === undefined || burnIn === null) {
-        burnIn = this.__firstDefined([cv.Config.screensaverBurnIn, config.screensaverBurnIn]);
+        burnIn =
+          cv.Config.burnIn !== undefined && cv.Config.burnIn !== null ? cv.Config.burnIn : config.burnIn;
       }
       this.setBurnInProtection(burnIn === undefined || burnIn === null ? true : burnIn === true || burnIn === 'true');
 
-      if (settings.burnInInterval != null) {
-        this.setBurnInInterval(settings.burnInInterval);
+      let burnInInterval = settings.burnInInterval;
+      if (burnInInterval === undefined || burnInInterval === null) {
+        burnInInterval =
+          cv.Config.burnInInterval !== undefined && cv.Config.burnInInterval !== null
+            ? cv.Config.burnInInterval
+            : config.burnInInterval;
       }
-      if (settings.burnInRadius != null) {
-        this.setBurnInRadius(settings.burnInRadius);
+      this.setBurnInInterval(
+        burnInInterval === undefined || burnInInterval === null
+          ? 300000
+          : Math.round(parseFloat(burnInInterval) * 1000)
+      );
+
+      let burnInRadius = settings.burnInRadius;
+      if (burnInRadius === undefined || burnInRadius === null) {
+        burnInRadius =
+          cv.Config.burnInRadius !== undefined && cv.Config.burnInRadius !== null
+            ? cv.Config.burnInRadius
+            : config.burnInRadius;
       }
+      this.setBurnInRadius(burnInRadius === undefined || burnInRadius === null ? 4 : parseInt(burnInRadius, 10));
+
+      let respectReducedMotion = settings.burnInRespectReducedMotion;
+      if (respectReducedMotion === undefined || respectReducedMotion === null) {
+        respectReducedMotion =
+          cv.Config.burnInRespectReducedMotion !== undefined && cv.Config.burnInRespectReducedMotion !== null
+            ? cv.Config.burnInRespectReducedMotion
+            : config.burnInRespectReducedMotion;
+      }
+      this.setBurnInRespectReducedMotion(!!respectReducedMotion);
+
       if (settings.scheduleCheckInterval != null) {
         this.setScheduleCheckInterval(settings.scheduleCheckInterval);
       }
@@ -455,14 +468,16 @@ qx.Class.define('cv.ui.screensaver.Manager', {
      *
      * @param name {String?} screen saver name (default automatic selection)
      * @param reason {String?} `idle`, `scheduled`, `manual`
+     * @param entry {Object?} configured entry providing values/options
      * @return {cv.ui.screensaver.Manager} this
      */
-    show(name, reason) {
+    show(name, reason, entry) {
       if (!this.__enabled) {
         return this;
       }
       name = name || this._resolveAutomaticScreenSaver();
       reason = reason || 'manual';
+      entry = entry || this._findEntryForName(name);
 
       // validate before touching the DOM
       const saver = this._createScreenSaver(name);
@@ -484,7 +499,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       }
       this.__stopIdleTimer();
 
-      saver.init(this._getSaverConfig(name));
+      saver.init(this._getSaverConfig(entry));
       saver.show(this.__contentEl);
       this.__saver = saver;
       this.__activeName = name;
@@ -505,7 +520,9 @@ qx.Class.define('cv.ui.screensaver.Manager', {
             interval: this.getBurnInInterval(),
             radius: this.getBurnInRadius()
           });
-          this.__burnIn.attach(target);
+          this.__burnIn.attach(target, {
+            respectReducedMotion: this.getBurnInRespectReducedMotion()
+          });
         }
       }
 
@@ -545,7 +562,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
      */
     trigger(name) {
       this.__userDismissed = false;
-      return this.show(name, 'manual');
+      return this.show(name, 'manual', this._findEntryForName(name));
     },
 
     /**
@@ -589,7 +606,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       this.__stopIdleTimer();
       this.__stopScheduler();
       this.__detachListeners();
-      this.__scheduledSaver = null;
+      this.__scheduledKey = null;
       this.__userDismissed = false;
       return this;
     },
@@ -604,22 +621,45 @@ qx.Class.define('cv.ui.screensaver.Manager', {
      * @return {String} the screen saver that should be shown right now
      */
     _resolveAutomaticScreenSaver() {
-      const rule = this._findActiveRule(new Date());
-      return rule ? rule.name : this.getDefaultScreenSaver();
+      const entry = this._selectConfiguredScreenSaver(new Date());
+      return entry ? entry.name : this.getDefaultScreenSaver();
     },
 
     /**
+     * Select the configured screen saver with the highest priority that is
+     * eligible at the given point in time.
+     *
      * @param date {Date} the point in time to check
-     * @return {Object|null} the first active rule
+     * @return {Object|null} the selected configured entry
      */
-    _findActiveRule(date) {
-      const rules = this.getRules();
-      for (let i = 0; i < rules.length; i++) {
-        if (this._isRuleActive(rules[i], date)) {
-          return rules[i];
+    _selectConfiguredScreenSaver(date) {
+      const entries = this.getConfiguredScreenSavers() || [];
+      let best = null;
+      entries.forEach(entry => {
+        // entries with from/to are only eligible inside their window
+        if (entry.from && entry.to && !this._isRuleActive(entry, date)) {
+          return;
         }
-      }
-      return null;
+        if (!best || (entry.priority || 0) > (best.priority || 0)) {
+          best = entry;
+        }
+      });
+      return best;
+    },
+
+    /**
+     * @param name {String} screen saver name
+     * @return {Object|null} the highest priority configured entry for the name
+     */
+    _findEntryForName(name) {
+      const entries = this.getConfiguredScreenSavers() || [];
+      let best = null;
+      entries.forEach(entry => {
+        if (entry.name === name && (!best || (entry.priority || 0) > (best.priority || 0))) {
+          best = entry;
+        }
+      });
+      return best;
     },
 
     /**
@@ -683,20 +723,27 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         return;
       }
       date = date || new Date();
-      const rule = this._findActiveRule(date);
-      const scheduled = rule ? rule.name : null;
-      if (scheduled === this.__scheduledSaver) {
+      const selected = this._selectConfiguredScreenSaver(date);
+      const key = selected
+        ? [selected.name, selected.priority || 0, selected.from || '', selected.to || ''].join('|')
+        : null;
+      if (key === this.__scheduledKey) {
         return;
       }
-      this.__scheduledSaver = scheduled;
+      this.__scheduledKey = key;
+      this.__userDismissed = false;
 
-      if (scheduled) {
-        // a scheduled screen saver became active -> show it actively
-        this.__userDismissed = false;
-        this.show(scheduled, 'scheduled');
+      const hasWindow = selected && selected.from && selected.to;
+      if (hasWindow) {
+        // a scheduled window entry became active (highest priority) -> show it
+        this.show(selected.name, 'scheduled', selected);
       } else if (this.__reason === 'scheduled') {
-        // the scheduled screen saver ended -> hide it
-        this.hide();
+        // the scheduled entry ended -> fall back to the selected default or hide
+        if (selected) {
+          this.show(selected.name, 'idle', selected);
+        } else {
+          this.hide();
+        }
       }
     },
 
@@ -743,14 +790,16 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     },
 
     /**
-     * @param name {String} screen saver name
+     * @param entry {Object?} configured saver entry
      * @return {Object} saver configuration
      */
-    _getSaverConfig(name) {
-      // generic saver options (slideshow directory, fireworks message, ...)
-      const config = Object.assign({}, this.getOptions());
-      if (name === 'clock') {
-        config.values = this.getValues();
+    _getSaverConfig(entry) {
+      const config = Object.assign({}, this.getOptions(), entry && entry.options ? entry.options : {});
+      const values = entry && entry.values != null ? entry.values : this.getValues();
+      if (values != null) {
+        config.values = Array.isArray(values)
+          ? values
+          : cv.ui.screensaver.Manager.parseValues(values);
       }
       return config;
     },
@@ -804,7 +853,8 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       if (!overlay) {
         return;
       }
-      const blendIn = !saver || typeof saver.shouldBlendIn !== 'function' || saver.shouldBlendIn();
+      const blendIn =
+        !saver || typeof saver.shouldBlendIn !== 'function' || saver.shouldBlendIn();
       if (!blendIn) {
         overlay.classList.add('no-blend');
         overlay.classList.add('cv-screensaver-visible');
@@ -863,22 +913,15 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       if (this.__idleTimer) {
         this.__idleTimer.stop();
       }
-      if (!this.__visible) {
-        this.show(this._resolveAutomaticScreenSaver(), 'idle');
+      if (this.__visible) {
+        return;
       }
-    },
-
-    /**
-     * @param values {Array} list of candidate values
-     * @return {variant} first value that is not null/undefined
-     */
-    __firstDefined(values) {
-      for (let i = 0; i < values.length; i++) {
-        if (values[i] !== undefined && values[i] !== null) {
-          return values[i];
-        }
+      const entry = this._selectConfiguredScreenSaver(new Date());
+      if (entry) {
+        this.show(entry.name, 'idle', entry);
+      } else {
+        this.show(this.getDefaultScreenSaver(), 'idle');
       }
-      return undefined;
     },
 
     /*

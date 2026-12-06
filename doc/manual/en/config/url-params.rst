@@ -285,19 +285,21 @@ configuration file:
 * ``screensaver_values`` - comma separated list of addresses shown live by the
   ``clock`` screen saver, each entry a bare address or an ``address:label``
   pair.
-* ``screensaver_rules`` - semicolon separated schedule rules that override the
-  default screen saver, each in the form ``name@from..to``. Times are either
-  yearly recurring (``MM-DDTHH:mm``) or absolute (``YYYY-MM-DDTHH:mm``).
-* ``screensaver_burn_in`` - ``true``/``false`` to enable/disable the independent
-  OLED burn-in protection (pixel shift).
 * ``screensaver_options`` - screen saver specific options as
   ``key=value;key=value`` (e.g. ``directory=media/slides;delay=10;transition=soft``
   for the slideshow, ``message=Happy New Year`` for fireworks).
 
+The OLED burn-in protection is configured independently of the screen savers:
+
+* ``burn_in`` - ``true``/``false`` to enable/disable the pixel shift.
+* ``burn_in_interval`` - seconds between two pixel shifts (default 300).
+* ``burn_in_radius`` - maximum shift in pixels (default 4).
+* ``burn_in_respect_reduced_motion`` - ``true``/``false`` (default ``true``).
+
 .. code::
 
-    Example: standby=45&screensaver=clock&screensaver_values=1/2/3:Outside,1/2/4:Inside
-    Example: screensaver_rules=fireworks@12-31T23:59..01-01T00:05
+    Example: standby=45&screensaver=clock&screensaver_values=1/2/3:Outside
+    Example: burn_in=true&burn_in_interval=300&burn_in_radius=4
 
 The burn-in protection (pixel shift) is independent of the screen saver: every
 screen saver decides whether it can be shifted, and the protection is disabled

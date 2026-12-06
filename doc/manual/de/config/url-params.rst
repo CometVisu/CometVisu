@@ -297,20 +297,21 @@ Konfigurationsdatei:
 * ``screensaver_values`` - komma-getrennte Liste von Adressen, die der
   Bildschirmschoner ``clock`` live anzeigt, jeweils eine reine Adresse oder ein
   ``Adresse:Bezeichnung``-Paar.
-* ``screensaver_rules`` - semikolon-getrennte Zeitplan-Regeln, die den
-  Standard-Bildschirmschoner überschreiben, jeweils in der Form ``Name@von..bis``.
-  Zeiten sind entweder jährlich wiederkehrend (``MM-DDTHH:mm``) oder absolut
-  (``YYYY-MM-DDTHH:mm``).
-* ``screensaver_burn_in`` - ``true``/``false`` zum Ein-/Ausschalten des
-  unabhängigen OLED-Einbrennschutzes (Pixelverschiebung).
 * ``screensaver_options`` - bildschirmschoner-spezifische Optionen als
   ``key=value;key=value`` (z. B. ``directory=media/slides;delay=10;transition=soft``
   für die Diashow, ``message=Frohes neues Jahr`` für das Feuerwerk).
 
+Der OLED-Einbrennschutz wird unabhängig von den Bildschirmschonern konfiguriert:
+
+* ``burn_in`` - ``true``/``false`` zum Ein-/Ausschalten der Pixelverschiebung.
+* ``burn_in_interval`` - Sekunden zwischen zwei Pixelverschiebungen (Standard 300).
+* ``burn_in_radius`` - maximale Verschiebung in Pixeln (Standard 4).
+* ``burn_in_respect_reduced_motion`` - ``true``/``false`` (Standard ``true``).
+
 .. code::
 
-    Beispiel: standby=45&screensaver=clock&screensaver_values=1/2/3:Außen,1/2/4:Innen
-    Beispiel: screensaver_rules=fireworks@12-31T23:59..01-01T00:05
+    Beispiel: standby=45&screensaver=clock&screensaver_values=1/2/3:Außen
+    Beispiel: burn_in=true&burn_in_interval=300&burn_in_radius=4
 
 Der Einbrennschutz (Pixelverschiebung) ist unabhängig vom Bildschirmschoner: Jeder
 Bildschirmschoner entscheidet, ob er verschoben werden kann, und der Schutz ist

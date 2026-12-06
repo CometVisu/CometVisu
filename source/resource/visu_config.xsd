@@ -592,18 +592,63 @@
     </xsd:complexType>
   </xsd:element>
 
-  <xsd:complexType name="screensaver">
-    <xsd:attribute name="standby" type="xsd:decimal" use="optional">
+  <xsd:complexType name="burn-in">
+    <xsd:attribute name="enabled" type="xsd:boolean" use="optional" default="true">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Time in seconds without user interaction before a screen saver is shown. Omit to disable the screen saver framework.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Zeit in Sekunden ohne Benutzerinteraktion, bevor ein Bildschirmschoner angezeigt wird. Weglassen deaktiviert das Framework.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Enable the OLED burn-in protection (pixel shift). This is independent of the screen savers.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Aktiviert den OLED-Einbrennschutz (Pixelverschiebung). Dies ist unabhängig von den Bildschirmschonern.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>
-    <xsd:attribute name="default" type="xsd:string" use="optional">
+    <xsd:attribute name="interval" type="xsd:decimal" use="optional" default="300">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Name of the default screen saver: clock, black, slideshow, snowfall or fireworks.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Name des Standard-Bildschirmschoners: clock, black, slideshow, snowfall oder fireworks.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Seconds between two pixel shifts.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Sekunden zwischen zwei Pixelverschiebungen.</xsd:documentation>
+        <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="radius" type="xsd:integer" use="optional" default="4">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Maximum shift in pixels.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Maximale Verschiebung in Pixeln.</xsd:documentation>
+        <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="respect-reduced-motion" type="xsd:boolean" use="optional" default="true">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Disable the shift when the user prefers reduced motion.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Verschiebung deaktivieren, wenn der Benutzer reduzierte Bewegung bevorzugt.</xsd:documentation>
+        <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
+  </xsd:complexType>
+
+  <xsd:complexType name="screensaver">
+    <xsd:attribute name="name" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Screen saver to use: clock, black, slideshow, snowfall or fireworks. Defaults to clock.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Zu verwendender Bildschirmschoner: clock, black, slideshow, snowfall oder fireworks. Standard ist clock.</xsd:documentation>
+        <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="priority" type="xsd:integer" use="optional" default="0">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Priority of this screen saver. When several entries match, the one with the highest priority is shown.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Priorität dieses Bildschirmschoners. Wenn mehrere Einträge zutreffen, wird der mit der höchsten Priorität angezeigt.</xsd:documentation>
+        <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="from" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Optional start of the time window ("MM-DDTHH:mm" yearly or "YYYY-MM-DDTHH:mm"). Together with "to" the entry is only eligible inside this window.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Optionaler Beginn des Zeitfensters ("MM-DDTHH:mm" jährlich oder "YYYY-MM-DDTHH:mm"). Zusammen mit "to" ist der Eintrag nur in diesem Fenster gültig.</xsd:documentation>
+        <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="to" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Optional end of the time window, see "from".</xsd:documentation>
+        <xsd:documentation xml:lang="de">Optionales Ende des Zeitfensters, siehe "from".</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>
@@ -614,17 +659,10 @@
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>
-    <xsd:attribute name="rules" type="xsd:string" use="optional">
+    <xsd:attribute name="standby" type="xsd:decimal" use="optional">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Semicolon separated schedule rules "name@from..to" that override the default screen saver. Times are yearly recurring "MM-DDTHH:mm" or absolute "YYYY-MM-DDTHH:mm".</xsd:documentation>
-        <xsd:documentation xml:lang="de">Semikolon-getrennte Zeitplan-Regeln "Name@von..bis", die den Standard-Bildschirmschoner überschreiben. Zeiten sind jährlich wiederkehrend "MM-DDTHH:mm" oder absolut "YYYY-MM-DDTHH:mm".</xsd:documentation>
-        <xsd:appinfo>level:expert</xsd:appinfo>
-      </xsd:annotation>
-    </xsd:attribute>
-    <xsd:attribute name="burn-in" type="xsd:boolean" use="optional" default="true">
-      <xsd:annotation>
-        <xsd:documentation xml:lang="en">Enable the independent OLED burn-in protection (pixel shift) for screen savers that support it.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Aktiviert den unabhängigen OLED-Einbrennschutz (Pixelverschiebung) für Bildschirmschoner, die ihn unterstützen.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Time in seconds without user interaction before a screen saver is shown. Omit to disable the framework.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Zeit in Sekunden ohne Benutzerinteraktion, bevor ein Bildschirmschoner angezeigt wird. Weglassen deaktiviert das Framework.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>
@@ -647,7 +685,8 @@
       <xsd:element name="notifications" type="notifications" />
       <xsd:element name="files" type="files" />
       <xsd:element name="templates" type="templates" />
-      <xsd:element name="screensaver" type="screensaver" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="screensaver" type="screensaver" minOccurs="0" maxOccurs="unbounded"/>
+      <xsd:element name="burn-in" type="burn-in" minOccurs="0" maxOccurs="1"/>
     </xsd:choice>
   </xsd:complexType>
 

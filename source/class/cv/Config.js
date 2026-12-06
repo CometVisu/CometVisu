@@ -146,24 +146,35 @@ qx.Class.define('cv.Config', {
     screensaverValues: null,
 
     /**
-     * URL override for the screen saver schedule rules (#1530),
-     * a `name@from..to;...` string.
-     * @type {String|null}
-     */
-    screensaverRules: null,
-
-    /**
-     * URL override for the screen saver burn-in protection (#1530).
-     * @type {Boolean|null}
-     */
-    screensaverBurnIn: null,
-
-    /**
      * URL override for screen saver specific options (#1530),
      * a `key=value;key=value` string.
      * @type {String|null}
      */
     screensaverOptions: null,
+
+    /**
+     * URL override for the independent OLED burn-in protection (#1530).
+     * @type {Boolean|null}
+     */
+    burnIn: null,
+
+    /**
+     * URL override for the burn-in shift interval in seconds (#1530).
+     * @type {Number|null}
+     */
+    burnInInterval: null,
+
+    /**
+     * URL override for the burn-in shift radius in pixels (#1530).
+     * @type {Number|null}
+     */
+    burnInRadius: null,
+
+    /**
+     * URL override for whether burn-in respects `prefers-reduced-motion` (#1530).
+     * @type {Boolean|null}
+     */
+    burnInRespectReducedMotion: null,
     /**
      * Maturity level
      * @type {var}
@@ -542,19 +553,30 @@ qx.Class.define('cv.Config', {
       cv.Config.screensaverValues = req.queryKey.screensaver_values;
     }
 
-    if (req.queryKey.screensaver_rules) {
-      // optional schedule rules, e.g. "fireworks@12-31T23:59..01-01T00:05" (#1530)
-      cv.Config.screensaverRules = req.queryKey.screensaver_rules;
-    }
-
-    if (req.queryKey.screensaver_burn_in) {
-      // optional burn-in (pixel shift) toggle (#1530)
-      cv.Config.screensaverBurnIn = req.queryKey.screensaver_burn_in === 'true';
-    }
-
     if (req.queryKey.screensaver_options) {
       // optional screen saver specific options, e.g. directory/delay/message (#1530)
       cv.Config.screensaverOptions = req.queryKey.screensaver_options;
+    }
+
+    if (req.queryKey.burn_in) {
+      // independent burn-in (pixel shift) toggle (#1530)
+      cv.Config.burnIn = req.queryKey.burn_in === 'true';
+    }
+
+    if (req.queryKey.burn_in_interval) {
+      // burn-in shift interval in seconds (#1530)
+      cv.Config.burnInInterval = parseFloat(req.queryKey.burn_in_interval);
+    }
+
+    if (req.queryKey.burn_in_radius) {
+      // burn-in shift radius in pixels (#1530)
+      cv.Config.burnInRadius = parseInt(req.queryKey.burn_in_radius, 10);
+    }
+
+    if (req.queryKey.burn_in_respect_reduced_motion) {
+      // whether burn-in respects prefers-reduced-motion (#1530)
+      cv.Config.burnInRespectReducedMotion =
+        req.queryKey.burn_in_respect_reduced_motion === 'true';
     }
 
     if (req.queryKey.design) {

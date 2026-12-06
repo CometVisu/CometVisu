@@ -73,40 +73,52 @@ konfiguriert. Dazu dient ein ``<screensaver>``-Element in ``<meta>``
 .. code-block:: xml
 
     <meta>
-      <screensaver standby="45" default="slideshow"
-                   values="1/2/3:Außen"
-                   rules="fireworks@12-31T23:59..01-01T00:05"
-                   burn-in="true"
-                   options="directory=media/slides;delay=10;transition=soft"/>
+      <!-- immer verfügbarer Standard (niedrigste Priorität) -->
+      <screensaver name="clock" priority="0" standby="45"
+                   values="1/2/3:Außen"/>
+
+      <!-- Bildschirmschoner mit höherer Priorität, nur im Zeitfenster -->
+      <screensaver name="fireworks" priority="10"
+                   from="12-31T23:59" to="01-01T00:05"
+                   options="message=Frohes neues Jahr"/>
+
+      <!-- unabhängiger OLED-Einbrennschutz -->
+      <burn-in enabled="true" interval="300" radius="4"/>
     </meta>
 
-``standby="45"``
-    Zeit in Sekunden ohne Benutzerinteraktion, bevor ein Bildschirmschoner
-    angezeigt wird. Weglassen deaktiviert das Framework.
+Jedes ``<screensaver>``-Element konfiguriert einen Bildschirmschoner. Wenn
+mehrere gleichzeitig zutreffen, wird der mit der höchsten ``priority``
+angezeigt. Einträge mit ``from``/``to`` sind nur in diesem Zeitfenster gültig;
+Einträge ohne Zeitfenster sind immer gültig (Standard).
 
-``default="clock"``
-    Name des Standard-Bildschirmschoners. Eingebaut sind ``clock``,
-    ``black``, ``slideshow``, ``snowfall`` und ``fireworks``. Standard ist
-    ``clock``.
+``name="clock"``
+    Zu verwendender Bildschirmschoner: ``clock``, ``black``, ``slideshow``,
+    ``snowfall`` oder ``fireworks``.
+
+``priority="0"``
+    Höhere Werte gewinnen, wenn mehrere Einträge zutreffen.
+
+``from`` / ``to``
+    Optionales Zeitfenster, jährlich (``MM-DDTHH:mm``) oder absolut
+    (``YYYY-MM-DDTHH:mm``). Ein zutreffender Eintrag wird beim Start seines
+    Zeitfensters aktiv angezeigt.
 
 ``values="1/2/3:Außen,1/2/4:Innen"``
-    Komma-getrennte Adressen (oder ``Adresse:Bezeichnung``-Paare), die der
-    Bildschirmschoner ``clock`` live anzeigt.
+    Adressen, die der Bildschirmschoner ``clock`` live anzeigt.
 
-``rules="fireworks@12-31T23:59..01-01T00:05"``
-    Semikolon-getrennte Zeitplan-Regeln, die den Standard-Bildschirmschoner
-    überschreiben. Jede Regel hat die Form ``Name@von..bis``. Zeiten sind
-    entweder jährlich wiederkehrend (``MM-DDTHH:mm``) oder absolut
-    (``YYYY-MM-DDTHH:mm``). Eine Regel zeigt ihren Bildschirmschoner aktiv beim
-    Start ihres Zeitfensters und versteckt ihn wieder am Ende.
-
-``burn-in="true"``
-    Ein-/Ausschalten des unabhängigen OLED-Einbrennschutzes (Pixelverschiebung).
+``standby="45"``
+    Timeout des Frameworks in Sekunden. Muss nur einmal (an einem Eintrag)
+    gesetzt werden.
 
 ``options="directory=media/slides;delay=10;transition=soft"``
     Bildschirmschoner-spezifische Optionen als semikolon-getrennte
     ``key=value``-Paare. Die unterstützten Schlüssel hängen vom gewählten
     Bildschirmschoner ab (siehe unten).
+
+Der Einbrennschutz wird vollständig getrennt von den Bildschirmschonern über
+ein eigenes ``<burn-in>``-Element konfiguriert (``enabled``, ``interval`` in
+Sekunden, ``radius`` in Pixeln, ``respect-reduced-motion``). Bildschirmschoner
+entscheiden nur, ob sie ein Ziel für die Pixelverschiebung bereitstellen.
 
 Verfügbare Bildschirmschoner
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

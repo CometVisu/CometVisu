@@ -19,38 +19,55 @@
 
 /**
  * The screen saver configuration is not page related and therefore lives in
- * the meta section (<meta> for pure, <cv-meta> for tile).
+ * the meta section (<meta> for pure, <cv-meta> for tile). Burn-in protection
+ * has its own element there.
  */
 describe('testing the screen saver meta configuration', function () {
-  it('finds the screensaver element in the pure meta section', function () {
+  it('finds multiple screensaver entries in the pure meta section', function () {
     const xml = new DOMParser().parseFromString(
-      '<pages design="pure"><meta><screensaver standby="45" default="black"/></meta><page/></pages>',
+      '<pages design="pure"><meta>' +
+        '<screensaver name="clock" priority="0" standby="45"/>' +
+        '<screensaver name="fireworks" priority="10" from="12-31T23:59" to="01-01T00:05"/>' +
+        '</meta><page/></pages>',
       'application/xml'
     );
 
-    const element = cv.TemplateEngine.getInstance()._findScreensaverConfig(xml.documentElement);
+    const elements = cv.TemplateEngine.getInstance()._findScreensaverConfigs(xml.documentElement);
 
-    expect(element).not.toBeNull();
-    expect(element.getAttribute('standby')).toBe('45');
-    expect(element.getAttribute('default')).toBe('black');
+    expect(elements.length).toBe(2);
+    expect(elements[0].getAttribute('name')).toBe('clock');
+    expect(elements[1].getAttribute('priority')).toBe('10');
   });
 
-  it('finds the screensaver element in the tile cv-meta section', function () {
+  it('finds the screensaver entries in the tile cv-meta section', function () {
     const xml = new DOMParser().parseFromString(
-      '<config><cv-meta><screensaver standby="30" default="slideshow"/></cv-meta><main/></config>',
+      '<config><cv-meta><screensaver name="slideshow" priority="5"/></cv-meta><main/></config>',
       'application/xml'
     );
 
-    const element = cv.TemplateEngine.getInstance()._findScreensaverConfig(xml.documentElement);
+    const elements = cv.TemplateEngine.getInstance()._findScreensaverConfigs(xml.documentElement);
 
-    expect(element).not.toBeNull();
-    expect(element.getAttribute('standby')).toBe('30');
-    expect(element.getAttribute('default')).toBe('slideshow');
+    expect(elements.length).toBe(1);
+    expect(elements[0].getAttribute('name')).toBe('slideshow');
   });
 
-  it('returns null when no screensaver element is configured', function () {
+  it('finds the independent burn-in element', function () {
+    const xml = new DOMParser().parseFromString(
+      '<pages design="pure"><meta><burn-in interval="120" radius="2"/></meta><page/></pages>',
+      'application/xml'
+    );
+
+    const element = cv.TemplateEngine.getInstance()._findBurnInConfig(xml.documentElement);
+
+    expect(element).not.toBeNull();
+    expect(element.getAttribute('interval')).toBe('120');
+  });
+
+  it('returns empty results when nothing is configured', function () {
     const xml = new DOMParser().parseFromString('<pages design="pure"><meta/><page/></pages>', 'application/xml');
+    const instance = cv.TemplateEngine.getInstance();
 
-    expect(cv.TemplateEngine.getInstance()._findScreensaverConfig(xml.documentElement)).toBeNull();
+    expect(instance._findScreensaverConfigs(xml.documentElement)).toEqual([]);
+    expect(instance._findBurnInConfig(xml.documentElement)).toBeNull();
   });
 });

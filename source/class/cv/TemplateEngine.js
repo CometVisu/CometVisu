@@ -361,10 +361,22 @@ qx.Class.define('cv.TemplateEngine', {
       settings.structure = structure;
 
       // optional screen saver framework (#1530). It is not page related, so it
-      // is configured in the <meta> (pure) / <cv-meta> (tile) section.
-      const screensaverElement = this._findScreensaverConfig(rootNode);
-      if (screensaverElement) {
-        Object.assign(settings, cv.ui.screensaver.Manager.parseConfig(screensaverElement));
+      // is configured in the <meta> (pure) / <cv-meta> (tile) section. Multiple
+      // <screensaver> entries are selected by their priority and time window.
+      const screensaverEntries = this._findScreensaverConfigs(rootNode).map(element =>
+        cv.ui.screensaver.Manager.parseScreenSaverConfig(element)
+      );
+      if (screensaverEntries.length) {
+        settings.screenSavers = screensaverEntries;
+        const withStandby = screensaverEntries.find(entry => entry.standby !== null);
+        if (withStandby) {
+          settings.standbyTime = withStandby.standby;
+        }
+      }
+      // burn-in protection is configured independently of the screen savers
+      const burnInElement = this._findBurnInConfig(rootNode);
+      if (burnInElement) {
+        Object.assign(settings, cv.ui.screensaver.Manager.parseBurnInConfig(burnInElement));
       }
 
       // design by url
@@ -509,24 +521,54 @@ qx.Class.define('cv.TemplateEngine', {
     },
 
     /**
-     * Find the `<screensaver>` configuration element inside the meta section.
+     * Find all `<screensaver>` configuration elements inside the meta section.
      *
      * @param rootNode {Element} config root (`<pages>` or `<config>`)
-     * @return {Element|null} the `<screensaver>` element
+     * @return {Array<Element>} the `<screensaver>` elements
      */
-    _findScreensaverConfig(rootNode) {
+    _findScreensaverConfigs(rootNode) {
+      const result = [];
+      const meta = this._findMetaElement(rootNode);
+      if (meta) {
+        for (let i = 0; i < meta.children.length; i++) {
+          if ((meta.children[i].tagName || '').toLowerCase() === 'screensaver') {
+            result.push(meta.children[i]);
+          }
+        }
+      }
+      return result;
+    },
+
+    /**
+     * Find the `<burn-in>` configuration element inside the meta section.
+     *
+     * @param rootNode {Element} config root (`<pages>` or `<config>`)
+     * @return {Element|null} the `<burn-in>` element
+     */
+    _findBurnInConfig(rootNode) {
+      const meta = this._findMetaElement(rootNode);
+      if (meta) {
+        for (let i = 0; i < meta.children.length; i++) {
+          if ((meta.children[i].tagName || '').toLowerCase() === 'burn-in') {
+            return meta.children[i];
+          }
+        }
+      }
+      return null;
+    },
+
+    /**
+     * @param rootNode {Element} config root (`<pages>` or `<config>`)
+     * @return {Element|null} the meta element (`<meta>` or `<cv-meta>`)
+     */
+    _findMetaElement(rootNode) {
       if (!rootNode || !rootNode.children) {
         return null;
       }
       for (let i = 0; i < rootNode.children.length; i++) {
-        const meta = rootNode.children[i];
-        const tag = (meta.tagName || '').toLowerCase();
+        const tag = (rootNode.children[i].tagName || '').toLowerCase();
         if (tag === 'meta' || tag === 'cv-meta') {
-          for (let j = 0; j < meta.children.length; j++) {
-            if ((meta.children[j].tagName || '').toLowerCase() === 'screensaver') {
-              return meta.children[j];
-            }
-          }
+          return rootNode.children[i];
         }
       }
       return null;

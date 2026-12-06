@@ -68,39 +68,50 @@ structure) or ``<cv-meta>`` (tile structure):
 .. code-block:: xml
 
     <meta>
-      <screensaver standby="45" default="slideshow"
-                   values="1/2/3:Outside"
-                   rules="fireworks@12-31T23:59..01-01T00:05"
-                   burn-in="true"
-                   options="directory=media/slides;delay=10;transition=soft"/>
+      <!-- always available default (lowest priority) -->
+      <screensaver name="clock" priority="0" standby="45"
+                   values="1/2/3:Outside"/>
+
+      <!-- higher priority screen saver, only during its time window -->
+      <screensaver name="fireworks" priority="10"
+                   from="12-31T23:59" to="01-01T00:05"
+                   options="message=Happy New Year"/>
+
+      <!-- independent OLED burn-in protection -->
+      <burn-in enabled="true" interval="300" radius="4"/>
     </meta>
 
-``standby="45"``
-    Time in seconds without user interaction before a screen saver is shown.
-    Omit to disable the framework.
+Each ``<screensaver>`` element configures one screen saver. When several match
+at the same time, the one with the highest ``priority`` is shown. Entries with
+``from``/``to`` are only eligible inside that window; entries without a window
+are always eligible (the default).
 
-``default="clock"``
-    Name of the default screen saver. Built-in screen savers are ``clock``,
-    ``black``, ``slideshow``, ``snowfall`` and ``fireworks``. Defaults to
-    ``clock``.
+``name="clock"``
+    Screen saver to use: ``clock``, ``black``, ``slideshow``, ``snowfall`` or
+    ``fireworks``.
+
+``priority="0"``
+    Higher values win when multiple entries match.
+
+``from`` / ``to``
+    Optional time window, yearly (``MM-DDTHH:mm``) or absolute
+    (``YYYY-MM-DDTHH:mm``). A matching entry is shown actively when its window
+    starts.
 
 ``values="1/2/3:Outside,1/2/4:Inside"``
-    Comma separated addresses (or ``address:label`` pairs) shown live by the
-    ``clock`` screen saver.
+    Addresses shown live by the ``clock`` screen saver.
 
-``rules="fireworks@12-31T23:59..01-01T00:05"``
-    Semicolon separated schedule rules that override the default screen saver.
-    Each rule has the form ``name@from..to``. Times are either yearly recurring
-    (``MM-DDTHH:mm``) or absolute (``YYYY-MM-DDTHH:mm``). A rule actively shows
-    its screen saver when its time window starts and hides it again when the
-    window ends.
-
-``burn-in="true"``
-    Enable or disable the independent OLED burn-in protection (pixel shift).
+``standby="45"``
+    Framework timeout in seconds. Only needs to be set once (on any entry).
 
 ``options="directory=media/slides;delay=10;transition=soft"``
     Screen saver specific options as semicolon separated ``key=value`` pairs.
     Supported keys depend on the selected screen saver (see below).
+
+Burn-in protection is configured completely separately from the screen savers
+via its own ``<burn-in>`` element (``enabled``, ``interval`` in seconds,
+``radius`` in pixels, ``respect-reduced-motion``). Screen savers only decide
+whether they provide a target for the pixel shift.
 
 Available screen savers
 ^^^^^^^^^^^^^^^^^^^^^^^

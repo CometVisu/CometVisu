@@ -27,13 +27,21 @@ describe('testing the screen saver manager', function () {
     cv.Config.standbyTime = null;
     cv.Config.screensaver = null;
     cv.Config.screensaverValues = null;
-    cv.Config.screensaverRules = null;
-    cv.Config.screensaverBurnIn = null;
-    cv.Config.configSettings.standbyTime = undefined;
-    cv.Config.configSettings.screensaver = undefined;
-    cv.Config.configSettings.screensaverValues = undefined;
-    cv.Config.configSettings.screensaverRules = undefined;
-    cv.Config.configSettings.screensaverBurnIn = undefined;
+    cv.Config.screensaverOptions = null;
+    cv.Config.burnIn = null;
+    cv.Config.burnInInterval = null;
+    cv.Config.burnInRadius = null;
+    cv.Config.burnInRespectReducedMotion = null;
+    const settings = cv.Config.configSettings;
+    settings.standbyTime = undefined;
+    settings.screensaver = undefined;
+    settings.screensaverValues = undefined;
+    settings.screensaverOptions = undefined;
+    settings.screenSavers = undefined;
+    settings.burnIn = undefined;
+    settings.burnInInterval = undefined;
+    settings.burnInRadius = undefined;
+    settings.burnInRespectReducedMotion = undefined;
   };
 
   const cleanDom = function () {
@@ -63,17 +71,6 @@ describe('testing the screen saver manager', function () {
     expect(values[2]).toEqual({ address: '1/2/5', label: 'Inside' });
   });
 
-  it('parses schedule rules', function () {
-    const rules = cv.ui.screensaver.Manager.parseRules(
-      'fireworks@12-31T23:59..01-01T00:05; clock@2027-06-01T08:00..2027-06-01T09:00'
-    );
-
-    expect(rules.length).toBe(2);
-    expect(rules[0]).toEqual({ name: 'fireworks', from: '12-31T23:59', to: '01-01T00:05' });
-    expect(rules[1].name).toBe('clock');
-    expect(rules[1].from).toBe('2027-06-01T08:00');
-  });
-
   it('parses saver options', function () {
     const options = cv.ui.screensaver.Manager.parseOptions('directory=media/slides;delay=10;shuffle');
 
@@ -82,22 +79,36 @@ describe('testing the screen saver manager', function () {
     expect(options.shuffle).toBe(true);
   });
 
-  it('parses a <screensaver> meta element', function () {
+  it('parses a <screensaver> element including priority', function () {
     const xml = new DOMParser().parseFromString(
-      '<pages><meta><screensaver standby="45" default="black" values="1/2/3:Outside" ' +
-        'rules="fireworks@12-31T23:59..01-01T00:05" burn-in="false" options="message=Hi"/>' +
-        '</meta><page/></pages>',
+      '<pages><meta><screensaver name="fireworks" priority="7" from="12-31T23:59" to="01-01T00:05" ' +
+        'standby="45" values="1/2/3:Outside" options="message=Hi"/></meta><page/></pages>',
       'application/xml'
     );
 
-    const config = cv.ui.screensaver.Manager.parseConfig(xml.querySelector('screensaver'));
+    const config = cv.ui.screensaver.Manager.parseScreenSaverConfig(xml.querySelector('screensaver'));
 
-    expect(config.standbyTime).toBe(45);
-    expect(config.screensaver).toBe('black');
-    expect(config.screensaverValues).toBe('1/2/3:Outside');
-    expect(config.screensaverRules).toContain('fireworks');
-    expect(config.screensaverBurnIn).toBe(false);
-    expect(config.screensaverOptions).toBe('message=Hi');
+    expect(config.name).toBe('fireworks');
+    expect(config.priority).toBe(7);
+    expect(config.from).toBe('12-31T23:59');
+    expect(config.to).toBe('01-01T00:05');
+    expect(config.standby).toBe(45);
+    expect(config.values).toBe('1/2/3:Outside');
+    expect(config.options.message).toBe('Hi');
+  });
+
+  it('parses the independent <burn-in> element', function () {
+    const xml = new DOMParser().parseFromString(
+      '<pages><meta><burn-in enabled="false" interval="120" radius="2" respect-reduced-motion="false"/></meta><page/></pages>',
+      'application/xml'
+    );
+
+    const config = cv.ui.screensaver.Manager.parseBurnInConfig(xml.querySelector('burn-in'));
+
+    expect(config.burnIn).toBe(false);
+    expect(config.burnInInterval).toBe(120);
+    expect(config.burnInRadius).toBe(2);
+    expect(config.burnInRespectReducedMotion).toBe(false);
   });
 
   it('registers all built-in screen savers', function () {
@@ -128,7 +139,10 @@ describe('testing the screen saver manager', function () {
 
   it('shows the default clock screen saver with live values', function () {
     cv.data.Model.getInstance().onUpdate('1/2/3', '21.5');
-    manager.init({ idleTime: 45, values: [{ address: '1/2/3', label: 'Outside' }] });
+    manager.init({
+      idleTime: 45,
+      configuredScreenSavers: [{ name: 'clock', priority: 0, values: '1/2/3:Outside' }]
+    });
 
     manager.show();
 
@@ -152,34 +166,57 @@ describe('testing the screen saver manager', function () {
     expect(manager.isVisible()).toBe(true);
   });
 
-  it('actively shows a scheduled screen saver and hides it again at the end', function () {
+  it('selects the configured screen saver with the highest priority', function () {
     manager.init({
       idleTime: 45,
-      rules: [{ name: 'fireworks', from: '12-24T20:00', to: '12-25T06:00' }]
+      configuredScreenSavers: [
+        { name: 'clock', priority: 0 },
+        { name: 'slideshow', priority: 5, from: '12-24T20:00', to: '12-25T06:00' },
+        { name: 'fireworks', priority: 10, from: '12-24T22:00', to: '12-24T23:00' }
+      ]
+    });
+
+    const select = date => manager._selectConfiguredScreenSaver(date);
+
+    expect(select(new Date(2026, 11, 24, 12, 0)).name).toBe('clock');
+    expect(select(new Date(2026, 11, 24, 21, 0)).name).toBe('slideshow');
+    expect(select(new Date(2026, 11, 24, 22, 30)).name).toBe('fireworks');
+    expect(select(new Date(2026, 11, 25, 0, 0)).name).toBe('slideshow');
+  });
+
+  it('actively shows a scheduled screen saver and falls back to the default', function () {
+    manager.init({
+      idleTime: 45,
+      configuredScreenSavers: [
+        { name: 'clock', priority: 0 },
+        { name: 'fireworks', priority: 10, from: '12-24T20:00', to: '12-25T06:00' }
+      ]
     });
 
     manager._onScheduleTick(new Date(2026, 11, 24, 21, 0));
-
     expect(manager.isVisible()).toBe(true);
     expect(manager.getActiveScreenSaver()).toBe('fireworks');
     expect(document.querySelector('.cv-screensaver-fireworks')).not.toBeNull();
 
     manager._onScheduleTick(new Date(2026, 11, 25, 7, 0));
-
-    expect(manager.isVisible()).toBe(false);
+    expect(manager.isVisible()).toBe(true);
+    expect(manager.getActiveScreenSaver()).toBe('clock');
   });
 
-  it('handles schedule rules that wrap around the new year', function () {
+  it('handles schedule windows that wrap around the new year', function () {
     manager.init({
       idleTime: 45,
-      rules: [{ name: 'fireworks', from: '12-31T23:59', to: '01-01T00:05' }]
+      configuredScreenSavers: [
+        { name: 'clock', priority: 0 },
+        { name: 'fireworks', priority: 10, from: '12-31T23:59', to: '01-01T00:05' }
+      ]
     });
 
-    const active = manager._findActiveRule(new Date(2027, 0, 1, 0, 1));
-    expect(active).not.toBeNull();
+    const active = manager._selectConfiguredScreenSaver(new Date(2027, 0, 1, 0, 1));
     expect(active.name).toBe('fireworks');
 
-    expect(manager._findActiveRule(new Date(2026, 11, 31, 22, 0))).toBeNull();
+    const inactive = manager._selectConfiguredScreenSaver(new Date(2026, 11, 31, 22, 0));
+    expect(inactive.name).toBe('clock');
   });
 
   it('exposes an API to trigger a screen saver (future GA hook)', function () {
@@ -205,6 +242,9 @@ describe('testing the screen saver manager', function () {
     FakeSaver.prototype.getBurnInTarget = function () {
       return null;
     };
+    FakeSaver.prototype.shouldBlendIn = function () {
+      return true;
+    };
 
     manager.init({ idleTime: 45 });
     manager.registerScreenSaver('fake', FakeSaver);
@@ -217,8 +257,11 @@ describe('testing the screen saver manager', function () {
     expect(document.querySelector('.fake-saver')).not.toBeNull();
   });
 
-  it('passes saver specific options to the saver', function () {
-    manager.init({ idleTime: 45, options: { message: 'Happy Birthday' } });
+  it('passes saver specific options to the selected entry', function () {
+    manager.init({
+      idleTime: 45,
+      configuredScreenSavers: [{ name: 'fireworks', priority: 0, options: { message: 'Happy Birthday' } }]
+    });
 
     manager.trigger('fireworks');
 
@@ -276,7 +319,9 @@ describe('testing the screen saver manager', function () {
   it('shows a slideshow from an explicit image list', function () {
     manager.init({
       idleTime: 45,
-      options: { images: 'a.jpg,b.jpg,c.jpg', delay: 5, transition: 'hard' }
+      configuredScreenSavers: [
+        { name: 'slideshow', priority: 0, options: { images: 'a.jpg,b.jpg,c.jpg', delay: 5, transition: 'hard' } }
+      ]
     });
 
     manager.trigger('slideshow');
@@ -328,7 +373,7 @@ describe('testing the screen saver manager', function () {
   });
 
   it('cleans up its DOM and listeners when destroyed', function () {
-    manager.init({ idleTime: 45, values: [{ address: '1/2/3', label: '' }] });
+    manager.init({ idleTime: 45, values: '1/2/3' });
     manager.show();
 
     manager.destroy();
