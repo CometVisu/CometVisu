@@ -131,11 +131,11 @@ Zum Umschalten einer Seite per Bus-Botschaft wird das
 ``blacklist`` wird festgelegt, auf welche Werte und auf welche Client-IDs
 reagiert wird (siehe :ref:`systemtrigger` für Beispiele).
 
-.. note:: Bis zur Config-Version 9 wurde der Seitenwechsel direkt am
+.. note:: Bis CometVisu 1.0.x wurde der Seitenwechsel direkt am
     ``<page>``-Element über die Attribute ``ga``, ``transform`` und ``clients``
-    konfiguriert. Seit Config-Version 10 übernimmt das
-    ``systemtrigger``-Widget diese Aufgabe. Bestehende Konfigurationen werden
-    beim Laden automatisch konvertiert und auf Config-Version 10 angehoben.
+    konfiguriert. Seit CometVisu 1.1.0 übernimmt das ``systemtrigger``-Widget
+    diese Aufgabe. Bestehende Konfigurationen werden beim Laden automatisch
+    konvertiert.
 
 XML Syntax
 ----------

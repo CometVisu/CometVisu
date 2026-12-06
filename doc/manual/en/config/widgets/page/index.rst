@@ -104,11 +104,11 @@ To switch a page by a bus message use the
 define which values and which client IDs trigger the switch (see
 :ref:`systemtrigger` for examples).
 
-.. note:: Up to config version 9 the page switch was configured directly on the
+.. note:: Up to CometVisu 1.0.x the page switch was configured directly on the
     ``<page>`` element with the ``ga``, ``transform`` and ``clients``
-    attributes. Since config version 10 the ``systemtrigger`` widget provides
-    this feature. Existing configurations are converted automatically on load
-    and raised to config version 10.
+    attributes. Since CometVisu 1.1.0 the ``systemtrigger`` widget provides
+    this feature. Existing configurations are converted automatically when
+    they are loaded.
 
 
 Allowed child-elements and their attributes
