@@ -67,7 +67,6 @@ kann innerhalb der Visu navigiert werden.
     colorchooser/index
     designtoggle/index
     themetoggle/index
-    systemtrigger/index
     imagetrigger/index
     infoaction/index
     infotrigger/index

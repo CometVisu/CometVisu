@@ -85,7 +85,7 @@ Unter-Seite als erstes anzuzeigen, die dem Raum entspricht.
 entsprechende Client-ID zugewiesen.
 
 Gewisse Widgets können sich in Abhängigkeit der Client-ID unterschiedlich
-verhalten, z.B. kann beim :ref:`systemtrigger <systemtrigger>`-Widget
+verhalten, z.B. kann beim :ref:`systemtrigger <systemtrigger>`-Element
 ausgewählt werden, welche Clients auf eine Aufforderung über den Bus
 mit einem Seitenwechsel reagieren sollen.
 

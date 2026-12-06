@@ -50,7 +50,7 @@ qx.Class.define('cv.parser.pure.MetaParser', {
     },
 
     /**
-     * Parse global <code>systemtrigger</code> widgets placed inside the
+     * Parse global <code>systemtrigger</code> elements placed inside the
      * <code>meta</code> element. They are instantiated directly because they
      * are not part of a page and therefore have no DOM element.
      * @param xml {XMLDocument}

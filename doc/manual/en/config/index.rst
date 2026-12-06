@@ -73,9 +73,13 @@ in the footer or by appending check_config.php to the URL.
 
     hidden-config
     url-params
+    systemtrigger
 
 Exact descriptions of the available URL parameters can be found
 under :doc:`URL Parameters <url-params>`.
+
+Switching the design, the light/dark theme or the page by a bus message is
+described in :doc:`systemtrigger <systemtrigger>`.
 
 .. _visu-config-details:
 

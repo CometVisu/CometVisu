@@ -126,14 +126,14 @@ Bus initiierter Seitenwechsel
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Zum Umschalten einer Seite per Bus-Botschaft wird das
-:ref:`systemtrigger <systemtrigger>`-Widget mit ``target="page"`` im
+:ref:`systemtrigger <systemtrigger>`-Element mit ``target="page"`` im
 ``<meta>``-Element verwendet. Mit ``select``, ``value``, ``whitelist`` und
 ``blacklist`` wird festgelegt, auf welche Werte und auf welche Client-IDs
 reagiert wird (siehe :ref:`systemtrigger` für Beispiele).
 
 .. note:: Bis CometVisu 1.0.x wurde der Seitenwechsel direkt am
     ``<page>``-Element über die Attribute ``ga``, ``transform`` und ``clients``
-    konfiguriert. Seit CometVisu 1.1.0 übernimmt das ``systemtrigger``-Widget
+    konfiguriert. Seit CometVisu 1.1.0 übernimmt das ``systemtrigger``-Element
     diese Aufgabe. Bestehende Konfigurationen werden beim Laden automatisch
     konvertiert.
 

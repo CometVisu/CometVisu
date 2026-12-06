@@ -1,23 +1,25 @@
 .. _systemtrigger:
 
-Das SystemTrigger Widget
-========================
+Das systemtrigger-Element
+=========================
 
 .. api-doc:: SystemTrigger
 
 Beschreibung
 ------------
 
-Unsichtbares Widget, das eine Backend-Adresse (z.B. eine KNX-Gruppenadresse)
-mit einem System-Ziel verbindet. So kann eine Gruppenadresse das Design, den
-Hell/Dunkel-Modus oder die aktuelle Seite umschalten:
+Unsichtbares Element im ``<meta>``-Bereich, das eine Backend-Adresse (z.B. eine
+KNX-Gruppenadresse) mit einem System-Ziel verbindet. So kann eine
+Gruppenadresse das Design, den Hell/Dunkel-Modus oder die aktuelle Seite
+umschalten:
 
 * ``target="design"`` - Design wechseln
 * ``target="theme"`` - zwischen Hell und Dunkel wechseln
 * ``target="page"`` - zu einer Seite navigieren
 
-Das Widget wird im ``<meta>``-Element platziert, damit es auf allen Seiten
-aktiv ist - unabhängig von der gerade angezeigten Seite.
+Es wird nicht angezeigt und gehört zu keiner Seite. Es wird im
+``<meta>``-Element platziert, damit es auf allen Seiten aktiv ist - unabhängig
+von der gerade angezeigten Seite.
 
 Der eingehende Adresswert kann der reine Name (z.B. ``metal``) oder eine Zahl
 sein. Ist ``select`` gesetzt, wird eine Zahl als Index in die komma-getrennte
@@ -52,7 +54,7 @@ Erlaubte Attribute im SystemTrigger-Element
 
 ``whitelist``
    Komma-getrennte Liste von Client-ID-Mustern. Wenn gesetzt, reagiert das
-   Widget nur auf Clients, deren ID einem der Muster entspricht.
+   Element nur auf Clients, deren ID einem der Muster entspricht.
 
 ``blacklist``
    Komma-getrennte Liste von Client-ID-Mustern, die nie reagieren - unabhängig
@@ -61,7 +63,7 @@ Erlaubte Attribute im SystemTrigger-Element
 Muster unterstützen ``*`` (beliebig viele Zeichen) und ``?`` (genau ein
 Zeichen). Zum Beispiel passt ``visu-*`` auf ``visu-floor`` und ``visu-kitchen``;
 ``visu-?`` passt auf ``visu-a``, aber nicht auf ``visu-ab``. Ohne Whitelist
-reagiert das Widget auf alle Clients, ein Client aus der Blacklist nie. Beides
+reagiert das Element auf alle Clients, ein Client aus der Blacklist nie. Beides
 kann kombiniert werden: Ein Client muss zur Whitelist passen und darf nicht in
 der Blacklist stehen.
 

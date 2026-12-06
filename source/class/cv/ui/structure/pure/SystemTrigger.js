@@ -61,7 +61,7 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
 
     /**
      * Optional comma separated list of client ID patterns. When set, the
-     * widget only acts on clients whose ID matches one of the patterns.
+     * element only acts on clients whose ID matches one of the patterns.
      * Patterns support "*" (any number of characters) and "?" (one
      * character), e.g. "visu-*" or "visu-?".
      */
@@ -101,7 +101,7 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
     /** last value we applied to / received from the target */
     __lastTargetValue: null,
 
-    // overridden: the widget is invisible
+    // overridden: the element is invisible
     getDomString() {
       return '<div class="widget systemtrigger" style="display:none"></div>';
     },

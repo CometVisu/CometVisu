@@ -99,14 +99,14 @@ Bus initiated page switch
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 To switch a page by a bus message use the
-:ref:`systemtrigger <systemtrigger>` widget with ``target="page"`` inside the
+:ref:`systemtrigger <systemtrigger>` element with ``target="page"`` inside the
 ``<meta>`` element. ``select``, ``value``, ``whitelist`` and ``blacklist``
 define which values and which client IDs trigger the switch (see
 :ref:`systemtrigger` for examples).
 
 .. note:: Up to CometVisu 1.0.x the page switch was configured directly on the
     ``<page>`` element with the ``ga``, ``transform`` and ``clients``
-    attributes. Since CometVisu 1.1.0 the ``systemtrigger`` widget provides
+    attributes. Since CometVisu 1.1.0 the ``systemtrigger`` element provides
     this feature. Existing configurations are converted automatically when
     they are loaded.
 

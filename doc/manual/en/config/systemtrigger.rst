@@ -1,23 +1,24 @@
 .. _systemtrigger:
 
-The SystemTrigger widget
-========================
+The systemtrigger element
+=========================
 
 .. api-doc:: SystemTrigger
 
 Description
 -----------
 
-Invisible widget that connects a backend address (e.g. a KNX group address) to
-a system target, so a group address can switch the design, the light/dark theme
-or the current page:
+Invisible element inside the ``<meta>`` section that connects a backend address
+(e.g. a KNX group address) to a system target, so a group address can switch the
+design, the light/dark theme or the current page:
 
 * ``target="design"`` - switch the design
 * ``target="theme"`` - switch between light and dark mode
 * ``target="page"`` - navigate to a page
 
-Place the widget inside the ``<meta>`` element; it is then active on all pages,
-independent of the currently shown page.
+It is not displayed and not part of a page. Place it inside the ``<meta>``
+element; it is then active on all pages, independent of the currently shown
+page.
 
 The incoming address value can be the plain name (e.g. ``metal``) or a number.
 When ``select`` is set, a number is used as index into the comma separated list
@@ -49,7 +50,7 @@ Allowed attributes in the SystemTrigger-element
    only to e.g. a ``1`` and ignore a ``0``.
 
 ``whitelist``
-   Comma separated list of client ID patterns. When set, the widget only acts
+   Comma separated list of client ID patterns. When set, the element only acts
    on clients whose ID matches one of the patterns.
 
 ``blacklist``
@@ -59,7 +60,7 @@ Allowed attributes in the SystemTrigger-element
 Patterns support ``*`` (any number of characters) and ``?`` (exactly one
 character). For example ``visu-*`` matches ``visu-floor`` and ``visu-kitchen``;
 ``visu-?`` matches ``visu-a`` but not ``visu-ab``. Without a whitelist the
-widget acts on all clients, and a blacklisted client never acts. Both may be
+element acts on all clients, and a blacklisted client never acts. Both may be
 combined: a client must match the whitelist and must not match the blacklist.
 
 Allowed child-elements and their attributes

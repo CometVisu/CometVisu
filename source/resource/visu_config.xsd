@@ -1304,6 +1304,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="systemtrigger">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Invisible element inside the meta section that connects a backend address to a system target (design, theme or page). It is not displayed and not part of a page.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Unsichtbares Element im meta-Bereich, das eine Backend-Adresse mit einem System-Ziel (Design, Theme oder Seite) verbindet. Es wird nicht angezeigt und gehört zu keiner Seite.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:element name="layout" type="layout" minOccurs="0" maxOccurs="1"/>
       <xsd:element name="address" type="address" minOccurs="1" maxOccurs="unbounded"/>
