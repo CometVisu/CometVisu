@@ -181,6 +181,10 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
         cv.Config.maxMobileScreenWidth = settings.maxMobileScreenWidth;
       }
 
+      if (pagesElement.getAttribute('ack_timeout') !== null) {
+        cv.Config.ackTimeout = parseInt(pagesElement.getAttribute('ack_timeout'), 10);
+      }
+
       const globalClass = pagesElement.getAttribute('class');
       if (globalClass !== null) {
         document.querySelector('body').classList.add(globalClass);
