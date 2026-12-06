@@ -137,3 +137,61 @@ Im folgenden Beispiel wie folgt:
 
 **Die Farben können auch im HTML-Code angegeben werden. Zum Beispiel:
 #F33333**
+
+Plugin-Design-Tokens
+====================
+
+Einige Plugins zeichnen in ein Canvas, SVG oder eine Diagramm-Bibliothek und
+können CSS daher nicht direkt lesen. Sie lesen die folgenden Custom Properties
+über ``cv.util.DesignTokens``, sodass ein Design sie gestalten kann, ohne das
+Plugin-CSS zu ändern. Alle Tokens sind auf ``:root`` mit neutralen
+Standardwerten definiert; Designs können sie überschreiben, auch pro Farbmodus
+(``[data-theme="light|"]``).
+
+.. list-table::
+   :header-rows: 1
+
+   * - Token
+     - Verwendung / Bedeutung
+   * - ``--cv-chart-grid-color``
+     - Gitter- und Achsenfarbe von ``diagram``, ``diagram2`` und ``powerspectrum``
+   * - ``--cv-chart-background``, ``--cv-chart-label``
+     - Hintergrund und Achsenbeschriftung der Diagramme
+   * - ``--cv-chart-series-1`` … ``--cv-chart-series-5``
+     - Gemeinsame Serienfarben von ``diagram``, ``diagram2`` und ``powerspectrum``
+   * - ``--cv-chart-legend-*``, ``--cv-chart-tooltip-*``
+     - Legenden- und Tooltip-Farben der Diagramme
+   * - ``--cv-plugin-text``, ``--cv-plugin-muted-text``
+     - Text von RSS, RSS-Log und anderen Listen-Plugins
+   * - ``--cv-plugin-border``
+     - Rahmen von Plugin-Karten und -Listen
+   * - ``--cv-plugin-gauge-surface``, ``--cv-plugin-gauge-value``, ``--cv-plugin-gauge-pointer``
+     - ``gauge``-Oberfläche und steelseries-Farbnamen (z. B. ``RED``, ``BLUE``)
+
+Die ``--cv-chart-*``-Tokens sind die einzige Stelle, an der ein Design alle
+Diagramm-Plugins gestaltet: ``powerspectrum`` ist ebenfalls ein Diagramm und
+verwendet daher dieselben Tokens. Die ``--cv-plugin-*``-Tokens decken die
+allgemeinen Plugin-Oberflächen und das Canvas-Gauge ab. Wechselt das Design
+zwischen Hell- und Dunkelmodus, rendern Canvas- und Diagramm-Plugins automatisch
+mit den neuen Token-Werten neu.
+
+Semantische Plugin-Klassen
+--------------------------
+
+Damit Plugins ohne CSS-Hacks pro Plugin gestaltet werden können, verwenden sie
+die folgenden stabilen Klassen:
+
+- ``rss``: Wrapper, ``rss_inline``: die ``<ul>``-Liste (Größe über
+  ``--rss-width`` / ``--rss-height``)
+- ``rsslog``: Größe über ``--rsslog-width`` / ``--rsslog-height``; Zeilenfarben
+  über ``rsslogeven``, ``rsslogodd``, ``rsslog_separator``, ``rsslog_future*``
+- ``upnpcontroller``: Schaltflächen sind über ``upnpc-row`` gruppiert,
+  zentrierte Werte nutzen ``upnpc-center``
+- ``calllist`` / ``TR064_calllist``: die TR-064-Anrufliste ist eine semantische
+  ``<ul>``/``<li>``-Liste mit ``tr064-row`` und ``column-*``-Klassen statt einer
+  Tabelle
+- ``clock`` und ``clock-svg``: stabile Klassen am Clock-Actor und -SVG
+- ``strftime`` und ``strftime_value``: stabile Klassen am gerenderten Wert
+- ``openweathermap``: ``icon-set="design"`` fügt ``owm-icon-set-design``
+  hinzu, sodass ein Design die Wettersymbole ersetzen kann
+

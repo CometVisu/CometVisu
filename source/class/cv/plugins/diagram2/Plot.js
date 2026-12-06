@@ -63,6 +63,7 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
     );
 
     this._series = [];
+    this.__theme = this.__themeColors();
     this.__build();
   },
 
@@ -159,6 +160,8 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
     /** canvas and context used to measure the width of a label */
     __canvas: null,
     __context: null,
+    /** the design token colors, refreshed on every draw() */
+    __theme: null,
     /** the time range the user has panned or zoomed to, in milliseconds */
     _view: null,
     /** the value ranges the user has zoomed to, by axis number */
@@ -190,6 +193,42 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
     },
 
     /**
+     * Resolve the diagram colors from the design tokens. Everything a design does
+     * not define keeps the historical flot look (#1539).
+     *
+     * @return {Map} the resolved colors
+     * @private
+     */
+    __themeColors() {
+      const tokens = cv.util.DesignTokens.getInstance();
+      const P = cv.plugins.diagram2.Plot;
+      return {
+        background: tokens.chart('background', P.BACKGROUND),
+        label: tokens.chart('label', P.LABEL_COLOR),
+        legendBackground: tokens.chart('legend-background', P.LEGEND_BACKGROUND),
+        legendBorder: tokens.chart('legend-border', P.LEGEND_BOX_BORDER),
+        tooltipBackground: tokens.chart('tooltip-background', P.TOOLTIP_BACKGROUND),
+        tooltipBorder: tokens.chart('tooltip-border', P.TOOLTIP_BORDER),
+        tooltipColor: tokens.chart('tooltip-text', P.TOOLTIP_COLOR),
+        palette: tokens.palette()
+      };
+    },
+
+    /**
+     * The grid color to draw with. When the widget was not configured with a
+     * custom grid color the design token is used instead of the legacy default.
+     *
+     * @return {String} the grid color
+     * @private
+     */
+    __gridColor() {
+      if (this._options.gridcolor === '#81664B') {
+        return cv.util.DesignTokens.getInstance().chart('grid-color', this._options.gridcolor);
+      }
+      return this._options.gridcolor;
+    },
+
+    /**
      * Draws everything: grid, axes, graphs and legend. Doing nothing while the element has no
      * size is intended - the resize observer calls again as soon as it has one.
      */
@@ -200,6 +239,7 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
         return;
       }
 
+      this.__theme = this.__themeColors();
       const axes = this.__axes();
       const layout = this.__layout(width, height, axes);
       this._layout = layout;
@@ -283,8 +323,8 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
         .style('pointer-events', 'none')
         // measured on a flot diagram: the labels run in the size of the tick labels, in the grid color
         .style('font-size', this.__labelSize() + 'px')
-        .style('color', this._options.gridcolor)
-        .style('background-color', cv.plugins.diagram2.Plot.LEGEND_BACKGROUND);
+        .style('color', this.__gridColor())
+        .style('background-color', this.__theme.legendBackground);
 
       this._tooltip = d3
         .select(element)
@@ -296,9 +336,9 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
         .style('padding', '2px')
         .style('text-align', 'center')
         .style('pointer-events', 'none')
-        .style('border', '1px solid ' + cv.plugins.diagram2.Plot.TOOLTIP_BORDER)
-        .style('background-color', cv.plugins.diagram2.Plot.TOOLTIP_BACKGROUND)
-        .style('color', cv.plugins.diagram2.Plot.TOOLTIP_COLOR)
+        .style('border', '1px solid ' + this.__theme.tooltipBorder)
+        .style('background-color', this.__theme.tooltipBackground)
+        .style('color', this.__theme.tooltipColor)
         .style('opacity', 0.8);
 
       if (this._options.tooltip) {
@@ -771,7 +811,7 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
     },
 
     __drawGrid(layout) {
-      const color = this._options.gridcolor;
+      const color = this.__gridColor();
       const gridWidth = this._options.gridWidth;
       const gridOpacity = this._options.gridOpacity;
       const primary = layout.axes[0];
@@ -786,7 +826,7 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
         .attr('y', top)
         .attr('width', Math.max(0, layout.width - layout.margin.left - layout.margin.right))
         .attr('height', Math.max(0, bottom - top))
-        .attr('fill', cv.plugins.diagram2.Plot.BACKGROUND);
+        .attr('fill', this.__theme.background);
 
       layout.xValues.forEach(tick => {
         const position = layout.x(tick);
@@ -836,7 +876,7 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
         .attr('width', Math.max(0, layout.width - layout.margin.left - layout.margin.right - borderWidth))
         .attr('height', Math.max(0, bottom - top - borderWidth))
         .attr('fill', 'none')
-        .attr('stroke', this._options.gridcolor)
+        .attr('stroke', this.__gridColor())
         .attr('stroke-width', borderWidth);
     },
 
@@ -844,7 +884,7 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
       if (!this._options.showLabels) {
         return;
       }
-      const color = this._options.gridcolor;
+      const color = this.__gridColor();
 
       const xAxis = d3.axisBottom(layout.x).tickValues(layout.xValues).tickSizeOuter(0);
       if (layout.xFormat) {
@@ -860,7 +900,7 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
         .call(g =>
           g
             .selectAll('text')
-            .attr('fill', cv.plugins.diagram2.Plot.LABEL_COLOR)
+            .attr('fill', this.__theme.label)
             .style('font-size', layout.fontSize + 'px')
         )
         .call(g => g.selectAll('line,path').attr('stroke', color).attr('stroke-width', this._options.gridWidth))
@@ -977,7 +1017,7 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
      * @param x {Number} where the axis line sits
      */
     __drawYAxis(layout, axis, x) {
-      const color = this._options.gridcolor;
+      const color = this.__gridColor();
       const gridWidth = this._options.gridWidth;
       const left = axis.position === 'left';
       const range = axis.scale.range();
@@ -1000,7 +1040,7 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
         .call(g =>
           g
             .selectAll('text')
-            .attr('fill', cv.plugins.diagram2.Plot.LABEL_COLOR)
+            .attr('fill', this.__theme.label)
             .style('font-size', this.__labelSize() + 'px')
         )
         .call(g => g.selectAll('line,path').attr('stroke', color).attr('stroke-width', gridWidth));
@@ -1120,7 +1160,7 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
      * @return {String}
      */
     getColor(entry, index) {
-      const palette = cv.plugins.diagram2.Plot.COLORS;
+      const palette = this.__theme.palette;
 
       return entry.color || palette[index % palette.length];
     },
@@ -1161,7 +1201,7 @@ qx.Class.define('cv.plugins.diagram2.Plot', {
           .style('float', 'none')
           .style('margin-right', '0.4em')
           .style('padding', '1px')
-          .style('border', '1px solid ' + cv.plugins.diagram2.Plot.LEGEND_BOX_BORDER)
+          .style('border', '1px solid ' + this.__theme.legendBorder)
           .append('span')
           .style('display', 'block')
           .style('float', 'none')

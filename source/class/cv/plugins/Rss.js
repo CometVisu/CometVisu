@@ -30,6 +30,7 @@
  * @since 2011
  * @ignore(RSSParser)
  * @asset(plugins/rss/rss-parser.min.js)
+ * @asset(plugins/rss/rss.css)
  */
 qx.Class.define('cv.plugins.Rss', {
   extend: cv.ui.structure.pure.AbstractWidget,
@@ -114,9 +115,20 @@ qx.Class.define('cv.plugins.Rss', {
     _parser: null,
 
     _getInnerDomString() {
-      const rssstyle =
-        '' + this.getWidth() ? 'width:' + this.getWidth() : '' + this.getHeight() ? 'height:' + this.getHeight() : '';
-      return '<div class="actor"><ul class="rss_inline" style="' + rssstyle + '"></ul>';
+      // #1539: the size is passed as CSS custom properties instead of inline
+      // width/height styles, so a design can style the RSS list.
+      const style = [];
+      if (this.getWidth()) {
+        style.push('--rss-width:' + this.getWidth());
+      }
+      if (this.getHeight()) {
+        style.push('--rss-height:' + this.getHeight());
+      }
+      return (
+        '<div class="actor rss"><ul class="rss_inline"' +
+        (style.length ? ' style="' + style.join(';') + '"' : '') +
+        '></ul></div>'
+      );
     },
 
     _onDomReady() {
@@ -222,6 +234,7 @@ qx.Class.define('cv.plugins.Rss', {
   defer(statics) {
     const loader = cv.util.ScriptLoader.getInstance();
     loader.addScripts('plugins/rss/rss-parser.min.js');
+    loader.addStyles('plugins/rss/rss.css');
     cv.parser.pure.WidgetParser.addHandler('rss', cv.plugins.Rss);
     cv.ui.structure.WidgetFactory.registerClass('rss', statics);
   }

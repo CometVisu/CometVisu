@@ -130,3 +130,59 @@ In the following example as follows:
 
 **The colors can also be specified in the HTML code. For example:
 #F33333**
+
+Plugin design tokens
+====================
+
+Some plugins draw into a canvas, SVG or a chart library and therefore cannot
+read CSS directly. They resolve the following custom properties through
+``cv.util.DesignTokens`` so a design can theme them without patching the plugin
+CSS. All tokens are defined on ``:root`` with neutral defaults; designs may
+override them, also per color mode (``[data-theme="light|"]``).
+
+.. list-table::
+   :header-rows: 1
+
+   * - Token
+     - Used by / meaning
+   * - ``--cv-chart-grid-color``
+     - Grid and axis color of ``diagram``, ``diagram2`` and ``powerspectrum``
+   * - ``--cv-chart-background``, ``--cv-chart-label``
+     - Plot background and tick labels of the charts
+   * - ``--cv-chart-series-1`` … ``--cv-chart-series-5``
+     - Shared series palette of ``diagram``, ``diagram2`` and ``powerspectrum``
+   * - ``--cv-chart-legend-*``, ``--cv-chart-tooltip-*``
+     - Legend and tooltip colors of the charts
+   * - ``--cv-plugin-text``, ``--cv-plugin-muted-text``
+     - Text of RSS, RSS log and other list plugins
+   * - ``--cv-plugin-border``
+     - Borders of plugin cards and lists
+   * - ``--cv-plugin-gauge-surface``, ``--cv-plugin-gauge-value``, ``--cv-plugin-gauge-pointer``
+     - ``gauge`` surface and steelseries color names (e.g. ``RED``, ``BLUE``)
+
+The ``--cv-chart-*`` tokens are the single place a design themes all chart
+plugins: ``powerspectrum`` is a diagram as well and therefore reuses the same
+tokens. The ``--cv-plugin-*`` tokens cover the general plugin surfaces and the
+canvas gauge. When the design switches between light and dark mode, canvas and
+chart plugins re-render automatically with the new token values.
+
+Semantic plugin classes
+-----------------------
+
+To make plugins stylable without per-plugin CSS hacks, the plugins use the
+following stable classes:
+
+- ``rss``: wrapper, ``rss_inline``: the ``<ul>`` list (size via
+  ``--rss-width`` / ``--rss-height``)
+- ``rsslog``: size via ``--rsslog-width`` / ``--rsslog-height``; row colors via
+  ``rsslogeven``, ``rsslogodd``, ``rsslog_separator``, ``rsslog_future*``
+- ``upnpcontroller``: buttons are grouped by the ``upnpc-row`` class,
+  centered values use ``upnpc-center``
+- ``calllist`` / ``TR064_calllist``: the TR-064 call list is a semantic
+  ``<ul>``/``<li>`` list with ``tr064-row`` and per-column ``column-*``
+  classes instead of a table
+- ``clock`` and ``clock-svg``: stable classes on the clock actor and SVG
+- ``strftime`` and ``strftime_value``: stable classes on the rendered value
+- ``openweathermap``: ``icon-set="design"`` adds ``owm-icon-set-design`` so a
+  design can replace the weather icons
+

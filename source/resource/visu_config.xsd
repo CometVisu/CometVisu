@@ -3826,6 +3826,23 @@
         </xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
+    <xsd:attribute name="icon-set" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">
+          Selects the icon set for the weather symbols. "design" lets the active design replace the
+          built-in weather-icons webfont through CSS (class owm-icon-set-design).
+        </xsd:documentation>
+        <xsd:documentation xml:lang="de">
+          Wählt das Icon-Set für die Wettersymbole. "design" lässt das aktive Design die
+          eingebaute weather-icons-Schrift per CSS ersetzen (Klasse owm-icon-set-design).
+        </xsd:documentation>
+      </xsd:annotation>
+      <xsd:simpleType>
+        <xsd:restriction base="xsd:string">
+          <xsd:enumeration value="design" />
+        </xsd:restriction>
+      </xsd:simpleType>
+    </xsd:attribute>
     <xsd:attribute ref="class" use="optional" />
   </xsd:complexType>
 </xsd:schema>

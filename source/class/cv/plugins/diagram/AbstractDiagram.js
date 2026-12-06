@@ -639,6 +639,7 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
     plot: null,
     plotted: null,
     _timerPopup: null,
+    _offModeChange: null,
     __isPopup: false,
 
     // property apply
@@ -758,6 +759,20 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
       this._startRefresh(this._timerPopup, true);
     },
 
+    /**
+     * The grid color to draw with. When the widget was not configured with a
+     * custom grid color the design token is used instead of the legacy default.
+     *
+     * @return {String} the grid color
+     */
+    getEffectiveGridcolor() {
+      const configured = this.getGridcolor();
+      if (configured === '#81664B') {
+        return cv.util.DesignTokens.getInstance().chart('grid-color', configured);
+      }
+      return configured;
+    },
+
     initDiagram(isPopup) {
       if (!this._init) {
         return;
@@ -765,8 +780,17 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
       this._init = false;
       isPopup = isPopup || this.__isPopup;
 
+      const gridcolor = this.getEffectiveGridcolor();
+      const backgroundColor = cv.util.DesignTokens.getInstance().chart('background', '#000000');
+      const legendBackground = cv.util.DesignTokens.getInstance().chart(
+        'legend-background',
+        'rgba(16, 16, 16, 0.85)'
+      );
+
       const options = {
         canvas: true,
+        // theme palette for series without an explicit color (#1539)
+        colors: cv.util.DesignTokens.getInstance().palette(),
         tooltip: this.getTooltip(),
         tooltipOpts: {
           content: '<center>%x<br/>%y</center>',
@@ -802,18 +826,18 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
 
         legend: {
           show: (isPopup && this.isLegendPopup()) || (!isPopup && this.isLegendInline()),
-          backgroundColor: '#101010',
+          backgroundColor: legendBackground,
           position: this.getLegendposition()
         },
 
         grid: {
           show: true,
           aboveData: false,
-          color: this.getGridcolor(),
-          backgroundColor: '#000000',
-          tickColor: this.getGridcolor(),
-          markingsColor: this.getGridcolor(),
-          borderColor: this.getGridcolor(),
+          color: gridcolor,
+          backgroundColor: backgroundColor,
+          tickColor: gridcolor,
+          markingsColor: gridcolor,
+          borderColor: gridcolor,
           hoverable: true
         },
 
@@ -833,14 +857,14 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
 
       options.yaxes.forEach(function (val) {
         Object.assign(val, {
-          axisLabelColour: this.getGridcolor(),
-          color: this.getGridcolor()
+          axisLabelColour: gridcolor,
+          color: gridcolor
         });
       }, this);
       options.xaxes.forEach(function (val) {
         Object.assign(val, {
-          axisLabelColour: this.getGridcolor(),
-          color: this.getGridcolor()
+          axisLabelColour: gridcolor,
+          color: gridcolor
         });
       }, this);
       if (isPopup) {
@@ -1055,6 +1079,10 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
   ******************************************************
   */
   destruct() {
+    if (this._offModeChange) {
+      this._offModeChange();
+      this._offModeChange = null;
+    }
     if (this._timerPopup) {
       this._disposeObjects('_timerPopup');
     }

@@ -53,7 +53,7 @@ describe('testing a TR-064 plugin', function() {
     expect(widget.getPath()).toBe('id_0');
   });
 
-  it('should test the TR-064:calllist column selector and table filling', function(done) {
+  it('should test the TR-064:calllist column selector and list filling', function(done) {
     var widgetInstance = this.createTestElement('calllist',
       {id: 'test', device: 'testdevice', columns:'type;tam;name;caller;date;nameOrCaller'},
       '<label>Test</label>');
@@ -63,8 +63,8 @@ describe('testing a TR-064 plugin', function() {
 
     widgetInstance.addListener('tr064ListRefreshed', function () {
       expect(widgetInstance._displayCalllist).toHaveBeenCalled();
-      expect(widget.querySelector('tr').childElementCount).toBe(6); // expect 6 columns
-      expect(widget.querySelectorAll('tr').length).toBe(3); // expect 2 rows
+      expect(widget.querySelector('li.tr064-row').childElementCount).toBe(6); // expect 6 columns
+      expect(widget.querySelectorAll('li.tr064-row').length).toBe(3); // expect 2 rows
       done();
     });
 
@@ -79,7 +79,7 @@ describe('testing a TR-064 plugin', function() {
     var widget = widgetInstance.getDomElement();
 
     widgetInstance.addListener('tr064ListRefreshed', function () {
-      expect(widget.querySelector('tr').childElementCount).toBe(4); // expect 4 columns
+      expect(widget.querySelector('li.tr064-row').childElementCount).toBe(4); // expect 4 columns
       expect(widgetInstance.refreshCalllist).toHaveBeenCalledWith('getCallListURI');
       done();
     });
