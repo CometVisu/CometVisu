@@ -34,6 +34,12 @@ describe('testing cv.io.System', () => {
     if (systemClient && !systemClient.isDisposed()) {
       systemClient.dispose();
     }
+    // Do not leak persisted system targets into other specs (app bootstrap
+    // applies them and a design change would trigger a full page reload).
+    if (qx.core.Environment.get('html.storage.local')) {
+      localStorage.removeItem('system:design');
+      localStorage.removeItem('system:theme');
+    }
   });
 
   describe('class definition', () => {

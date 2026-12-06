@@ -284,6 +284,10 @@ qx.Class.define('cv.io.System', {
       if (design === cv.Config.getDesign()) {
         return;
       }
+      // Never navigate during (Karma) tests: a full page reload aborts the run.
+      if (cv.Config.testMode || window.cvTestMode) {
+        return;
+      }
       const parts = window.location.href.split('#');
       let url = qx.util.Uri.appendParamsToUrl(parts[0], { design: design });
       if (parts.length > 1) {
