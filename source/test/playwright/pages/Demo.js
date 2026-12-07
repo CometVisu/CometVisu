@@ -29,16 +29,20 @@ class CometVisuDemo extends BasePage {
   /**
    * @param {import('@playwright/test').Page} page - Playwright page object
    * @param {string} configName - Demo configuration name
-   * @param {string} target - 'source' or 'build'
+   * @param {object} [options] - Demo page options
+   * @param {string} [options.target='source'] - 'source' or 'build'
+   * @param {string} [options.structure='pure'] - 'pure' or 'tile'
+   * @param {string} [options.pageLoaded] - CSS selector for the ready page
    */
-  constructor(page, configName, target = 'source') {
-    super(page, 'tile', target);
+  constructor(page, configName, { target = 'source', structure = 'pure', pageLoaded } = {}) {
+    super(page, structure, target);
+    this.readySelector = pageLoaded ?? (structure === 'tile' ? 'cv-page.active' : '#id_');
     const query = new URLSearchParams({ config: configName, enableCache: 'false' });
     this.url = this.baseUrl + '/' + this.target + '/index.html?' + query;
   }
 
   async at() {
-    await this.page.waitForSelector('cv-page.active', {
+    await this.page.waitForSelector(this.readySelector, {
       state: 'visible',
       timeout: this.timeout.xl
     });

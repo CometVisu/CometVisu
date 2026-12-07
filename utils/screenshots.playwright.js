@@ -611,7 +611,11 @@ test.describe('Screenshot Generation', () => {
       const loadManager = settings.mode === 'editor' || settings.mode === 'manager' || settings.editor;
 
       if (settings.mode === 'real') {
-        mockup = new CometVisuDemo(page, settings.config, config.target);
+        mockup = new CometVisuDemo(page, settings.config, {
+          target: config.target,
+          structure: settings.structure,
+          pageLoaded: settings.pageLoaded
+        });
       } else if (loadManager) {
         mockup = new CometVisuEditorMockup(page, config.target);
         selectorPrefix = '';
