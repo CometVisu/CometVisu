@@ -205,20 +205,21 @@ qx.Class.define('cv.plugins.RssLog', {
     },
 
     _getInnerDomString() {
-      let style = '';
+      // #1539: size via CSS custom properties, not inline width/height styles.
+      const style = [];
       if (this.getWidth()) {
-        style += 'width:' + this.getWidth() + ';';
+        style.push('--rsslog-width:' + this.getWidth());
       }
       if (this.getHeight()) {
-        style += 'height:' + this.getHeight();
+        style.push('--rsslog-height:' + this.getHeight());
       }
 
       return (
         '<div class="actor rsslogBody"><div class="rsslog_inline" id="rss_' +
         this.getPath() +
-        '" style="' +
-        style +
-        '"></div></div>'
+        '"' +
+        (style.length ? ' style="' + style.join(';') + '"' : '') +
+        '></div></div>'
       );
     },
 

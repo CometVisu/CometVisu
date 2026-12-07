@@ -22,6 +22,7 @@
       "default": true,
       "include": [
         "cv.Application",
+        "cv.util.DesignTokens",
         "cv.ui.DeviceAttributes",
         "cv.ui.DesignLifecycle",
         "cv.ui.common.MOptimisticState",

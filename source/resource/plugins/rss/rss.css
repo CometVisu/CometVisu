@@ -1,0 +1,36 @@
+/* RSS plugin styles (#1539)
+ *
+ * The list is rendered as a semantic <ul>/<li> list. The optional width and
+ * height from the widget configuration arrive as CSS custom properties so a
+ * design can style the list without fighting inline styles.
+ */
+.rss .rss_inline {
+  width: var(--rss-width, auto);
+  height: var(--rss-height, auto);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rss .rss_inline > li {
+  overflow: hidden;
+}
+
+.rss .rss_inline > li > a {
+  display: block;
+  font-weight: bold;
+  color: var(--cv-plugin-text, inherit);
+}
+
+.rss .rss_inline > li > p {
+  margin: 0;
+}
+
+.rss .rss_inline > li > p.content {
+  color: var(--cv-plugin-text, inherit);
+}
+
+.rss .rss_inline > li > p.date {
+  color: var(--cv-plugin-muted-text, inherit);
+  font-size: 0.85em;
+}

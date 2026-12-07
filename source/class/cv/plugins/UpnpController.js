@@ -136,38 +136,38 @@ qx.Class.define('cv.plugins.UpnpController', {
         '<div id=\'' +
         id +
         '_time\' class=\'upnplabelgroup\'><div class=\'upnplabel\'></div><div class=\'value\'>-</div></div>';
+      // #1539: floats and alignment moved to semantic classes in upnpcontroller.css
+      controller += '<div class=\'upnpc-row\'><progress id=\'' + id + '_progress\'  max=\'100\' value=\'0\'></progress></div>';
       controller +=
-        '<div style=\'float: left;\'><progress id=\'' + id + '_progress\'  max=\'100\' value=\'0\'></progress></div>';
-      controller +=
-        '<div style=\'float: left;\'><div id=\'' +
+        '<div class=\'upnpc-row\'><div id=\'' +
         id +
         '_volumedown\' class=\'actor center switchUnpressed\'><div class=\'value\'>-</div></div>' +
         '<div id=\'' +
         id +
-        '_volume\' class=\'actor center switchInvisible\' style=\'text-align: center;\'><div class=\'value\'>20</div></div>' +
+        '_volume\' class=\'actor center switchInvisible upnpc-center\'><div class=\'value\'>20</div></div>' +
         '<div id=\'' +
         id +
         '_volumeup\' class=\'actor center switchUnpressed\'><div class=\'value\'>+</div></div></div>';
       controller +=
-        '<div style=\'float: left;\'><div id=\'' +
+        '<div class=\'upnpc-row\'><div id=\'' +
         id +
         '_playButton\' class=\'actor switchUnpressed center\'><div class=\'value\'>-</div></div>' +
         '<div id=\'' +
         id +
         '_muteButton\' class=\'actor switchUnpressed center\'><div class=\'value\'>-</div></div></div>';
       controller +=
-        '<div style=\'float: left;\'><div id=\'' +
+        '<div class=\'upnpc-row\'><div id=\'' +
         id +
         '_prev\' class=\'actor switchUnpressed center\'><div class=\'value\'>prev</div></div>' +
         '<div id=\'' +
         id +
         '_next\' class=\'actor switchUnpressed center\'><div class=\'value\'>next</div></div></div>';
       controller +=
-        '<div style=\'float: left;\'><div id=\'' +
+        '<div class=\'upnpc-row\'><div id=\'' +
         id +
         '_getplaylists\' class=\'actor switchUnpressed center\'><div class=\'value\'>play lists</div></div></div>';
       controller +=
-        '<div style=\'float: left;\'><div id=\'' + id + '_playlistsresult\'><div class=\'value\'></div></div></div>';
+        '<div class=\'upnpc-row\'><div id=\'' + id + '_playlistsresult\'><div class=\'value\'></div></div></div>';
 
       controller += '</div>';
       return ret_val + controller;
