@@ -611,8 +611,8 @@ test.describe('Screenshot Generation', () => {
       const loadManager = settings.mode === 'editor' || settings.mode === 'manager' || settings.editor;
 
       if (settings.mode === 'real') {
-        mockup = new CometVisuDemo(page, settings.config, settings.pageLoaded, config.target);
-      } else if (settings.mode === 'editor' || settings.editor) {
+        mockup = new CometVisuDemo(page, settings.config, config.target);
+      } else if (loadManager) {
         mockup = new CometVisuEditorMockup(page, config.target);
         selectorPrefix = '';
       } else {
@@ -626,7 +626,7 @@ test.describe('Screenshot Generation', () => {
       const uiWaitTimeout = loadManager ? mockup.timeout.xl : mockup.timeout.l;
 
       // Mock the configuration
-      if (settings.mode !== 'real') {
+      if (settings.mode !== 'real' && settings.mode !== 'manager') {
         await mockup.mockupConfig(settings.config);
       }
 
@@ -668,7 +668,7 @@ test.describe('Screenshot Generation', () => {
         if (settings.mode === 'editor' || settings.editor) {
           const editorMockup = mockup;
           await editorMockup.editConfig(
-            settings.configFileName || 'mockup',
+            settings.configFileName ?? 'mockup',
             settings.showPreview
           );
 
@@ -685,11 +685,6 @@ test.describe('Screenshot Generation', () => {
             settings.widget,
             settings.editor === 'attributes'
           );
-
-          if (settings.special?.contextMenu) {
-            const ele = page.locator(`div[data-nodename="${settings.widget}"]`);
-            await ele.click({ button: 'right' });
-          }
         }
 
         if (settings.openFile) {
@@ -706,12 +701,6 @@ test.describe('Screenshot Generation', () => {
             timeout: uiWaitTimeout
           });
         }
-
-        if (settings.rightClickOn) {
-          const ele = page.locator(settings.rightClickOn).first();
-          await ele.click({ button: 'right' });
-          await page.mouse.move(400, 0);
-        }
       }
 
       // Wait for rendering
@@ -720,8 +709,13 @@ test.describe('Screenshot Generation', () => {
 
       // Wait until the base widget exists. Some examples only become visible
       // after data updates or screenshot-specific interactions.
-      const widget = page.locator(selectorPrefix + settings.selector).first();
-      await widget.waitFor({ state: 'attached', timeout: uiWaitTimeout });
+      const contextMenuTarget = settings.special?.contextMenu
+        ? `div[data-nodename="${settings.widget}"]`
+        : settings.rightClickOn;
+      const widget = page.locator(selectorPrefix + settings.selector);
+      if (!contextMenuTarget) {
+        await widget.first().waitFor({ state: 'attached', timeout: uiWaitTimeout });
+      }
 
       // Send the configured data updates to the (already subscribed) widgets.
       const applyData = async setting => {
@@ -761,8 +755,6 @@ test.describe('Screenshot Generation', () => {
         }
 
         try {
-          let shotWidget = widget;
-
           // Set viewport size
           await page.setViewportSize({
             width: setting.screenWidth > 0 ? setting.screenWidth : defaultWidth,
@@ -870,11 +862,14 @@ test.describe('Screenshot Generation', () => {
             await page.waitForSelector(setting.waitFor, { state: 'visible', timeout: uiWaitTimeout });
           }
 
-          // Select different widget for screenshot
-          if (setting.selector) {
-            shotWidget = page.locator(selectorPrefix + setting.selector).first();
+          if (contextMenuTarget) {
+            // Resizing dismisses Qooxdoo menus, so open them at the capture viewport.
+            await page.locator(contextMenuTarget).first().click({ button: 'right' });
+            await page.mouse.move(400, 0);
           }
 
+          const shotLocator = setting.selector ? page.locator(selectorPrefix + setting.selector) : widget;
+          const shotWidget = (contextMenuTarget ? shotLocator.filter({ visible: true }) : shotLocator).first();
           await shotWidget.waitFor({ state: 'visible', timeout: uiWaitTimeout });
 
           // Re-apply the pure layout after the final navigation, then refresh

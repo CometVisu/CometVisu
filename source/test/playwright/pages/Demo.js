@@ -28,44 +28,21 @@ const BasePage = require('./BasePage.js');
 class CometVisuDemo extends BasePage {
   /**
    * @param {import('@playwright/test').Page} page - Playwright page object
-   * @param {string} configUrl - Configuration URL
-   * @param {Function} pageLoadedFn - Custom page loaded check function
+   * @param {string} configName - Demo configuration name
    * @param {string} target - 'source' or 'build'
    */
-  constructor(page, configUrl, pageLoadedFn, target = 'source') {
-    super(page, 'pure', target);
-    this.url = configUrl;
-    this.pageLoadedFn = pageLoadedFn;
+  constructor(page, configName, target = 'source') {
+    super(page, 'tile', target);
+    const query = new URLSearchParams({ config: configName, enableCache: 'false' });
+    this.url = this.baseUrl + '/' + this.target + '/index.html?' + query;
   }
 
-  /**
-   * Wait for the demo page to be loaded
-   */
   async at() {
-    if (this.pageLoadedFn) {
-      // Custom page loaded check
-      try {
-        await this.page.waitForFunction(this.pageLoadedFn, {
-          timeout: this.timeout.xl
-        });
-        return true;
-      } catch (error) {
-        console.error('Demo page did not load:', error.message);
-        return false;
-      }
-    }
-    
-    // Default: wait for #id_ element
-    try {
-      await this.page.waitForSelector('#id_', { 
-        state: 'visible', 
-        timeout: this.timeout.xl 
-      });
-      return true;
-    } catch (error) {
-      console.error('Demo page did not load:', error.message);
-      return false;
-    }
+    await this.page.waitForSelector('cv-page.active', {
+      state: 'visible',
+      timeout: this.timeout.xl
+    });
+    return true;
   }
 }
 

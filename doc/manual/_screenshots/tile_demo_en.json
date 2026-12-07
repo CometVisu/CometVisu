@@ -24,7 +24,7 @@
   ],
   "screenshotDir": "doc/manual/en/config/_static",
   "mode": "real",
+  "structure": "tile",
   "config": "demo-tile",
-  "locale": "en",
-  "pageLoaded": "main"
+  "language": "en"
 }
