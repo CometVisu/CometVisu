@@ -1617,7 +1617,7 @@ qx.Class.define('cv.Application', {
               }
             }
 
-            if (cv.Config.sentryEnabled) {
+            if (typeof window.Sentry?.setTag === 'function') {
               if ('server_release' in env) {
                 Sentry.setTag('server.release', env.server_release);
               }
