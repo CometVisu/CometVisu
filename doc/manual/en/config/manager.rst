@@ -12,7 +12,7 @@ as well as media files (for example backdrops).
     The manager can be opened by pressing the keys "Ctrl+M" together in a running CometVisu
     or by adding the url parameter ``manager=1`` to the CometVisu URL.
 
-.. figure:: _static/manager.png
+.. figure:: _static/manager.webp
 
 The available functions are accessible via menus, toolbars or buttons. The main page of the manager
 is composed of the following components (from top to bottom):
@@ -35,7 +35,7 @@ a quick access to the most commonly used functions. You can download, view or ed
 Additional functions are accessible by a contextmenu that can be opened with a click on the right mouse button
 or a click on the 2nd button below each file.
 
-.. figure:: _static/manager_context.png
+.. figure:: _static/manager_context.webp
 
 Clone file
   Creates a copy of that file with a different name.
@@ -76,7 +76,7 @@ are backdrop images or custom CSS rules to modify an existing design. Text-based
 CSS- or Javascript files can be edited directly with the build-in text editor, other files, like images, can be
 uploaded, replaced or deleted.
 
-.. figure:: _static/manager_media.png
+.. figure:: _static/manager_media.webp
 
 Depending on the type of file there are different options available. Images a shown as thumbnail and can be opened
 in a large viewer or downloaded. Special text-based image formats like SVG can be edited in the text editor.
@@ -94,4 +94,4 @@ CometVisu-Icons
 
 Shows a list of all available icons that can be filtered by the icon name.
 
-.. figure:: _static/manager_icons.png
+.. figure:: _static/manager_icons.webp

@@ -13,7 +13,7 @@ Aufbau
 
 Der Editor besteht aus zwei Bereichen:
 
-.. figure:: _static/editor.png
+.. figure:: _static/editor.webp
 
 Links wird die Struktur der Konfiguration eingestellt, rechts wird eine Vorschau der Konfiguration angezeigt.
 Oberhalb der Struktur auf der Linken Seite befindet sich noch ein Suchfeld mit dem eine textuelle Suche nach
@@ -44,7 +44,7 @@ Doppelklick öffnet sich der Dialog mit dem die Attribute eines Elements bearbei
 zu einem ausgewählten Element stehen per Kontextmenü, welches mit rechter Maustaste geöffnet werden kann.
 Auf Touchscreens wird ein extra Menu-Button ganz rechts angezeigt, mit dem das Kontextmenü geöffnet werden kann.
 
-.. figure:: _static/editor_node_right_click.png
+.. figure:: _static/editor_node_right_click.webp
 
 Das Kontextmenü stellt folgenden Optionen zur Verfügung:
 

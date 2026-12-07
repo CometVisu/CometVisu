@@ -23,6 +23,7 @@
     }
   ],
   "screenshotDir": "doc/manual/en/config/_static",
+  "keepBackground": true,
   "mode": "real",
   "structure": "tile",
   "config": "demo-tile",

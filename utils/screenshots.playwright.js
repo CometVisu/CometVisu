@@ -784,7 +784,9 @@ test.describe('Screenshot Generation', () => {
             }
             window.dispatchEvent(new Event('resize'));
           });
-          await page.waitForTimeout(120);
+          const hasFlow = settings.structure === 'tile' && await page.locator('cv-flow').count() > 0;
+          // Flow animates its viewBox for 500ms after a resize.
+          await page.waitForTimeout(hasFlow ? 650 : 120);
 
           // Undo the page expansion from the previous variant before navigating.
           await page.evaluate(() => {
@@ -990,20 +992,23 @@ test.describe('Screenshot Generation', () => {
             }
 
             const opaque = settings.opaque === true;
-            const background = opaque ? setting.background || settings.background || '#ffffff' : 'transparent';
-            await page.evaluate(
-              ({ isOpaque, background }) => {
-                const styleId = '__cv_screenshot_transparent_background';
-                document.getElementById(styleId)?.remove();
-                const style = document.createElement('style');
-                style.id = styleId;
-                style.textContent = isOpaque
-                  ? `html, body { background: ${background} !important; }`
-                  : 'html, body { background: transparent !important; }';
-                document.head.appendChild(style);
-              },
-              { isOpaque: opaque, background }
-            );
+            let background;
+            if (settings.keepBackground !== true) {
+              background = opaque ? setting.background || settings.background || '#ffffff' : 'transparent';
+              await page.evaluate(
+                ({ isOpaque, background }) => {
+                  const styleId = '__cv_screenshot_transparent_background';
+                  document.getElementById(styleId)?.remove();
+                  const style = document.createElement('style');
+                  style.id = styleId;
+                  style.textContent = isOpaque
+                    ? `html, body { background: ${background} !important; }`
+                    : 'html, body { background: transparent !important; }';
+                  document.head.appendChild(style);
+                },
+                { isOpaque: opaque, background }
+              );
+            }
 
             let scaledWidth;
             let scaledHeight;
@@ -1018,7 +1023,7 @@ test.describe('Screenshot Generation', () => {
               // complete viewport so the delivered image matches the device.
               const viewportBuffer = await page.screenshot({ fullPage: false, omitBackground: !opaque });
               let image = sharp(viewportBuffer);
-              if (opaque) {
+              if (opaque && background) {
                 image = image.flatten({ background });
               }
               await image.toFormat(TYPE).toFile(imgFile);
@@ -1038,7 +1043,7 @@ test.describe('Screenshot Generation', () => {
               }
               const elementBuffer = await shotWidget.screenshot({ omitBackground: !opaque });
               let image = sharp(elementBuffer);
-              if (opaque) {
+              if (opaque && background) {
                 image = image.flatten({ background });
               }
               if (scaledWidth && scaledHeight) {
