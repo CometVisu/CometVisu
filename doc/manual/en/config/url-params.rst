@@ -94,6 +94,27 @@ device (such as a smartphone). Any other value will display the page
 
 This is actually only needed for developers.
 
+*device* - Force the device class
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The ``device`` parameter forces the ``data-device`` attribute on the document
+root. Allowed values are ``panel``, ``tablet`` and ``mobile``. Without the
+parameter the class is derived from the viewport width and updated on resize.
+
+*input* - Force the input type
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The ``input`` parameter forces the ``data-input`` attribute on the document
+root. Allowed values are ``touch`` and ``pointer``. Without the parameter the
+input type is detected from the device capabilities.
+
+*kiosk* - Kiosk mode
+~~~~~~~~~~~~~~~~~~~~
+
+With ``kiosk=true`` the browser context menu is suppressed and text selection
+is disabled (``data-kiosk="true"``). This can also be enabled in the config
+file with the ``kiosk="true"`` attribute on the root element.
+
 *maturity* - Maturity
 ~~~~~~~~~~~~~~~~~~~~~
 

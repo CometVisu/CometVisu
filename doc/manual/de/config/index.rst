@@ -307,7 +307,7 @@ nicht in HTML-Code umgewandelt sondern direkt in den Browser geladen.
 * Mobile Funktionen wie Pull-to-Refresh und automatisch ausblendbare Navigationselemente sparen Platz auf kleinen Bildschirmen.
 * Entworfen nach dem "mobile-first" Ansatz, d.h. die gute Darstellung & Bedienbarkeit auf Handy-Bildschirmen hat oberste Priorität
 
-.. figure:: _static/tile-demo.png
+.. figure:: _static/tile-demo.webp
 
    Demo der Tile-Struktur auf einem Handydisplay.
 

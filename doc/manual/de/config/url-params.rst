@@ -99,6 +99,29 @@ Seite (auch auf Mobilgeräten) wie am PC dargestellt.
 
 Dies wird eigentlich nur für Entwickler benötigt.
 
+*device* - Geräteklasse erzwingen
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Der Parameter ``device`` erzwingt das Attribut ``data-device`` am
+Dokument-Wurzelelement. Erlaubte Werte sind ``panel``, ``tablet`` und ``mobile``.
+Ohne den Parameter wird die Klasse aus der Viewportbreite abgeleitet und bei
+Größenänderungen aktualisiert.
+
+*input* - Eingabetyp erzwingen
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Der Parameter ``input`` erzwingt das Attribut ``data-input`` am
+Dokument-Wurzelelement. Erlaubte Werte sind ``touch`` und ``pointer``. Ohne den
+Parameter wird der Eingabetyp aus den Gerätefähigkeiten ermittelt.
+
+*kiosk* - Kiosk-Modus
+~~~~~~~~~~~~~~~~~~~~~
+
+Mit ``kiosk=true`` wird das Browser-Kontextmenü unterdrückt und die
+Textauswahl deaktiviert (``data-kiosk="true"``). Dies kann auch in der
+Konfigurationsdatei über das Attribut ``kiosk="true"`` am Wurzelelement
+aktiviert werden.
+
 *maturity* - Ausgereiftheit
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

@@ -1489,6 +1489,14 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
+#: cv/ui/common/Refresh.js
+msgid "Refreshing failed"
+msgstr ""
+
+#: cv/ui/common/Refresh.js
+msgid "Refreshing %1 failed, the displayed content may be outdated. The refresh is retried automatically and this message disappears as soon as it works again."
+msgstr ""
+
 #: cv/ui/screensaver/Manager.js
 msgid "Screen saver"
 msgstr ""

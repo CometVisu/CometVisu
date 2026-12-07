@@ -142,6 +142,15 @@ qx.Class.define('cv.plugins.diagram2.Diagram2', {
         }
         this.$$domReady = true;
         this.initListeners();
+        // redraw with the new theme colors when the design switches light/dark (#1539)
+        this._offModeChange = cv.util.DesignTokens.getInstance().onModeChange(() => {
+          if (this.plot) {
+            this.plot.draw();
+          }
+          if (this.popupplot) {
+            this.popupplot.draw();
+          }
+        }, this);
       }
     },
 

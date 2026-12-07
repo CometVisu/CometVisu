@@ -672,6 +672,7 @@ qx.Class.define('cv.plugins.diagram2.AbstractDiagram2', {
     plot: null,
     plotted: null,
     _timerPopup: null,
+    _offModeChange: null,
     __isPopup: false,
 
     // property apply
@@ -979,6 +980,10 @@ qx.Class.define('cv.plugins.diagram2.AbstractDiagram2', {
   ******************************************************
   */
   destruct() {
+    if (this._offModeChange) {
+      this._offModeChange();
+      this._offModeChange = null;
+    }
     if (this.plot) {
       this.plot.shutdown();
       this.plot = null;

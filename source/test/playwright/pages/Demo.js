@@ -28,44 +28,25 @@ const BasePage = require('./BasePage.js');
 class CometVisuDemo extends BasePage {
   /**
    * @param {import('@playwright/test').Page} page - Playwright page object
-   * @param {string} configUrl - Configuration URL
-   * @param {Function} pageLoadedFn - Custom page loaded check function
-   * @param {string} target - 'source' or 'build'
+   * @param {string} configName - Demo configuration name
+   * @param {object} [options] - Demo page options
+   * @param {string} [options.target='source'] - 'source' or 'build'
+   * @param {string} [options.structure='pure'] - 'pure' or 'tile'
+   * @param {string} [options.pageLoaded] - CSS selector for the ready page
    */
-  constructor(page, configUrl, pageLoadedFn, target = 'source') {
-    super(page, 'pure', target);
-    this.url = configUrl;
-    this.pageLoadedFn = pageLoadedFn;
+  constructor(page, configName, { target = 'source', structure = 'pure', pageLoaded } = {}) {
+    super(page, structure, target);
+    this.readySelector = pageLoaded ?? (structure === 'tile' ? 'cv-page.active' : '#id_');
+    const query = new URLSearchParams({ config: configName, enableCache: 'false' });
+    this.url = this.baseUrl + '/' + this.target + '/index.html?' + query;
   }
 
-  /**
-   * Wait for the demo page to be loaded
-   */
   async at() {
-    if (this.pageLoadedFn) {
-      // Custom page loaded check
-      try {
-        await this.page.waitForFunction(this.pageLoadedFn, {
-          timeout: this.timeout.xl
-        });
-        return true;
-      } catch (error) {
-        console.error('Demo page did not load:', error.message);
-        return false;
-      }
-    }
-    
-    // Default: wait for #id_ element
-    try {
-      await this.page.waitForSelector('#id_', { 
-        state: 'visible', 
-        timeout: this.timeout.xl 
-      });
-      return true;
-    } catch (error) {
-      console.error('Demo page did not load:', error.message);
-      return false;
-    }
+    await this.page.waitForSelector(this.readySelector, {
+      state: 'visible',
+      timeout: this.timeout.xl
+    });
+    return true;
   }
 }
 

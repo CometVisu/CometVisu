@@ -617,8 +617,12 @@ test.describe('Screenshot Generation', () => {
       const loadManager = settings.mode === 'editor' || settings.mode === 'manager' || settings.editor;
 
       if (settings.mode === 'real') {
-        mockup = new CometVisuDemo(page, settings.config, settings.pageLoaded, config.target);
-      } else if (settings.mode === 'editor' || settings.editor) {
+        mockup = new CometVisuDemo(page, settings.config, {
+          target: config.target,
+          structure: settings.structure,
+          pageLoaded: settings.pageLoaded
+        });
+      } else if (loadManager) {
         mockup = new CometVisuEditorMockup(page, config.target);
         selectorPrefix = '';
       } else {
@@ -632,7 +636,7 @@ test.describe('Screenshot Generation', () => {
       const uiWaitTimeout = loadManager ? mockup.timeout.xl : mockup.timeout.l;
 
       // Mock the configuration
-      if (settings.mode !== 'real') {
+      if (settings.mode !== 'real' && settings.mode !== 'manager') {
         await mockup.mockupConfig(settings.config);
       }
 
@@ -674,7 +678,7 @@ test.describe('Screenshot Generation', () => {
         if (settings.mode === 'editor' || settings.editor) {
           const editorMockup = mockup;
           await editorMockup.editConfig(
-            settings.configFileName || 'mockup',
+            settings.configFileName ?? 'mockup',
             settings.showPreview
           );
 
@@ -691,11 +695,6 @@ test.describe('Screenshot Generation', () => {
             settings.widget,
             settings.editor === 'attributes'
           );
-
-          if (settings.special?.contextMenu) {
-            const ele = page.locator(`div[data-nodename="${settings.widget}"]`);
-            await ele.click({ button: 'right' });
-          }
         }
 
         if (settings.openFile) {
@@ -712,12 +711,6 @@ test.describe('Screenshot Generation', () => {
             timeout: uiWaitTimeout
           });
         }
-
-        if (settings.rightClickOn) {
-          const ele = page.locator(settings.rightClickOn).first();
-          await ele.click({ button: 'right' });
-          await page.mouse.move(400, 0);
-        }
       }
 
       // Wait for rendering
@@ -726,8 +719,13 @@ test.describe('Screenshot Generation', () => {
 
       // Wait until the base widget exists. Some examples only become visible
       // after data updates or screenshot-specific interactions.
-      const widget = page.locator(selectorPrefix + settings.selector).first();
-      await widget.waitFor({ state: 'attached', timeout: uiWaitTimeout });
+      const contextMenuTarget = settings.special?.contextMenu
+        ? `div[data-nodename="${settings.widget}"]`
+        : settings.rightClickOn;
+      const widget = page.locator(selectorPrefix + settings.selector);
+      if (!contextMenuTarget) {
+        await widget.first().waitFor({ state: 'attached', timeout: uiWaitTimeout });
+      }
 
       // Send the configured data updates to the (already subscribed) widgets.
       const applyData = async setting => {
@@ -767,8 +765,6 @@ test.describe('Screenshot Generation', () => {
         }
 
         try {
-          let shotWidget = widget;
-
           // Set viewport size
           await page.setViewportSize({
             width: setting.screenWidth > 0 ? setting.screenWidth : defaultWidth,
@@ -794,7 +790,9 @@ test.describe('Screenshot Generation', () => {
             }
             window.dispatchEvent(new Event('resize'));
           });
-          await page.waitForTimeout(120);
+          const hasFlow = settings.structure === 'tile' && await page.locator('cv-flow').count() > 0;
+          // Flow animates its viewBox for 500ms after a resize.
+          await page.waitForTimeout(hasFlow ? 650 : 120);
 
           // Undo the page expansion from the previous variant before navigating.
           await page.evaluate(() => {
@@ -876,11 +874,14 @@ test.describe('Screenshot Generation', () => {
             await page.waitForSelector(setting.waitFor, { state: 'visible', timeout: uiWaitTimeout });
           }
 
-          // Select different widget for screenshot
-          if (setting.selector) {
-            shotWidget = page.locator(selectorPrefix + setting.selector).first();
+          if (contextMenuTarget) {
+            // Resizing dismisses Qooxdoo menus, so open them at the capture viewport.
+            await page.locator(contextMenuTarget).first().click({ button: 'right' });
+            await page.mouse.move(400, 0);
           }
 
+          const shotLocator = setting.selector ? page.locator(selectorPrefix + setting.selector) : widget;
+          const shotWidget = (contextMenuTarget ? shotLocator.filter({ visible: true }) : shotLocator).first();
           await shotWidget.waitFor({ state: 'visible', timeout: uiWaitTimeout });
 
           // Re-apply the pure layout after the final navigation, then refresh
@@ -997,20 +998,23 @@ test.describe('Screenshot Generation', () => {
             }
 
             const opaque = settings.opaque === true;
-            const background = opaque ? setting.background || settings.background || '#ffffff' : 'transparent';
-            await page.evaluate(
-              ({ isOpaque, background }) => {
-                const styleId = '__cv_screenshot_transparent_background';
-                document.getElementById(styleId)?.remove();
-                const style = document.createElement('style');
-                style.id = styleId;
-                style.textContent = isOpaque
-                  ? `html, body { background: ${background} !important; }`
-                  : 'html, body { background: transparent !important; }';
-                document.head.appendChild(style);
-              },
-              { isOpaque: opaque, background }
-            );
+            let background;
+            if (settings.keepBackground !== true) {
+              background = opaque ? setting.background || settings.background || '#ffffff' : 'transparent';
+              await page.evaluate(
+                ({ isOpaque, background }) => {
+                  const styleId = '__cv_screenshot_transparent_background';
+                  document.getElementById(styleId)?.remove();
+                  const style = document.createElement('style');
+                  style.id = styleId;
+                  style.textContent = isOpaque
+                    ? `html, body { background: ${background} !important; }`
+                    : 'html, body { background: transparent !important; }';
+                  document.head.appendChild(style);
+                },
+                { isOpaque: opaque, background }
+              );
+            }
 
             let scaledWidth;
             let scaledHeight;
@@ -1025,7 +1029,7 @@ test.describe('Screenshot Generation', () => {
               // complete viewport so the delivered image matches the device.
               const viewportBuffer = await page.screenshot({ fullPage: false, omitBackground: !opaque });
               let image = sharp(viewportBuffer);
-              if (opaque) {
+              if (opaque && background) {
                 image = image.flatten({ background });
               }
               await image.toFormat(TYPE).toFile(imgFile);
@@ -1045,7 +1049,7 @@ test.describe('Screenshot Generation', () => {
               }
               const elementBuffer = await shotWidget.screenshot({ omitBackground: !opaque });
               let image = sharp(elementBuffer);
-              if (opaque) {
+              if (opaque && background) {
                 image = image.flatten({ background });
               }
               if (scaledWidth && scaledHeight) {

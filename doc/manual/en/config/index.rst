@@ -317,7 +317,7 @@ but directly used in the browser.
 * Mobile-specific behaviors such as pull-to-refresh and auto-hiding navigation elements help to save space on small screens.
 * Designed with mobile-first in mind, a good user experience on mobile devices has the highest priority
 
-.. figure:: _static/tile-demo.png
+.. figure:: _static/tile-demo.webp
 
    Demo of the tile-structure on a mobile screen.
 

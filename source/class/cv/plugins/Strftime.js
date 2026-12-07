@@ -105,7 +105,8 @@ qx.Class.define('cv.plugins.Strftime', {
     __valueElement: null,
 
     _getInnerDomString() {
-      return '<div class="strftime_value"></div>';
+      // #1539: stable classes so designs can target the value
+      return '<div class="strftime strftime_value"></div>';
     },
 
     // overridden

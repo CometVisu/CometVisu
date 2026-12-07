@@ -134,9 +134,9 @@ qx.Class.define('cv.ui.structure.pure.Group', {
         hstyle += 'style="text-align:' + this.getAlign() + '"';
       }
 
-      let container = '<div class="clearfix">';
+      let container = '<div class="clearfix group-body">';
       if (this.getName()) {
-        container += '<h2 ' + hstyle + '>' + this.getName() + '</h2>';
+        container += '<h2 class="group-header" ' + hstyle + '>' + this.getName() + '</h2>';
       }
 
       container += this.getChildrenDomString();

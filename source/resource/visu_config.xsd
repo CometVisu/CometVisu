@@ -3969,6 +3969,23 @@
         </xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
+    <xsd:attribute name="icon-set" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">
+          Selects the symbol set for the weather display. The value "design" lets the active design
+          replace the built-in weather symbols through CSS.
+        </xsd:documentation>
+        <xsd:documentation xml:lang="de">
+          Wählt den Symbolsatz für die Wetteranzeige. Der Wert "design" lässt das aktive Design die
+          eingebauten Wettersymbole per CSS ersetzen.
+        </xsd:documentation>
+      </xsd:annotation>
+      <xsd:simpleType>
+        <xsd:restriction base="xsd:string">
+          <xsd:enumeration value="design" />
+        </xsd:restriction>
+      </xsd:simpleType>
+    </xsd:attribute>
     <xsd:attribute ref="class" use="optional" />
   </xsd:complexType>
 </xsd:schema>
