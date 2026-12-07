@@ -113,13 +113,13 @@ qx.Class.define('cv.util.PixelShift', {
      */
     attach(element, options) {
       options = options || {};
-      if (options.interval != null) {
-        this.setInterval(options.interval);
-      }
-      if (options.radius != null) {
-        this.setRadius(options.radius);
-      }
-      if (options.respectReducedMotion != null) {
+        if (options.interval !== null && options.interval !== undefined) {
+          this.setInterval(options.interval);
+        }
+        if (options.radius !== null && options.radius !== undefined) {
+          this.setRadius(options.radius);
+        }
+        if (options.respectReducedMotion !== null && options.respectReducedMotion !== undefined) {
         this.setRespectReducedMotion(options.respectReducedMotion);
       }
 

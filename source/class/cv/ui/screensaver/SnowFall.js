@@ -122,8 +122,10 @@ qx.Class.define('cv.ui.screensaver.SnowFall', {
         const previous = scene.byElement.get(element)?.[side];
         const bins = Math.ceil(width / 9);
         const snow = previous?.snow.length === bins ? previous.snow : new Float32Array(bins);
-        const releaseAt = element === canvas ? null :
-          previous?.releaseAt.length === bins ? previous.releaseAt : new Float64Array(bins);
+        let releaseAt = null;
+        if (element !== canvas) {
+          releaseAt = previous?.releaseAt.length === bins ? previous.releaseAt : new Float64Array(bins);
+        }
         if (previous && previous.snow !== snow) {
           for (let i = 0; i < bins; i++) {
             const oldBin = Math.floor(i * previous.snow.length / bins);

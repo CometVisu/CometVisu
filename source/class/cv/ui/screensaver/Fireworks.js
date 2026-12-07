@@ -48,7 +48,7 @@ qx.Class.define('cv.ui.screensaver.Fireworks', {
 
       const greeting = document.createElement('div');
       greeting.className = 'cv-screensaver-fireworks-message';
-      greeting.textContent = message == null ? '' : String(message);
+        greeting.textContent = String(message ?? '');
       root.appendChild(greeting);
 
       const updateText = remaining => {

@@ -100,7 +100,7 @@ The display goes completely black until the next interaction.
 Slideshow (``slideshow``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The Visu becomes a picture frame for favourite photos. The images can
+The Visu becomes a picture frame for favorite photos. The images can
 fade gently into one another or change at once.
 
 .. figure:: _static/screensaver-slideshow.png
@@ -116,8 +116,8 @@ The slideshow settings are configured in ``options``.
 - ``images`` specifies the image files directly instead of using a directory.
   The entries are separated by commas or spaces.
 - ``delay`` sets the display time per image in seconds. The default is ``10``.
-- ``transition`` controls the transition. ``soft`` crossfades (default), while
-  ``hard`` switches directly to the next image.
+- ``transition`` controls the transition. ``soft`` fades between images
+  (default), while ``hard`` switches directly to the next image.
 - ``shuffle`` sets the order. The default ``true`` shuffles the images.
   With ``false``, the original order is used.
 
@@ -145,7 +145,7 @@ With ``countdown=true`` in ``options``, the fireworks start after ten
 seconds. A number such as ``countdown=5`` sets a duration in seconds.
 Without a countdown, the fireworks start immediately. The text from
 ``message`` appears when the fireworks begin. Its appearance can be
-customised in the design.
+customized in the design.
 
 .. code-block:: xml
 

@@ -300,7 +300,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       const config = cv.Config.configSettings || {};
       const configured = settings.configuredScreenSavers ?? config.screenSavers;
       const entries = Array.isArray(configured) ? configured.map(entry => ({ ...entry })) : [];
-      if (cv.Config.screensaver === false || (!entries.length && settings.idleTime == null)) {
+        if (cv.Config.screensaver === false || (!entries.length && (settings.idleTime === null || settings.idleTime === undefined))) {
         this.destroy();
         return this;
       }
@@ -315,11 +315,11 @@ qx.Class.define('cv.ui.screensaver.Manager', {
 
       // Apply programmatic overrides for the clock values.
       const clockValues = settings.values;
-      if (clockValues != null) {
+      if (clockValues !== null && clockValues !== undefined) {
         for (const clock of entries.filter(entry => entry.name === 'clock')) {
           clock.values = clockValues;
         }
-        if (!entries.length && settings.idleTime != null) {
+        if (!entries.length && settings.idleTime !== null && settings.idleTime !== undefined) {
           entries.push({ name: 'clock', priority: 0, values: clockValues });
         }
       }
@@ -442,6 +442,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     /**
      * Hide the current screen saver.
      *
+     * @param {Boolean} [resetIdle=true] Whether to reset the idle timer after hiding.
      * @return {cv.ui.screensaver.Manager} this
      */
     hide(resetIdle = true) {
@@ -558,7 +559,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     },
 
     __isOn(control, value) {
-      return value != null && /^(true|on|0*1|0x0*1)$/i.test(String(cv.Transform.decode(control, value)).trim());
+        return value !== null && value !== undefined && /^(true|on|0*1|0x0*1)$/i.test(String(cv.Transform.decode(control, value)).trim());
     },
 
     __subscribeAddresses() {
@@ -677,6 +678,9 @@ qx.Class.define('cv.ui.screensaver.Manager', {
 
     /**
      * Return the current or next occurrence of a configured time window.
+     *
+     * @param {Object} rule Configured time window with <code>from</code> and <code>to</code>.
+     * @param {Date} now Reference time used to resolve the window.
      */
     __getRuleWindow(rule, now) {
       if (!rule.from || !rule.to) {
@@ -781,7 +785,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     _getSaverConfig(entry) {
       const config = Object.assign({}, this.getOptions(), entry && entry.options ? entry.options : {});
       delete config.message;
-      if (entry?.message != null) {
+      if (entry?.message !== null && entry?.message !== undefined) {
         config.message = entry.message;
       }
       const values = entry?.values ?? this.getValues();
