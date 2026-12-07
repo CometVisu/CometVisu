@@ -43,6 +43,182 @@ describe('testing the screen saver implementations', function () {
     saver.destroy();
   });
 
+  it('lights the dark visu, drops a struck widget, and restores it when scary closes', function () {
+    const Scary = cv.ui.screensaver.Scary;
+    expect(Scary).toBeDefined();
+    if (!Scary) {
+      return;
+    }
+
+    let frame;
+    let timer;
+    spyOn(window, 'requestAnimationFrame').and.callFake(callback => {
+      frame = callback;
+      return 1;
+    });
+    const cancelFrame = spyOn(window, 'cancelAnimationFrame');
+    const timerSet = spyOn(window, 'setTimeout').and.callFake(callback => {
+      timer = callback;
+      return 1;
+    });
+    const timerClear = spyOn(window, 'clearTimeout');
+    const time = spyOn(performance, 'now').and.returnValue(0);
+    const advance = now => {
+      time.and.returnValue(now);
+      if (timer) {
+        const callback = timer;
+        timer = null;
+        callback();
+      }
+      frame(now);
+    };
+    const random = spyOn(Math, 'random').and.returnValue(0);
+    container.style.cssText = 'position:relative; width:400px; height:260px; background:#243040';
+    const widget = document.createElement('div');
+    widget.className = 'widget';
+    widget.style.cssText = 'position:absolute; left:160px; top:110px; width:100px; height:50px; background:#526479';
+    container.appendChild(widget);
+    const otherWidget = document.createElement('header');
+    otherWidget.style.cssText = widget.style.cssText;
+    otherWidget.style.left = '35px';
+    otherWidget.style.top = '175px';
+    container.appendChild(otherWidget);
+    for (const [left, background] of [[30, 'transparent'], [275, '#243040']]) {
+      const wrapper = widget.cloneNode();
+      wrapper.style.left = left + 'px';
+      wrapper.style.top = '50px';
+      wrapper.style.background = background;
+      container.appendChild(wrapper);
+    }
+    const cancel = jasmine.createSpy('cancel');
+    const animate = spyOn(widget, 'animate').and.returnValue({ cancel });
+    const animateOther = spyOn(otherWidget, 'animate').and.returnValue({ cancel });
+
+    const saver = new Scary();
+    saver.init(cv.ui.screensaver.Manager.parseOptions('jack-o-lantern=true;spider=true'));
+    try {
+      saver.show(container);
+      const spider = container.querySelector('.cv-screensaver-scary-spider');
+      const spiderContext = spider.getContext('2d');
+      const legJoints = spyOn(spiderContext, 'lineTo').and.callThrough();
+      const bodySegments = spyOn(spiderContext, 'ellipse').and.callThrough();
+      let sample = 0;
+      const placementSamples = [0.12, 0.78, 0.23, 0.9, 0.45, 0.5];
+      random.and.callFake(() => placementSamples[sample++ % placementSamples.length]);
+      advance(0);
+      expect(legJoints.calls.count()).toBeGreaterThanOrEqual(16);
+      expect(bodySegments.calls.count()).toBeGreaterThanOrEqual(3);
+      const sky = container.querySelector('.cv-screensaver-scary-sky');
+      const context = sky.getContext('2d');
+      const alpha = () => context.getImageData(0, 0, 1, 1).data[3];
+      const night = alpha();
+      expect(night).toBeGreaterThan(210);
+      expect(night).toBeLessThan(255);
+      expect(animate).not.toHaveBeenCalled();
+
+      const pumpkins = Array.from(container.querySelectorAll('.cv-screensaver-scary-pumpkin'));
+      expect(pumpkins.length).toBe(2);
+      const ledges = [widget, otherWidget].map(element => element.getBoundingClientRect());
+      const fractions = [];
+      const view = sky.getBoundingClientRect();
+      for (const pumpkin of pumpkins) {
+        const bounds = pumpkin.getBoundingClientRect();
+        const x = bounds.left + bounds.width / 2;
+        const base = bounds.top + bounds.height * 0.84;
+        expect(bounds.width).toBeLessThan(55);
+        const ledge = ledges.find(box => x >= box.left && x <= box.right && Math.abs(box.top - base) < 1);
+        expect(ledge).toBeDefined();
+        if (ledge) {
+          fractions.push((x - ledge.left) / ledge.width);
+        }
+        const scale = sky.width / view.width;
+        const nearby = context.getImageData(
+          Math.round((x - view.left) * scale), Math.round((base - view.top + 10) * scale), 1, 1
+        ).data[3];
+        expect(nearby).toBeLessThan(night);
+      }
+      expect(Math.abs(fractions[0] - fractions[1])).toBeGreaterThan(0.2);
+      const candles = container.querySelectorAll('.cv-screensaver-scary-pumpkin-flame');
+      expect(candles.length).toBe(pumpkins.length);
+      for (const candle of candles) {
+        expect(getComputedStyle(candle).animationName).not.toBe('none');
+      }
+
+      const paths = spyOn(context, 'beginPath').and.callThrough();
+      random.and.returnValue(0.3);
+      advance(2200);
+      expect(alpha()).toBeLessThan(night);
+      expect(paths.calls.count()).toBeGreaterThan(7);
+      const damage = [...animate.calls.allArgs(), ...animateOther.calls.allArgs()];
+      expect(damage.length).toBe(1);
+      expect(damage[0]?.[0].at(-1).opacity).toBe(0);
+      expect(widget.parentElement).toBe(container);
+
+      expect(spider.classList.contains('left')).toBe(true);
+      const painted = canvas => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+        .data.filter((value, index) => index % 4 === 3 && value > 0).length;
+      const initialWeb = painted(spider);
+      advance(16000);
+      expect(painted(spider)).toBeGreaterThan(initialWeb);
+      const partlyBuilt = painted(spider);
+      advance(90000);
+      expect(painted(spider)).toBeGreaterThan(partlyBuilt);
+
+      const belowWeb = () => {
+        const row = Math.floor(spider.height * 0.8);
+        return spider.getContext('2d').getImageData(0, row, spider.width, spider.height - row)
+          .data.some((value, index) => index % 4 === 3 && value > 0);
+      };
+      random.and.returnValue(0.4);
+      advance(170000);
+      const hasSilk = (x, y, width, height) => spiderContext.getImageData(x, y, width, height)
+        .data.some((value, index) => index % 4 === 3 && value > 0);
+      expect(hasSilk(0, 0, spider.width, 1)).toBe(true);
+      expect(hasSilk(0, 0, 1, spider.height)).toBe(true);
+      const topOverhang = Math.ceil(spider.width * 0.9);
+      expect(hasSilk(topOverhang, 0, spider.width - topOverhang, 1)).toBe(false);
+      const beneathFrame = Math.floor(spider.height * 0.7);
+      const aboveDrop = Math.floor(spider.height * 0.79);
+      expect(hasSilk(0, beneathFrame, spider.width, aboveDrop - beneathFrame)).toBe(false);
+      expect(belowWeb()).toBe(false);
+      advance(190800);
+      expect(belowWeb()).toBe(true);
+      advance(197800);
+      expect(belowWeb()).toBe(false);
+    } finally {
+      saver.destroy();
+    }
+    expect(cancel).toHaveBeenCalled();
+    expect(timerSet).toHaveBeenCalled();
+    expect(timerClear.calls.any() || cancelFrame.calls.any()).toBe(true);
+    expect(widget.parentElement).toBe(container);
+  });
+
+  it('lets scary sleep until the next lightning when the spider is off', function () {
+    let frame;
+    const request = spyOn(window, 'requestAnimationFrame').and.callFake(callback => {
+      frame = callback;
+      return 1;
+    });
+    const wait = spyOn(window, 'setTimeout').and.returnValue(1);
+    const cancel = spyOn(window, 'clearTimeout');
+    spyOn(performance, 'now').and.returnValue(0);
+    spyOn(Math, 'random').and.returnValue(0);
+    container.style.cssText = 'position:relative; width:400px; height:260px';
+    const saver = new cv.ui.screensaver.Scary();
+    saver.init({ spider: false });
+    try {
+      saver.show(container);
+      frame(0);
+      expect(container.querySelector('.cv-screensaver-scary-spider')).toBeNull();
+      expect(request.calls.count()).toBe(1);
+      expect(wait).toHaveBeenCalledWith(jasmine.any(Function), 1800);
+    } finally {
+      saver.destroy();
+    }
+    expect(cancel).toHaveBeenCalledWith(1);
+  });
+
   it('shows the clock face without a wake-up instruction', function () {
     container.style.display = 'flex';
     const saver = new cv.ui.screensaver.Clock();

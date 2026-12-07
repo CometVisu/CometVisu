@@ -73,6 +73,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     this.__registry.slideshow = cv.ui.screensaver.SlideShow;
     this.__registry.snowfall = cv.ui.screensaver.SnowFall;
     this.__registry.fireworks = cv.ui.screensaver.Fireworks;
+    this.__registry.scary = cv.ui.screensaver.Scary;
   },
 
   /*

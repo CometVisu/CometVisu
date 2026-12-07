@@ -91,7 +91,7 @@ Bildschirmschoner erfüllt, erscheint der mit der niedrigsten ``priority``-Zahl.
 
 ``name="clock"``
     Zu verwendender Bildschirmschoner: ``clock``, ``black``, ``slideshow``,
-    ``snowfall`` oder ``fireworks``.
+    ``snowfall``, ``fireworks`` oder ``scary``.
 
 ``priority="0"``
     Niedrigere Werte gewinnen, wenn mehrere Einträge zutreffen (Standard ``0``).
@@ -188,6 +188,28 @@ Verfügbare Bildschirmschoner
     und ``--cv-screensaver-fireworks-weight`` verwenden. Meldet der Browser
     für ``prefers-reduced-motion`` den Wert ``reduce``, bleibt der abgedunkelte
     Hintergrund statisch und CometVisu zeigt die eingerichteten Texte.
+
+``scary``
+    Ein nächtliches Gewitter über der Visu. Verzweigte Blitze erscheinen
+    häufig am Rand und treffen gelegentlich ein Widget. Bei einem starken
+    Einschlag sieht es aus, als würde das Widget zerbrechen und
+    herunterfallen. Es erscheint nach einer Weile wieder, spätestens wenn
+    der Bildschirmschoner endet.
+
+    Mit ``jack-o-lantern=true`` in ``options`` sitzen kleine leuchtende
+    Kürbisse auf sichtbaren Widgets und anderen Kanten. Ihr flackerndes
+    Licht hellt die Visu in der Umgebung auf. Mit ``spider=true``
+    verankert eine Spinne im Vordergrund ihr Netz an beiden Rändern einer
+    zufällig gewählten oberen Ecke und spinnt zwischen den Speichen nach
+    innen. Danach läuft sie über das Netz, legt Pausen ein und seilt
+    sich gelegentlich ab. Beide Optionen lassen sich einzeln verwenden.
+    Meldet der Browser ``prefers-reduced-motion: reduce``, bleibt die Szene
+    statisch.
+
+    .. code-block:: xml
+
+        <screensaver name="scary" delay="60"
+                     options="jack-o-lantern=true;spider=true"/>
 
 Einblenden und Design-Anpassungen
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

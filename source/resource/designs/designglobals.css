@@ -1198,8 +1198,96 @@ pre.inline { display: inline-block; }
   height: 100%;
 }
 
+.cv-screensaver-overlay[data-screensaver="scary"] {
+  background: transparent;
+}
+
+.cv-screensaver-scary {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.cv-screensaver-scary.no-sky {
+  background: rgba(2, 5, 17, 0.91);
+}
+
+.cv-screensaver-scary canvas {
+  position: absolute;
+  pointer-events: none;
+}
+
+.cv-screensaver-scary-sky {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cv-screensaver-scary-decorations {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cv-screensaver-scary-lantern {
+  position: absolute;
+}
+
+.cv-screensaver-scary-pumpkin,
+.cv-screensaver-scary-pumpkin-flame {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cv-screensaver-scary-pumpkin-light {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: 370%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 164, 47, 0.32), rgba(214, 91, 22, 0.15) 42%, transparent 70%);
+  mix-blend-mode: screen;
+}
+
+.cv-screensaver-scary-pumpkin-light,
+.cv-screensaver-scary-pumpkin-flame {
+  animation: cv-scary-candle var(--candle-period) steps(1, end) var(--candle-phase) infinite;
+}
+
+@keyframes cv-scary-candle {
+  0%, 100% { opacity: 0.88; }
+  9% { opacity: 0.97; }
+  18% { opacity: 0.82; }
+  24% { opacity: 0.91; }
+  39% { opacity: 0.74; }
+  44% { opacity: 0.94; }
+  61% { opacity: 1; }
+  67% { opacity: 0.84; }
+  78% { opacity: 0.91; }
+  90% { opacity: 0.79; }
+}
+
+.cv-screensaver-scary-spider {
+  top: 0;
+  width: min(44%, 45vmin, 280px);
+  aspect-ratio: 1;
+}
+
+.cv-screensaver-scary-spider.left {
+  left: 0;
+}
+
+.cv-screensaver-scary-spider.right {
+  right: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .cv-screensaver-clock {
+  .cv-screensaver-clock,
+  .cv-screensaver-scary-pumpkin-light,
+  .cv-screensaver-scary-pumpkin-flame {
     animation: none;
   }
 

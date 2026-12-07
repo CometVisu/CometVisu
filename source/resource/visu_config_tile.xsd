@@ -97,8 +97,8 @@
   <xsd:complexType name="screensaver">
     <xsd:attribute name="name" type="xsd:string" use="optional">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Screen saver to use: clock, black, slideshow, snowfall or fireworks. Defaults to clock.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Zu verwendender Bildschirmschoner: clock, black, slideshow, snowfall oder fireworks. Standard ist clock.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Screen saver to use: clock, black, slideshow, snowfall, fireworks or scary. Defaults to clock.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Zu verwendender Bildschirmschoner: clock, black, slideshow, snowfall, fireworks oder scary. Standard ist clock.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>

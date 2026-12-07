@@ -83,8 +83,8 @@ the fireworks start immediately for up to five minutes. CometVisu displays
 the eligible entry with the lowest ``priority`` number.
 
 ``name="clock"``
-    Screen saver to use: ``clock``, ``black``, ``slideshow``, ``snowfall`` or
-    ``fireworks``.
+    Screen saver to use: ``clock``, ``black``, ``slideshow``, ``snowfall``,
+    ``fireworks`` or ``scary``.
 
 ``priority="0"``
     Lower values win when multiple entries match (default ``0``).
@@ -171,6 +171,26 @@ Available screen savers
     ``--cv-screensaver-fireworks-color`` and ``--cv-screensaver-fireworks-weight``.
     When the browser requests reduced motion, CometVisu shows the dimmed visu
     and the configured text with a static background.
+
+``scary``
+    A nighttime storm over the live visu. Forked lightning often appears near
+    the sides and sometimes hits a widget. Strong strikes make widgets look
+    as though they break and fall. They reappear after the storm moves on,
+    or as soon as the screen saver closes.
+
+    Set ``jack-o-lantern=true`` in ``options`` to place small, lit pumpkins on
+    visible widgets and other ledges. Each lantern casts a warm, flickering
+    light on the visu around it. Set ``spider=true`` for a foreground
+    spider. It chooses an upper corner at random, anchors its web to both
+    screen edges, and weaves inward between the spokes. It then walks the
+    web, rests, and occasionally descends on a silk thread. The two options
+    work independently. When the browser
+    requests reduced motion, the scene is static.
+
+    .. code-block:: xml
+
+        <screensaver name="scary" delay="60"
+                     options="jack-o-lantern=true;spider=true"/>
 
 Blending and design adjustments
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
