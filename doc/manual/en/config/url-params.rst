@@ -263,26 +263,31 @@ console. In the developer version, these are turned on by default.
 
 .. _screensaver:
 
-Screen savers and burn-in protection
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+*screensaver* - Enable or disable screen savers
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Use these switches to test the features on the current client:
+With ``screensaver=true``, all configured screen savers are enabled for the
+client. Idle delays, time windows, and bus enable values still apply.
+With ``screensaver=false``, all screen savers are disabled. Both values take
+precedence over the whitelist and blacklist. If the parameter is omitted,
+the :ref:`screen saver configuration <xml-format_screensaver>` applies.
 
-* ``screensaver=true`` makes all screen savers configured in XML eligible for
-  this client. Their delays and time windows still apply. Use
-  ``screensaver=false`` to turn them all off.
-* ``burn_in=true`` turns on burn-in protection. Use ``burn_in=false`` to turn it off.
+.. code::
 
-Both ``true`` and ``false`` take precedence over the client lists for that feature.
-With a switch omitted, CometVisu follows the :ref:`XML configuration <xml-format_screensaver>`.
-For a permanent setup, give each device a :ref:`clientID <urlClientID>`
-and use ``whitelist`` and ``blacklist`` in the XML file.
+    Default: as configured in XML
+    Options: true (screensaver=true), false (screensaver=false)
 
-With the default target, the entire visu viewport moves one CSS pixel per
-interval within a black border.
+.. _burn-in-url:
 
-If the browser reports ``reduce`` for the ``prefers-reduced-motion`` media
-query, CometVisu disables pixel shifting by default. It sets the offset to zero
-pixels and removes the black border reserved for shifting. On macOS, the
-corresponding accessibility setting is
-`Reduce motion <https://support.apple.com/guide/mac-help/mchlc03f57a1/mac>`_.
+*burn_in* - Enable or disable burn-in protection
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+With ``burn_in=true``, burn-in protection is enabled for the client.
+With ``burn_in=false``, it is disabled. Both values take precedence over the
+whitelist and blacklist. If the parameter is omitted, the
+:ref:`burn-in protection configuration <xml-format_burn-in>` applies.
+
+.. code::
+
+    Default: as configured in XML
+    Options: true (burn_in=true), false (burn_in=false)

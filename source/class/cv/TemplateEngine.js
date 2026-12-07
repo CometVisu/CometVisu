@@ -476,6 +476,9 @@ qx.Class.define('cv.TemplateEngine', {
     setupUI() {
       // and now setup the UI
       this.debug('setup');
+      if (cv.Config.screensaver !== false) {
+        cv.ui.screensaver.Manager.registerAddresses(cv.Config.configSettings.screenSavers || []);
+      }
       cv.Application.structureController.createUI(this.getConfigSource());
       this.resetConfigSource(); // not needed anymore - free the space
       this.startScreensaver();

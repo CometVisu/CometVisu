@@ -998,6 +998,35 @@ pre.inline { display: inline-block; }
  * The screen saver manager owns this overlay shell. Each saver renders its
  * content inside it.
  */
+.cv-screensaver-control-bar:not(header) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cv-screensaver-start {
+  flex: none;
+  margin-inline: auto 0.6em;
+  padding: 0.25em 0.6em;
+  border: 1px solid currentColor;
+  border-radius: 0.25em;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+header.cv-screensaver-control-bar {
+  position: relative;
+}
+
+header.cv-screensaver-control-bar > .cv-screensaver-start {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
 .cv-screensaver-overlay {
   position: fixed;
   inset: 0;

@@ -126,12 +126,15 @@ Tags umschlossen aufgenommen werden:
 -  :ref:`Stylings <xml-format_stylings>`
 -  :ref:`Icons <xml-format_icons>`
 -  :ref:`Statusbar <xml-format_statusbar>`
+-  :ref:`Bildschirmschoner <xml-format_screensaver>` und
+   :ref:`Einbrennschutz <xml-format_burn-in>`
 -  :ref:`Aufbau der Visu-Seiten <xml-format_pages>`
 
 .. toctree::
     :hidden:
 
     xml-format
+    screensavers
 
 
 Navigationselemente in der Pure-Struktur

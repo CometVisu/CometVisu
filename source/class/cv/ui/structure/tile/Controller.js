@@ -252,6 +252,9 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
           }
 
           while ((child = configElement.firstElementChild)) {
+            if (child.localName === 'cv-meta') {
+              child.querySelectorAll(':scope > screensaver').forEach(element => element.remove());
+            }
             target.appendChild(child);
           }
           document.body.classList.remove('loading-structure');

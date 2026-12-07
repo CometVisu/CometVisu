@@ -645,6 +645,17 @@
   </xsd:complexType>
 
   <xsd:complexType name="screensaver">
+    <xsd:sequence>
+      <xsd:element name="address" minOccurs="0" maxOccurs="2">
+        <xsd:complexType>
+          <xsd:simpleContent>
+            <xsd:extension base="address">
+              <xsd:attribute name="backend" type="xsd:string" use="optional"/>
+            </xsd:extension>
+          </xsd:simpleContent>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:sequence>
     <xsd:attribute name="name" type="xsd:string" use="optional">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Screen saver to use: clock, black, slideshow, snowfall, fireworks or scary. Defaults to clock.</xsd:documentation>
@@ -685,6 +696,12 @@
         <xsd:documentation xml:lang="en">Seconds without input before this screen saver can appear. The default is 45 seconds without a time window and 0 seconds with a time window.</xsd:documentation>
         <xsd:documentation xml:lang="de">Wartezeit für diesen Bildschirmschoner in Sekunden seit der letzten Eingabe. Ohne Zeitfenster gelten standardmäßig 45 Sekunden, mit Zeitfenster 0 Sekunden.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="button" type="xsd:boolean" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Show a start button in the top bar when this screen saver is eligible.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Startknopf in der oberen Leiste anzeigen, wenn dieser Bildschirmschoner verfügbar ist.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="message" type="xsd:string" use="optional">

@@ -1372,3 +1372,7 @@ msgstr "Ja"
 #: cv/ui/screensaver/Manager.js
 msgid "Screen saver"
 msgstr "Bildschirmschoner"
+
+#: cv/ui/screensaver/Manager.js
+msgid "Start screen saver"
+msgstr "Bildschirmschoner starten"

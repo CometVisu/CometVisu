@@ -66,6 +66,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     this.__swallowUntil = 0;
     this.__lastActivity = 0;
     this.__dismissed = new Map();
+    this.__addressListeners = [];
 
     this.__registry = {};
     this.__registry[cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER] = cv.ui.screensaver.Clock;
@@ -211,6 +212,21 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       }
       const delay = parseFloat(element.getAttribute('delay'));
       const priority = parseInt(element.getAttribute('priority'), 10);
+      const controls = {};
+      for (const child of element.children) {
+        const roleAttribute = { address: 'variant', 'cv-address': 'target' }[child.localName];
+        const role = roleAttribute && child.getAttribute(roleAttribute);
+        const address = child.textContent.trim();
+        if (['enable', 'trigger'].includes(role) && address && !['write', 'disable'].includes(child.getAttribute('mode'))) {
+          controls[role + 'Address'] = {
+            address,
+            backend: child.getAttribute('backend'),
+            transform: child.getAttribute('transform') || 'raw',
+            selector: child.getAttribute('selector'),
+            ignoreError: child.getAttribute('ignore-error') === 'true'
+          };
+        }
+      }
       return {
         name: element.getAttribute('name') || cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER,
         priority: isNaN(priority) ? 0 : priority,
@@ -219,10 +235,23 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         values: element.getAttribute('values'),
         message: element.getAttribute('message'),
         delay: isNaN(delay) ? null : delay,
+        button: ['true', '1'].includes(element.getAttribute('button')),
+        ...controls,
         whitelist: element.getAttribute('whitelist'),
         blacklist: element.getAttribute('blacklist'),
         options: cv.ui.screensaver.Manager.parseOptions(element.getAttribute('options'))
       };
+    },
+
+    registerAddresses(entries) {
+      const model = cv.data.Model.getInstance();
+      for (const { enableAddress, triggerAddress } of entries) {
+        for (const control of [enableAddress, triggerAddress]) {
+          if (control) {
+            model.addAddress(control.address, 'cv-screensaver', control.backend);
+          }
+        }
+      }
     }
   },
 
@@ -247,6 +276,8 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     __lastActivity: null,
     __dismissed: null,
     __registry: null,
+    __addressListeners: null,
+    __startButton: null,
 
     /**
      * Configure and enable the framework. Reads the settings from
@@ -307,6 +338,8 @@ qx.Class.define('cv.ui.screensaver.Manager', {
 
       this.__enabled = true;
       this.__attachListeners();
+      this.__subscribeAddresses();
+      qx.event.message.Bus.subscribe('setup.dom.finished', this.__evaluate, this);
       this.__lastActivity = Date.now();
       this.__evaluate();
       return this;
@@ -354,6 +387,9 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       }
       reason = reason || 'manual';
       entry = entry || this._findEntryForName(name);
+      if (entry ? !this.__isEntryEnabled(entry) : this.getConfiguredScreenSavers().some(candidate => candidate.name === name)) {
+        return this;
+      }
 
       const wasVisible = this.__visible;
       if (wasVisible && this.__activeName === name && this.__activeEntry === entry) {
@@ -436,7 +472,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       // respect the client filter of configured entries with this name; an
       // unconfigured name (manual API) is always allowed
       const entries = (this.getConfiguredScreenSavers() || []).filter(entry => entry.name === name);
-      if (entries.length && !entries.some(entry => this.__isClientAllowed(entry))) {
+      if (entries.length && !entries.some(entry => this.__isEntryEnabled(entry))) {
         return this;
       }
       return this.show(name, 'manual', this._findEntryForName(name));
@@ -480,9 +516,17 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     destroy() {
       this.__enabled = false;
       this.hide(false);
+      this.__swallowUntil = 0;
       clearTimeout(this.__timer);
       this.__timer = null;
       this.__detachListeners();
+      this.__removeStartButton();
+      qx.event.message.Bus.unsubscribe('setup.dom.finished', this.__evaluate, this);
+      const model = cv.data.Model.getInstance();
+      for (const { address, backend, callback } of this.__addressListeners) {
+        model.removeUpdateListener(address, callback, this, backend);
+      }
+      this.__addressListeners.length = 0;
       this.__dismissed.clear();
       return this;
     },
@@ -497,21 +541,91 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       return this.__getSelection(date, -Infinity).entry;
     },
 
-    __isClientAllowed(entry) {
-      return cv.Config.screensaver === true ||
-        cv.util.ClientFilter.isAllowed(cv.Config.clientID, entry.whitelist, entry.blacklist);
+    __isEntryEnabled(entry) {
+      const control = entry.enableAddress;
+      return (!control || this.__isOn(control, cv.data.Model.getInstance().getState(control.address, control.backend))) &&
+        (cv.Config.screensaver === true ||
+          cv.util.ClientFilter.isAllowed(cv.Config.clientID, entry.whitelist, entry.blacklist));
+    },
+
+    __isOn(control, value) {
+      return value != null && /^(true|on|0*1|0x0*1)$/i.test(String(cv.Transform.decode(control, value)).trim());
+    },
+
+    __subscribeAddresses() {
+      const model = cv.data.Model.getInstance();
+      const subscribe = (control, callback) => {
+        if (control) {
+          const { address } = control;
+          const backend = control.backend || model.getDefaultBackendName();
+          model.addUpdateListener(address, callback, this, backend);
+          this.__addressListeners.push({ address, backend, callback });
+        }
+      };
+      for (const entry of this.getConfiguredScreenSavers()) {
+        subscribe(entry.enableAddress, this.__evaluate);
+        subscribe(entry.triggerAddress, (address, value) => {
+          if (this.__isOn(entry.triggerAddress, value) && this.__isAvailableNow(entry, new Date())) {
+            this.show(entry.name, 'triggered', entry);
+          }
+        });
+      }
+    },
+
+    __isAvailableNow(entry, date) {
+      if (!entry || !this.__isEntryEnabled(entry)) {
+        return false;
+      }
+      if (entry.from && entry.to) {
+        const window = this.__getRuleWindow(entry, date);
+        return !!window && window.start <= date;
+      }
+      return true;
+    },
+
+    __removeStartButton() {
+      if (this.__startButton) {
+        this.__startButton.parentElement?.classList.remove('cv-screensaver-control-bar');
+        this.__startButton.remove();
+        this.__startButton = null;
+      }
+    },
+
+    __updateStartButton(entry) {
+      const bar = document.querySelector('#top > .nav_path')?.parentElement ??
+        document.querySelector('body > header cv-breadcrumbs') ?? document.querySelector('body > header');
+      if (!entry?.button || !bar) {
+        this.__removeStartButton();
+        return;
+      }
+      if (this.__startButton?.parentElement !== bar) {
+        this.__removeStartButton();
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'cv-screensaver-start';
+        button.textContent = qx.locale.Manager.tr('Start screen saver');
+        button.addEventListener('click', () => {
+          const current = this.__getSelection(new Date(), -Infinity, true).entry;
+          if (current?.button) {
+            this.show(current.name, 'triggered', current);
+          }
+        });
+        bar.classList.add('cv-screensaver-control-bar');
+        bar.appendChild(button);
+        this.__startButton = button;
+      }
     },
 
     __getDelay(entry) {
       return entry.delay ?? (entry.from && entry.to ? 0 : this.getIdleTime());
     },
 
-    __getSelection(date, idleSince) {
+    __getSelection(date, idleSince, ignoreDismissal = false) {
       const now = date.getTime();
       let entry = null;
       let next = Infinity;
       for (const candidate of this.getConfiguredScreenSavers()) {
-        if (!this.__isClientAllowed(candidate)) {
+        if (!this.__isEntryEnabled(candidate)) {
           continue;
         }
         const scheduled = candidate.from && candidate.to;
@@ -522,7 +636,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         }
         const end = window?.end ?? Infinity;
         const available = Math.max(idleSince + delay * 1000, window?.start ?? -Infinity,
-          this.__dismissed.get(candidate) ?? -Infinity);
+          ignoreDismissal ? -Infinity : (this.__dismissed.get(candidate) ?? -Infinity));
         if (now < end) {
           next = Math.min(next, end, available > now ? available : Infinity);
         }
@@ -541,7 +655,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       const entries = this.getConfiguredScreenSavers() || [];
       let best = null;
       entries.forEach(entry => {
-        if (!this.__isClientAllowed(entry)) {
+        if (!this.__isEntryEnabled(entry)) {
           return;
         }
         // the lowest priority number wins
@@ -607,15 +721,21 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       const date = new Date();
       const now = date.getTime();
       const { entry, next } = this.__getSelection(date, this.__lastActivity);
+      const buttonSelection = this.getConfiguredScreenSavers().some(candidate => candidate.button)
+        ? this.__getSelection(date, -Infinity, true) : { entry: null, next: Infinity };
+      this.__updateStartButton(buttonSelection.entry);
       const fallbackAt = this.__lastActivity + this.getIdleTime() * 1000;
       const useFallback = !this.getConfiguredScreenSavers().length;
-      const wakeAt = useFallback && fallbackAt > now ? fallbackAt : next;
+      const wakeAt = useFallback && fallbackAt > now ? fallbackAt : Math.min(next, buttonSelection.next);
       if (Number.isFinite(wakeAt)) {
         this.__timer = setTimeout(() => this.__evaluate(), Math.min(Math.ceil(wakeAt - now), 2147483647));
       }
 
       const scheduled = entry?.from && entry?.to;
-      if (this.__reason === 'manual' && !scheduled) {
+      const activeAllowed = !this.__activeEntry || this.__isEntryEnabled(this.__activeEntry);
+      if (!scheduled && activeAllowed &&
+          (this.__reason === 'manual' ||
+            (this.__reason === 'triggered' && this.__isAvailableNow(this.__activeEntry, date)))) {
         return;
       }
       if (entry) {

@@ -1492,3 +1492,7 @@ msgstr ""
 #: cv/ui/screensaver/Manager.js
 msgid "Screen saver"
 msgstr ""
+
+#: cv/ui/screensaver/Manager.js
+msgid "Start screen saver"
+msgstr ""

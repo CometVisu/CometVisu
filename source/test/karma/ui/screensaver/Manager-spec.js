@@ -108,6 +108,73 @@ describe('testing the screen saver manager', function () {
     );
   });
 
+  it('shows a start button only while its configured entry is eligible', function () {
+    jasmine.clock().mockDate(new Date(2026, 9, 31, 19, 59, 59));
+    const bar = document.createElement('div');
+    bar.id = 'top';
+    bar.innerHTML = '<div class="nav_path">Home</div>';
+    document.body.prepend(bar);
+    try {
+      manager.init({ configuredScreenSavers: [
+        { name: 'clock', delay: 600, priority: 10 },
+        { name: 'black', delay: 600, priority: 0, button: true, from: '10-31T20:00', to: '10-31T20:01' }
+      ] });
+      const button = () => bar.querySelector('.cv-screensaver-start');
+      expect(button()).toBeNull();
+      jasmine.clock().tick(1000);
+      expect(button()).not.toBeNull();
+      button()?.click();
+      expect(manager.getActiveScreenSaver()).toBe('black');
+      jasmine.clock().tick(60000);
+      expect(button()).toBeNull();
+    } finally {
+      bar.remove();
+    }
+  });
+
+  for (const [structure, tag, role] of [['Pure', 'address', 'variant'], ['Tile', 'cv-address', 'target']]) {
+    it(`uses ${structure} address elements to enable and trigger an individual screen saver`, function () {
+      const model = cv.data.Model.getInstance();
+      const enable = 'screensaver-' + structure + '-enable';
+      const trigger = 'screensaver-' + structure + '-trigger';
+      const backend = 'screensaver-test';
+      model.setState(enable, '00', backend);
+      const xml = new DOMParser().parseFromString(
+        `<screensaver xmlns="http://www.w3.org/1999/xhtml" name="black" delay="600">
+           <${tag} ${role}="enable" transform="DPT:1.001" mode="read" backend="${backend}">${enable}</${tag}>
+           <${tag} ${role}="trigger" transform="DPT:1.001" mode="read" backend="${backend}">${trigger}</${tag}>
+         </screensaver>`, 'application/xml'
+      );
+      manager.init({ configuredScreenSavers: [
+        cv.ui.screensaver.Manager.parseScreenSaverConfig(xml.documentElement)
+      ] });
+
+      model.onUpdate(trigger, '01', backend);
+      expect(manager.isVisible()).toBe(false);
+      model.onUpdate(enable, '01', backend);
+      expect(manager.isVisible()).toBe(false);
+      model.onUpdate(trigger, '01');
+      expect(manager.isVisible()).toBe(false);
+      model.onUpdate(trigger, '01', backend);
+      expect(manager.getActiveScreenSaver()).toBe('black');
+      model.onUpdate(enable, '00', backend);
+      expect(manager.isVisible()).toBe(false);
+      manager.destroy();
+      model.onUpdate(enable, '01', backend);
+      model.onUpdate(trigger, '01', backend);
+      expect(manager.isVisible()).toBe(false);
+    });
+  }
+
+  it('starts on the first ON telegram when a trigger address has no cached state', function () {
+    manager.init({ configuredScreenSavers: [
+      { name: 'black', delay: 600, triggerAddress: { address: 'screensaver-uncached-test-trigger', transform: 'raw' } }
+    ] });
+    expect(manager.isVisible()).toBe(false);
+    cv.data.Model.getInstance().onUpdate('screensaver-uncached-test-trigger', 'ON');
+    expect(manager.getActiveScreenSaver()).toBe('black');
+  });
+
   it('is disabled when no idle time is configured', function () {
     manager.init({ idleTime: 0 });
 

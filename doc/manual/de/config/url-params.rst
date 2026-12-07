@@ -274,27 +274,31 @@ trotzdem eingeschaltet werden
 
 .. _screensaver:
 
-Bildschirmschoner und Einbrennschutz
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+*screensaver* - Bildschirmschoner ein- oder ausschalten
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Für einen schnellen Test gibt es zwei Schalter für den aktuellen Aufruf:
+Mit ``screensaver=true`` werden alle konfigurierten Bildschirmschoner für den
+Client freigegeben. Wartezeiten, Zeitfenster und Busfreigaben gelten weiterhin.
+Mit ``screensaver=false`` werden alle Bildschirmschoner abgeschaltet. Beide Werte
+haben Vorrang vor Whitelist und Blacklist. Ohne den Parameter gilt die
+:ref:`Konfiguration der Bildschirmschoner <xml-format_screensaver>`.
 
-* ``screensaver=true`` lässt alle in der XML-Datei eingerichteten
-  Bildschirmschoner für den Client zu. Wartezeiten und Zeitfenster gelten
-  weiterhin. ``screensaver=false`` schaltet alle diese Bildschirmschoner ab.
-* ``burn_in=true`` schaltet den Einbrennschutz ein. ``burn_in=false``
-  schaltet ihn ab.
+.. code::
 
-``true`` und ``false`` haben für die jeweilige Funktion Vorrang vor den
-Client-Listen. Ohne den Schalter gilt die :ref:`XML-Konfiguration <xml-format_screensaver>`.
-Für die dauerhafte Einrichtung gib jedem Gerät eine :ref:`clientID <urlClientID>`
-und verwende ``whitelist`` und ``blacklist`` in der XML-Datei.
+    Default: gemäß XML-Konfiguration
+    Options: true (screensaver=true), false (screensaver=false)
 
-Mit dem Standardziel verschiebt sich der gesamte sichtbare Bereich der Visu
-pro Intervall um einen CSS-Pixel innerhalb eines schwarzen Rands.
+.. _burn-in-url:
 
-Meldet der Browser über ``prefers-reduced-motion`` den Wert ``reduce``,
-schaltet CometVisu die Pixelverschiebung standardmäßig ganz ab. Der Versatz
-beträgt dann null Pixel, und der für die Verschiebung reservierte Rand entfällt.
-Unter macOS heißt die entsprechende Bedienungshilfe
-`„Bewegung reduzieren“ <https://support.apple.com/de-de/guide/mac-help/mchlc03f57a1/mac>`_.
+*burn_in* - Einbrennschutz ein- oder ausschalten
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Mit ``burn_in=true`` wird der Einbrennschutz für den Client eingeschaltet, mit
+``burn_in=false`` ausgeschaltet. Beide Werte haben Vorrang vor Whitelist und
+Blacklist. Ohne den Parameter gilt die
+:ref:`Konfiguration des Einbrennschutzes <xml-format_burn-in>`.
+
+.. code::
+
+    Default: gemäß XML-Konfiguration
+    Options: true (burn_in=true), false (burn_in=false)
