@@ -37,7 +37,7 @@
  * screen savers.
  *
  * Configuration (see {@link #init}):
- * - `standby`: seconds without interaction before an individual saver appears
+ * - `delay`: seconds without interaction before an individual saver appears
  * - one or more `<screensaver name="..." priority="...">` entries, each with
  *   optional `from`/`to` (schedule window), `values` and `options`
  */
@@ -202,13 +202,13 @@ qx.Class.define('cv.ui.screensaver.Manager', {
      * entry.
      *
      * @param element {Element} the `<screensaver>` element
-     * @return {Object|null} `{ name, priority, from, to, values, standby, message, options }`
+     * @return {Object|null} `{ name, priority, from, to, values, delay, message, options }`
      */
     parseScreenSaverConfig(element) {
       if (!element) {
         return null;
       }
-      const standby = parseFloat(element.getAttribute('standby'));
+      const delay = parseFloat(element.getAttribute('delay'));
       const priority = parseInt(element.getAttribute('priority'), 10);
       return {
         name: element.getAttribute('name') || cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER,
@@ -217,7 +217,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         to: element.getAttribute('to') || null,
         values: element.getAttribute('values'),
         message: element.getAttribute('message'),
-        standby: isNaN(standby) ? null : standby,
+        delay: isNaN(delay) ? null : delay,
         whitelist: element.getAttribute('whitelist'),
         blacklist: element.getAttribute('blacklist'),
         options: cv.ui.screensaver.Manager.parseOptions(element.getAttribute('options'))
@@ -259,7 +259,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       const config = cv.Config.configSettings || {};
       const configured = settings.configuredScreenSavers ?? config.screenSavers;
       const entries = Array.isArray(configured) ? configured.map(entry => ({ ...entry })) : [];
-      if (cv.Config.screensaver === 'false' || (!entries.length && settings.idleTime == null)) {
+      if (cv.Config.screensaver === false || (!entries.length && settings.idleTime == null)) {
         this.destroy();
         return this;
       }
@@ -272,8 +272,8 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       this.destroy();
       this.setIdleTime(idleTime);
 
-      // apply URL/programmatic overrides for the clock values
-      const clockValues = settings.values ?? cv.Config.screensaverValues ?? cv.Config.standbyValues;
+      // Apply programmatic overrides for the clock values.
+      const clockValues = settings.values;
       if (clockValues != null) {
         for (const clock of entries.filter(entry => entry.name === 'clock')) {
           clock.values = clockValues;
@@ -285,12 +285,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       this.setConfiguredScreenSavers(entries);
 
       // fallback default name
-      let defaultScreenSaver =
-        settings.defaultScreenSaver !== undefined && settings.defaultScreenSaver !== null
-          ? settings.defaultScreenSaver
-          : cv.Config.screensaver !== undefined && cv.Config.screensaver !== null
-            ? cv.Config.screensaver
-            : config.screensaver;
+      let defaultScreenSaver = settings.defaultScreenSaver ?? config.screensaver;
       if (!defaultScreenSaver) {
         const always = entries.filter(entry => !entry.from && !entry.to);
         if (always.length) {
@@ -302,12 +297,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       this.setDefaultScreenSaver(defaultScreenSaver || cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER);
 
       // global fallback options
-      const rawOptions =
-        settings.options !== undefined && settings.options !== null
-          ? settings.options
-          : cv.Config.screensaverOptions !== undefined && cv.Config.screensaverOptions !== null
-            ? cv.Config.screensaverOptions
-            : config.screensaverOptions;
+      const rawOptions = settings.options ?? config.screensaverOptions;
       this.setOptions(
         rawOptions && typeof rawOptions === 'object'
           ? rawOptions
@@ -445,10 +435,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       // respect the client filter of configured entries with this name; an
       // unconfigured name (manual API) is always allowed
       const entries = (this.getConfiguredScreenSavers() || []).filter(entry => entry.name === name);
-      if (
-        entries.length &&
-        !entries.some(entry => cv.util.ClientFilter.isAllowed(cv.Config.clientID, entry.whitelist, entry.blacklist))
-      ) {
+      if (entries.length && !entries.some(entry => this.__isClientAllowed(entry))) {
         return this;
       }
       return this.show(name, 'manual', this._findEntryForName(name));
@@ -509,8 +496,13 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       return this.__getSelection(date, -Infinity).entry;
     },
 
+    __isClientAllowed(entry) {
+      return cv.Config.screensaver === true ||
+        cv.util.ClientFilter.isAllowed(cv.Config.clientID, entry.whitelist, entry.blacklist);
+    },
+
     __getDelay(entry) {
-      return entry.standby ?? (entry.from && entry.to ? 0 : this.getIdleTime());
+      return entry.delay ?? (entry.from && entry.to ? 0 : this.getIdleTime());
     },
 
     __getSelection(date, idleSince) {
@@ -518,7 +510,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       let entry = null;
       let next = Infinity;
       for (const candidate of this.getConfiguredScreenSavers()) {
-        if (!cv.util.ClientFilter.isAllowed(cv.Config.clientID, candidate.whitelist, candidate.blacklist)) {
+        if (!this.__isClientAllowed(candidate)) {
           continue;
         }
         const scheduled = candidate.from && candidate.to;
@@ -548,7 +540,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       const entries = this.getConfiguredScreenSavers() || [];
       let best = null;
       entries.forEach(entry => {
-        if (!cv.util.ClientFilter.isAllowed(cv.Config.clientID, entry.whitelist, entry.blacklist)) {
+        if (!this.__isClientAllowed(entry)) {
           return;
         }
         // the lowest priority number wins

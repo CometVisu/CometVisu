@@ -26,7 +26,7 @@ describe('testing the screen saver meta configuration', function () {
   it('finds multiple screensaver entries in the pure meta section', function () {
     const xml = new DOMParser().parseFromString(
       '<pages design="pure"><meta>' +
-        '<screensaver name="clock" priority="0" standby="45"/>' +
+        '<screensaver name="clock" priority="0" delay="45"/>' +
         '<screensaver name="fireworks" priority="10" from="12-31T23:59" to="01-01T00:05"/>' +
         '</meta><page/></pages>',
       'application/xml'
@@ -74,7 +74,7 @@ describe('testing the screen saver meta configuration', function () {
   it('configures screensaver and burn-in from the tile cv-meta section', function () {
     const xml = new DOMParser().parseFromString(
       '<config><cv-meta>' +
-        '<screensaver name="clock" priority="5" standby="45" values="1/2/3:Outside"/>' +
+        '<screensaver name="clock" priority="5" delay="45" values="1/2/3:Outside"/>' +
         '<burn-in enabled="true" interval="120" radius="2" target="#test-main"/>' +
         '</cv-meta><main/></config>',
       'application/xml'
@@ -102,7 +102,7 @@ describe('testing the screen saver meta configuration', function () {
     manager.init();
     burnIn.init();
 
-    expect(manager.getConfiguredScreenSavers()[0].standby).toBe(45);
+    expect(manager.getConfiguredScreenSavers()[0].delay).toBe(45);
     expect(manager.getConfiguredScreenSavers().length).toBe(1);
     // burn-in protects the visu content (here the explicit test target)
     expect(burnIn.isActive()).toBe(true);

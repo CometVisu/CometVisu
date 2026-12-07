@@ -25,13 +25,7 @@ describe('testing the screen saver manager', function () {
 
   const resetConfig = function () {
     cv.Config.screensaver = null;
-    cv.Config.screensaverValues = null;
-    cv.Config.standbyValues = null;
-    cv.Config.screensaverOptions = null;
     cv.Config.burnIn = null;
-    cv.Config.burnInInterval = null;
-    cv.Config.burnInRadius = null;
-    cv.Config.burnInRespectReducedMotion = null;
     const settings = cv.Config.configSettings;
     settings.screensaver = undefined;
     settings.screensaverValues = undefined;
@@ -83,22 +77,17 @@ describe('testing the screen saver manager', function () {
     expect(options.shuffle).toBe(true);
   });
 
-  it('uses legacy standby values when the current URL setting is absent', function () {
-    cv.Config.standbyValues = '1/2/3:Outside';
-    manager.init({ idleTime: 45 });
-    expect(manager.getConfiguredScreenSavers()).toEqual([
-      { name: 'clock', priority: 0, values: '1/2/3:Outside' }
-    ]);
+  it('uses the configured clock values', function () {
+    manager.init({ configuredScreenSavers: [{ name: 'clock', values: '1/2/3:Outside' }] });
+    manager.trigger('clock');
 
-    cv.Config.screensaverValues = '1/2/4:Inside';
-    manager.init({ idleTime: 45 });
-    expect(manager.getConfiguredScreenSavers()[0].values).toBe('1/2/4:Inside');
+    expect(document.querySelector('.cv-screensaver-label').textContent).toBe('Outside');
   });
 
   it('parses a <screensaver> element including priority', function () {
     const xml = new DOMParser().parseFromString(
       '<pages><meta><screensaver name="fireworks" priority="7" from="12-31T23:59" to="01-01T00:05" ' +
-        'standby="45" values="1/2/3:Outside" options="message=Hi"/></meta><page/></pages>',
+        'delay="45" values="1/2/3:Outside" options="message=Hi"/></meta><page/></pages>',
       'application/xml'
     );
 
@@ -108,7 +97,7 @@ describe('testing the screen saver manager', function () {
     expect(config.priority).toBe(7);
     expect(config.from).toBe('12-31T23:59');
     expect(config.to).toBe('01-01T00:05');
-    expect(config.standby).toBe(45);
+    expect(config.delay).toBe(45);
     expect(config.values).toBe('1/2/3:Outside');
     expect(config.options.message).toBe('Hi');
   });
@@ -129,8 +118,7 @@ describe('testing the screen saver manager', function () {
   });
 
   it('does not activate a screen saver with URL settings alone', function () {
-    cv.Config.screensaver = 'clock';
-    cv.Config.screensaverValues = '1/2/3:Outside';
+    cv.Config.screensaver = true;
 
     manager.init();
     jasmine.clock().tick(60000);
@@ -143,7 +131,6 @@ describe('testing the screen saver manager', function () {
     cv.Config.configSettings.screenSavers = [
       { name: 'black', whitelist: 'panel-*', blacklist: 'panel-kitchen' }
     ];
-    cv.Config.screensaverValues = '1/2/3:Outside';
     for (const clientID of ['phone', 'panel-kitchen', 'panel-hall']) {
       cv.Config.clientID = clientID;
       manager.init();
@@ -160,11 +147,26 @@ describe('testing the screen saver manager', function () {
     jasmine.clock().tick(45000);
     expect(manager.isVisible()).toBe(true);
 
-    cv.Config.screensaver = 'false';
+    cv.Config.screensaver = false;
     manager.init();
     manager.trigger('black');
     expect(manager.isEnabled()).toBe(false);
     expect(manager.isVisible()).toBe(false);
+  });
+
+  it('opts the client into all configured screen savers with the URL switch', function () {
+    cv.Config.clientID = 'panel';
+    cv.Config.screensaver = true;
+    cv.Config.configSettings.screenSavers = [
+      { name: 'clock', delay: 1, priority: 10, blacklist: 'panel' },
+      { name: 'black', delay: 2, priority: 0, whitelist: 'another-panel' }
+    ];
+    manager.init();
+
+    jasmine.clock().tick(1000);
+    expect(manager.getActiveScreenSaver()).toBe('clock');
+    jasmine.clock().tick(1000);
+    expect(manager.getActiveScreenSaver()).toBe('black');
   });
 
   it('shows the default clock screen saver with live values', function () {
@@ -199,8 +201,8 @@ describe('testing the screen saver manager', function () {
   it('switches screen savers as each entry reaches its own idle time', function () {
     jasmine.clock().mockDate(new Date(2026, 11, 31, 23, 50));
     const xml = new DOMParser().parseFromString(
-      '<meta><screensaver name="clock" standby="30" priority="20"/>' +
-        '<screensaver name="black" standby="300" priority="10"/></meta>',
+      '<meta><screensaver name="clock" delay="30" priority="20"/>' +
+        '<screensaver name="black" delay="300" priority="10"/></meta>',
       'application/xml'
     );
     cv.Config.configSettings.screenSavers = Array.from(
@@ -221,9 +223,9 @@ describe('testing the screen saver manager', function () {
   it('starts a zero-delay entry exactly at midnight even after recent input', function () {
     jasmine.clock().mockDate(new Date(2026, 11, 31, 23, 59, 50));
     cv.Config.configSettings.screenSavers = [
-      { name: 'clock', standby: 30, priority: 20 },
-      { name: 'black', standby: 300, priority: 10 },
-      { name: 'fireworks', standby: 0, priority: 0, from: '01-01T00:00', to: '01-01T00:05' }
+      { name: 'clock', delay: 30, priority: 20 },
+      { name: 'black', delay: 300, priority: 10 },
+      { name: 'fireworks', delay: 0, priority: 0, from: '01-01T00:00', to: '01-01T00:05' }
     ];
     manager.init();
 

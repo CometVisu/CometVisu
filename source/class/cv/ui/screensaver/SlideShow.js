@@ -20,7 +20,7 @@
 /**
  * Slide show screen saver.
  *
- * Configuration (`screensaver_options`):
+ * Configuration (`options`):
  * - `directory`  image directory (all images are shown in random order)
  * - `manifest`   file inside the directory that lists the images
  *                (default `slides.json`; may be JSON array or `{ "images": [] }`)

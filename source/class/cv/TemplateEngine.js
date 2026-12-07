@@ -479,7 +479,7 @@ qx.Class.define('cv.TemplateEngine', {
       cv.Application.structureController.createUI(this.getConfigSource());
       this.resetConfigSource(); // not needed anymore - free the space
       this.startScreensaver();
-      this.startScreenSaverFramework();
+      this.startConfiguredScreenSavers();
       this.startBurnInProtection();
       if (qx.core.Environment.get('qx.aspects')) {
         qx.dev.Profile.stop();
@@ -508,7 +508,7 @@ qx.Class.define('cv.TemplateEngine', {
     /**
      * Start the screen savers configured for this visu.
      */
-    startScreenSaverFramework() {
+    startConfiguredScreenSavers() {
       cv.ui.screensaver.Manager.getInstance().init();
     },
 

@@ -49,12 +49,12 @@ The following settings are relevant in the second line:
 | ``lib_version="9"``        | Version of the CometVisu-library. This value is only required for the upgrade script.                        | The CometVisu version 0.12.0 uses the value ``9``                          | YES        |
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 
-.. _xml-format_standby:
+.. _xml-format_screensaver:
 
 Screen saver
 ~~~~~~~~~~~~
 
-Set an idle delay for each screen saver with ``standby``. Use a time window
+Set an idle delay for each screen saver with ``delay``. Use a time window
 to make a screen saver available only at certain times.
 OLED burn-in protection shifts the visu viewport to prevent image retention.
 CometVisu disables pixel shifting by default if the browser reports ``reduce``
@@ -67,9 +67,9 @@ structure) or ``<cv-meta>`` (tile structure):
 .. code-block:: xml
 
     <meta>
-      <screensaver name="clock" priority="20" standby="30"/>
-      <screensaver name="black" priority="10" standby="300"/>
-      <screensaver name="fireworks" priority="0" standby="0"
+      <screensaver name="clock" priority="20" delay="30"/>
+      <screensaver name="black" priority="10" delay="300"/>
+      <screensaver name="fireworks" priority="0" delay="0"
                    from="01-01T00:00" to="01-01T00:05"
                    message="Happy New Year"/>
 
@@ -97,9 +97,9 @@ the eligible entry with the lowest ``priority`` number.
 ``values="1/2/3:Outside,1/2/4:Inside"``
     Addresses shown live by the ``clock`` screen saver.
 
-``standby="30"``
+``delay="30"``
     Seconds since the last interaction before this screen saver can appear.
-    With ``standby="0"``, a scheduled screen saver can appear as soon as its
+    With ``delay="0"``, a scheduled screen saver can appear as soon as its
     window opens. If omitted, the delay is 45 seconds for entries without
     a time window and 0 seconds for entries with one.
 
@@ -184,9 +184,10 @@ with ``--cv-screensaver-time-size``. The blend duration is controlled by
 ``--cv-screensaver-blend-duration``; designs may also register additional
 screen savers through ``cv.ui.screensaver.Manager.getInstance().registerScreenSaver()``.
 
-Add :ref:`screensaver=false to the URL <standby>` to turn off screen savers
-for the current client. The ``screensave_time`` and ``screensave_page`` options
-and the timeout plugin are separate settings.
+For a quick test, use the :ref:`URL switches <screensaver>` to turn all
+configured screen savers or burn-in protection on or off for the current
+client. The ``screensave_time`` and ``screensave_page`` options and the timeout
+plugin are separate settings.
 
 .. note::
 

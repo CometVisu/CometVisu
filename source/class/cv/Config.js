@@ -119,74 +119,16 @@ qx.Class.define('cv.Config', {
     clientID: null,
 
     /**
-     * Legacy URL alias for {@link #screensaverValues} (#1530),
-     * a comma separated list of `address` or `address:label` entries.
-     * @type {String|null}
-     */
-    standbyValues: null,
-
-    /**
-     * URL override for the default screen saver name, or "false" to disable screen savers (#1530).
-     * @type {String|null}
+     * URL override for all screen savers configured in XML (#1530).
+     * @type {Boolean|null}
      */
     screensaver: null,
-
-    /**
-     * URL override for the clock screen saver values (#1530),
-     * a comma separated list of `address` or `address:label` entries.
-     * @type {String|null}
-     */
-    screensaverValues: null,
-
-    /**
-     * URL override for screen saver specific options (#1530),
-     * a `key=value;key=value` string.
-     * @type {String|null}
-     */
-    screensaverOptions: null,
 
     /**
      * URL override for the independent OLED burn-in protection (#1530).
      * @type {Boolean|null}
      */
     burnIn: null,
-
-    /**
-     * URL override for the burn-in shift interval in seconds (#1530).
-     * @type {Number|null}
-     */
-    burnInInterval: null,
-
-    /**
-     * URL override for the burn-in shift radius in pixels (#1530).
-     * @type {Number|null}
-     */
-    burnInRadius: null,
-
-    /**
-     * URL override for whether burn-in respects `prefers-reduced-motion` (#1530).
-     * @type {Boolean|null}
-     */
-    burnInRespectReducedMotion: null,
-
-    /**
-     * URL override for the CSS selector of the visu content element that is
-     * shifted to prevent burn-in (#1530).
-     * @type {String|null}
-     */
-    burnInTarget: null,
-
-    /**
-     * URL override for the burn-in client whitelist (#1530).
-     * @type {String|null}
-     */
-    burnInWhitelist: null,
-
-    /**
-     * URL override for the burn-in client blacklist (#1530).
-     * @type {String|null}
-     */
-    burnInBlacklist: null,
 
     /**
      * Maturity level
@@ -546,60 +488,12 @@ qx.Class.define('cv.Config', {
       cv.Config.clientID = req.queryKey.clientID;
     }
 
-    if (req.queryKey.standby_values) {
-      // optional list of values shown on the standby overlay (#1530)
-      cv.Config.standbyValues = req.queryKey.standby_values;
+    const { screensaver, burn_in: burnIn } = req.queryKey;
+    if (screensaver === 'true' || screensaver === 'false') {
+      cv.Config.screensaver = screensaver === 'true';
     }
-
-    if (req.queryKey.screensaver) {
-      // Optional default name or "false" to disable the configured screen savers.
-      cv.Config.screensaver = req.queryKey.screensaver;
-    }
-
-    if (req.queryKey.screensaver_values) {
-      // optional list of values shown by the clock screen saver (#1530)
-      cv.Config.screensaverValues = req.queryKey.screensaver_values;
-    }
-
-    if (req.queryKey.screensaver_options) {
-      // optional screen saver specific options, e.g. directory/delay/message (#1530)
-      cv.Config.screensaverOptions = req.queryKey.screensaver_options;
-    }
-
-    if (req.queryKey.burn_in) {
-      // independent burn-in (pixel shift) toggle (#1530)
-      cv.Config.burnIn = req.queryKey.burn_in === 'true';
-    }
-
-    if (req.queryKey.burn_in_interval) {
-      // burn-in shift interval in seconds (#1530)
-      cv.Config.burnInInterval = parseFloat(req.queryKey.burn_in_interval);
-    }
-
-    if (req.queryKey.burn_in_radius) {
-      // burn-in shift radius in pixels (#1530)
-      cv.Config.burnInRadius = parseInt(req.queryKey.burn_in_radius, 10);
-    }
-
-    if (req.queryKey.burn_in_respect_reduced_motion) {
-      // whether burn-in respects prefers-reduced-motion (#1530)
-      cv.Config.burnInRespectReducedMotion =
-        req.queryKey.burn_in_respect_reduced_motion === 'true';
-    }
-
-    if (req.queryKey.burn_in_target) {
-      // CSS selector of the visu content element to shift (#1530)
-      cv.Config.burnInTarget = req.queryKey.burn_in_target;
-    }
-
-    if (req.queryKey.burn_in_whitelist) {
-      // client IDs that should get burn-in protection (#1530)
-      cv.Config.burnInWhitelist = req.queryKey.burn_in_whitelist;
-    }
-
-    if (req.queryKey.burn_in_blacklist) {
-      // client IDs that must not get burn-in protection (#1530)
-      cv.Config.burnInBlacklist = req.queryKey.burn_in_blacklist;
+    if (burnIn === 'true' || burnIn === 'false') {
+      cv.Config.burnIn = burnIn === 'true';
     }
 
     if (req.queryKey.design) {

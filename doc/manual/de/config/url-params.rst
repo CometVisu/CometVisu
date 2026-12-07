@@ -272,39 +272,23 @@ trotzdem eingeschaltet werden
     Default: false (worker=false)
     Options: true  (worker=true) [nur in Entwicklungsversion, in einem Release hat dieser Parameter eine Funktion]
 
-.. _standby:
+.. _screensaver:
 
-Bildschirmschoner
-~~~~~~~~~~~~~~~~
+Bildschirmschoner und Einbrennschutz
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-CometVisu verwendet die :ref:`in der XML-Datei eingerichteten Bildschirmschoner <xml-format_standby>`.
-Mit ``screensaver=false`` lassen sich diese Bildschirmschoner für den aktuellen
-Aufruf abschalten. Aufrufe ohne diesen Parameter folgen der XML-Konfiguration.
+Für einen schnellen Test gibt es zwei Schalter für den aktuellen Aufruf:
 
-Für bereits eingerichtete Bildschirmschoner gibt es weitere URL-Parameter:
+* ``screensaver=true`` lässt alle in der XML-Datei eingerichteten
+  Bildschirmschoner für den Client zu. Wartezeiten und Zeitfenster gelten
+  weiterhin. ``screensaver=false`` schaltet alle diese Bildschirmschoner ab.
+* ``burn_in=true`` schaltet den Einbrennschutz ein. ``burn_in=false``
+  schaltet ihn ab.
 
-* ``screensaver_values`` - Liste von Adressen für den Bildschirmschoner
-  ``clock``. Mehrere Adressen werden durch Kommas getrennt. Mit
-  ``Adresse:Bezeichnung`` lässt sich ein Name für den Wert angeben.
-* ``screensaver_options`` - Vorgabewerte für den Bildschirmschoner als
-  ``key=value;key=value``, etwa ``delay=10`` für die Diashow. Optionen am
-  jeweiligen XML-Eintrag haben Vorrang.
-
-Der OLED-Einbrennschutz wird unabhängig von den Bildschirmschonern konfiguriert:
-
-* ``burn_in`` - ``true``/``false`` zum Ein-/Ausschalten der Pixelverschiebung.
-* ``burn_in_interval`` - Sekunden zwischen zwei Pixelverschiebungen (Standard 300).
-* ``burn_in_radius`` - Randbreite und maximaler Versatz in Pixeln (Standard 4).
-* ``burn_in_respect_reduced_motion`` - ``true``/``false`` (Standard ``true``).
-* ``burn_in_target`` - CSS-Selektor des zu verschiebenden Elements (Standard ``body``).
-* ``burn_in_whitelist`` - komma-getrennte Client-ID-Muster, die Einbrennschutz
-  erhalten (``*``/``?``-Platzhalter).
-* ``burn_in_blacklist`` - komma-getrennte Client-ID-Muster, die nie
-  Einbrennschutz erhalten.
-
-.. code::
-
-    Beispiel: burn_in=true&burn_in_interval=300&burn_in_radius=4
+``true`` und ``false`` haben für die jeweilige Funktion Vorrang vor den
+Client-Listen. Ohne den Schalter gilt die :ref:`XML-Konfiguration <xml-format_screensaver>`.
+Für die dauerhafte Einrichtung gib jedem Gerät eine :ref:`clientID <urlClientID>`
+und verwende ``whitelist`` und ``blacklist`` in der XML-Datei.
 
 Mit dem Standardziel verschiebt sich der gesamte sichtbare Bereich der Visu
 pro Intervall um einen CSS-Pixel innerhalb eines schwarzen Rands.

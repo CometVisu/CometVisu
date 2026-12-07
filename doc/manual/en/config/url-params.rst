@@ -261,38 +261,22 @@ console. In the developer version, these are turned on by default.
     Default: false for Release, true for develop
     Options: true  (log=true), false (log=false)
 
-.. _standby:
+.. _screensaver:
 
-Screen savers
-~~~~~~~~~~~~~
+Screen savers and burn-in protection
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-CometVisu uses the :ref:`screen savers configured in XML <xml-format_standby>`.
-Add ``screensaver=false`` to the URL to turn them off for the current client.
-Other clients continue to use their own configuration.
+Use these switches to test the features on the current client:
 
-Additional URL parameters apply to configured screen savers:
+* ``screensaver=true`` makes all screen savers configured in XML eligible for
+  this client. Their delays and time windows still apply. Use
+  ``screensaver=false`` to turn them all off.
+* ``burn_in=true`` turns on burn-in protection. Use ``burn_in=false`` to turn it off.
 
-* ``screensaver_values`` - comma-separated addresses for the ``clock`` screen
-  saver. Use ``address:label`` to give a value a name.
-* ``screensaver_options`` - fallback options in ``key=value;key=value`` format,
-  such as ``delay=10`` for the slideshow. Options on the XML entry take
-  precedence.
-
-The OLED burn-in protection is configured independently of the screen savers:
-
-* ``burn_in`` - ``true``/``false`` to enable/disable the pixel shift.
-* ``burn_in_interval`` - seconds between two pixel shifts (default 300).
-* ``burn_in_radius`` - border width and maximum offset in pixels (default 4).
-* ``burn_in_respect_reduced_motion`` - ``true``/``false`` (default ``true``).
-* ``burn_in_target`` - CSS selector of the element to shift (default ``body``).
-* ``burn_in_whitelist`` - comma separated client ID patterns that get burn-in
-  protection (``*``/``?`` wildcards).
-* ``burn_in_blacklist`` - comma separated client ID patterns that never get
-  burn-in protection.
-
-.. code::
-
-    Example: burn_in=true&burn_in_interval=300&burn_in_radius=4
+Both ``true`` and ``false`` take precedence over the client lists for that feature.
+With a switch omitted, CometVisu follows the :ref:`XML configuration <xml-format_screensaver>`.
+For a permanent setup, give each device a :ref:`clientID <urlClientID>`
+and use ``whitelist`` and ``blacklist`` in the XML file.
 
 With the default target, the entire visu viewport moves one CSS pixel per
 interval within a black border.

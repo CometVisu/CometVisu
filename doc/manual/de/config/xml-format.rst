@@ -54,12 +54,12 @@ In der zweiten Zeile sind folgende Einstellungen relevant:
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 
 
-.. _xml-format_standby:
+.. _xml-format_screensaver:
 
 Bildschirmschoner
 ~~~~~~~~~~~~~~~~~
 
-Mit ``standby`` legst du die Wartezeit für jeden Bildschirmschoner einzeln
+Mit ``delay`` legst du die Wartezeit für jeden Bildschirmschoner einzeln
 fest. Mit einem Zeitfenster kannst du den Start auf bestimmte Zeiten
 beschränken. Der OLED-Einbrennschutz verschiebt
 den sichtbaren Bereich der Visu. Meldet der Browser über
@@ -73,9 +73,9 @@ konfiguriert. Dazu dient ein ``<screensaver>``-Element in ``<meta>``
 .. code-block:: xml
 
     <meta>
-      <screensaver name="clock" priority="20" standby="30"/>
-      <screensaver name="black" priority="10" standby="300"/>
-      <screensaver name="fireworks" priority="0" standby="0"
+      <screensaver name="clock" priority="20" delay="30"/>
+      <screensaver name="black" priority="10" delay="300"/>
+      <screensaver name="fireworks" priority="0" delay="0"
                    from="01-01T00:00" to="01-01T00:05"
                    message="Frohes neues Jahr"/>
 
@@ -105,9 +105,9 @@ Bildschirmschoner erfüllt, erscheint der mit der niedrigsten ``priority``-Zahl.
 ``values="1/2/3:Außen,1/2/4:Innen"``
     Adressen, die der Bildschirmschoner ``clock`` live anzeigt.
 
-``standby="30"``
+``delay="30"``
     Wartezeit für diesen Bildschirmschoner in Sekunden seit der letzten
-    Eingabe. Mit ``standby="0"`` kann ein Bildschirmschoner sofort zu Beginn
+    Eingabe. Mit ``delay="0"`` kann ein Bildschirmschoner sofort zu Beginn
     seines Zeitfensters erscheinen. Ohne Angabe gelten 45 Sekunden für
     Einträge ohne Zeitfenster und 0 Sekunden für Einträge mit Zeitfenster.
 
@@ -203,8 +203,9 @@ ein Design z. B. die Schrift über ``--cv-screensaver-time-font`` /
 ``cv.ui.screensaver.Manager.getInstance().registerScreenSaver()`` eigene
 Bildschirmschoner registrieren.
 
-Mit ``screensaver=false`` lässt sich der Bildschirmschoner
-:ref:`für den aktuellen Aufruf abschalten <standby>`.
+Zum Testen lassen sich alle eingerichteten Bildschirmschoner und der
+Einbrennschutz über :ref:`URL-Schalter <screensaver>` für den aktuellen Aufruf
+ein- oder ausschalten.
 ``screensave_time``, ``screensave_page`` und das Timeout-Plugin sind
 separate Einstellungen.
 

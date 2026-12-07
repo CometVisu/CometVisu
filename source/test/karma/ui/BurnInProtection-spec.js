@@ -27,12 +27,6 @@ describe('testing the OLED burn-in protection of the visu content', function () 
   const resetConfig = function () {
     const settings = cv.Config.configSettings;
     cv.Config.burnIn = null;
-    cv.Config.burnInInterval = null;
-    cv.Config.burnInRadius = null;
-    cv.Config.burnInRespectReducedMotion = null;
-    cv.Config.burnInTarget = null;
-    cv.Config.burnInWhitelist = null;
-    cv.Config.burnInBlacklist = null;
     settings.burnIn = undefined;
     settings.burnInInterval = undefined;
     settings.burnInRadius = undefined;
@@ -94,6 +88,29 @@ describe('testing the OLED burn-in protection of the visu content', function () 
     expect(burnIn.isEnabled()).toBe(false);
     expect(burnIn.isActive()).toBe(false);
     expect(burnIn.getTarget()).toBeNull();
+  });
+
+  it('uses the URL switch for this client and keeps the configured shift settings', function () {
+    cv.Config.clientID = 'panel';
+    Object.assign(cv.Config.configSettings, {
+      burnIn: true,
+      burnInBlacklist: 'panel',
+      burnInInterval: 2,
+      burnInRadius: 3,
+      burnInTarget: '#cv-test-main'
+    });
+    burnIn.init();
+    expect(burnIn.isActive()).toBe(false);
+
+    cv.Config.burnIn = true;
+    burnIn.init({ enabled: false });
+    expect(burnIn.isActive()).toBe(true);
+    expect(burnIn.getInterval()).toBe(2000);
+    expect(burnIn.getRadius()).toBe(3);
+
+    cv.Config.burnIn = false;
+    burnIn.init({ enabled: true });
+    expect(burnIn.isActive()).toBe(false);
   });
 
   it('shifts the configured visu content element', function () {

@@ -26,7 +26,7 @@
  * the independent {@link cv.util.PixelShift} utility.
  *
  * Configured through a `<burn-in>` element in the meta section (or the
- * `burn_in*` URL parameters).
+ * `burn_in` URL parameter).
  */
 qx.Class.define('cv.ui.BurnInProtection', {
   extend: qx.core.Object,
@@ -160,50 +160,29 @@ qx.Class.define('cv.ui.BurnInProtection', {
       this.destroy();
       settings = settings || {};
       const config = cv.Config.configSettings || {};
-      const firstDefined = (...values) => {
-        for (const value of values) {
-          if (value !== undefined && value !== null) {
-            return value;
-          }
-        }
-        return undefined;
-      };
-
-      let enabled = firstDefined(settings.enabled, cv.Config.burnIn, config.burnIn);
-      enabled = enabled === undefined || enabled === null ? false : enabled === true || enabled === 'true';
-      this.setEnabled(enabled);
-      if (!enabled) {
+      const enabled = cv.Config.burnIn ?? settings.enabled ?? config.burnIn;
+      this.setEnabled(enabled === true || enabled === 'true');
+      if (!this.isEnabled()) {
         return this;
       }
 
-      this.setWhitelist(firstDefined(settings.whitelist, cv.Config.burnInWhitelist, config.burnInWhitelist) || null);
-      this.setBlacklist(firstDefined(settings.blacklist, cv.Config.burnInBlacklist, config.burnInBlacklist) || null);
-      if (!cv.util.ClientFilter.isAllowed(cv.Config.clientID, this.getWhitelist(), this.getBlacklist())) {
-        // not meant for this client (e.g. a non-OLED touch panel)
+      this.setWhitelist((settings.whitelist ?? config.burnInWhitelist) || null);
+      this.setBlacklist((settings.blacklist ?? config.burnInBlacklist) || null);
+      if (cv.Config.burnIn !== true &&
+          !cv.util.ClientFilter.isAllowed(cv.Config.clientID, this.getWhitelist(), this.getBlacklist())) {
         this.destroy();
         return this;
       }
 
-      const interval = firstDefined(settings.interval, cv.Config.burnInInterval, config.burnInInterval);
-      this.setInterval(interval === undefined || interval === null ? 300000 : Math.round(parseFloat(interval) * 1000));
+      const interval = settings.interval ?? config.burnInInterval ?? 300;
+      this.setInterval(Math.round(parseFloat(interval) * 1000));
 
-      const radius = firstDefined(settings.radius, cv.Config.burnInRadius, config.burnInRadius);
-      this.setRadius(radius === undefined || radius === null ? 4 : parseInt(radius, 10));
+      const radius = settings.radius ?? config.burnInRadius ?? 4;
+      this.setRadius(parseInt(radius, 10));
 
-      let respect = firstDefined(
-        settings.respectReducedMotion,
-        cv.Config.burnInRespectReducedMotion,
-        config.burnInRespectReducedMotion
-      );
-      respect = respect === undefined || respect === null ? true : respect === true || respect === 'true';
-      this.setRespectReducedMotion(respect);
-
-      const targetSelector = firstDefined(
-        settings.targetSelector,
-        cv.Config.burnInTarget,
-        config.burnInTarget
-      );
-      this.setTargetSelector(targetSelector || 'body');
+      const respect = settings.respectReducedMotion ?? config.burnInRespectReducedMotion ?? true;
+      this.setRespectReducedMotion(respect === true || respect === 'true');
+      this.setTargetSelector((settings.targetSelector ?? config.burnInTarget) || 'body');
 
       const target = this._resolveTarget();
       if (!target) {
