@@ -76,11 +76,6 @@ qx.Class.define('cv.ui.screensaver.Clock', {
         root.appendChild(list);
       }
 
-      const hint = document.createElement('div');
-      hint.className = 'cv-screensaver-hint';
-      hint.textContent = qx.locale.Manager.tr('Tap or press any key to wake up');
-      root.appendChild(hint);
-
       this.__root = root;
       this.__timeEl = time;
       this.__dateEl = date;

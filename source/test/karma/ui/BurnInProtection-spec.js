@@ -176,4 +176,25 @@ describe('testing the OLED burn-in protection of the visu content', function () 
     // Keep the test isolated even on implementations that leak the old timer.
     window.clearInterval(previousTimer);
   });
+
+  it('suspends the viewport shift until the screen saver closes', function () {
+    const manager = cv.ui.screensaver.Manager.getInstance();
+    try {
+      burnIn.init({ enabled: true, radius: 4, respectReducedMotion: false });
+      burnIn.getPixelShift().rotate();
+      expect(document.body.style.transform).toBe('translate(1px, 0px)');
+
+      manager.init({ idleTime: 45 });
+      manager.trigger('black');
+      expect(burnIn.isActive()).toBe(false);
+      expect(document.documentElement.classList.contains('cv-burn-in-viewport')).toBe(false);
+      expect(document.body.style.transform).toBe('');
+
+      manager.hide();
+      expect(burnIn.isActive()).toBe(true);
+      expect(document.documentElement.classList.contains('cv-burn-in-viewport')).toBe(true);
+    } finally {
+      manager.destroy();
+    }
+  });
 });

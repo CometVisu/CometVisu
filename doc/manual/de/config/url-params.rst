@@ -274,32 +274,21 @@ trotzdem eingeschaltet werden
 
 .. _standby:
 
-*standby* - Bildschirmschoner
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Bildschirmschoner
+~~~~~~~~~~~~~~~~
 
-Der Parameter ``standby`` aktiviert das generische Bildschirmschoner-Framework.
-Nach der angegebenen Anzahl Sekunden ohne Benutzerinteraktion wird der
-konfigurierte Standard-Bildschirmschoner angezeigt. Die erste Berührung oder
-Tasteneingabe weckt die Oberfläche und wird nicht an das darunterliegende Widget
-weitergegeben.
+CometVisu verwendet die :ref:`in der XML-Datei eingerichteten Bildschirmschoner <xml-format_standby>`.
+Mit ``screensaver=false`` lassen sich diese Bildschirmschoner für den aktuellen
+Aufruf abschalten. Aufrufe ohne diesen Parameter folgen der XML-Konfiguration.
 
-.. code::
+Für bereits eingerichtete Bildschirmschoner gibt es weitere URL-Parameter:
 
-    Default: deaktiviert
-    Beispiel: standby=45
-
-Die folgenden Parameter konfigurieren das Framework und überschreiben die
-gleichnamigen Attribute des ``<screensaver>``-Elements im meta-Bereich der
-Konfigurationsdatei:
-
-* ``screensaver`` - Name des Standard-Bildschirmschoners (z. B. ``clock`` oder
-  ``fireworks``).
-* ``screensaver_values`` - komma-getrennte Liste von Adressen, die der
-  Bildschirmschoner ``clock`` live anzeigt, jeweils eine reine Adresse oder ein
-  ``Adresse:Bezeichnung``-Paar.
-* ``screensaver_options`` - bildschirmschoner-spezifische Optionen als
-  ``key=value;key=value`` (z. B. ``directory=media/slides;delay=10;transition=soft``
-  für die Diashow, ``message=Frohes neues Jahr`` für das Feuerwerk).
+* ``screensaver_values`` - Liste von Adressen für den Bildschirmschoner
+  ``clock``. Mehrere Adressen werden durch Kommas getrennt. Mit
+  ``Adresse:Bezeichnung`` lässt sich ein Name für den Wert angeben.
+* ``screensaver_options`` - Vorgabewerte für den Bildschirmschoner als
+  ``key=value;key=value``, etwa ``delay=10`` für die Diashow. Optionen am
+  jeweiligen XML-Eintrag haben Vorrang.
 
 Der OLED-Einbrennschutz wird unabhängig von den Bildschirmschonern konfiguriert:
 
@@ -315,7 +304,6 @@ Der OLED-Einbrennschutz wird unabhängig von den Bildschirmschonern konfiguriert
 
 .. code::
 
-    Beispiel: standby=45&screensaver=clock&screensaver_values=1/2/3:Außen
     Beispiel: burn_in=true&burn_in_interval=300&burn_in_radius=4
 
 Mit dem Standardziel verschiebt sich der gesamte sichtbare Bereich der Visu

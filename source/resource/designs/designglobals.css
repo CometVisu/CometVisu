@@ -1004,14 +1004,13 @@ pre.inline { display: inline-block; }
 .cv-screensaver-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100000;
+  z-index: 1000001; /* Above the notification center and its badge. */
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--cv-screensaver-background, #000);
   color: var(--cv-screensaver-color, #f2f2f2);
   font-family: var(--cv-screensaver-font-family, inherit);
-  cursor: none;
   opacity: 0;
   transition: opacity var(--cv-screensaver-blend-duration, 800ms) ease-in;
   -webkit-user-select: none;
@@ -1043,8 +1042,17 @@ pre.inline { display: inline-block; }
   align-items: center;
   gap: 2vmin;
   text-align: center;
-  transition: transform 1s ease-in-out;
-  will-change: transform;
+  --clock-travel-x: max(0px, calc(46vw - 50%));
+  --clock-travel-y: max(0px, calc(46vh - 50%));
+  animation: cv-screensaver-clock-drift 240s linear infinite;
+}
+
+@keyframes cv-screensaver-clock-drift {
+  0%, 100% { transform: translate(0, 0); }
+  18% { transform: translate(calc(-1 * var(--clock-travel-x)), calc(-1 * var(--clock-travel-y))); }
+  39% { transform: translate(var(--clock-travel-x), calc(-1 * var(--clock-travel-y))); }
+  61% { transform: translate(var(--clock-travel-x), var(--clock-travel-y)); }
+  82% { transform: translate(calc(-1 * var(--clock-travel-x)), var(--clock-travel-y)); }
 }
 
 .cv-screensaver-clock-face {
@@ -1098,30 +1106,50 @@ pre.inline { display: inline-block; }
   font-variant-numeric: tabular-nums;
 }
 
-.cv-screensaver-hint {
-  position: absolute;
-  bottom: 4vmin;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: var(--cv-screensaver-hint-size, clamp(0.7rem, 1.8vmin, 1.2rem));
-  opacity: 0.35;
+/* --- "fireworks" screen saver --- */
+.cv-screensaver-overlay[data-screensaver="fireworks"] {
+  background: transparent;
 }
 
-/* --- "fireworks" screen saver (placeholder, see #1530 follow-up) --- */
 .cv-screensaver-fireworks {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.cv-screensaver-fireworks.is-static {
+  background: rgba(0, 0, 0, 0.94);
+}
+
+.cv-screensaver-fireworks-sky {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
 
+.cv-screensaver-fireworks-countdown,
 .cv-screensaver-fireworks-message {
-  font-size: var(--cv-screensaver-fireworks-size, clamp(2rem, 8vmin, 6rem));
-  font-weight: 300;
+  position: relative;
+  max-width: 90%;
   text-align: center;
-  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.cv-screensaver-fireworks-countdown {
+  font-size: var(--cv-screensaver-fireworks-countdown-size, clamp(4rem, 18vmin, 12rem));
+}
+
+.cv-screensaver-fireworks-message {
+  color: var(--cv-screensaver-fireworks-color, inherit);
+  font-family: var(--cv-screensaver-fireworks-font, inherit);
+  font-size: var(--cv-screensaver-fireworks-size, clamp(2rem, 8vmin, 6rem));
+  font-weight: var(--cv-screensaver-fireworks-weight, 300);
+  text-shadow: 0 0 0.3em #000;
 }
 
 /* --- "black" screen saver: just an empty black screen --- */
@@ -1155,23 +1183,30 @@ pre.inline { display: inline-block; }
   transition: none;
 }
 
-/* --- "snowfall" screen saver (placeholder, see follow-up) --- */
+/* --- "snowfall" screen saver --- */
+.cv-screensaver-overlay[data-screensaver="snowfall"] {
+  background: var(--cv-screensaver-snowfall-tint, rgba(0, 0, 0, 0.24));
+}
+
 .cv-screensaver-snowfall {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
   width: 100%;
   height: 100%;
 }
 
-.cv-screensaver-snowfall-placeholder {
-  font-size: var(--cv-screensaver-snowfall-size, clamp(2rem, 8vmin, 6rem));
-  opacity: 0.5;
+.cv-screensaver-snowfall canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cv-screensaver-clock {
+    animation: none;
+  }
+
   .cv-screensaver-overlay,
-  .cv-screensaver-clock,
   .cv-screensaver-slide {
     transition: none;
   }

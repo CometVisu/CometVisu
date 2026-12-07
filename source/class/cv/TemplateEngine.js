@@ -360,19 +360,11 @@ qx.Class.define('cv.TemplateEngine', {
       }
       settings.structure = structure;
 
-      // optional screen saver framework (#1530). It is not page related, so it
-      // is configured in the <meta> (pure) / <cv-meta> (tile) section. Multiple
-      // <screensaver> entries are selected by their priority and time window.
+      // Screen savers are configured in the <meta> (pure) / <cv-meta> (tile) section.
       const screensaverEntries = this._findScreensaverConfigs(rootNode).map(element =>
         cv.ui.screensaver.Manager.parseScreenSaverConfig(element)
       );
-      if (screensaverEntries.length) {
-        settings.screenSavers = screensaverEntries;
-        const withStandby = screensaverEntries.find(entry => entry.standby !== null);
-        if (withStandby) {
-          settings.standbyTime = withStandby.standby;
-        }
-      }
+      settings.screenSavers = screensaverEntries;
       // burn-in protection is configured independently of the screen savers and
       // protects the visu content itself
       const burnInElement = this._findBurnInConfig(rootNode);
@@ -514,9 +506,7 @@ qx.Class.define('cv.TemplateEngine', {
     },
 
     /**
-     * Start the optional generic screen saver framework (#1530). It stays
-     * disabled unless a timeout is configured via the `standby` attribute or
-     * URL param.
+     * Start the screen savers configured for this visu.
      */
     startScreenSaverFramework() {
       cv.ui.screensaver.Manager.getInstance().init();

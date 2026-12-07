@@ -59,10 +59,9 @@ In der zweiten Zeile sind folgende Einstellungen relevant:
 Bildschirmschoner
 ~~~~~~~~~~~~~~~~~
 
-Das Bildschirmschoner-Framework zeigt nach einer Zeit ohne Benutzerinteraktion
-einen konfigurierbaren Bildschirmschoner. Es werden mehrere Bildschirmschoner
-unterstützt, die über Zeitplan-Regeln ausgewählt werden können (z. B. ein
-spezieller Bildschirmschoner an Silvester). Der OLED-Einbrennschutz verschiebt
+Mit ``standby`` legst du die Wartezeit für jeden Bildschirmschoner einzeln
+fest. Mit einem Zeitfenster kannst du den Start auf bestimmte Zeiten
+beschränken. Der OLED-Einbrennschutz verschiebt
 den sichtbaren Bereich der Visu. Meldet der Browser über
 ``prefers-reduced-motion`` den Wert ``reduce``, schaltet CometVisu die
 Pixelverschiebung standardmäßig ganz ab.
@@ -74,24 +73,21 @@ konfiguriert. Dazu dient ein ``<screensaver>``-Element in ``<meta>``
 .. code-block:: xml
 
     <meta>
-      <!-- immer verfügbarer Standard (höchste Prioritätszahl) -->
-      <screensaver name="clock" priority="100" standby="45"
-                   values="1/2/3:Außen" blacklist="mobile-*"/>
-
-      <!-- niedrigere Prioritätszahl, überschreibt den Standard im Zeitfenster -->
-      <screensaver name="fireworks" priority="10"
-                   from="12-31T23:59" to="01-01T00:05"
-                   whitelist="panel-*"
-                   options="message=Frohes neues Jahr"/>
+      <screensaver name="clock" priority="20" standby="30"/>
+      <screensaver name="black" priority="10" standby="300"/>
+      <screensaver name="fireworks" priority="0" standby="0"
+                   from="01-01T00:00" to="01-01T00:05"
+                   message="Frohes neues Jahr"/>
 
       <!-- unabhängiger OLED-Einbrennschutz (nur auf OLED-Panels) -->
       <burn-in enabled="true" interval="300" radius="4" whitelist="panel-*"/>
     </meta>
 
-Jedes ``<screensaver>``-Element konfiguriert einen Bildschirmschoner. Wenn
-mehrere gleichzeitig zutreffen, wird der mit der **niedrigsten**
-``priority``-Zahl angezeigt. Einträge mit ``from``/``to`` sind nur in diesem
-Zeitfenster gültig; Einträge ohne Zeitfenster sind immer gültig (Standard).
+In diesem Beispiel erscheint nach 30 Sekunden ohne Eingabe die Uhr. Nach
+insgesamt fünf Minuten wechselt die Anzeige zum schwarzen Bildschirm. In
+der Silvesternacht startet das Feuerwerk um Mitternacht sofort und kann bis
+00:05 Uhr angezeigt werden. Sind die Bedingungen für mehrere
+Bildschirmschoner erfüllt, erscheint der mit der niedrigsten ``priority``-Zahl.
 
 ``name="clock"``
     Zu verwendender Bildschirmschoner: ``clock``, ``black``, ``slideshow``,
@@ -102,15 +98,22 @@ Zeitfenster gültig; Einträge ohne Zeitfenster sind immer gültig (Standard).
 
 ``from`` / ``to``
     Optionales Zeitfenster, jährlich (``MM-DDTHH:mm``) oder absolut
-    (``YYYY-MM-DDTHH:mm``). Ein zutreffender Eintrag wird beim Start seines
-    Zeitfensters aktiv angezeigt.
+    (``YYYY-MM-DDTHH:mm``), jeweils in der Ortszeit des Clients. Der
+    Bildschirmschoner kann innerhalb dieses Fensters erscheinen, sobald
+    seine Wartezeit abgelaufen ist.
 
 ``values="1/2/3:Außen,1/2/4:Innen"``
     Adressen, die der Bildschirmschoner ``clock`` live anzeigt.
 
-``standby="45"``
-    Timeout des Frameworks in Sekunden. Muss nur einmal (an einem Eintrag)
-    gesetzt werden.
+``standby="30"``
+    Wartezeit für diesen Bildschirmschoner in Sekunden seit der letzten
+    Eingabe. Mit ``standby="0"`` kann ein Bildschirmschoner sofort zu Beginn
+    seines Zeitfensters erscheinen. Ohne Angabe gelten 45 Sekunden für
+    Einträge ohne Zeitfenster und 0 Sekunden für Einträge mit Zeitfenster.
+
+``message="Frohes neues Jahr"``
+    Text für Bildschirmschoner, die eine Nachricht anzeigen können, etwa
+    ``fireworks``.
 
 ``options="directory=media/slides;delay=10;transition=soft"``
     Bildschirmschoner-spezifische Optionen als semikolon-getrennte
@@ -130,17 +133,20 @@ Der Einbrennschutz wird vollständig getrennt von den Bildschirmschonern über
 ein eigenes ``<burn-in>``-Element konfiguriert (``enabled``, ``interval`` in
 Sekunden, ``radius`` in Pixeln, ``respect-reduced-motion`` und ein optionaler
 ``target``-CSS-Selektor). Standardmäßig wird ``body`` verschoben. Kopf- und
-Fußzeile, Scrollbereiche und der Bildschirmschoner bewegen sich gemeinsam.
+Fußzeile und Scrollbereiche bewegen sich gemeinsam.
 Der Radius gibt die Breite des schwarzen Rands auf jeder Seite und den maximalen
 Versatz in beide Richtungen an. Pro Intervall bewegt sich der Bereich um
 einen CSS-Pixel. Ein anderes Ziel als ``body`` verschiebt nur das ausgewählte
-Element. Die Größe des sichtbaren Bereichs bleibt dabei erhalten.
+Element. Die Größe des sichtbaren Bereichs bleibt dabei erhalten. Solange
+ein Bildschirmschoner angezeigt wird, setzt die Pixelverschiebung aus.
 
 Verfügbare Bildschirmschoner
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ``clock``
-    Uhrzeit, Datum und die Adressen aus ``values``.
+    Uhrzeit, Datum und die Adressen aus ``values``. Die Anzeige wandert langsam
+    über den Bildschirm. Meldet der Browser ``prefers-reduced-motion: reduce``,
+    bleibt die Anzeige zentriert.
 
 ``black``
     Ein einfacher schwarzer Bildschirm.
@@ -154,11 +160,34 @@ Verfügbare Bildschirmschoner
     ``shuffle`` (``true``/``false``).
 
 ``snowfall``
-    Platzhalter für eine Schneefall-Animation (Inhalt folgt).
+    Über der leicht abgedunkelten Visu fällt Schnee. Er bleibt auf
+    sichtbaren waagerechten Kanten liegen, etwa auf Kacheln und Widgets.
+    Ein Teil der Flocken rieselt weiter nach unten. Der Schnee sammelt sich
+    nach und nach und türmt sich an den Ecken höher auf. An vollen Stellen
+    rutschen gelegentlich Klumpen ab.
+    Zwischen solchen Abgängen liegen mindestens zwölf Sekunden. Ein
+    Klumpen bleibt entweder ganz liegen oder reißt den Schnee direkt in
+    seiner Fallbahn mit nach unten. Meldet der
+    Browser ``prefers-reduced-motion: reduce``, zeigt CometVisu nur den Schnee auf
+    den Kanten. Designs können die Abdunklung mit der CSS-Variablen
+    ``--cv-screensaver-snowfall-tint`` anpassen.
 
 ``fireworks``
-    Platzhalter für ein Feuerwerk mit konfigurierbarer ``message``, z. B.
-    ``message=Frohes neues Jahr`` (Inhalt folgt).
+    Raketen steigen vor der abgedunkelten Visu auf. Beim Zerplatzen hellen
+    sie den Bereich um die Funken kurz auf. Mit ``countdown=true`` zählt
+    CometVisu ab dem Start des Bildschirmschoners zehn Sekunden herunter.
+    Mit ``countdown=5`` sind es fünf Sekunden. Ohne Angabe startet das
+    Feuerwerk sofort. Wenn ein Grußtext über ``message`` eingerichtet ist,
+    erscheint er mit Beginn des Feuerwerks.
+
+    ``message="Alles Gute zum Geburtstag, John!" options="countdown=true"``
+    zeigt den Gruß nach dem Countdown. Designs können
+    ``.cv-screensaver-fireworks-message`` direkt gestalten oder die
+    CSS-Variablen ``--cv-screensaver-fireworks-font``,
+    ``--cv-screensaver-fireworks-size``, ``--cv-screensaver-fireworks-color``
+    und ``--cv-screensaver-fireworks-weight`` verwenden. Meldet der Browser
+    für ``prefers-reduced-motion`` den Wert ``reduce``, bleibt der abgedunkelte
+    Hintergrund statisch und CometVisu zeigt die eingerichteten Texte.
 
 Einblenden und Design-Anpassungen
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -174,9 +203,10 @@ ein Design z. B. die Schrift über ``--cv-screensaver-time-font`` /
 ``cv.ui.screensaver.Manager.getInstance().registerScreenSaver()`` eigene
 Bildschirmschoner registrieren.
 
-Alle Optionen stehen auch als URL-Parameter zur Verfügung, siehe :ref:`url-params`.
-Die bestehenden Optionen ``screensave_time`` / ``screensave_page`` und das
-timeout-Plugin sind vom Bildschirmschoner-Framework unabhängig.
+Mit ``screensaver=false`` lässt sich der Bildschirmschoner
+:ref:`für den aktuellen Aufruf abschalten <standby>`.
+``screensave_time``, ``screensave_page`` und das Timeout-Plugin sind
+separate Einstellungen.
 
 .. note::
 

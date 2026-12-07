@@ -132,15 +132,21 @@
     </xsd:attribute>
     <xsd:attribute name="standby" type="xsd:decimal" use="optional">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Time in seconds without user interaction before a screen saver is shown. Omit to disable the framework.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Zeit in Sekunden ohne Benutzerinteraktion, bevor ein Bildschirmschoner angezeigt wird. Weglassen deaktiviert das Framework.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Seconds without input before this screen saver can appear. The default is 45 seconds without a time window and 0 seconds with a time window.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Wartezeit für diesen Bildschirmschoner in Sekunden seit der letzten Eingabe. Ohne Zeitfenster gelten standardmäßig 45 Sekunden, mit Zeitfenster 0 Sekunden.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="message" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Text shown by screen savers that support a message, such as a greeting for fireworks.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Text für Bildschirmschoner, die eine Nachricht anzeigen können, etwa ein Gruß zum Feuerwerk.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="options" type="xsd:string" use="optional">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Screen saver specific options as semicolon separated key=value pairs, e.g. directory/delay/transition for the slideshow or message for fireworks.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Bildschirmschoner-spezifische Optionen als semikolon-getrennte key=value-Paare, z. B. directory/delay/transition für die Diashow oder message für das Feuerwerk.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Screen saver specific options as semicolon separated key=value pairs, e.g. directory/delay/transition for the slideshow or countdown for fireworks.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Bildschirmschoner-spezifische Optionen als semikolon-getrennte key=value-Paare, z. B. directory/delay/transition für die Diashow oder countdown für das Feuerwerk.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>

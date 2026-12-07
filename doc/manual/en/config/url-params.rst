@@ -263,31 +263,20 @@ console. In the developer version, these are turned on by default.
 
 .. _standby:
 
-*standby* - Screen saver
-~~~~~~~~~~~~~~~~~~~~~~~~
+Screen savers
+~~~~~~~~~~~~~
 
-The parameter ``standby`` enables the generic screen saver framework. After the
-given number of seconds without user interaction the configured default screen
-saver is shown. The first tap or key press wakes the UI and is not passed on to
-the widget underneath.
+CometVisu uses the :ref:`screen savers configured in XML <xml-format_standby>`.
+Add ``screensaver=false`` to the URL to turn them off for the current client.
+Other clients continue to use their own configuration.
 
-.. code::
+Additional URL parameters apply to configured screen savers:
 
-    Default: disabled
-    Example: standby=45
-
-The following parameters configure the framework and override the matching
-attributes of the ``<screensaver>`` element in the meta section of the
-configuration file:
-
-* ``screensaver`` - name of the default screen saver (e.g. ``clock`` or
-  ``fireworks``).
-* ``screensaver_values`` - comma separated list of addresses shown live by the
-  ``clock`` screen saver, each entry a bare address or an ``address:label``
-  pair.
-* ``screensaver_options`` - screen saver specific options as
-  ``key=value;key=value`` (e.g. ``directory=media/slides;delay=10;transition=soft``
-  for the slideshow, ``message=Happy New Year`` for fireworks).
+* ``screensaver_values`` - comma-separated addresses for the ``clock`` screen
+  saver. Use ``address:label`` to give a value a name.
+* ``screensaver_options`` - fallback options in ``key=value;key=value`` format,
+  such as ``delay=10`` for the slideshow. Options on the XML entry take
+  precedence.
 
 The OLED burn-in protection is configured independently of the screen savers:
 
@@ -303,7 +292,6 @@ The OLED burn-in protection is configured independently of the screen savers:
 
 .. code::
 
-    Example: standby=45&screensaver=clock&screensaver_values=1/2/3:Outside
     Example: burn_in=true&burn_in_interval=300&burn_in_radius=4
 
 With the default target, the entire visu viewport moves one CSS pixel per

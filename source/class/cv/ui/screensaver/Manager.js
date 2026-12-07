@@ -37,8 +37,7 @@
  * screen savers.
  *
  * Configuration (see {@link #init}):
- * - `standby` (framework): seconds without interaction before the overlay
- *   appears, configured on any `<screensaver>` element
+ * - `standby`: seconds without interaction before an individual saver appears
  * - one or more `<screensaver name="..." priority="...">` entries, each with
  *   optional `from`/`to` (schedule window), `values` and `options`
  */
@@ -61,14 +60,12 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     this.__saver = null;
     this.__activeName = null;
     this.__reason = null;
-    this.__idleTimer = null;
-    this.__scheduleTimer = null;
+    this.__timer = null;
     this.__attached = false;
     this.__activityHandler = null;
     this.__swallowUntil = 0;
     this.__lastActivity = 0;
-    this.__userDismissed = false;
-    this.__scheduledKey = null;
+    this.__dismissed = new Map();
 
     this.__registry = {};
     this.__registry[cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER] = cv.ui.screensaver.Clock;
@@ -95,7 +92,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
 
     /**
      * Configured screen savers: `[{ name, priority, from, to, values, options }]`.
-     * Higher priority wins when several entries match.
+     * Lower priority numbers win when several entries match.
      */
     configuredScreenSavers: {
       check: 'Array',
@@ -124,14 +121,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     options: {
       check: 'Object',
       init: {}
-    },
-
-    /**
-     * How often schedule rules are re-evaluated in ms.
-     */
-    scheduleCheckInterval: {
-      check: 'Integer',
-      init: 30000
     }
   },
 
@@ -142,6 +131,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
   */
   statics: {
     DEFAULT_SCREENSAVER: 'clock',
+    DEFAULT_IDLE_TIME: 45,
 
     /**
      * Parse a `values` list. Each entry is either a bare address or an
@@ -212,14 +202,13 @@ qx.Class.define('cv.ui.screensaver.Manager', {
      * entry.
      *
      * @param element {Element} the `<screensaver>` element
-     * @return {Object|null} `{ name, priority, from, to, values, standby, options }`
+     * @return {Object|null} `{ name, priority, from, to, values, standby, message, options }`
      */
     parseScreenSaverConfig(element) {
       if (!element) {
         return null;
       }
-      let standby = element.getAttribute('standby');
-      standby = standby === null || standby === '' ? null : parseInt(standby, 10);
+      const standby = parseFloat(element.getAttribute('standby'));
       const priority = parseInt(element.getAttribute('priority'), 10);
       return {
         name: element.getAttribute('name') || cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER,
@@ -227,6 +216,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         from: element.getAttribute('from') || null,
         to: element.getAttribute('to') || null,
         values: element.getAttribute('values'),
+        message: element.getAttribute('message'),
         standby: isNaN(standby) ? null : standby,
         whitelist: element.getAttribute('whitelist'),
         blacklist: element.getAttribute('blacklist'),
@@ -247,15 +237,14 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     __contentEl: null,
     __saver: null,
     __activeName: null,
+    __activeEntry: null,
     __reason: null,
-    __idleTimer: null,
-    __scheduleTimer: null,
+    __timer: null,
     __attached: null,
     __activityHandler: null,
     __swallowUntil: null,
     __lastActivity: null,
-    __userDismissed: null,
-    __scheduledKey: null,
+    __dismissed: null,
     __registry: null,
 
     /**
@@ -268,41 +257,28 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     init(settings) {
       settings = settings || {};
       const config = cv.Config.configSettings || {};
-
-      const idleTime = parseInt(
-        settings.idleTime !== undefined && settings.idleTime !== null
-          ? settings.idleTime
-          : cv.Config.standbyTime !== undefined && cv.Config.standbyTime !== null
-            ? cv.Config.standbyTime
-            : config.standbyTime,
-        10
-      );
-      if (isNaN(idleTime) || idleTime <= 0) {
-        // no (valid) timeout -> feature stays disabled
+      const configured = settings.configuredScreenSavers ?? config.screenSavers;
+      const entries = Array.isArray(configured) ? configured.map(entry => ({ ...entry })) : [];
+      if (cv.Config.screensaver === 'false' || (!entries.length && settings.idleTime == null)) {
         this.destroy();
         return this;
       }
+
+      const idleTime = settings.idleTime ?? cv.ui.screensaver.Manager.DEFAULT_IDLE_TIME;
+      if (!Number.isFinite(idleTime) || idleTime <= 0) {
+        this.destroy();
+        return this;
+      }
+      this.destroy();
       this.setIdleTime(idleTime);
 
-      // configured screen savers (array of entries)
-      let entries = settings.configuredScreenSavers;
-      if (entries === undefined || entries === null) {
-        entries = config.screenSavers;
-      }
-      entries = Array.isArray(entries) ? entries.map(entry => Object.assign({}, entry)) : [];
-
       // apply URL/programmatic overrides for the clock values
-      const clockValues =
-        settings.values !== undefined && settings.values !== null
-          ? settings.values
-          : cv.Config.screensaverValues !== undefined && cv.Config.screensaverValues !== null
-            ? cv.Config.screensaverValues
-            : null;
-      if (clockValues !== null) {
-        const clock = entries.find(entry => entry.name === 'clock');
-        if (clock) {
+      const clockValues = settings.values ?? cv.Config.screensaverValues ?? cv.Config.standbyValues;
+      if (clockValues != null) {
+        for (const clock of entries.filter(entry => entry.name === 'clock')) {
           clock.values = clockValues;
-        } else {
+        }
+        if (!entries.length && settings.idleTime != null) {
           entries.push({ name: 'clock', priority: 0, values: clockValues });
         }
       }
@@ -338,14 +314,10 @@ qx.Class.define('cv.ui.screensaver.Manager', {
           : cv.ui.screensaver.Manager.parseOptions(rawOptions)
       );
 
-      if (settings.scheduleCheckInterval != null) {
-        this.setScheduleCheckInterval(settings.scheduleCheckInterval);
-      }
-
       this.__enabled = true;
       this.__attachListeners();
-      this._startScheduler();
-      this._restartIdleTimer();
+      this.__lastActivity = Date.now();
+      this.__evaluate();
       return this;
     },
 
@@ -382,9 +354,21 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       if (!this.__enabled) {
         return this;
       }
-      name = name || this._resolveAutomaticScreenSaver();
+      if (!name) {
+        entry = this._selectConfiguredScreenSaver(new Date());
+        if (!entry && this.getConfiguredScreenSavers().length) {
+          return this;
+        }
+        name = entry?.name ?? this.getDefaultScreenSaver();
+      }
       reason = reason || 'manual';
       entry = entry || this._findEntryForName(name);
+
+      const wasVisible = this.__visible;
+      if (wasVisible && this.__activeName === name && this.__activeEntry === entry) {
+        this.__reason = reason;
+        return this;
+      }
 
       // validate before touching the DOM
       const saver = this._createScreenSaver(name);
@@ -393,23 +377,18 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         return this;
       }
 
-      const wasVisible = this.__visible;
       if (wasVisible) {
-        if (this.__activeName === name) {
-          return this;
-        }
         this._teardownSaver();
       } else {
         this.__createOverlay();
         this.__visible = true;
         document.body.classList.add('cv-screensaver-active');
       }
-      this.__stopIdleTimer();
-
       saver.init(this._getSaverConfig(entry));
       saver.show(this.__contentEl);
       this.__saver = saver;
       this.__activeName = name;
+      this.__activeEntry = entry;
       this.__reason = reason;
       if (this.__overlay) {
         // lets designs target a specific screen saver
@@ -429,21 +408,29 @@ qx.Class.define('cv.ui.screensaver.Manager', {
      *
      * @return {cv.ui.screensaver.Manager} this
      */
-    hide() {
+    hide(resetIdle = true) {
       if (!this.__visible) {
         return this;
       }
       const wasName = this.__activeName;
+      if (resetIdle && this.__activeEntry && this.__getDelay(this.__activeEntry) === 0) {
+        const now = new Date();
+        const window = this.__getRuleWindow(this.__activeEntry, now);
+        if (window?.start <= now || !(this.__activeEntry.from && this.__activeEntry.to)) {
+          this.__dismissed.set(this.__activeEntry, window?.end ?? Infinity);
+        }
+      }
       this._teardownSaver();
       this.__removeOverlay();
       this.__visible = false;
       this.__reason = null;
       document.body.classList.remove('cv-screensaver-active');
 
-      if (this.__enabled) {
-        this._restartIdleTimer();
-      }
       qx.event.message.Bus.dispatchByName('cv.screensaver.hide', { name: wasName });
+      if (this.__enabled && resetIdle) {
+        this.__lastActivity = Date.now();
+        this.__evaluate();
+      }
       return this;
     },
 
@@ -464,7 +451,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       ) {
         return this;
       }
-      this.__userDismissed = false;
       return this.show(name, 'manual', this._findEntryForName(name));
     },
 
@@ -505,12 +491,11 @@ qx.Class.define('cv.ui.screensaver.Manager', {
      */
     destroy() {
       this.__enabled = false;
-      this.hide();
-      this.__stopIdleTimer();
-      this.__stopScheduler();
+      this.hide(false);
+      clearTimeout(this.__timer);
+      this.__timer = null;
       this.__detachListeners();
-      this.__scheduledKey = null;
-      this.__userDismissed = false;
+      this.__dismissed.clear();
       return this;
     },
 
@@ -520,39 +505,39 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     -----------------------------------------------
     */
 
-    /**
-     * @return {String} the screen saver that should be shown right now
-     */
-    _resolveAutomaticScreenSaver() {
-      const entry = this._selectConfiguredScreenSaver(new Date());
-      return entry ? entry.name : this.getDefaultScreenSaver();
+    _selectConfiguredScreenSaver(date) {
+      return this.__getSelection(date, -Infinity).entry;
     },
 
-    /**
-     * Select the configured screen saver with the highest priority that is
-     * eligible at the given point in time.
-     *
-     * @param date {Date} the point in time to check
-     * @return {Object|null} the selected configured entry
-     */
-    _selectConfiguredScreenSaver(date) {
-      const entries = this.getConfiguredScreenSavers() || [];
-      let best = null;
-      entries.forEach(entry => {
-        // only for clients allowed by whitelist/blacklist
-        if (!cv.util.ClientFilter.isAllowed(cv.Config.clientID, entry.whitelist, entry.blacklist)) {
-          return;
+    __getDelay(entry) {
+      return entry.standby ?? (entry.from && entry.to ? 0 : this.getIdleTime());
+    },
+
+    __getSelection(date, idleSince) {
+      const now = date.getTime();
+      let entry = null;
+      let next = Infinity;
+      for (const candidate of this.getConfiguredScreenSavers()) {
+        if (!cv.util.ClientFilter.isAllowed(cv.Config.clientID, candidate.whitelist, candidate.blacklist)) {
+          continue;
         }
-        // entries with from/to are only eligible inside their window
-        if (entry.from && entry.to && !this._isRuleActive(entry, date)) {
-          return;
+        const scheduled = candidate.from && candidate.to;
+        const window = scheduled ? this.__getRuleWindow(candidate, date) : null;
+        const delay = this.__getDelay(candidate);
+        if (!Number.isFinite(delay) || delay < 0 || (scheduled && !window)) {
+          continue;
         }
-        // the lowest priority number wins
-        if (!best || (entry.priority || 0) < (best.priority || 0)) {
-          best = entry;
+        const end = window?.end ?? Infinity;
+        const available = Math.max(idleSince + delay * 1000, window?.start ?? -Infinity,
+          this.__dismissed.get(candidate) ?? -Infinity);
+        if (now < end) {
+          next = Math.min(next, end, available > now ? available : Infinity);
         }
-      });
-      return best;
+        if (available <= now && now < end && (!entry || (candidate.priority || 0) < (entry.priority || 0))) {
+          entry = candidate;
+        }
+      }
+      return { entry, next };
     },
 
     /**
@@ -575,37 +560,28 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     },
 
     /**
-     * @param rule {Object} rule with `from`/`to` date specs
-     * @param now {Date} the point in time to check
-     * @return {Boolean} true when `now` is inside the rule's window
+     * Return the current or next occurrence of a configured time window.
      */
-    _isRuleActive(rule, now) {
-      if (!rule || !rule.from || !rule.to) {
-        return false;
+    __getRuleWindow(rule, now) {
+      if (!rule.from || !rule.to) {
+        return null;
       }
-      const yearless = /^\d{2}-\d{2}T\d{2}:\d{2}$/.test(rule.from);
-      if (yearless) {
-        // also check the window that started in the previous year (year wrap)
-        for (const yearOffset of [0, -1]) {
-          const year = now.getFullYear() + yearOffset;
-          const from = this._parseDateSpec(rule.from, year);
-          let to = this._parseDateSpec(rule.to, year);
-          if (!from || !to) {
-            continue;
-          }
-          if (to <= from) {
-            to = new Date(to.getTime());
-            to.setFullYear(to.getFullYear() + 1);
-          }
-          if (now >= from && now < to) {
-            return true;
-          }
+      const yearly = /^\d{2}-\d{2}T\d{2}:\d{2}$/.test(rule.from);
+      const year = now.getFullYear();
+      for (const startYear of yearly ? [year - 1, year, year + 1] : [year]) {
+        const from = this._parseDateSpec(rule.from, startYear);
+        let to = this._parseDateSpec(rule.to, startYear);
+        if (!from || !to) {
+          return null;
         }
-        return false;
+        if (yearly && to <= from) {
+          to = this._parseDateSpec(rule.to, startYear + 1);
+        }
+        if (to > from && to > now) {
+          return { start: from.getTime(), end: to.getTime() };
+        }
       }
-      const from = this._parseDateSpec(rule.from, now.getFullYear());
-      const to = this._parseDateSpec(rule.to, now.getFullYear());
-      return !!from && !!to && now >= from && now < to;
+      return null;
     },
 
     /**
@@ -626,60 +602,35 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     },
 
     /**
-     * Re-evaluate the schedule. Called periodically and at startup.
-     *
-     * @param date {Date?} point in time (defaults to now)
+     * Re-evaluate at the next idle deadline or time-window boundary.
      */
-    _onScheduleTick(date) {
+    __evaluate() {
       if (!this.__enabled) {
         return;
       }
-      date = date || new Date();
-      const selected = this._selectConfiguredScreenSaver(date);
-      const key = selected
-        ? [selected.name, selected.priority || 0, selected.from || '', selected.to || ''].join('|')
-        : null;
-      if (key === this.__scheduledKey) {
+      clearTimeout(this.__timer);
+      this.__timer = null;
+
+      const date = new Date();
+      const now = date.getTime();
+      const { entry, next } = this.__getSelection(date, this.__lastActivity);
+      const fallbackAt = this.__lastActivity + this.getIdleTime() * 1000;
+      const useFallback = !this.getConfiguredScreenSavers().length;
+      const wakeAt = useFallback && fallbackAt > now ? fallbackAt : next;
+      if (Number.isFinite(wakeAt)) {
+        this.__timer = setTimeout(() => this.__evaluate(), Math.min(Math.ceil(wakeAt - now), 2147483647));
+      }
+
+      const scheduled = entry?.from && entry?.to;
+      if (this.__reason === 'manual' && !scheduled) {
         return;
       }
-      this.__scheduledKey = key;
-      this.__userDismissed = false;
-
-      const hasWindow = selected && selected.from && selected.to;
-      if (hasWindow) {
-        // a scheduled window entry became active (highest priority) -> show it
-        this.show(selected.name, 'scheduled', selected);
-      } else if (this.__reason === 'scheduled') {
-        // the scheduled entry ended -> fall back to the selected default or hide
-        if (selected) {
-          this.show(selected.name, 'idle', selected);
-        } else {
-          this.hide();
-        }
-      }
-    },
-
-    /**
-     * Start the periodic schedule evaluation.
-     */
-    _startScheduler() {
-      if (this.__scheduleTimer) {
-        return;
-      }
-      this.__scheduleTimer = new qx.event.Timer(Math.max(1000, this.getScheduleCheckInterval()));
-      this.__scheduleTimer.addListener('interval', () => this._onScheduleTick(new Date()));
-      this.__scheduleTimer.start();
-      // evaluate immediately so a currently active rule takes effect
-      this._onScheduleTick(new Date());
-    },
-
-    /**
-     * Stop the periodic schedule evaluation.
-     */
-    __stopScheduler() {
-      if (this.__scheduleTimer) {
-        this.__scheduleTimer.stop();
-        this.__scheduleTimer = null;
+      if (entry) {
+        this.show(entry.name, scheduled ? 'scheduled' : 'idle', entry);
+      } else if (useFallback && fallbackAt <= now) {
+        this.show(this.getDefaultScreenSaver(), 'idle');
+      } else if (this.__visible) {
+        this.hide(false);
       }
     },
 
@@ -707,6 +658,10 @@ qx.Class.define('cv.ui.screensaver.Manager', {
      */
     _getSaverConfig(entry) {
       const config = Object.assign({}, this.getOptions(), entry && entry.options ? entry.options : {});
+      delete config.message;
+      if (entry?.message != null) {
+        config.message = entry.message;
+      }
       const values = entry && entry.values != null ? entry.values : this.getValues();
       if (values != null) {
         config.values = Array.isArray(values)
@@ -728,6 +683,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         this.__contentEl.innerHTML = '';
       }
       this.__activeName = null;
+      this.__activeEntry = null;
     },
 
     /**
@@ -786,52 +742,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       }
       this.__overlay = null;
       this.__contentEl = null;
-    },
-
-    /**
-     * (Re)start the idle countdown.
-     */
-    _restartIdleTimer() {
-      if (!this.__enabled) {
-        return;
-      }
-      const interval = Math.max(1, this.getIdleTime()) * 1000;
-      if (!this.__idleTimer) {
-        this.__idleTimer = new qx.event.Timer(interval);
-        this.__idleTimer.addListener('interval', this._onIdle, this);
-      } else {
-        this.__idleTimer.setInterval(interval);
-      }
-      this.__idleTimer.restart();
-    },
-
-    /**
-     * Stop the idle countdown.
-     */
-    __stopIdleTimer() {
-      if (this.__idleTimer) {
-        this.__idleTimer.stop();
-      }
-    },
-
-    /**
-     * Called by the idle timer when the timeout elapsed.
-     */
-    _onIdle() {
-      if (this.__idleTimer) {
-        this.__idleTimer.stop();
-      }
-      if (this.__visible) {
-        return;
-      }
-      const entry = this._selectConfiguredScreenSaver(new Date());
-      if (entry) {
-        this.show(entry.name, 'idle', entry);
-      } else if (!(this.getConfiguredScreenSavers() || []).length) {
-        // only use the fallback when nothing was configured; if entries exist
-        // but are filtered out for this client, stay off
-        this.show(this.getDefaultScreenSaver(), 'idle');
-      }
     },
 
     /*
@@ -915,16 +825,8 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         return;
       }
 
-      if (type === 'mousemove' || type === 'wheel') {
-        const now = Date.now();
-        if (now - this.__lastActivity > 1000) {
-          this.__lastActivity = now;
-          this._restartIdleTimer();
-        }
-        return;
-      }
-
-      this._restartIdleTimer();
+      this.__lastActivity = Date.now();
+      this.__evaluate();
     },
 
     /**
@@ -939,8 +841,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       }
       // swallow the synthesized click/pointerup that follows a wake tap
       this.__swallowUntil = Date.now() + 750;
-      // do not immediately re-show an actively scheduled screen saver
-      this.__userDismissed = true;
       this.hide();
     },
 

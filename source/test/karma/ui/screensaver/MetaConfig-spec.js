@@ -94,7 +94,6 @@ describe('testing the screen saver meta configuration', function () {
     manager.destroy();
     burnIn.destroy();
     settings.screenSavers = entries;
-    settings.standbyTime = entries[0].standby;
     Object.assign(
       settings,
       cv.ui.BurnInProtection.parseConfig(instance._findBurnInConfig(xml.documentElement))
@@ -103,7 +102,7 @@ describe('testing the screen saver meta configuration', function () {
     manager.init();
     burnIn.init();
 
-    expect(manager.getIdleTime()).toBe(45);
+    expect(manager.getConfiguredScreenSavers()[0].standby).toBe(45);
     expect(manager.getConfiguredScreenSavers().length).toBe(1);
     // burn-in protects the visu content (here the explicit test target)
     expect(burnIn.isActive()).toBe(true);
@@ -115,7 +114,6 @@ describe('testing the screen saver meta configuration', function () {
     burnIn.destroy();
     target.remove();
     settings.screenSavers = undefined;
-    settings.standbyTime = undefined;
     settings.burnIn = undefined;
     settings.burnInInterval = undefined;
     settings.burnInRadius = undefined;

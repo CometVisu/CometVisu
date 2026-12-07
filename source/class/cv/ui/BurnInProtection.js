@@ -36,12 +36,7 @@ qx.Class.define('cv.ui.BurnInProtection', {
     super();
     this.__pixelShift = null;
     this.__target = null;
-    this.__onMotionPreferenceChange = () => {
-      if (this.__motionPreference.matches) {
-        this.__pixelShift.rotate();
-      }
-      this.__updateViewport(!this.__motionPreference.matches);
-    };
+    this.__onMotionPreferenceChange = () => this.__syncProtection();
   },
 
   /*
@@ -221,18 +216,15 @@ qx.Class.define('cv.ui.BurnInProtection', {
 
       this.__target = target;
       this.__pixelShift = new cv.util.PixelShift();
-      this.__pixelShift.attach(target, {
-        interval: this.getInterval(),
-        radius: this.getRadius(),
-        respectReducedMotion: this.getRespectReducedMotion()
-      });
       if (target === document.body && this.getRadius() > 0) {
         if (this.getRespectReducedMotion() && typeof window.matchMedia === 'function') {
           this.__motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
           this.__motionPreference.addEventListener('change', this.__onMotionPreferenceChange);
         }
-        this.__updateViewport(!this.__motionPreference?.matches);
       }
+      qx.event.message.Bus.subscribe('cv.screensaver.show', this.__syncProtection, this);
+      qx.event.message.Bus.subscribe('cv.screensaver.hide', this.__syncProtection, this);
+      this.__syncProtection();
       return this;
     },
 
@@ -272,6 +264,8 @@ qx.Class.define('cv.ui.BurnInProtection', {
         this.__motionPreference = null;
       }
       if (this.__pixelShift) {
+        qx.event.message.Bus.unsubscribe('cv.screensaver.show', this.__syncProtection, this);
+        qx.event.message.Bus.unsubscribe('cv.screensaver.hide', this.__syncProtection, this);
         this.__pixelShift.detach();
         this.__pixelShift = null;
       }
@@ -279,6 +273,20 @@ qx.Class.define('cv.ui.BurnInProtection', {
       this.__updateViewport(false);
       this.setEnabled(false);
       return this;
+    },
+
+    __syncProtection() {
+      const active = !document.body.classList.contains('cv-screensaver-active') && !this.__motionPreference?.matches;
+      if (active && !this.__pixelShift.isActive()) {
+        this.__pixelShift.attach(this.__target, {
+          interval: this.getInterval(),
+          radius: this.getRadius(),
+          respectReducedMotion: this.getRespectReducedMotion()
+        });
+      } else if (!active && this.__pixelShift.isActive()) {
+        this.__pixelShift.detach();
+      }
+      this.__updateViewport(active && this.__target === document.body && this.getRadius() > 0);
     },
 
     __updateViewport(active) {

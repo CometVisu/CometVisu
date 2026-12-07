@@ -54,9 +54,8 @@ The following settings are relevant in the second line:
 Screen saver
 ~~~~~~~~~~~~
 
-The screen saver framework shows a configurable screen saver after a period
-without user interaction. Several screen savers are supported and can be
-selected by schedule rules (e.g. a special screen saver on New Year's Eve).
+Set an idle delay for each screen saver with ``standby``. Use a time window
+to make a screen saver available only at certain times.
 OLED burn-in protection shifts the visu viewport to prevent image retention.
 CometVisu disables pixel shifting by default if the browser reports ``reduce``
 for the ``prefers-reduced-motion`` media query.
@@ -68,24 +67,20 @@ structure) or ``<cv-meta>`` (tile structure):
 .. code-block:: xml
 
     <meta>
-      <!-- always available default (highest priority number) -->
-      <screensaver name="clock" priority="100" standby="45"
-                   values="1/2/3:Outside" blacklist="mobile-*"/>
-
-      <!-- lower priority number, overrides the default during its window -->
-      <screensaver name="fireworks" priority="10"
-                   from="12-31T23:59" to="01-01T00:05"
-                   whitelist="panel-*"
-                   options="message=Happy New Year"/>
+      <screensaver name="clock" priority="20" standby="30"/>
+      <screensaver name="black" priority="10" standby="300"/>
+      <screensaver name="fireworks" priority="0" standby="0"
+                   from="01-01T00:00" to="01-01T00:05"
+                   message="Happy New Year"/>
 
       <!-- independent OLED burn-in protection (only on OLED panels) -->
       <burn-in enabled="true" interval="300" radius="4" whitelist="panel-*"/>
     </meta>
 
-Each ``<screensaver>`` element configures one screen saver. When several match
-at the same time, the one with the **lowest** ``priority`` number is shown.
-Entries with ``from``/``to`` are only eligible inside that window; entries
-without a window are always eligible (the default).
+In this example, the clock appears after 30 seconds of inactivity. After
+five minutes, the black screen takes over. At midnight on New Year's Eve,
+the fireworks start immediately for up to five minutes. CometVisu displays
+the eligible entry with the lowest ``priority`` number.
 
 ``name="clock"``
     Screen saver to use: ``clock``, ``black``, ``slideshow``, ``snowfall`` or
@@ -96,14 +91,20 @@ without a window are always eligible (the default).
 
 ``from`` / ``to``
     Optional time window, yearly (``MM-DDTHH:mm``) or absolute
-    (``YYYY-MM-DDTHH:mm``). A matching entry is shown actively when its window
-    starts.
+    (``YYYY-MM-DDTHH:mm``), in the client’s local time. The entry is eligible
+    only during this window and once its idle delay has elapsed.
 
 ``values="1/2/3:Outside,1/2/4:Inside"``
     Addresses shown live by the ``clock`` screen saver.
 
-``standby="45"``
-    Framework timeout in seconds. Only needs to be set once (on any entry).
+``standby="30"``
+    Seconds since the last interaction before this screen saver can appear.
+    With ``standby="0"``, a scheduled screen saver can appear as soon as its
+    window opens. If omitted, the delay is 45 seconds for entries without
+    a time window and 0 seconds for entries with one.
+
+``message="Happy New Year"``
+    Text for a screen saver that displays a message, such as ``fireworks``.
 
 ``options="directory=media/slides;delay=10;transition=soft"``
     Screen saver specific options as semicolon separated ``key=value`` pairs.
@@ -122,16 +123,18 @@ Burn-in protection is configured completely separately from the screen savers
 via its own ``<burn-in>`` element (``enabled``, ``interval`` in seconds,
 ``radius`` in pixels, ``respect-reduced-motion`` and an optional ``target`` CSS
 selector). By default the target is ``body``, so the header, footer,
-scroll areas and any screen saver overlay move together. The radius is the
+and scroll areas move together. The radius is the
 black border width on each side and the maximum offset in either direction.
 Each interval moves the viewport one CSS pixel. A custom target other than
 ``body`` shifts only that element and leaves the viewport size unchanged.
+Pixel shifting is suspended while a screen saver is visible.
 
 Available screen savers
 ^^^^^^^^^^^^^^^^^^^^^^^
 
 ``clock``
-    Clock, date and the addresses from ``values``.
+    Clock, date and the addresses from ``values``. The display drifts slowly
+    around the screen and stays centered when the browser requests reduced motion.
 
 ``black``
     A plain black screen.
@@ -145,11 +148,29 @@ Available screen savers
     (``true``/``false``).
 
 ``snowfall``
-    Placeholder for a snowfall animation (content to be added).
+    Snow falls over the dimmed visu and settles on visible ledges, such as
+    the tops of tiles and widgets. Some flakes drift past a ledge and reach
+    lower surfaces. Snow builds up gradually, with deeper drifts at corners. Full drifts
+    occasionally shed a clump, with at least 12 seconds between spontaneous
+    releases. Each clump settles whole or sweeps away the snow directly
+    in its path and keeps falling. When the browser requests
+    reduced motion, CometVisu shows settled snow without falling flakes. Designs can set
+    ``--cv-screensaver-snowfall-tint`` to change the dimming.
 
 ``fireworks``
-    Placeholder for a fireworks animation with a configurable ``message``,
-    e.g. ``message=Happy New Year`` (content to be added).
+    Rockets launch over the dimmed visu. Each burst briefly lights up the
+    content behind it. Use ``countdown=true`` for a 10-second countdown or set
+    a duration in seconds, for example ``countdown=5``. The countdown starts
+    when the screen saver opens. Omit it to launch immediately. An optional
+    ``message`` appears when the fireworks begin.
+
+    For example, ``message="Happy Birthday John" options="countdown=true"``
+    shows the greeting after the countdown. Designs can style
+    ``.cv-screensaver-fireworks-message`` directly or set the CSS variables
+    ``--cv-screensaver-fireworks-font``, ``--cv-screensaver-fireworks-size``,
+    ``--cv-screensaver-fireworks-color`` and ``--cv-screensaver-fireworks-weight``.
+    When the browser requests reduced motion, CometVisu shows the dimmed visu
+    and the configured text with a static background.
 
 Blending and design adjustments
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -163,9 +184,9 @@ with ``--cv-screensaver-time-size``. The blend duration is controlled by
 ``--cv-screensaver-blend-duration``; designs may also register additional
 screen savers through ``cv.ui.screensaver.Manager.getInstance().registerScreenSaver()``.
 
-All options are also available as URL parameters, see :ref:`url-params`. The
-existing ``screensave_time`` / ``screensave_page`` options and the timeout
-plugin are independent of the screen saver framework.
+Add :ref:`screensaver=false to the URL <standby>` to turn off screen savers
+for the current client. The ``screensave_time`` and ``screensave_page`` options
+and the timeout plugin are separate settings.
 
 .. note::
 

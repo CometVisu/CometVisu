@@ -119,13 +119,6 @@ qx.Class.define('cv.Config', {
     clientID: null,
 
     /**
-     * URL override for the standby overlay timeout in seconds (#1530).
-     * When set it takes precedence over the `standby` config attribute.
-     * @type {Number|null}
-     */
-    standbyTime: null,
-
-    /**
      * Legacy URL alias for {@link #screensaverValues} (#1530),
      * a comma separated list of `address` or `address:label` entries.
      * @type {String|null}
@@ -133,7 +126,7 @@ qx.Class.define('cv.Config', {
     standbyValues: null,
 
     /**
-     * URL override for the default screen saver name (#1530).
+     * URL override for the default screen saver name, or "false" to disable screen savers (#1530).
      * @type {String|null}
      */
     screensaver: null,
@@ -553,18 +546,13 @@ qx.Class.define('cv.Config', {
       cv.Config.clientID = req.queryKey.clientID;
     }
 
-    if (req.queryKey.standby) {
-      // optional ambient standby overlay timeout in seconds (#1530)
-      cv.Config.standbyTime = parseInt(req.queryKey.standby, 10);
-    }
-
     if (req.queryKey.standby_values) {
       // optional list of values shown on the standby overlay (#1530)
       cv.Config.standbyValues = req.queryKey.standby_values;
     }
 
     if (req.queryKey.screensaver) {
-      // optional default screen saver name (#1530)
+      // Optional default name or "false" to disable the configured screen savers.
       cv.Config.screensaver = req.queryKey.screensaver;
     }
 

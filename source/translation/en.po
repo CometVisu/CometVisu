@@ -1492,15 +1492,3 @@ msgstr ""
 #: cv/ui/screensaver/Manager.js
 msgid "Screen saver"
 msgstr ""
-
-#: cv/ui/screensaver/Clock.js
-msgid "Tap or press any key to wake up"
-msgstr ""
-
-#: cv/ui/screensaver/Fireworks.js
-msgid "Fireworks"
-msgstr ""
-
-#: cv/ui/screensaver/SnowFall.js
-msgid "Snowfall"
-msgstr ""
