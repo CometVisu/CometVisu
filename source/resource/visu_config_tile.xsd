@@ -59,8 +59,8 @@
     </xsd:attribute>
     <xsd:attribute name="radius" type="xsd:integer" use="optional" default="4">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Maximum shift in pixels.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Maximale Verschiebung in Pixeln.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Black border width and maximum shift in pixels.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Breite des schwarzen Rands und maximale Verschiebung in Pixeln.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>
@@ -73,8 +73,8 @@
     </xsd:attribute>
     <xsd:attribute name="target" type="xsd:string" use="optional">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">CSS selector of the visu content element to shift (default "#main, main").</xsd:documentation>
-        <xsd:documentation xml:lang="de">CSS-Selektor des zu verschiebenden Visu-Inhaltselements (Standard "#main, main").</xsd:documentation>
+        <xsd:documentation xml:lang="en">CSS selector of the element to shift (default "body", the whole visu viewport).</xsd:documentation>
+        <xsd:documentation xml:lang="de">CSS-Selektor des zu verschiebenden Elements (Standard "body", der gesamte sichtbare Visu-Bereich).</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>

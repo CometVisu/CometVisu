@@ -97,20 +97,60 @@ describe('testing the OLED burn-in protection of the visu content', function () 
   });
 
   it('shifts the configured visu content element', function () {
-    burnIn.init({
-      enabled: true,
-      interval: 120,
-      radius: 2,
-      respectReducedMotion: false,
-      targetSelector: '#cv-test-main'
-    });
+    const xml = new DOMParser().parseFromString(
+      '<burn-in interval="2" radius="2" respect-reduced-motion="false" target="#cv-test-main"/>',
+      'application/xml'
+    );
+    Object.assign(cv.Config.configSettings, cv.ui.BurnInProtection.parseConfig(xml.documentElement));
+    const timer = spyOn(window, 'setInterval').and.callThrough();
+    burnIn.init();
 
     expect(burnIn.isEnabled()).toBe(true);
     expect(burnIn.isActive()).toBe(true);
     expect(burnIn.getTarget()).toBe(target);
-    expect(burnIn.getInterval()).toBe(120000);
+    expect(burnIn.getInterval()).toBe(2000);
     expect(burnIn.getRadius()).toBe(2);
     expect(burnIn.getPixelShift().isActive()).toBe(true);
+    expect(timer).toHaveBeenCalledWith(jasmine.any(Function), 2000);
+    timer.calls.mostRecent().args[0]();
+    expect(target.style.transform).toBe('translate(1px, 0px)');
+  });
+
+  it('insets and shifts the whole viewport by default', function () {
+    const header = document.createElement('header');
+    const footer = document.createElement('footer');
+    const scrollArea = document.createElement('main');
+    header.style.cssText = 'position: fixed; top: 0; left: 0';
+    footer.style.cssText = 'position: fixed; bottom: 0; right: 0';
+    scrollArea.style.cssText = 'width: 40px; height: 40px; overflow: scroll';
+    document.body.append(header, scrollArea, footer);
+
+    try {
+      burnIn.init({ enabled: true, radius: 4, respectReducedMotion: false });
+      expect(burnIn.getTarget()).toBe(document.body);
+      const viewport = document.documentElement;
+      const body = document.body.getBoundingClientRect();
+      expect(body.left).toBe(4);
+      expect(body.top).toBe(4);
+      expect(body.width).toBe(viewport.clientWidth - 8);
+      expect(body.height).toBe(viewport.clientHeight - 8);
+      expect(getComputedStyle(viewport).backgroundColor).toBe('rgb(0, 0, 0)');
+
+      const before = [header, scrollArea, footer].map(element => element.getBoundingClientRect());
+      burnIn.getPixelShift()?.rotate();
+      [header, scrollArea, footer].forEach((element, index) => {
+        expect(element.getBoundingClientRect().left).toBe(before[index].left + 1);
+        expect(element.getBoundingClientRect().top).toBe(before[index].top);
+      });
+
+      burnIn.destroy();
+      expect(viewport.classList.contains('cv-burn-in-viewport')).toBe(false);
+      expect(document.body.style.transform).toBe('');
+    } finally {
+      header.remove();
+      footer.remove();
+      scrollArea.remove();
+    }
   });
 
   it('detaches from the visu content when destroyed', function () {
@@ -121,5 +161,19 @@ describe('testing the OLED burn-in protection of the visu content', function () 
 
     expect(burnIn.isActive()).toBe(false);
     expect(target.style.transform).toBe('');
+  });
+
+  it('stops the previous timer when reinitialized', function () {
+    const timer = spyOn(window, 'setInterval').and.callThrough();
+    const clearTimer = spyOn(window, 'clearInterval').and.callThrough();
+    burnIn.init({ enabled: true, interval: 2, targetSelector: '#cv-test-main' });
+    const previousTimer = timer.calls.mostRecent().returnValue;
+
+    burnIn.init({ enabled: true, interval: 3, targetSelector: '#cv-test-main' });
+
+    expect(clearTimer).toHaveBeenCalledWith(previousTimer);
+    expect(timer).toHaveBeenCalledWith(jasmine.any(Function), 3000);
+    // Keep the test isolated even on implementations that leak the old timer.
+    window.clearInterval(previousTimer);
   });
 });

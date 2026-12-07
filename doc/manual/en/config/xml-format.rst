@@ -57,9 +57,8 @@ Screen saver
 The screen saver framework shows a configurable screen saver after a period
 without user interaction. Several screen savers are supported and can be
 selected by schedule rules (e.g. a special screen saver on New Year's Eve).
-The burn-in (OLED pixel shift) protection is a separate concern: it shifts the
-visu content itself (not the screen saver) to prevent image retention, and is
-disabled when the user prefers reduced motion.
+OLED burn-in protection shifts the visu viewport to prevent image retention.
+By default it pauses when the user prefers reduced motion.
 
 Because the screen saver is not related to the pages, it is configured in the
 meta section. Use a ``<screensaver>`` element inside ``<meta>`` (pure
@@ -121,9 +120,11 @@ without a window are always eligible (the default).
 Burn-in protection is configured completely separately from the screen savers
 via its own ``<burn-in>`` element (``enabled``, ``interval`` in seconds,
 ``radius`` in pixels, ``respect-reduced-motion`` and an optional ``target`` CSS
-selector). It shifts the visu content (by default ``#main`` for the pure
-structure and ``main`` for the tile structure); the screen saver overlay is
-never shifted.
+selector). By default the target is ``body``, so the header, footer,
+scroll areas and any screen saver overlay move together. The radius is the
+black border width on each side and the maximum offset in either direction.
+Each interval moves the viewport one CSS pixel. A custom target other than
+``body`` shifts only that element and leaves the viewport size unchanged.
 
 Available screen savers
 ^^^^^^^^^^^^^^^^^^^^^^^

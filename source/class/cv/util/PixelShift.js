@@ -77,7 +77,8 @@ qx.Class.define('cv.util.PixelShift', {
   */
   statics: {
     /**
-     * Cycle of shift positions (multiplied by the radius).
+     * Waypoints in the shift cycle (multiplied by the radius).
+     * Consecutive waypoints share one coordinate.
      */
     POSITIONS: [
       [0, 0],
@@ -124,7 +125,7 @@ qx.Class.define('cv.util.PixelShift', {
 
       this.detach();
       this.__element = element || null;
-      this.__index = 0;
+      this.__index = 1;
       this._applyShift(0, 0);
 
       if (this.__element) {
@@ -170,13 +171,22 @@ qx.Class.define('cv.util.PixelShift', {
         return this;
       }
       if (this.getRespectReducedMotion() && this._isReducedMotion()) {
+        this.__index = 1;
         this._applyShift(0, 0);
         return this;
       }
       const positions = cv.util.PixelShift.POSITIONS;
-      this.__index = ((this.__index || 0) + 1) % positions.length;
-      const position = positions[this.__index];
-      this._applyShift(position[0], position[1]);
+      const radius = Math.max(0, this.getRadius());
+      const [waypointX, waypointY] = positions[this.__index];
+      const targetX = waypointX * radius;
+      const targetY = waypointY * radius;
+      const { x, y } = this.__offset;
+      const nextX = x + Math.sign(targetX - x);
+      const nextY = nextX === x ? y + Math.sign(targetY - y) : y;
+      this._applyShift(nextX, nextY);
+      if (nextX === targetX && nextY === targetY) {
+        this.__index = (this.__index + 1) % positions.length;
+      }
       return this;
     },
 
@@ -217,12 +227,11 @@ qx.Class.define('cv.util.PixelShift', {
     },
 
     /**
-     * @param dx {Number} shift factor in x direction
-     * @param dy {Number} shift factor in y direction
+     * @param dx {Number} horizontal shift in pixels
+     * @param dy {Number} vertical shift in pixels
      */
     _applyShift(dx, dy) {
-      const radius = this.getRadius();
-      this.__offset = { x: dx * radius, y: dy * radius };
+      this.__offset = { x: dx, y: dy };
       if (this.__element) {
         this.__element.style.transform =
           dx === 0 && dy === 0 ? '' : 'translate(' + this.__offset.x + 'px, ' + this.__offset.y + 'px)';

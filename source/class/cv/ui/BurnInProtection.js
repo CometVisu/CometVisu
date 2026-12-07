@@ -18,12 +18,11 @@
  */
 
 /**
- * OLED burn-in protection for the visu content.
+ * OLED burn-in protection for the visu viewport.
  *
- * This is NOT related to the screen savers. It periodically shifts the whole
- * visu content (by default the main content area, `#main` for the pure
- * structure and `main` for the tile structure) by a few pixels to prevent
- * image retention on panels that are on 24/7. The actual shifting is done by
+ * It periodically shifts the whole viewport by one pixel inside a black
+ * border to prevent image retention on panels that are on 24/7.
+ * The actual shifting is done by
  * the independent {@link cv.util.PixelShift} utility.
  *
  * Configured through a `<burn-in>` element in the meta section (or the
@@ -37,7 +36,12 @@ qx.Class.define('cv.ui.BurnInProtection', {
     super();
     this.__pixelShift = null;
     this.__target = null;
-    this.__retrySubscribed = false;
+    this.__onMotionPreferenceChange = () => {
+      if (this.__motionPreference.matches) {
+        this.__pixelShift.rotate();
+      }
+      this.__updateViewport(!this.__motionPreference.matches);
+    };
   },
 
   /*
@@ -79,11 +83,11 @@ qx.Class.define('cv.ui.BurnInProtection', {
     },
 
     /**
-     * CSS selector of the element that should be shifted (the visu content).
+     * CSS selector of the element that should be shifted.
      */
     targetSelector: {
       check: 'String',
-      init: '#main, main'
+      init: 'body'
     },
 
     /**
@@ -146,7 +150,9 @@ qx.Class.define('cv.ui.BurnInProtection', {
   members: {
     __pixelShift: null,
     __target: null,
-    __retrySubscribed: null,
+    __retry: null,
+    __motionPreference: null,
+    __onMotionPreferenceChange: null,
 
     /**
      * Configure and enable the burn-in protection. Reads the settings from
@@ -156,6 +162,7 @@ qx.Class.define('cv.ui.BurnInProtection', {
      * @return {cv.ui.BurnInProtection} this
      */
     init(settings) {
+      this.destroy();
       settings = settings || {};
       const config = cv.Config.configSettings || {};
       const firstDefined = (...values) => {
@@ -171,7 +178,6 @@ qx.Class.define('cv.ui.BurnInProtection', {
       enabled = enabled === undefined || enabled === null ? false : enabled === true || enabled === 'true';
       this.setEnabled(enabled);
       if (!enabled) {
-        this.destroy();
         return this;
       }
 
@@ -202,32 +208,31 @@ qx.Class.define('cv.ui.BurnInProtection', {
         cv.Config.burnInTarget,
         config.burnInTarget
       );
-      this.setTargetSelector(targetSelector || '#main, main');
+      this.setTargetSelector(targetSelector || 'body');
 
       const target = this._resolveTarget();
       if (!target) {
         this.warn('Burn-in target not found: ' + this.getTargetSelector());
         // the DOM may not be complete yet -> retry once
-        if (!this.__retrySubscribed) {
-          this.__retrySubscribed = true;
-          const retry = () => {
-            qx.event.message.Bus.unsubscribe('setup.dom.finished', retry, this);
-            this.__retrySubscribed = false;
-            if (!this.__target) {
-              this.init(settings);
-            }
-          };
-          qx.event.message.Bus.subscribe('setup.dom.finished', retry, this);
-        }
+        this.__retry = () => this.init(settings);
+        qx.event.message.Bus.subscribe('setup.dom.finished', this.__retry, this);
         return this;
       }
 
       this.__target = target;
-      this.__pixelShift = new cv.util.PixelShift({
+      this.__pixelShift = new cv.util.PixelShift();
+      this.__pixelShift.attach(target, {
         interval: this.getInterval(),
-        radius: this.getRadius()
+        radius: this.getRadius(),
+        respectReducedMotion: this.getRespectReducedMotion()
       });
-      this.__pixelShift.attach(target, { respectReducedMotion: this.getRespectReducedMotion() });
+      if (target === document.body && this.getRadius() > 0) {
+        if (this.getRespectReducedMotion() && typeof window.matchMedia === 'function') {
+          this.__motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+          this.__motionPreference.addEventListener('change', this.__onMotionPreferenceChange);
+        }
+        this.__updateViewport(!this.__motionPreference?.matches);
+      }
       return this;
     },
 
@@ -258,13 +263,36 @@ qx.Class.define('cv.ui.BurnInProtection', {
      * @return {cv.ui.BurnInProtection} this
      */
     destroy() {
+      if (this.__retry) {
+        qx.event.message.Bus.unsubscribe('setup.dom.finished', this.__retry, this);
+        this.__retry = null;
+      }
+      if (this.__motionPreference) {
+        this.__motionPreference.removeEventListener('change', this.__onMotionPreferenceChange);
+        this.__motionPreference = null;
+      }
       if (this.__pixelShift) {
         this.__pixelShift.detach();
         this.__pixelShift = null;
       }
       this.__target = null;
+      this.__updateViewport(false);
       this.setEnabled(false);
       return this;
+    },
+
+    __updateViewport(active) {
+      const root = document.documentElement;
+      if (active === root.classList.contains('cv-burn-in-viewport')) {
+        return;
+      }
+      if (active) {
+        root.style.setProperty('--cv-burn-in-radius', this.getRadius() + 'px');
+      } else {
+        root.style.removeProperty('--cv-burn-in-radius');
+      }
+      root.classList.toggle('cv-burn-in-viewport', active);
+      window.dispatchEvent(new Event('resize'));
     },
 
     /**

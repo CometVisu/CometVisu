@@ -24,6 +24,22 @@ body.loading-styles, .loading-structure {
   visibility: hidden;
 }
 
+html.cv-burn-in-viewport {
+  background: #000;
+}
+
+html.cv-burn-in-viewport > body {
+  position: fixed;
+  inset: var(--cv-burn-in-radius);
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  /* Keep fixed-position descendants inside the shifted viewport at the origin. */
+  transform: translate(0, 0);
+}
+
 a, img {
   -webkit-user-drag: none;
   /* not a standard yet, but probably in the future. Also no way known to help firefox at the moment. */

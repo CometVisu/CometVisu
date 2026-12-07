@@ -115,7 +115,7 @@ qx.Class.define('cv.ui.structure.pure.layout.Manager', {
       // currently this calculation is done once after every page scroll (where cv.TemplateEngine.getInstance()currentPageUnavailableWidth is reseted)
       // if the screen width falls below the threshold which activates/deactivates the mobile.css
       // the calculation has to be done again, even if the page hasn´t changed (e.g. switching between portrait and landscape mode on a mobile can cause that)
-      const bodyWidth = document.documentElement.clientWidth;
+      const bodyWidth = this.getLayoutViewport().clientWidth;
       //      console.log("Mobile.css use changed "+mobileUseChanged);
       this.currentPageUnavailableWidth = 0;
       const navbarVisibility = this.getCurrentPageNavbarVisibility();
@@ -169,7 +169,7 @@ qx.Class.define('cv.ui.structure.pure.layout.Manager', {
      *         because the value of main.position().top is not reliable all the time
      */
     getAvailableHeight() {
-      const windowHeight = document.documentElement.clientHeight;
+      const windowHeight = this.getLayoutViewport().clientHeight;
       this.currentPageUnavailableHeight = 0;
       const emptyRect = {
         top: 0,
@@ -218,6 +218,11 @@ qx.Class.define('cv.ui.structure.pure.layout.Manager', {
     rowspanClass(rowspan) {
       cv.Config.configSettings.usedRowspans[rowspan] = true;
       return 'rowspan rowspan' + rowspan;
+    },
+
+    getLayoutViewport() {
+      const root = document.documentElement;
+      return root.classList.contains('cv-burn-in-viewport') ? document.body : root;
     },
 
     getWidgetColspan(widget, width) {

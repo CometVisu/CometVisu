@@ -40,20 +40,22 @@ describe('testing the OLED burn-in pixel shift', function () {
     expect(shift.isActive()).toBe(true);
     expect(shift.getOffset()).toEqual({ x: 0, y: 0 });
 
-    shift.rotate();
-    expect(shift.getOffset()).not.toEqual({ x: 0, y: 0 });
-    expect(element.style.transform).toContain('translate');
-
-    // cycling through the positions returns to the origin
-    let returnedToOrigin = false;
-    for (let i = 0; i < 10; i++) {
+    const visited = [];
+    for (let i = 0; i < 32; i++) {
+      const previous = shift.getOffset();
       shift.rotate();
       const offset = shift.getOffset();
-      if (offset.x === 0 && offset.y === 0) {
-        returnedToOrigin = true;
-      }
+      expect(Math.abs(offset.x - previous.x) + Math.abs(offset.y - previous.y)).toBe(1);
+      expect(Math.abs(offset.x)).toBeLessThanOrEqual(4);
+      expect(Math.abs(offset.y)).toBeLessThanOrEqual(4);
+      visited.push(offset);
     }
-    expect(returnedToOrigin).toBe(true);
+    expect(visited).toContain({ x: 4, y: 4 });
+    expect(visited).toContain({ x: -4, y: -4 });
+    expect(shift.getOffset()).toEqual({ x: 0, y: 0 });
+    shift.rotate();
+    expect(shift.getOffset()).toEqual({ x: 1, y: 0 });
+    expect(element.style.transform).toBe('translate(1px, 0px)');
   });
 
   it('keeps the element static when reduced motion is preferred', function () {

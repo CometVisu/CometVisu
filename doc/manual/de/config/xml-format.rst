@@ -62,10 +62,9 @@ Bildschirmschoner
 Das Bildschirmschoner-Framework zeigt nach einer Zeit ohne Benutzerinteraktion
 einen konfigurierbaren Bildschirmschoner. Es werden mehrere Bildschirmschoner
 unterstützt, die über Zeitplan-Regeln ausgewählt werden können (z. B. ein
-spezieller Bildschirmschoner an Silvester). Der Einbrennschutz (OLED-Pixelverschiebung)
-ist davon getrennt: Er verschiebt den Visu-Inhalt selbst (nicht den
-Bildschirmschoner), um ein Einbrennen zu vermeiden, und ist deaktiviert, wenn
-reduzierte Bewegung bevorzugt wird.
+spezieller Bildschirmschoner an Silvester). Der OLED-Einbrennschutz verschiebt
+den sichtbaren Bereich der Visu. Standardmäßig pausiert er, wenn reduzierte
+Bewegung bevorzugt wird.
 
 Da der Bildschirmschoner nicht zu den Seiten gehört, wird er im meta-Bereich
 konfiguriert. Dazu dient ein ``<screensaver>``-Element in ``<meta>``
@@ -129,9 +128,12 @@ Zeitfenster gültig; Einträge ohne Zeitfenster sind immer gültig (Standard).
 Der Einbrennschutz wird vollständig getrennt von den Bildschirmschonern über
 ein eigenes ``<burn-in>``-Element konfiguriert (``enabled``, ``interval`` in
 Sekunden, ``radius`` in Pixeln, ``respect-reduced-motion`` und ein optionaler
-``target``-CSS-Selektor). Er verschiebt den Visu-Inhalt (standardmäßig ``#main``
-für die pure-Struktur und ``main`` für die Tile-Struktur); die
-Bildschirmschoner-Überlagerung wird nie verschoben.
+``target``-CSS-Selektor). Standardmäßig wird ``body`` verschoben. Kopf- und
+Fußzeile, Scrollbereiche und der Bildschirmschoner bewegen sich gemeinsam.
+Der Radius gibt die Breite des schwarzen Rands auf jeder Seite und den maximalen
+Versatz in beide Richtungen an. Pro Intervall bewegt sich der Bereich um
+einen CSS-Pixel. Ein anderes Ziel als ``body`` verschiebt nur das ausgewählte
+Element. Die Größe des sichtbaren Bereichs bleibt dabei erhalten.
 
 Verfügbare Bildschirmschoner
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
