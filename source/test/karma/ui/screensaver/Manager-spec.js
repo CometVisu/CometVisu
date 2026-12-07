@@ -84,6 +84,42 @@ describe('testing the screen saver manager', function () {
     expect(document.querySelector('.cv-screensaver-label').textContent).toBe('Outside');
   });
 
+  for (const [element, alias] of [['address', 'variant'], ['cv-address', 'target']]) {
+    it('renders and updates decoded clock readings from ' + element + ' elements', function () {
+      const SaverManager = cv.ui.screensaver.Manager;
+      const model = cv.data.Model.getInstance();
+      const xml = new DOMParser().parseFromString(
+        '<screensaver name="clock" values="Outside: &#36;{outside} °C / Inside: &#36;{inside} °C">' +
+          '<' + element + ' ' + alias + '="outside" transform="DPT:9.001" mode="read" backend="clock-test">1/2/3</' + element + '>' +
+          '<' + element + ' ' + alias + '="inside" transform="DPT:9.001" mode="read">1/2/4</' + element + '>' +
+          '<' + element + ' ' + alias + '="trigger" transform="DPT:1.001" mode="read">1/2/5</' + element + '>' +
+        '</screensaver>', 'application/xml');
+      const config = SaverManager.parseScreenSaverConfig(xml.documentElement);
+      const addAddress = spyOn(model, 'addAddress').and.callThrough();
+
+      SaverManager.registerAddresses([config]);
+      expect(addAddress).toHaveBeenCalledWith('1/2/3', 'cv-screensaver', 'clock-test');
+      expect(addAddress).toHaveBeenCalledWith('1/2/4', 'cv-screensaver', null);
+      expect(addAddress).toHaveBeenCalledWith('1/2/5', 'cv-screensaver', null);
+
+      model.setState('1/2/3', '0064', 'clock-test');
+      model.setState('1/2/4', undefined);
+      manager.init({ configuredScreenSavers: [config] });
+      manager.trigger('clock');
+
+      const values = document.querySelector('.cv-screensaver-values');
+      expect(values?.textContent).toBe('Outside: 1 °C / Inside:  °C');
+      model.onUpdate('1/2/3', '0000');
+      expect(values?.textContent).toBe('Outside: 1 °C / Inside:  °C');
+      model.onUpdate('1/2/4', '00c8');
+      expect(values?.textContent).toBe('Outside: 1 °C / Inside: 2 °C');
+      manager.hide();
+      expect(model.getStateListener('clock-test')['1/2/3']).toBeUndefined();
+      model.setState('1/2/3', undefined, 'clock-test');
+      model.setState('1/2/4', undefined);
+    });
+  }
+
   it('parses a <screensaver> element including priority', function () {
     const xml = new DOMParser().parseFromString(
       '<pages><meta><screensaver name="fireworks" priority="7" from="12-31T23:59" to="01-01T00:05" ' +

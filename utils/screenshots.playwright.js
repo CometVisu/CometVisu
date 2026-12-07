@@ -217,6 +217,12 @@ function saveShotIndex() {
 const examplesDir = config.source || path.join('cache', 'widget_examples');
 const subDirsMode = !config.source;
 
+// Full-screen animation scenes are captured in their own browser contexts.
+if (config.source && path.resolve(config.source) === path.resolve('doc/manual/_screenshots') &&
+  (!config.screenshots.length || config.screenshots.includes('screensavers'))) {
+  require('./screensavers.playwright')(config);
+}
+
 /**
  * Check if a screenshot file needs any screenshots to be generated.
  * This is used for pre-filtering before test registration to avoid

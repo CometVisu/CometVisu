@@ -179,7 +179,8 @@
       {
         "files": [
           "source/test/playwright/**/*.js",
-          "utils/screenshots.playwright.js"
+          "utils/screenshots.playwright.js",
+          "utils/screensavers.playwright.js"
         ],
         "env": {
           "node": true

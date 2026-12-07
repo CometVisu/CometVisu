@@ -47,19 +47,69 @@ Available screen savers
 Clock (``clock``)
 ^^^^^^^^^^^^^^^^^
 
-Clock, date and the addresses from ``values``. The display drifts slowly
-around the screen and stays centered when the browser requests reduced motion.
+A clock keeps the time in view while the Visu is idle. The time and date
+drift slowly across the screen. Live readings such as the outside temperature can be
+added with ``values``.
+
+.. figure:: _static/screensaver-clock.png
+    :align: center
+    :alt: Time and date on a dark background
+
+The following example shows two KNX temperature readings below the clock.
+The placeholders in ``values`` are replaced by readings from the named
+addresses. ``transform="DPT:9.001"`` decodes the temperatures, ``°C`` supplies
+the unit, and ``&#10;`` starts a new line.
+
+In the Pure structure, ``variant`` names each reading.
+
+.. code-block:: xml
+
+    <screensaver name="clock" delay="30" values="Outside: ${outside} °C&#10;Inside: ${inside} °C">
+        <address variant="outside" transform="DPT:9.001" mode="read">1/2/3</address>
+        <address variant="inside" transform="DPT:9.001" mode="read">1/2/4</address>
+    </screensaver>
+
+In the Tile structure, ``target`` names each reading.
+
+.. code-block:: xml
+
+    <screensaver name="clock" delay="30" values="Outside: ${outside} °C&#10;Inside: ${inside} °C">
+        <cv-address target="outside" transform="DPT:9.001" mode="read">1/2/3</cv-address>
+        <cv-address target="inside" transform="DPT:9.001" mode="read">1/2/4</cv-address>
+    </screensaver>
+
+If ``values`` is omitted, the readings appear with their names. A reading
+stays blank until its first update. Use ``backend`` on an address to select
+a different backend.
+
+The clock uses the date, time and time zone of the device running the Visu.
+The browser language controls the format. For example, US English displays
+``08:15 PM`` and “Thursday, December 31, 2026”. The clock displays hours
+and minutes and includes the weekday in the date. XML offers no option
+to change the format or hide the date.
 
 Black screen (``black``)
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-A plain black screen.
+The display goes completely black until the next interaction.
+
+.. figure:: _static/screensaver-black.png
+    :align: center
+    :alt: Completely black display
 
 Slideshow (``slideshow``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The slideshow displays images from a directory or a list of files. The
-following keys are supported in ``options``.
+The Visu becomes a picture frame for favourite photos. The images can
+fade gently into one another or change at once.
+
+.. figure:: _static/screensaver-slideshow.png
+    :align: center
+    :alt: Yosemite Valley displayed in the slideshow
+
+    Photo by Ted Wakabayashi (`Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Tunnel_view,_Yosemite.jpg>`_).
+
+The slideshow settings are configured in ``options``.
 
 - ``directory`` specifies the image directory.
 - ``manifest`` specifies the file listing the images. The default is ``slides.json``.
@@ -74,54 +124,50 @@ following keys are supported in ``options``.
 Snowfall (``snowfall``)
 ^^^^^^^^^^^^^^^^^^^^^^^
 
-Snow falls over the dimmed visu and settles on visible ledges, such as
-the tops of tiles and widgets. Some flakes drift past a ledge and reach
-lower surfaces. Snow builds up gradually, with deeper drifts at corners. Full drifts
-occasionally shed a clump, with at least 12 seconds between spontaneous
-releases. Each clump settles whole or sweeps away the snow directly
-in its path and keeps falling. When the browser requests
-reduced motion, CometVisu shows settled snow without falling flakes. Designs can set
-``--cv-screensaver-snowfall-tint`` to change the dimming.
+Snowflakes drift across the Visu. As the snow falls, a soft layer gathers
+on the tiles and widgets.
 
 .. figure:: _static/screensaver-snowfall.png
     :align: center
-    :alt: The live visu with falling snow and drifts on top of tiles
-
-    Snowfall with snow accumulating on the tile edges.
+    :alt: Falling snow and a layer of snow along the tile edges
 
 Fireworks (``fireworks``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Rockets launch over the dimmed visu. Each burst briefly lights up the
-content behind it. Use ``countdown=true`` for a 10-second countdown or set
-a duration in seconds, for example ``countdown=5``. The countdown starts
-when the screen saver opens. Omit it to launch immediately. An optional
-``message`` appears when the fireworks begin.
+Rockets rise and bursts of colour briefly light up the Visu. An optional
+countdown and a greeting mark the occasion, from New Year’s Eve to a birthday.
 
-For example, ``message="Happy Birthday John" options="countdown=true"``
-shows the greeting after the countdown. Designs can style
-``.cv-screensaver-fireworks-message`` directly or set the CSS variables
-``--cv-screensaver-fireworks-font``, ``--cv-screensaver-fireworks-size``,
-``--cv-screensaver-fireworks-color`` and ``--cv-screensaver-fireworks-weight``.
-When the browser requests reduced motion, CometVisu shows the dimmed visu
-and the configured text with a static background.
+.. figure:: _static/screensaver-fireworks.png
+    :align: center
+    :alt: Colourful fireworks over the Visu with a New Year greeting
+
+With ``countdown=true`` in ``options``, the fireworks start after ten
+seconds. A number such as ``countdown=5`` sets a duration in seconds.
+Without a countdown, the fireworks start immediately. The text from
+``message`` appears when the fireworks begin. Its appearance can be
+customised in the design.
+
+.. code-block:: xml
+
+    <screensaver name="fireworks" message="Happy New Year!"
+                 options="countdown=true"/>
 
 Storm (``scary``)
 ^^^^^^^^^^^^^^^^^
 
-A nighttime storm over the live visu. Forked lightning often appears near
-the sides and sometimes hits a widget. Strong strikes make widgets look
-as though they break and fall. They reappear after the storm moves on,
-or as soon as the screen saver closes.
+Night falls across the Visu and lightning flashes across the screen.
+For Halloween, glowing pumpkins and a spider at work in its web can join
+the scene.
 
-Set ``jack-o-lantern=true`` in ``options`` to place small, lit pumpkins on
-visible widgets and other ledges. Each lantern casts a warm, flickering
-light on the visu around it. Set ``spider=true`` for a foreground
-spider. It chooses an upper corner at random, anchors its web to both
-screen edges, and weaves inward between the spokes. It then walks the
-web, rests, and occasionally descends on a silk thread. The two options
-work independently. When the browser
-requests reduced motion, the scene is static.
+.. figure:: _static/screensaver-scary.png
+    :align: center
+    :alt: Lightning over the darkened Visu with glowing pumpkins and a spider web
+
+In ``options``, ``jack-o-lantern=true`` adds the pumpkins and
+``spider=true`` adds the spider. Either option can be used on its own.
+
+If the device is set to reduce motion in its accessibility settings,
+some screen savers use less motion or show a still scene.
 
 Start button
 ------------
@@ -173,16 +219,6 @@ In the Tile structure, the ``target`` attribute of ``<cv-address>`` selects the 
         <cv-address target="enable" transform="DPT:1.001" mode="read">1/2/3</cv-address>
         <cv-address target="trigger" transform="DPT:1.001" mode="read">1/2/4</cv-address>
     </screensaver>
-
-Blending and design adjustments
--------------------------------
-
-Screen savers fade in by default. Designs can use the ``.cv-screensaver-*``
-classes and the ``data-screensaver="<name>"`` attribute in the light DOM. For the clock, for example, a design can set the font with
-``--cv-screensaver-time-font`` / ``--cv-screensaver-font-family`` and the size
-with ``--cv-screensaver-time-size``. The blend duration is controlled by
-``--cv-screensaver-blend-duration``. Designs can register additional screen
-savers through ``cv.ui.screensaver.Manager.getInstance().registerScreenSaver()``.
 
 The :ref:`screensaver URL parameter <screensaver>` can be used to turn all
 configured screen savers on or off for testing. The ``screensave_time`` and

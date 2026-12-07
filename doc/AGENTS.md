@@ -14,3 +14,7 @@
   `code-block:: xml` with four spaces per nesting level, and centered figures
   with descriptive captions and alt text. Follow the URL parameter reference's
   individual headings and Default/Options blocks for new parameters.
+- Regenerate the localized screen saver figures with
+  `grunt screenshots-pw --source=doc/manual/_screenshots/ --files=screensavers --target=source --forced`
+  after building the source target. The documentation screenshot workflow
+  also fills in missing figures.

@@ -96,7 +96,7 @@
 
   <xsd:complexType name="screensaver">
     <xsd:sequence>
-      <xsd:element name="cv-address" type="address" minOccurs="0" maxOccurs="2"/>
+      <xsd:element name="cv-address" type="address" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:sequence>
     <xsd:attribute name="name" type="xsd:string" use="optional">
       <xsd:annotation>
@@ -128,8 +128,8 @@
     </xsd:attribute>
     <xsd:attribute name="values" type="xsd:string" use="optional">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Comma separated addresses (or "address:label" pairs) shown live by the clock screen saver.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Komma-getrennte Adressen (oder "Adresse:Bezeichnung"-Paare), die der Bildschirmschoner clock live anzeigt.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Optional text for the clock screen saver. Placeholders such as ${outside} show the decoded value of a named address.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Optionaler Text für den Bildschirmschoner clock. Platzhalter wie ${outside} zeigen den dekodierten Wert einer benannten Adresse.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>

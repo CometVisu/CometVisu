@@ -1113,6 +1113,13 @@ header.cv-screensaver-control-bar > .cv-screensaver-start {
   gap: 2vmin 4vmin;
 }
 
+.cv-screensaver-values-template {
+  white-space: pre-line;
+  font-family: var(--cv-screensaver-value-font, inherit);
+  font-size: var(--cv-screensaver-value-size, clamp(1.2rem, 4vmin, 3.5rem));
+  font-variant-numeric: tabular-nums;
+}
+
 .cv-screensaver-value {
   display: flex;
   flex-direction: column;

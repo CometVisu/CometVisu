@@ -212,27 +212,36 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       }
       const delay = parseFloat(element.getAttribute('delay'));
       const priority = parseInt(element.getAttribute('priority'), 10);
+      const name = element.getAttribute('name') || cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER;
       const controls = {};
+      const valueAddresses = [];
       for (const child of element.children) {
         const roleAttribute = { address: 'variant', 'cv-address': 'target' }[child.localName];
         const role = roleAttribute && child.getAttribute(roleAttribute);
         const address = child.textContent.trim();
-        if (['enable', 'trigger'].includes(role) && address && !['write', 'disable'].includes(child.getAttribute('mode'))) {
-          controls[role + 'Address'] = {
-            address,
-            backend: child.getAttribute('backend'),
-            transform: child.getAttribute('transform') || 'raw',
-            selector: child.getAttribute('selector'),
-            ignoreError: child.getAttribute('ignore-error') === 'true'
-          };
+        if (!role || !address || ['write', 'disable'].includes(child.getAttribute('mode'))) {
+          continue;
+        }
+        const reading = {
+          address,
+          backend: child.getAttribute('backend'),
+          transform: child.getAttribute('transform') || 'raw',
+          selector: child.getAttribute('selector'),
+          ignoreError: child.getAttribute('ignore-error') === 'true'
+        };
+        if (role === 'enable' || role === 'trigger') {
+          controls[role + 'Address'] = reading;
+        } else if (name === 'clock') {
+          valueAddresses.push({ ...reading, label: role });
         }
       }
       return {
-        name: element.getAttribute('name') || cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER,
+        name,
         priority: isNaN(priority) ? 0 : priority,
         from: element.getAttribute('from') || null,
         to: element.getAttribute('to') || null,
         values: element.getAttribute('values'),
+        valueAddresses,
         message: element.getAttribute('message'),
         delay: isNaN(delay) ? null : delay,
         button: ['true', '1'].includes(element.getAttribute('button')),
@@ -245,10 +254,10 @@ qx.Class.define('cv.ui.screensaver.Manager', {
 
     registerAddresses(entries) {
       const model = cv.data.Model.getInstance();
-      for (const { enableAddress, triggerAddress } of entries) {
-        for (const control of [enableAddress, triggerAddress]) {
-          if (control) {
-            model.addAddress(control.address, 'cv-screensaver', control.backend);
+      for (const { enableAddress, triggerAddress, valueAddresses = [] } of entries) {
+        for (const reading of [enableAddress, triggerAddress, ...valueAddresses]) {
+          if (reading) {
+            model.addAddress(reading.address, 'cv-screensaver', reading.backend);
           }
         }
       }
@@ -775,8 +784,11 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       if (entry?.message != null) {
         config.message = entry.message;
       }
-      const values = entry && entry.values != null ? entry.values : this.getValues();
-      if (values != null) {
+      const values = entry?.values ?? this.getValues();
+      if (entry?.valueAddresses?.length || (typeof values === 'string' && values.includes('${'))) {
+        config.values = entry?.valueAddresses || [];
+        config.valueTemplate = typeof values === 'string' ? values : null;
+      } else if (values !== null && values !== undefined) {
         config.values = Array.isArray(values)
           ? values
           : cv.ui.screensaver.Manager.parseValues(values);

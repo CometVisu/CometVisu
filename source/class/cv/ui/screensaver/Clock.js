@@ -21,17 +21,17 @@
  * Generic ambient screen saver showing a clock, the date and optionally live
  * values from the {@link cv.data.Model}.
  *
- * Configuration ({@link #init}): `{ values: [ { address, label } ] }`
+ * Configuration ({@link #init}): reading addresses and an optional value template.
  */
 qx.Class.define('cv.ui.screensaver.Clock', {
   extend: cv.ui.screensaver.AbstractScreenSaver,
 
   members: {
-    __root: null,
     __timeEl: null,
     __dateEl: null,
     __clockTimer: null,
     __valueListeners: null,
+    __valueNodes: null,
 
     // overridden
     _createContent() {
@@ -50,11 +50,33 @@ qx.Class.define('cv.ui.screensaver.Clock', {
       clock.appendChild(date);
       root.appendChild(clock);
 
-      const values = this.getConfig().values || [];
-      if (values.length) {
+      const { values, valueTemplate } = this.getConfig();
+      const entries = values || [];
+      this.__valueNodes = entries.map(() => []);
+      if (valueTemplate) {
+        const content = document.createElement('div');
+        content.className = 'cv-screensaver-values-template';
+        const indexes = new Map(entries.map((entry, index) => [entry?.label, index]));
+        let offset = 0;
+        for (const match of valueTemplate.matchAll(/\$\{([^{}]+)\}/g)) {
+          content.append(valueTemplate.slice(offset, match.index));
+          const index = indexes.get(match[1]);
+          if (index !== undefined) {
+            const value = document.createElement('span');
+            this.__valueNodes[index].push(value);
+            content.appendChild(value);
+          }
+          offset = match.index + match[0].length;
+        }
+        content.append(valueTemplate.slice(offset));
+        const container = document.createElement('div');
+        container.className = 'cv-screensaver-values';
+        container.appendChild(content);
+        root.appendChild(container);
+      } else if (entries.length) {
         const list = document.createElement('ul');
         list.className = 'cv-screensaver-values';
-        values.forEach((entry, index) => {
+        entries.forEach((entry, index) => {
           if (!entry || !entry.address) {
             return;
           }
@@ -70,13 +92,13 @@ qx.Class.define('cv.ui.screensaver.Clock', {
           const value = document.createElement('span');
           value.className = 'cv-screensaver-value-text';
           value.dataset.address = entry.address;
+          this.__valueNodes[index].push(value);
           item.appendChild(value);
           list.appendChild(item);
         });
         root.appendChild(list);
       }
 
-      this.__root = root;
       this.__timeEl = time;
       this.__dateEl = date;
 
@@ -97,7 +119,7 @@ qx.Class.define('cv.ui.screensaver.Clock', {
         this.__clockTimer = null;
       }
       this.__unsubscribeValues();
-      this.__root = null;
+      this.__valueNodes = null;
       this.__timeEl = null;
       this.__dateEl = null;
     },
@@ -107,13 +129,7 @@ qx.Class.define('cv.ui.screensaver.Clock', {
      * @return {String|null} currently displayed text or null when not shown
      */
     getValueText(index) {
-      if (!this.__root) {
-        return null;
-      }
-      const element = this.__root.querySelector(
-        '.cv-screensaver-value[data-index="' + index + '"] .cv-screensaver-value-text'
-      );
-      return element ? element.textContent : null;
+      return this.__valueNodes?.[index]?.[0]?.textContent ?? null;
     },
 
     /**
@@ -133,14 +149,14 @@ qx.Class.define('cv.ui.screensaver.Clock', {
      * @param state {variant} new value
      */
     _renderValue(index, state) {
-      if (!this.__root) {
+      const nodes = this.__valueNodes?.[index];
+      if (!nodes?.length) {
         return;
       }
-      const element = this.__root.querySelector(
-        '.cv-screensaver-value[data-index="' + index + '"] .cv-screensaver-value-text'
-      );
-      if (element) {
-        element.textContent = state === undefined || state === null ? '' : String(state);
+      const entry = this.getConfig().values[index];
+      const value = state !== null && state !== undefined && entry.transform ? cv.Transform.decode(entry, state) : state;
+      for (const node of nodes) {
+        node.textContent = String(value ?? '');
       }
     },
 
@@ -150,9 +166,8 @@ qx.Class.define('cv.ui.screensaver.Clock', {
      */
     _formatTime(date) {
       try {
-        const locale = qx.locale.Manager.getInstance().getLocale();
-        const DateTimeFormat = window.Intl && window.Intl.DateTimeFormat;
-        return new DateTimeFormat(locale || undefined, {
+        const locale = qx.locale.Manager.getInstance().getLocale()?.replace(/_/g, '-');
+        return new window.Intl.DateTimeFormat(locale || undefined, {
           hour: '2-digit',
           minute: '2-digit'
         }).format(date);
@@ -167,9 +182,8 @@ qx.Class.define('cv.ui.screensaver.Clock', {
      */
     _formatDate(date) {
       try {
-        const locale = qx.locale.Manager.getInstance().getLocale();
-        const DateTimeFormat = window.Intl && window.Intl.DateTimeFormat;
-        return new DateTimeFormat(locale || undefined, {
+        const locale = qx.locale.Manager.getInstance().getLocale()?.replace(/_/g, '-');
+        return new window.Intl.DateTimeFormat(locale || undefined, {
           weekday: 'long',
           year: 'numeric',
           month: 'long',
@@ -191,9 +205,9 @@ qx.Class.define('cv.ui.screensaver.Clock', {
           return;
         }
         const callback = (address, state) => this._renderValue(index, state);
-        model.addUpdateListener(entry.address, callback, this);
-        this.__valueListeners.push({ address: entry.address, callback });
-        this._renderValue(index, model.getState(entry.address));
+        model.addUpdateListener(entry.address, callback, this, entry.backend);
+        this.__valueListeners.push({ address: entry.address, backend: entry.backend, callback });
+        this._renderValue(index, model.getState(entry.address, entry.backend));
       });
     },
 
@@ -204,7 +218,7 @@ qx.Class.define('cv.ui.screensaver.Clock', {
       if (this.__valueListeners && this.__valueListeners.length) {
         const model = cv.data.Model.getInstance();
         this.__valueListeners.forEach(listener => {
-          model.removeUpdateListener(listener.address, listener.callback, this);
+          model.removeUpdateListener(listener.address, listener.callback, this, listener.backend);
         });
       }
       this.__valueListeners = [];

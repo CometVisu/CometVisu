@@ -50,20 +50,69 @@ Verfügbare Bildschirmschoner
 Uhr (``clock``)
 ^^^^^^^^^^^^^^^
 
-Uhrzeit, Datum und die Adressen aus ``values``. Die Anzeige wandert langsam
-über den Bildschirm. Meldet der Browser ``prefers-reduced-motion: reduce``,
-bleibt die Anzeige zentriert.
+Wenn die Visu eine Weile unbenutzt bleibt, wandern Uhrzeit und Datum
+langsam über die Anzeige. Mit ``values`` lassen sich aktuelle Werte wie
+die Außentemperatur ergänzen.
+
+.. figure:: _static/screensaver-clock.png
+    :align: center
+    :alt: Uhrzeit und Datum auf dunklem Hintergrund
+
+Das folgende Beispiel zeigt zwei KNX-Temperaturen unter der Uhr an.
+Die Platzhalter in ``values`` übernehmen die Werte der benannten
+Adressen. ``transform="DPT:9.001"`` dekodiert die Temperaturen,
+``°C`` ergänzt die Einheit und ``&#10;`` beginnt eine neue Zeile.
+
+In der Pure-Struktur wird der Name mit ``variant`` vergeben.
+
+.. code-block:: xml
+
+    <screensaver name="clock" delay="30" values="Außen: ${outside} °C&#10;Innen: ${inside} °C">
+        <address variant="outside" transform="DPT:9.001" mode="read">1/2/3</address>
+        <address variant="inside" transform="DPT:9.001" mode="read">1/2/4</address>
+    </screensaver>
+
+In der Tile-Struktur wird der Name mit ``target`` vergeben.
+
+.. code-block:: xml
+
+    <screensaver name="clock" delay="30" values="Außen: ${outside} °C&#10;Innen: ${inside} °C">
+        <cv-address target="outside" transform="DPT:9.001" mode="read">1/2/3</cv-address>
+        <cv-address target="inside" transform="DPT:9.001" mode="read">1/2/4</cv-address>
+    </screensaver>
+
+Ohne ``values`` werden die Werte mit ihren Namen angezeigt. Bis ein
+Wert empfangen wird, bleibt seine Stelle leer. Mit ``backend`` kann
+für jede Adresse ein anderes Backend angegeben werden.
+
+Die Uhr übernimmt Datum, Uhrzeit und Zeitzone vom Gerät, auf dem die Visu
+läuft. Die Sprache des Browsers bestimmt die Darstellung, etwa
+``20:15`` und „Donnerstag, 31. Dezember 2026“ bei Deutsch. Die Uhr zeigt
+Stunden und Minuten sowie das Datum mit Wochentag. Für ein abweichendes
+Format oder zum Ausblenden des Datums gibt es keine XML-Option.
 
 Schwarzer Bildschirm (``black``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Ein einfacher schwarzer Bildschirm.
+Die Anzeige bleibt bis zur nächsten Eingabe vollständig schwarz.
+
+.. figure:: _static/screensaver-black.png
+    :align: center
+    :alt: Vollständig schwarze Anzeige
 
 Diashow (``slideshow``)
 ^^^^^^^^^^^^^^^^^^^^^^^
 
-Die Diashow zeigt Bilder aus einem Verzeichnis oder einer vorgegebenen
-Liste. Die Einstellungen stehen in ``options``.
+Die Visu wird zum Bilderrahmen für Lieblingsfotos. Die Bilder können
+sanft überblenden oder direkt wechseln.
+
+.. figure:: _static/screensaver-slideshow.png
+    :align: center
+    :alt: Blick ins Yosemite-Tal in der Diashow
+
+    Foto von Ted Wakabayashi (`Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Tunnel_view,_Yosemite.jpg>`_).
+
+Die Einstellungen für die Diashow stehen in ``options``.
 
 - ``directory`` gibt das Bildverzeichnis an.
 - ``manifest`` gibt die Datei mit der Bildliste an. Standard ist ``slides.json``.
@@ -78,61 +127,52 @@ Liste. Die Einstellungen stehen in ``options``.
 Schneefall (``snowfall``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Über der leicht abgedunkelten Visu fällt Schnee. Er bleibt auf
-sichtbaren waagerechten Kanten liegen, etwa auf Kacheln und Widgets.
-Ein Teil der Flocken rieselt weiter nach unten. Der Schnee sammelt sich
-nach und nach und türmt sich an den Ecken höher auf. An vollen Stellen
-rutschen gelegentlich Klumpen ab.
-Zwischen solchen Abgängen liegen mindestens zwölf Sekunden. Ein
-Klumpen bleibt entweder ganz liegen oder reißt den Schnee direkt in
-seiner Fallbahn mit nach unten. Meldet der
-Browser ``prefers-reduced-motion: reduce``, zeigt CometVisu nur den Schnee auf
-den Kanten. Designs können die Abdunklung mit der CSS-Variablen
-``--cv-screensaver-snowfall-tint`` anpassen.
+Schneeflocken treiben über die Visu. Nach und nach legt sich eine weiße
+Schicht auf Kacheln und Widgets.
 
 .. figure:: _static/screensaver-snowfall.png
     :align: center
-    :alt: Visu mit fallenden Schneeflocken und Schnee auf den Kacheln
-
-    Schneefall auf der Visu mit Schneeansammlungen auf den Kacheln.
+    :alt: Fallende Flocken und Schnee auf den Kachelkanten
 
 Feuerwerk (``fireworks``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Raketen steigen vor der abgedunkelten Visu auf. Beim Zerplatzen hellen
-sie den Bereich um die Funken kurz auf. Mit ``countdown=true`` zählt
-CometVisu ab dem Start des Bildschirmschoners zehn Sekunden herunter.
-Mit ``countdown=5`` sind es fünf Sekunden. Ohne Angabe startet das
-Feuerwerk sofort. Wenn ein Grußtext über ``message`` eingerichtet ist,
-erscheint er mit Beginn des Feuerwerks.
+Raketen steigen auf und tauchen die Visu für einen Moment in buntes
+Licht. Ein Countdown und ein eigener Gruß passen zu Silvester ebenso
+wie zu einem Geburtstag.
 
-``message="Alles Gute zum Geburtstag, John!" options="countdown=true"``
-zeigt den Gruß nach dem Countdown. Designs können
-``.cv-screensaver-fireworks-message`` direkt gestalten oder die
-CSS-Variablen ``--cv-screensaver-fireworks-font``,
-``--cv-screensaver-fireworks-size``, ``--cv-screensaver-fireworks-color``
-und ``--cv-screensaver-fireworks-weight`` verwenden. Meldet der Browser
-für ``prefers-reduced-motion`` den Wert ``reduce``, bleibt der abgedunkelte
-Hintergrund statisch und CometVisu zeigt die eingerichteten Texte.
+.. figure:: _static/screensaver-fireworks.png
+    :align: center
+    :alt: Buntes Feuerwerk über der Visu mit einem Neujahrsgruß
+
+Mit ``countdown=true`` in ``options`` beginnt das Feuerwerk nach zehn
+Sekunden. Mit ``countdown=5`` sind es fünf Sekunden. Ohne Countdown
+startet das Feuerwerk sofort. Der Text aus ``message`` erscheint mit
+Beginn des Feuerwerks. Die Darstellung des Grußes kann über das Design
+angepasst werden.
+
+.. code-block:: xml
+
+    <screensaver name="fireworks" message="Frohes neues Jahr!"
+                 options="countdown=true"/>
 
 Gewitter (``scary``)
 ^^^^^^^^^^^^^^^^^^^^
 
-Ein nächtliches Gewitter über der Visu. Verzweigte Blitze erscheinen
-häufig am Rand und treffen gelegentlich ein Widget. Bei einem starken
-Einschlag sieht es aus, als würde das Widget zerbrechen und
-herunterfallen. Es erscheint nach einer Weile wieder, spätestens wenn
-der Bildschirmschoner endet.
+Über der Visu bricht die Nacht herein und Blitze zucken über die Anzeige.
+Für Halloween kommen auf Wunsch leuchtende Kürbisse und eine Spinne dazu,
+die ihr Netz spinnt.
 
-Mit ``jack-o-lantern=true`` in ``options`` sitzen kleine leuchtende
-Kürbisse auf sichtbaren Widgets und anderen Kanten. Ihr flackerndes
-Licht hellt die Visu in der Umgebung auf. Mit ``spider=true``
-verankert eine Spinne im Vordergrund ihr Netz an beiden Rändern einer
-zufällig gewählten oberen Ecke und spinnt zwischen den Speichen nach
-innen. Danach läuft sie über das Netz, legt Pausen ein und seilt
-sich gelegentlich ab. Beide Optionen lassen sich einzeln verwenden.
-Meldet der Browser ``prefers-reduced-motion: reduce``, bleibt die Szene
-statisch.
+.. figure:: _static/screensaver-scary.png
+    :align: center
+    :alt: Blitze über der dunklen Visu mit leuchtenden Kürbissen und einem Spinnennetz
+
+Mit ``jack-o-lantern=true`` in ``options`` werden die Kürbisse eingeblendet,
+mit ``spider=true`` die Spinne. Beide Optionen können einzeln oder gemeinsam
+verwendet werden.
+
+Ist auf dem Gerät die Bedienungshilfe zum Reduzieren von Bewegung aktiv,
+können Bildschirmschoner vereinfacht oder als Standbild erscheinen.
 
 Start über die Kopfzeile
 ------------------------
@@ -186,19 +226,6 @@ In der Tile-Struktur wird die Funktion in ``<cv-address>`` mit ``target`` angege
         <cv-address target="enable" transform="DPT:1.001" mode="read">1/2/3</cv-address>
         <cv-address target="trigger" transform="DPT:1.001" mode="read">1/2/4</cv-address>
     </screensaver>
-
-Einblenden und Design-Anpassungen
----------------------------------
-
-Bildschirmschoner werden standardmäßig eingeblendet. Zur Gestaltung stehen
-im Light DOM die Klassen ``.cv-screensaver-*`` und das Attribut
-``data-screensaver="<Name>"`` zur Verfügung. Für die Uhr kann
-ein Design z. B. die Schrift über ``--cv-screensaver-time-font`` /
-``--cv-screensaver-font-family`` und die Größe über
-``--cv-screensaver-time-size`` setzen. Die Einblenddauer steuert
-``--cv-screensaver-blend-duration``. Designs können über
-``cv.ui.screensaver.Manager.getInstance().registerScreenSaver()`` eigene
-Bildschirmschoner registrieren.
 
 Zum Testen können alle konfigurierten Bildschirmschoner über den
 :ref:`URL-Parameter screensaver <screensaver>` ein- oder ausgeschaltet werden.

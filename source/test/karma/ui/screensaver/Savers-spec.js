@@ -241,6 +241,22 @@ describe('testing the screen saver implementations', function () {
     saver.destroy();
   });
 
+  it('formats the clock using the browser language and region', function () {
+    const locale = spyOn(qx.locale.Manager.getInstance(), 'getLocale').and.returnValue('de_de');
+    const saver = new cv.ui.screensaver.Clock();
+    const date = new Date(2026, 11, 31, 20, 15);
+    try {
+      expect(saver._formatDate(date)).toBe('Donnerstag, 31. Dezember 2026');
+      expect(saver._formatTime(date)).toBe('20:15');
+      locale.and.returnValue('en_us');
+
+      expect(saver._formatDate(date)).toBe('Thursday, December 31, 2026');
+      expect(saver._formatTime(date)).toMatch(/^08:15\sPM$/);
+    } finally {
+      saver.destroy();
+    }
+  });
+
   it('settles snow on visible ledges with deeper drifts near corners', function () {
     let frame;
     let frameId = 0;
