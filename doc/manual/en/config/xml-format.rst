@@ -58,7 +58,8 @@ The screen saver framework shows a configurable screen saver after a period
 without user interaction. Several screen savers are supported and can be
 selected by schedule rules (e.g. a special screen saver on New Year's Eve).
 OLED burn-in protection shifts the visu viewport to prevent image retention.
-By default it pauses when the user prefers reduced motion.
+CometVisu disables pixel shifting by default if the browser reports ``reduce``
+for the ``prefers-reduced-motion`` media query.
 
 Because the screen saver is not related to the pages, it is configured in the
 meta section. Use a ``<screensaver>`` element inside ``<meta>`` (pure

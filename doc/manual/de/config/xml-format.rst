@@ -63,8 +63,9 @@ Das Bildschirmschoner-Framework zeigt nach einer Zeit ohne Benutzerinteraktion
 einen konfigurierbaren Bildschirmschoner. Es werden mehrere Bildschirmschoner
 unterstützt, die über Zeitplan-Regeln ausgewählt werden können (z. B. ein
 spezieller Bildschirmschoner an Silvester). Der OLED-Einbrennschutz verschiebt
-den sichtbaren Bereich der Visu. Standardmäßig pausiert er, wenn reduzierte
-Bewegung bevorzugt wird.
+den sichtbaren Bereich der Visu. Meldet der Browser über
+``prefers-reduced-motion`` den Wert ``reduce``, schaltet CometVisu die
+Pixelverschiebung standardmäßig ganz ab.
 
 Da der Bildschirmschoner nicht zu den Seiten gehört, wird er im meta-Bereich
 konfiguriert. Dazu dient ein ``<screensaver>``-Element in ``<meta>``

@@ -319,5 +319,10 @@ Der OLED-Einbrennschutz wird unabhängig von den Bildschirmschonern konfiguriert
     Beispiel: burn_in=true&burn_in_interval=300&burn_in_radius=4
 
 Mit dem Standardziel verschiebt sich der gesamte sichtbare Bereich der Visu
-pro Intervall um einen CSS-Pixel innerhalb eines schwarzen Rands. Wenn
-reduzierte Bewegung bevorzugt wird, pausiert die Verschiebung standardmäßig.
+pro Intervall um einen CSS-Pixel innerhalb eines schwarzen Rands.
+
+Meldet der Browser über ``prefers-reduced-motion`` den Wert ``reduce``,
+schaltet CometVisu die Pixelverschiebung standardmäßig ganz ab. Der Versatz
+beträgt dann null Pixel, und der für die Verschiebung reservierte Rand entfällt.
+Unter macOS heißt die entsprechende Bedienungshilfe
+`„Bewegung reduzieren“ <https://support.apple.com/de-de/guide/mac-help/mchlc03f57a1/mac>`_.

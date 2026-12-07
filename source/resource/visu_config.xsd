@@ -616,8 +616,8 @@
     </xsd:attribute>
     <xsd:attribute name="respect-reduced-motion" type="xsd:boolean" use="optional" default="true">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Disable the shift when the user prefers reduced motion.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Verschiebung deaktivieren, wenn der Benutzer reduzierte Bewegung bevorzugt.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Disable pixel shifting when the browser reports reduce for prefers-reduced-motion.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Pixelverschiebung abschalten, wenn der Browser für prefers-reduced-motion den Wert reduce meldet.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>

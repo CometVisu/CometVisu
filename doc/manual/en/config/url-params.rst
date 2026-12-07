@@ -307,5 +307,10 @@ The OLED burn-in protection is configured independently of the screen savers:
     Example: burn_in=true&burn_in_interval=300&burn_in_radius=4
 
 With the default target, the entire visu viewport moves one CSS pixel per
-interval within a black border. By default the movement pauses when the user
-prefers reduced motion.
+interval within a black border.
+
+If the browser reports ``reduce`` for the ``prefers-reduced-motion`` media
+query, CometVisu disables pixel shifting by default. It sets the offset to zero
+pixels and removes the black border reserved for shifting. On macOS, the
+corresponding accessibility setting is
+`Reduce motion <https://support.apple.com/guide/mac-help/mchlc03f57a1/mac>`_.
