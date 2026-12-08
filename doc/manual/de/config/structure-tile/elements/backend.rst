@@ -220,6 +220,22 @@ Das Theme folgt dieser Reihenfolge: eine gespeicherte manuelle Auswahl (z.B. üb
 den Schalter oben) hat Vorrang vor einem Wert aus einer Adresse, der wiederum
 Vorrang vor der Betriebssystem-Einstellung (``prefers-color-scheme``) hat.
 
+Design per Adresse umschalten
+.............................
+
+Das aktive Design lässt sich über das System Backend wechseln, indem ein
+Design-Name auf das Ziel ``design`` geschrieben wird. Das funktioniert, sobald
+eine Struktur mehrere Designs anbietet - in der Tile-Struktur sind das neben
+``tile`` auch ``ocean`` und ``alpine``. So lassen sich Tag-/Nacht- oder spezielle
+Designs über eine Gruppenadresse auswählen.
+
+.. code-block:: xml
+
+    <cv-switch on-value="ocean" off-value="alpine" mapping="" styling="DesignStyling">
+      <cv-address slot="address" backend="system">design</cv-address>
+      <span slot="primaryLabel">Design wechseln</span>
+    </cv-switch>
+
 Der aktuelle Design-Name steht im Attribut ``data-design`` des ``<html>``-Elements
 zur Verfügung, unabhängig vom Hell/Dunkel-Modus in ``data-theme``.
 
