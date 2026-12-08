@@ -1396,3 +1396,59 @@ header.cv-screensaver-control-bar > .cv-screensaver-start {
     transition: none;
   }
 }
+
+/*
+ * #1535: targeted inline-style cleanup for the pure structure.
+ *
+ * Static visual values moved to classes and dynamic geometry moved to CSS
+ * custom properties so a design can style these widgets without !important.
+ */
+.cv-float-left {
+  float: left;
+}
+
+.align-left {
+  text-align: left;
+}
+.align-right {
+  text-align: right;
+}
+.align-center {
+  text-align: center;
+}
+.align-justify {
+  text-align: justify;
+}
+.align-start {
+  text-align: start;
+}
+.align-end {
+  text-align: end;
+}
+
+.colorchooser .actors.cc-historic-width {
+  width: 195px;
+}
+
+.widget.audio .actor audio.cv-audio-sized {
+  width: var(--cv-audio-width, auto);
+  height: var(--cv-audio-height, auto);
+}
+
+.widget.image .actor img.cv-image-styled {
+  width: var(--cv-image-width, auto);
+  height: var(--cv-image-height, auto);
+}
+
+.widget.image .actor img.cv-image-fit {
+  max-width: 100%;
+}
+
+.widget.image .actor img.cv-image-cropped {
+  object-position: var(--cv-image-object-position, 50% 50%);
+  margin-bottom: var(--cv-image-margin-bottom, 0);
+}
+
+.widget.image .actor img.cv-image-hidden {
+  display: none;
+}
