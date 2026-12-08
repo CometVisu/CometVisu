@@ -17,7 +17,7 @@
  * 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA
  */
 
-describe('cv.Application missing custom schema notification', function () {
+describe('cv.Application backend environment check', function () {
   const key = 'cv.custom_visu_config_xsd_missing';
   let app;
   let success;
@@ -66,7 +66,7 @@ describe('cv.Application missing custom schema notification', function () {
     }
   });
 
-  const checkEnvironment = missing => {
+  const checkEnvironment = (missing, environment = {}) => {
     app._checkBackend();
     success({
       getTarget() {
@@ -77,13 +77,33 @@ describe('cv.Application missing custom schema notification', function () {
               PHP_VERSION_ID: 80300,
               required_php_version: '>=8.0',
               SERVER_SOFTWARE: 'test',
-              custom_visu_config_xsd_missing: missing
+              custom_visu_config_xsd_missing: missing,
+              ...environment
             };
           }
         };
       }
     });
   };
+
+  it('completes the backend check when the Sentry core bundle is blocked', function () {
+    const originalSentry = window.Sentry;
+    const originalSentryEnabled = cv.Config.sentryEnabled;
+    window.Sentry = { rewriteFramesIntegration() {} };
+    try {
+      cv.Config.enableErrorReporting(true);
+      checkEnvironment(false, {
+        server_release: 'test',
+        server_branch: 'develop',
+        server_id: 'test-server'
+      });
+
+      expect(app.setManagerChecked).toHaveBeenCalledWith(true);
+    } finally {
+      window.Sentry = originalSentry;
+      cv.Config.sentryEnabled = originalSentryEnabled;
+    }
+  });
 
   it('dispatches immediately when starting directly in the manager', function () {
     cv.Config.loadManager = true;
