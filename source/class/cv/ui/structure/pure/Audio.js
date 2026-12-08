@@ -65,14 +65,16 @@ qx.Class.define('cv.ui.structure.pure.Audio', {
     // overridden
     _getInnerDomString() {
       // create the main structure
-      // create the actor
+      // #1535: dynamic geometry as CSS custom properties, applied by the
+      // design CSS (.cv-audio-sized) instead of hard width/height inline styles.
       let style = '';
       if (this.getWidth()) {
-        style += 'width:' + this.getWidth() + ';';
+        style += '--cv-audio-width:' + this.getWidth() + ';';
       }
       if (this.getHeight()) {
-        style += 'height:' + this.getHeight() + ';';
+        style += '--cv-audio-height:' + this.getHeight() + ';';
       }
+      const sizedClass = style !== '' ? 'class="cv-audio-sized" ' : '';
       if (style !== '') {
         style = 'style="' + style + '"';
       }
@@ -84,6 +86,7 @@ qx.Class.define('cv.ui.structure.pure.Audio', {
         '" ' +
         autoplay +
         loop +
+        sizedClass +
         style +
         ' controls> <source src="' +
         this.getSrc() +

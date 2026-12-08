@@ -58,7 +58,8 @@ describe('testing a audio widget', function() {
     expect(audio).toHaveAttribute('autoplay');
     expect(audio).toHaveAttribute('loop');
     expect(audio).toHaveAttribute('controls');
-    expect(audio.getAttribute('style')).toBe('width:50%;height:50%;');
+    expect(audio).toHaveClass('cv-audio-sized');
+    expect(audio.getAttribute('style')).toBe('--cv-audio-width:50%;--cv-audio-height:50%;');
     expect(audio.getAttribute('id')).toBe('test');
   });
 
