@@ -224,10 +224,9 @@ Design per Adresse umschalten
 .............................
 
 Das aktive Design lässt sich über das System Backend wechseln, indem ein
-Design-Name auf das Ziel ``design`` geschrieben wird. Das funktioniert, sobald
-eine Struktur mehrere Designs anbietet - in der Tile-Struktur sind das neben
-``tile`` auch ``ocean`` und ``alpine``. So lassen sich Tag-/Nacht- oder spezielle
-Designs über eine Gruppenadresse auswählen.
+Design-Name auf das Ziel ``design`` geschrieben wird. Das funktioniert mit
+allen Designs die für die Tile-Struktur verfügbar sind. So lassen sich 
+Tag-/Nacht- oder spezielle Designs über eine Gruppenadresse auswählen.
 
 .. code-block:: xml
 

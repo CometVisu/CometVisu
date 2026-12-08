@@ -211,8 +211,7 @@ Switch the design by address
 ............................
 
 The active design can be changed through the system backend by writing a design
-name to the ``design`` target. This works once a structure offers more than one
-design - for the tile structure these are ``tile``, ``ocean`` and ``alpine``.
+name to the ``design`` target. This works with the designs offered for the structure.
 This allows day/night or special designs to be selected by a group address.
 
 .. code-block:: xml
