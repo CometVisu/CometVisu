@@ -223,6 +223,11 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
       }
       const actorWidth = this.__getActorWidth();
       let length = actorWidth >= 1e10 ? 0 : ratio * actorWidth;
+      // The handle contains the current value, so its width changes with every
+      // value of a different length ("-" -> "100 %"). A cached width would put
+      // the centre of the handle next to the value position instead of on it,
+      // hence it has to be measured on each update.
+      this.__buttonWidth = this.__button.getBoundingClientRect().width;
       this.__button.style.transform = 'translate3d(' + (length - this.__buttonWidth / 2) + 'px, 0px, 0px)';
       this.__range.style.width = length + 'px';
     },

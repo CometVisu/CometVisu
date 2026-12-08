@@ -67,4 +67,29 @@ describe('testing a slide widget', function() {
     expect(widgetInstance.getBasicValue()).toBe(100);
     expect(widgetInstance.sendToBackend).not.toHaveBeenCalled();
   });
+
+  it('should center the handle on the value position when the value text width changes', function(done) {
+    var widgetInstance = this.createTestElement('slide', {min: 0, max: 100, format: '%d.000000'}, null, 'Test_slide', {transform: 'DPT:5.001'});
+    this.initWidget(widgetInstance);
+
+    var handle = widgetInstance.getDomElement().querySelector('button');
+
+    // There is no layout in the unit test DOM, so the handle width (which is
+    // derived from the displayed value) is emulated from the handle content.
+    spyOn(handle, 'getBoundingClientRect').and.callFake(function() {
+      return {width: (handle.textContent || '').trim().length * 10, height: 20, left: 0, right: 0, top: 0, bottom: 0, x: 0, y: 0};
+    });
+
+    widgetInstance.update('Test_slide', '0');
+
+    setTimeout(function() {
+      var handleWidth = (handle.textContent || '').trim().length * 10;
+      // the value text must have been rendered, otherwise this test is pointless
+      expect(handleWidth).toBeGreaterThan(10);
+      var translateX = new DOMMatrixReadOnly(getComputedStyle(handle).transform).m41;
+      // min value => ratio 0 => the handle centre is the value position
+      expect(translateX).toBeCloseTo(-handleWidth / 2, 1);
+      done();
+    }, 500);
+  });
 });

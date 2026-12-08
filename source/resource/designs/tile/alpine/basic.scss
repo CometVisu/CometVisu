@@ -1,0 +1,1432 @@
+/*
+ * Alpine — design for the `tile` structure.
+ *
+ * Matte travertine, editorial serif headings, timber/copper accents
+ * and a soft radial hearth glow.
+ */
+
+@use 'source/resource/designs/tile/tile/basic';
+
+@font-face {
+  font-family: 'Alpine Display';
+  src: url('../../shared/fonts/cormorant-garamond/CormorantGaramond-Variable.ttf') format('truetype');
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Roboto';
+  src: url('../../shared/fonts/plus-jakarta-sans/PlusJakartaSans-Variable.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+/* Typography: Cormorant Garamond for editorial headers only;
+ * Plus Jakarta Sans with tabular numerals for all telemetry. */
+:root {
+  --appBackground: #151b17;
+  --headerBackground: #111612;
+  --tileBackground: rgba(30, 38, 32, 0.92);
+  --buttonBackground: rgba(36, 45, 38, 0.96);
+  --primaryColor: #c9a36a;
+  --secondaryColor: #a8ad9e;
+  --borderColor: rgba(201, 163, 106, 0.18);
+  --chart-grid-color: rgba(201, 163, 106, 0.14);
+  --primaryText: #f2ece1;
+  --secondaryText: #a8ad9e;
+  --disabledText: #6f7568;
+  --greenBackground: #5f7354;
+  --tileTitleBackground: #202820;
+  --outdatedColor: #c96a4a;
+  --overlayColor: rgba(14, 18, 15, 0.8);
+  --blockerColor: rgba(14, 18, 15, 0.86);
+  --rippleBackgroundColor: rgba(201, 163, 106, 0.16);
+  --shadowColor: rgba(0, 0, 0, 0.4);
+  --headerShadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --pvColor: #9bbd7a;
+  --gridInjectColor: #9bbd7a;
+  --gridConsumeColor: #c96a4a;
+  --batteryInjectColor: #8fb4d8;
+  --batteryConsumeColor: #c9a36a;
+  --powerConsumeColor: #c96a4a;
+  --powerProductionColor: #c9a36a;
+  --gasColor: #c9a36a;
+  --waterColor: #8fb4d8;
+  --chart-series-1: #d48244;
+  --chart-series-2: #6e876c;
+  --chart-series-3: #c9a36a;
+  --chart-series-4: #c08a99;
+  --spacing: 8px;
+  --defaultButtonSize: 56px;
+
+  --alpine-stone: rgba(30, 38, 32, 0.92);
+  --alpine-line: rgba(201, 163, 106, 0.18);
+  --alpine-line-strong: rgba(201, 163, 106, 0.36);
+  --alpine-copper: #c9a36a;
+  --alpine-copper-soft: rgba(201, 163, 106, 0.16);
+  --alpine-loden: #b7c2a8;
+  --alpine-timber: #8a7656;
+  --alpine-paper: #f2ece1;
+  --alpine-radius: 12px;
+
+  --cv-bg-canvas: var(--appBackground);
+  --cv-bg-elevated: var(--tileBackground);
+  --cv-border-hairline: var(--alpine-line);
+  --cv-text-primary: var(--primaryText);
+  --cv-text-secondary: var(--secondaryText);
+  --cv-accent-warm: var(--alpine-copper);
+  --cv-accent-nature: var(--alpine-loden);
+  --cv-accent-alert: #cf5a4c;
+  --cv-radius-card: var(--alpine-radius);
+  --cv-radius-control: 8px;
+}
+
+[data-theme='light'] {
+  --appBackground: #f4f0e8;
+  --headerBackground: #ece6db;
+  --tileBackground: rgba(255, 252, 247, 0.92);
+  --buttonBackground: rgba(255, 253, 249, 0.97);
+  --primaryColor: #4f5d4a;
+  --secondaryColor: #6d7267;
+  --borderColor: rgba(31, 39, 35, 0.14);
+  --chart-grid-color: rgba(31, 39, 35, 0.1);
+  --primaryText: #1f2723;
+  --secondaryText: #6d7267;
+  --disabledText: #9a9f94;
+  --greenBackground: #5f7354;
+  --tileTitleBackground: #e9e2d6;
+  --outdatedColor: #a9552f;
+  --overlayColor: rgba(255, 252, 247, 0.84);
+  --blockerColor: rgba(244, 240, 232, 0.9);
+  --rippleBackgroundColor: rgba(176, 141, 87, 0.14);
+  --shadowColor: rgba(31, 39, 35, 0.14);
+  --headerShadow: 0 10px 24px rgba(31, 39, 35, 0.12);
+  --pvColor: #6f7f5a;
+  --gridInjectColor: #6f7f5a;
+  --gridConsumeColor: #a9552f;
+  --batteryInjectColor: #4e7394;
+  --batteryConsumeColor: #a87532;
+  --powerConsumeColor: #a9552f;
+  --powerProductionColor: #4f5d4a;
+  --gasColor: #a87532;
+  --waterColor: #4e7394;
+  --chart-series-1: #a9552f;
+  --chart-series-2: #5f7354;
+  --chart-series-3: #b08d57;
+  --chart-series-4: #8e5a66;
+
+  --alpine-stone: rgba(255, 252, 247, 0.92);
+  --alpine-line: rgba(31, 39, 35, 0.14);
+  --alpine-line-strong: rgba(31, 39, 35, 0.3);
+  --alpine-copper: #a9552f;
+  --alpine-copper-soft: rgba(169, 85, 47, 0.12);
+  --alpine-loden: #4f5d4a;
+  --alpine-timber: #b08d57;
+  --alpine-paper: #1f2723;
+}
+
+body {
+  background:
+    repeating-radial-gradient(
+      ellipse at 15% -10%,
+      transparent 0 58px,
+      rgba(201, 163, 106, 0.035) 58px 59px,
+      transparent 59px 118px
+    ),
+    repeating-radial-gradient(
+      ellipse at 90% 110%,
+      transparent 0 70px,
+      rgba(124, 138, 107, 0.03) 70px 71px,
+      transparent 71px 142px
+    ),
+    radial-gradient(900px 520px at 20% 0%, rgba(176, 141, 87, 0.13), transparent 60%),
+    radial-gradient(1200px 700px at 90% 100%, rgba(79, 93, 74, 0.14), transparent 62%),
+    linear-gradient(180deg, #1b221c 0%, #111612 100%);
+  background-attachment: fixed;
+  color: var(--primaryText);
+  font-family: 'Roboto', Arial, sans-serif;
+}
+
+[data-theme='light'] body {
+  background:
+    repeating-radial-gradient(
+      ellipse at 18% -12%,
+      transparent 0 54px,
+      rgba(79, 93, 74, 0.05) 54px 55px,
+      transparent 55px 110px
+    ),
+    repeating-radial-gradient(
+      ellipse at 92% 108%,
+      transparent 0 66px,
+      rgba(176, 141, 87, 0.04) 66px 67px,
+      transparent 67px 134px
+    ),
+    radial-gradient(900px 520px at 20% 0%, rgba(176, 141, 87, 0.12), transparent 60%),
+    radial-gradient(1200px 700px at 90% 100%, rgba(79, 93, 74, 0.1), transparent 62%),
+    linear-gradient(180deg, #faf7f0 0%, #f4f0e8 58%, #e6dfd2 100%);
+  background-attachment: fixed;
+}
+
+/* The base tile design nests its component rules below `body`. Mirror that
+ * here so these overrides have the same specificity and win by source order. */
+body {
+  h1,
+  h2,
+  h3 {
+    font-family: 'Alpine Display', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+    letter-spacing: 0.01em;
+  }
+
+  label.title {
+    font-family: 'Roboto', Arial, sans-serif;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  header,
+  footer {
+    background: rgba(17, 22, 18, 0.82);
+    border-color: var(--alpine-line);
+    backdrop-filter: blur(14px);
+  }
+
+  @at-root {
+    [data-theme='light'] header,
+    [data-theme='light'] footer {
+      background: rgba(236, 230, 219, 0.88);
+    }
+  }
+
+  main {
+    padding: calc(var(--spacing) * 1.5);
+  }
+
+  main > aside {
+    flex: 0 0 240px;
+    border-radius: var(--alpine-radius);
+    border: 1px solid var(--alpine-line);
+    background: var(--tileBackground);
+    margin: calc(var(--spacing) * 1.5) 0;
+  }
+
+  @at-root {
+    [data-theme='light'] main > aside {
+      background: rgba(251, 248, 242, 0.74);
+    }
+  }
+
+  cv-page {
+    padding: calc(var(--spacing) * 1.5);
+  }
+
+  cv-page.active {
+    min-height: calc(100dvh - 2 * var(--spacing));
+    align-content: start;
+  }
+
+  cv-widget,
+  .cv-widget,
+  cv-tile {
+    position: relative;
+    border-radius: var(--alpine-radius);
+    border: 1px solid var(--alpine-line);
+    background: var(--tileBackground);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    transition:
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  cv-widget:hover,
+  .cv-widget:hover {
+    border-color: var(--alpine-line-strong);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  }
+
+  cv-widget > cv-tile,
+  .cv-widget > cv-tile {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  cv-widget::before,
+  .cv-widget::before {
+    content: none;
+  }
+
+  cv-group[open] > summary,
+  cv-group > summary {
+    border: 1px solid var(--alpine-line);
+    border-left: 2px solid color-mix(in srgb, var(--alpine-copper) 45%, transparent);
+    border-radius: var(--alpine-radius);
+    background: var(--tileBackground);
+    box-shadow: none;
+  }
+
+  /* In daylight the white tiles and white group headers blend into the pale
+   * page, so it was impossible to see which tiles belong to a group. Give the
+   * group itself a subtle card surface. Dark mode already reads fine. */
+  @at-root {
+    [data-theme='light'] cv-group:not(.empty) {
+      background: color-mix(in srgb, var(--tileBackground) 70%, transparent);
+      border-radius: var(--cv-radius-card);
+      box-shadow: inset 0 0 0 1px var(--cv-border-hairline);
+      /* Keep the last row off the panel edge, matching the row gap. */
+      padding-bottom: var(--spacing);
+    }
+  }
+
+  cv-group > summary > label.title::before {
+    content: none;
+  }
+
+  cv-widget::after,
+  .cv-widget::after {
+    content: none;
+  }
+
+  @at-root {
+    [data-theme='light'] cv-widget,
+    [data-theme='light'] .cv-widget,
+    [data-theme='light'] cv-tile {
+      background: var(--tileBackground);
+      box-shadow: 0 4px 20px rgba(31, 39, 35, 0.04);
+    }
+  }
+
+  cv-button {
+    border-radius: 999px;
+    background: var(--buttonBackground);
+    border: 1px solid rgba(201, 163, 106, 0.28);
+    color: var(--secondaryColor);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 4px 14px rgba(0, 0, 0, 0.12);
+    transition:
+      background 140ms ease,
+      color 140ms ease,
+      border-color 140ms ease,
+      box-shadow 140ms ease,
+      transform 80ms ease;
+  }
+
+  @at-root {
+    [data-theme='light'] cv-button {
+      background: var(--buttonBackground);
+      border-color: rgba(176, 141, 87, 0.3);
+      box-shadow:
+        inset 0 1px 0 #fff,
+        0 2px 8px rgba(31, 39, 35, 0.06);
+    }
+  }
+
+  cv-button:active:not(.progress) {
+    transform: translateY(1px) scale(0.98);
+  }
+
+  cv-button.active:not(.progress) {
+    /* Daylight: tinted loden wash + strong label instead of a solid dark
+     * green pill, so many active buttons stay calm on the page. */
+    color: var(--alpine-loden);
+    background: color-mix(in srgb, var(--alpine-loden) 28%, var(--buttonBackground));
+    border-color: color-mix(in srgb, var(--alpine-loden) 55%, transparent);
+    box-shadow: 0 2px 8px rgba(31, 39, 35, 0.08);
+    font-weight: 600;
+  }
+
+  @at-root {
+    [data-theme='dark'] cv-button.active:not(.progress) {
+      color: #151b17;
+      background: var(--alpine-copper);
+      border-color: var(--alpine-copper);
+      box-shadow: 0 4px 18px rgba(201, 163, 106, 0.2);
+    }
+  }
+
+  cv-button.round-button {
+    border-radius: 50%;
+  }
+
+  cv-slider input[type='range'] {
+    height: 44px;
+    border: 1px solid var(--alpine-line);
+    border-radius: var(--cv-radius-control);
+    background: color-mix(in srgb, var(--primaryText) 6%, transparent);
+    box-shadow: none;
+    opacity: 1;
+  }
+
+  @at-root {
+    [data-theme='light'] cv-slider input[type='range'] {
+      background: rgba(31, 29, 26, 0.05);
+    }
+  }
+
+  cv-slider input[type='range']::-webkit-slider-thumb {
+    width: 4px;
+    height: 28px;
+    border-radius: 2px;
+    background: var(--alpine-copper);
+    box-shadow: none;
+  }
+
+  cv-slider input[type='range']::-moz-range-thumb {
+    width: 4px;
+    height: 28px;
+    border-radius: 2px;
+    background: var(--alpine-copper);
+    box-shadow: none;
+  }
+
+  cv-value label.value,
+  cv-value .value,
+  cv-spinner .value {
+    color: var(--primaryText);
+    font-family: 'Roboto', Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  cv-value label.unit {
+    color: var(--secondaryText);
+    font-family: 'Roboto', Arial, sans-serif;
+    font-size: 0.72em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    margin-left: 0.2em;
+  }
+
+  /* Small status chips are UI text, not display telemetry. */
+  cv-small-status cv-value .value {
+    font-family: 'Roboto', Arial, sans-serif;
+    font-weight: 500;
+  }
+
+  header:has(> label.title) {
+    height: auto;
+    min-height: 32px;
+  }
+
+  cv-info label.title,
+  cv-status label.title,
+  cv-status-chart label.title {
+    color: var(--secondaryText);
+    font-family: 'Roboto', Arial, sans-serif;
+    font-size: 0.58em;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    line-height: 1.15;
+    max-width: 100%;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    padding: 3px 6px;
+    text-overflow: clip;
+    text-transform: uppercase;
+    white-space: normal;
+  }
+
+  cv-status-chart cv-value {
+    align-self: start;
+    justify-self: start;
+    width: fit-content;
+    margin: calc(var(--spacing) * 0.75);
+    padding: 0;
+    /* No backdrop: the value sits on top of the background chart and the
+     * graph must stay visible everywhere. Use a subtle text-shadow instead. */
+    background: none;
+    border: none;
+    text-shadow: 0 1px 2px color-mix(in srgb, var(--appBackground) 70%, transparent);
+    position: relative;
+    z-index: 5;
+  }
+
+  cv-status cv-value {
+    align-self: start;
+    justify-self: start;
+    width: fit-content;
+    margin: calc(var(--spacing) * 0.75);
+    padding: 2px 8px;
+    border: 1px solid var(--alpine-line);
+    border-radius: var(--cv-radius-control);
+    background: color-mix(in srgb, var(--tileBackground) 94%, transparent);
+    position: relative;
+    z-index: 5;
+  }
+
+  cv-shutter cv-tile {
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(201, 163, 106, 0.18) 0,
+      rgba(201, 163, 106, 0.18) 2px,
+      transparent 2px,
+      transparent 11px
+    );
+  }
+
+  cv-rtc cv-spinner .value.primary,
+  cv-rtc .value.primary {
+    font-family: 'Roboto', Arial, sans-serif;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  cv-chart .chart-title {
+    fill: var(--primaryText);
+    font-family: 'Roboto', Arial, sans-serif;
+    font-size: 0.82em;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  cv-chart .grid line,
+  cv-chart .axis line {
+    stroke: var(--chart-grid-color);
+  }
+
+  cv-energy {
+    --energy-line: var(--alpine-line);
+  }
+
+  cv-list {
+    border-radius: var(--alpine-radius);
+    border: 1px solid var(--alpine-line);
+    background: var(--tileBackground);
+    overflow: hidden;
+  }
+
+  cv-select,
+  cv-spinner,
+  cv-small-status {
+    border-radius: var(--cv-radius-control);
+    border: 1px solid var(--alpine-line);
+    background: var(--tileBackground);
+  }
+
+  @at-root {
+    [data-theme='light'] cv-select,
+    [data-theme='light'] cv-spinner,
+    [data-theme='light'] cv-small-status {
+      background: rgba(255, 253, 249, 0.9);
+    }
+  }
+
+  cv-spinner .decrease,
+  cv-spinner .increase {
+    background: transparent;
+    color: var(--primaryText);
+  }
+
+  @at-root {
+    [data-theme='light'] cv-list {
+      background: rgba(255, 252, 247, 0.72);
+    }
+  }
+
+  cv-listitem {
+    border-bottom: 1px solid var(--alpine-line);
+  }
+
+  cv-listitem:last-child {
+    border-bottom: 0;
+  }
+
+  cv-switch,
+  cv-dimmer,
+  cv-shutter,
+  cv-rtc,
+  cv-media-player {
+    border-radius: var(--alpine-radius);
+  }
+
+  cv-switch .value,
+  cv-dimmer .value,
+  cv-shutter .value,
+  cv-rtc .value,
+  cv-media-player .value {
+    font-variant-numeric: tabular-nums;
+  }
+
+  cv-info .secondary,
+  cv-status .secondary,
+  cv-small-status .secondary {
+    color: var(--secondaryText);
+    letter-spacing: 0.04em;
+  }
+
+  cv-small-status {
+    border-radius: 999px;
+    border: 1px solid var(--alpine-line);
+    background: rgba(30, 38, 32, 0.55);
+  }
+
+  @at-root {
+    [data-theme='light'] cv-small-status {
+      background: rgba(255, 252, 247, 0.7);
+    }
+  }
+
+  cv-select {
+    border-radius: 999px;
+    border: 1px solid var(--alpine-line);
+    background: rgba(30, 38, 32, 0.5);
+    overflow: visible;
+  }
+
+  cv-spinner {
+    border-radius: 999px;
+    border: 1px solid var(--alpine-line);
+    background: rgba(30, 38, 32, 0.5);
+    overflow: hidden;
+  }
+
+  @at-root {
+    [data-theme='light'] cv-select,
+    [data-theme='light'] cv-spinner {
+      background: rgba(255, 252, 247, 0.72);
+    }
+  }
+
+  cv-rtc.cv-widget,
+  cv-widget:has(cv-select .popup.open),
+  .cv-widget:has(cv-select .popup.open),
+  cv-rtc > cv-tile,
+  cv-tile:has(cv-select .popup.open) {
+    overflow: visible;
+  }
+
+  cv-rtc:has(cv-select .popup.open) {
+    position: relative;
+    z-index: 20;
+  }
+
+  cv-select cv-option {
+    border-bottom: 1px solid var(--alpine-line);
+  }
+
+  cv-select cv-option[selected] {
+    color: var(--alpine-copper);
+    background: var(--alpine-copper-soft);
+  }
+
+  cv-spinner .decrease,
+  cv-spinner .increase {
+    border-radius: 999px;
+    background: var(--buttonBackground);
+  }
+
+  @at-root {
+    [data-theme='light'] cv-spinner .decrease,
+    [data-theme='light'] cv-spinner .increase {
+      background: rgba(255, 253, 249, 0.96);
+    }
+  }
+
+  cv-spinner .decrease:hover,
+  cv-spinner .increase:hover {
+    color: var(--alpine-copper);
+  }
+
+  cv-spinner .decrease:active,
+  cv-spinner .increase:active {
+    color: var(--alpine-copper);
+    background: var(--alpine-copper-soft);
+  }
+
+  cv-web,
+  cv-link {
+    border-radius: var(--alpine-radius);
+    overflow: hidden;
+    border: 1px solid var(--alpine-line);
+  }
+
+  cv-web iframe {
+    border-radius: inherit;
+  }
+
+  cv-popup,
+  cv-tile.popup {
+    border-radius: var(--alpine-radius);
+    border: 1px solid var(--alpine-line);
+    background: var(--tileBackground);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(16px);
+  }
+
+  @at-root {
+    [data-theme='light'] cv-popup,
+    [data-theme='light'] cv-tile.popup {
+      background: rgba(255, 252, 247, 0.98);
+    }
+  }
+
+  .modal-popup-blocker {
+    background: rgba(20, 16, 13, 0.6);
+    backdrop-filter: blur(4px);
+  }
+
+  footer > nav > cv-menu[appearance='dock'] {
+    background: rgba(17, 22, 18, 0.94);
+    border: 1px solid var(--alpine-line);
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(16px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  @at-root {
+    [data-theme='light'] footer > nav > cv-menu[appearance='dock'] {
+      background: rgba(251, 248, 242, 0.95);
+      box-shadow: 0 -10px 34px rgba(31, 39, 35, 0.12);
+    }
+  }
+
+  cv-menu {
+    --menu-active: var(--alpine-copper);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    cv-tile,
+    cv-button,
+    cv-popup {
+      transition: none;
+    }
+  }
+}
+
+/* Message centre and toasts — Alpine lodge palette. */
+:root {
+  --cv-msg-bg: rgba(21, 27, 23, 0.97);
+  --cv-msg-text: #f2ece1;
+  --cv-msg-border: rgba(201, 163, 106, 0.24);
+  --cv-msg-accent: #c9a36a;
+  --cv-msg-badge: #b7c2a8;
+  --cv-msg-badge-text: #151b17;
+  --cv-msg-urgent: #c96a4a;
+  --cv-msg-urgent-text: #151b17;
+  --cv-msg-high: #c9a36a;
+  --cv-msg-high-text: #151b17;
+  --cv-msg-normal: #b7c2a8;
+  --cv-msg-normal-text: #151b17;
+  --cv-msg-low: #2a332b;
+  --cv-msg-low-text: #f2ece1;
+  --cv-msg-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme='light'] {
+  --cv-msg-bg: rgba(255, 252, 247, 0.98);
+  --cv-msg-text: #1f2723;
+  --cv-msg-border: rgba(31, 39, 35, 0.16);
+  --cv-msg-accent: #a9552f;
+  --cv-msg-badge: #4f5d4a;
+  --cv-msg-badge-text: #fbf8f2;
+  --cv-msg-urgent: #a9552f;
+  --cv-msg-urgent-text: #fbf8f2;
+  --cv-msg-high: #b08d57;
+  --cv-msg-high-text: #1f2723;
+  --cv-msg-normal: #b7c2a8;
+  --cv-msg-normal-text: #1f2723;
+  --cv-msg-low: #e6dfd2;
+  --cv-msg-low-text: #1f2723;
+  --cv-msg-shadow: 0 18px 44px rgba(31, 39, 35, 0.18);
+}
+
+#notification-center {
+  background: var(--cv-msg-bg);
+  border-left: 3px solid var(--cv-msg-accent);
+  color: var(--cv-msg-text);
+  box-shadow: var(--cv-msg-shadow);
+  font-family: 'Roboto', Arial, sans-serif;
+}
+
+#notification-center > header,
+#notification-center .message > header,
+#notification-center > footer {
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+#notification-center .message > header {
+  border: 0;
+  padding: 0;
+}
+
+#notification-center > .badge {
+  background: var(--cv-msg-badge);
+  border-color: var(--cv-msg-accent);
+  color: var(--cv-msg-badge-text);
+}
+
+#notification-center > .badge:hover {
+  border-color: var(--cv-msg-accent);
+  filter: brightness(1.08);
+}
+
+#notification-center > .badge.urgent,
+#toast-list .toast.urgent {
+  background: var(--cv-msg-urgent);
+  color: var(--cv-msg-urgent-text);
+}
+
+#notification-center > .badge.high,
+#toast-list .toast.high {
+  background: var(--cv-msg-high);
+  color: var(--cv-msg-high-text);
+}
+
+#notification-center > .badge.normal,
+#toast-list .toast.normal {
+  background: var(--cv-msg-normal);
+  color: var(--cv-msg-normal-text);
+}
+
+#notification-center > .badge.low,
+#toast-list .toast.low {
+  background: var(--cv-msg-low);
+  color: var(--cv-msg-low-text);
+}
+
+#notification-center > header {
+  border-bottom: 2px solid var(--cv-msg-border);
+}
+
+#notification-center > header > h3 {
+  color: var(--cv-msg-text);
+  font-family: 'Alpine Display', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+  font-size: 1.15em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#notification-center > header .hide a {
+  color: var(--cv-msg-accent);
+}
+
+#notification-center .message {
+  border-bottom-color: var(--cv-msg-border);
+}
+
+#notification-center .message.urgent {
+  border-left-color: var(--cv-msg-urgent);
+}
+
+#notification-center .message.high {
+  border-left-color: var(--cv-msg-high);
+}
+
+#notification-center .message.normal {
+  border-left-color: var(--cv-msg-normal);
+}
+
+#notification-center .message.low {
+  border-left-color: var(--cv-msg-low);
+}
+
+#notification-center a {
+  color: var(--cv-msg-accent);
+}
+
+#notification-center .message .delete {
+  color: var(--cv-msg-accent);
+}
+
+#notification-center footer {
+  border-top: 2px solid var(--cv-msg-border);
+}
+
+#notification-center footer .clear:hover {
+  background: var(--cv-msg-border);
+}
+
+#toast-list .toast {
+  background: var(--cv-msg-bg);
+  border: 1px solid var(--cv-msg-border);
+  border-left: 5px solid var(--cv-msg-accent);
+  border-radius: 12px;
+  box-shadow: var(--cv-msg-shadow);
+  color: var(--cv-msg-text);
+  font-family: 'Roboto', Arial, sans-serif;
+}
+
+#toast-list .toast.urgent {
+  border-left-color: var(--cv-msg-urgent);
+}
+
+#toast-list .toast.high {
+  border-left-color: var(--cv-msg-high);
+}
+
+#toast-list .toast.normal {
+  border-left-color: var(--cv-msg-normal);
+}
+
+#toast-list .toast.low {
+  border-left-color: var(--cv-msg-low);
+}
+
+:root {
+  --cv-msg-accent-text: #151b17;
+}
+
+[data-theme='light'] {
+  --cv-msg-accent-text: #fbf8f2;
+}
+
+.popup_background,
+.popup.notification,
+.popup_background.notification {
+  background: var(--cv-msg-bg);
+  border: 1px solid var(--cv-msg-border);
+  border-radius: var(--alpine-radius);
+  box-shadow: var(--cv-msg-shadow);
+  color: var(--cv-msg-text);
+  font-family: 'Roboto', Arial, sans-serif;
+}
+
+.popup_background.error {
+  background: var(--cv-msg-urgent);
+  border-color: var(--cv-msg-urgent);
+  color: var(--cv-msg-urgent-text);
+}
+
+.popup_background.error a {
+  color: var(--cv-msg-urgent-text);
+  text-decoration: underline;
+}
+
+.popup div.head {
+  border-bottom-color: var(--cv-msg-border);
+  color: var(--cv-msg-text);
+}
+
+.popup_close {
+  background: var(--cv-msg-accent);
+  border-color: var(--cv-msg-accent);
+  color: var(--cv-msg-accent-text);
+}
+
+body cv-widget.cv-widget > header,
+body .cv-widget.cv-widget > header {
+  height: auto;
+  min-height: 32px;
+}
+
+body cv-widget.cv-widget cv-button .button-label {
+  font-size: 0.55em;
+  letter-spacing: 0;
+  line-height: 1.1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+body cv-widget.cv-widget cv-button label.primary,
+body cv-widget.cv-widget cv-button label.secondary,
+body cv-widget.cv-widget cv-listitem label.primary,
+body cv-widget.cv-widget cv-listitem label.secondary {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+body cv-widget.cv-widget > header label.title,
+body .cv-widget.cv-widget > header label.title {
+  font-size: 0.6em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  padding: 3px 6px;
+  text-overflow: clip;
+  text-transform: uppercase;
+  white-space: normal;
+}
+
+cv-value,
+cv-spinner,
+cv-chart text,
+.value,
+.badge {
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--alpine-line-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: var(--alpine-line-strong);
+}
+
+  /* ---------------------------------------------------------------------- *
+   * Round progress / gauges
+   *
+   * The base design centers the value label on the whole (square) box, which
+   * makes it cover the arc of a semi-circle gauge. Pin it into the open area
+   * below the arc instead and keep it from growing beyond the tile.
+   * ---------------------------------------------------------------------- */
+  cv-info cv-round-progress,
+  cv-value cv-round-progress,
+  body cv-round-progress {
+    width: 100%;
+    max-width: 100%;
+    /* the value label sits below the arc, so don't clip it and reserve space */
+    overflow: visible;
+    padding-bottom: 2.6rem;
+
+    &[type='semiCircle']:not(svg) {
+      padding-bottom: 0;
+    }
+
+    svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    label {
+      position: absolute;
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: 0 4px;
+      font-weight: 500;
+      line-height: 1.15;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    label.value {
+      color: var(--primaryText);
+    }
+
+    label:not(.value) {
+      font-size: 0.7rem;
+      color: var(--secondaryText);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    &[type='semiCircle']:not(svg) label.value {
+      /* place the value in the flat, open area below the arc instead of
+       * centering it on the box where it would cross the arc */
+      top: calc(var(--cv-progress-radius, 60px) - 0.55em);
+      bottom: auto;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    &[type='semiCircle']:not(svg) .value {
+      font-size: 1.1rem;
+      letter-spacing: 0.01em;
+    }
+
+
+    path.bar,
+    circle.bar {
+      stroke: var(--alpine-copper);
+    }
+
+    path.bg,
+    circle.bg {
+      stroke: var(--alpine-line-strong);
+    }
+  }
+
+  /* Energy flow: the base design draws inactive connections with
+   * `--borderColor`, a translucent hairline colour here, which makes the lines
+   * and arrow heads nearly invisible. Use a visible muted colour instead so the
+   * flow graph stays readable. */
+  cv-flow path.connection.disabled {
+    stroke: color-mix(in srgb, var(--secondaryText) 60%, transparent);
+  }
+
+  cv-flow defs > marker.connection.disabled {
+    stroke: var(--secondaryText);
+    fill: var(--secondaryText);
+  }
+
+  /* Charts: keep the series area free of overlaid values/labels so the data
+   * stays readable. */
+  cv-status-chart,
+  cv-status-chart cv-tile {
+    position: relative;
+  }
+
+  cv-status-chart cv-value,
+  cv-status-chart .value {
+    max-width: calc(100% - var(--spacing) * 2);
+  }
+
+  cv-status-chart label.value[value-size='large'] {
+    font-size: clamp(1.4rem, 7cqi, 2.2rem);
+    line-height: 1;
+  }
+
+  cv-status-chart cv-chart[background='true'] > svg {
+    opacity: 0.7 !important;
+  }
+
+  cv-status-chart svg.chart,
+  cv-chart svg.chart {
+    margin-top: calc(var(--spacing) * 2);
+  }
+
+  /* A chart that is the only widget of its group fills the card instead of
+   * leaving half of the group empty. */
+  cv-group > cv-status-chart,
+  cv-group > cv-chart,
+  cv-group > cv-energy {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* Media player gets the full card width instead of a narrow corner. */
+  cv-group > cv-media-player {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* Scene buttons keep their circular shape but share the row evenly. */
+  cv-group > cv-button.scene-button {
+    flex: 0 0 auto;
+    margin-inline: auto;
+  }
+
+  /* Keep the fixed dock above all page content so it never gets hidden behind
+   * a chart or a tile when scrolling. */
+  main > cv-page.active {
+    padding-bottom: calc(var(--spacing) * 14);
+  }
+
+  body:has(> footer) > footer,
+  body > footer {
+    position: relative;
+    z-index: 100;
+  }
+
+  /* Dock the navigation menu to the bottom edge of the screen instead of
+   * floating it above the footer. */
+  body > footer > nav > cv-menu[appearance='dock'],
+  body > nav > cv-menu[appearance='dock'] {
+    bottom: var(--spacing);
+    transform: translateX(-50%);
+    border-radius: var(--alpine-radius, 16px) var(--alpine-radius, 16px) 0 0;
+
+    &[show-labels='false'] {
+      transform: translateX(-50%);
+    }
+  }
+
+  body:has(> footer) {
+    padding-bottom: 0;
+  }
+
+/* =========================================================================
+ * Design-review fixes
+ * =========================================================================*/
+
+body {
+  /* Group chevrons must stay readable on both themes. */
+  cv-group > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  cv-group > summary::before {
+    position: static;
+    inset: auto;
+    flex: 0 0 auto;
+    margin: 0;
+    color: var(--primaryText);
+    background: color-mix(in srgb, var(--primaryText) 12%, transparent);
+  }
+
+  cv-group[open] > summary::before {
+    color: var(--primaryColor);
+    background: color-mix(in srgb, var(--primaryColor) 18%, transparent);
+  }
+
+  /* Spinner values (RTC, target temperature) must stay on one line and keep
+   * clear of the chevrons. */
+  cv-spinner {
+    column-gap: 0.3em;
+  }
+
+  cv-spinner .value {
+    white-space: nowrap;
+  }
+
+  cv-spinner > .left,
+  cv-spinner > .right {
+    flex: 0 0 auto;
+    padding: 0 0.3em;
+  }
+
+  /* Top status bar: value and label need a visible gap ("0 an"). */
+  cv-small-status cv-value {
+    margin-right: 0.35em;
+  }
+
+  /* Dock: reserve space at both ends so the expander chevron is never cut. */
+  body > footer > nav > cv-menu[appearance='dock'],
+  body > nav > cv-menu[appearance='dock'] {
+    padding-inline: 0.4em;
+  }
+
+  cv-menu[appearance='dock'] .expander {
+    margin-inline: 0.2em;
+  }
+
+  /* Recolour the sparkline with the Arolla palette instead of the stock
+   * orange. Deliberately no clean zone and no value plate: the graph has to
+   * stay completely visible behind the value. */
+  cv-status-chart cv-value,
+  cv-status-chart .value {
+    position: relative;
+    z-index: 5;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    text-shadow:
+      0 1px 3px color-mix(in srgb, var(--appBackground) 90%, transparent),
+      0 0 10px color-mix(in srgb, var(--appBackground) 80%, transparent);
+  }
+
+  cv-status-chart svg g.line > path {
+    stroke: var(--chart-series-3) !important;
+  }
+
+  cv-status-chart svg g.area > path {
+    fill: color-mix(in srgb, var(--chart-series-3) 22%, transparent) !important;
+  }
+
+  cv-status-chart cv-chart[background='true'] > svg {
+    opacity: 0.5 !important;
+  }
+
+  /* Media player volume: value above the track. */
+  cv-media-player cv-slider {
+    padding-top: 1.6em;
+  }
+
+  cv-media-player cv-slider label.value {
+    top: 0;
+    transform: translate(-50%, 0);
+  }
+
+  cv-media-player cv-slider cv-icon {
+    margin: 0 0.25em;
+  }
+
+  /* Dimmer spacing and labels. */
+  cv-dimmer > cv-tile {
+    padding-top: var(--spacing);
+  }
+
+  cv-dimmer cv-slider.vertical label.value {
+    top: 0.35em;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--appBackground) 78%, transparent);
+  }
+
+  cv-dimmer label.secondary {
+    font-size: 0.76em;
+    line-height: 1.15;
+    overflow-wrap: normal;
+    word-break: normal;
+    max-height: 2.35em;
+    overflow: hidden;
+  }
+
+  /* Target-temperature card: keep the round spinner inside the card and give
+   * the footer label a dedicated line so it never overlaps the circle. */
+  cv-widget > cv-tile > cv-spinner {
+    align-self: center;
+    justify-self: center;
+    width: min(100%, calc(var(--tileCellHeight) * 2.1));
+    height: auto;
+    max-height: calc(100% - 1.5em);
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+
+  /* The footer label sits on its own line under the circle. */
+  cv-widget:has(> cv-tile > cv-spinner) > footer {
+    padding-bottom: 2px;
+  }
+
+  cv-widget > footer > label.title {
+    display: block;
+    padding: 0 4px;
+    font-size: 0.72rem;
+    line-height: 1.1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+
+  cv-rtc cv-spinner {
+    border-radius: var(--alpine-radius);
+  }
+
+  cv-rtc label.value.primary,
+  cv-widget > cv-tile > cv-spinner label.value {
+    white-space: nowrap;
+  }
+
+  /* Dock alignment and active pill. */
+  body:has(main > aside) > footer > nav > cv-menu[appearance='dock'] {
+    left: calc(50% + 120px);
+  }
+
+  @media (max-width: 900px) {
+    body:has(main > aside) > footer > nav > cv-menu[appearance='dock'] {
+      left: 50%;
+    }
+  }
+
+  cv-menu[appearance='dock'] li.active > .link {
+    color: var(--menu-active, var(--primaryColor));
+    background: color-mix(in srgb, var(--menu-active, var(--primaryColor)) 16%, transparent);
+    border-radius: 999px;
+  }
+
+  /* Wall panels: two group columns. The curated wall page uses the full
+   * width, so the demo sidebar is not needed. */
+  main:has(cv-page#wallpanel.active) > aside {
+    display: none;
+  }
+
+  /* Tighter cells let three cards sit side by side on a 1280px panel. */
+  main:has(cv-page#wallpanel.active) cv-page#wallpanel {
+    --tileCellWidth: 62px;
+  }
+
+  /* Inactive pages must not reserve 24px of flex space each; otherwise the
+   * active page is shifted right and loses usable width on every screen. */
+  main > cv-page:not(.active):not(.sub-active) {
+    display: none;
+  }
+
+  @media (min-width: 1100px) {
+    cv-page.active > cv-group {
+      flex: 1 1 calc(50% - var(--spacing));
+    }
+
+    /* Content-proportional Bento grid. Groups that hold one small row get a
+     * narrow span; widget-dense groups get the wide one. */
+    main > cv-page#wallpanel.active,
+    main > cv-page#showcase.active {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: var(--spacing);
+      align-items: start;
+      align-content: start;
+      /* fixed dock overlays the bottom edge */
+      padding-bottom: calc(var(--spacing) * 9);
+    }
+
+    main > cv-page#wallpanel.active > h1,
+    main > cv-page#showcase.active > h1 {
+      grid-column: 1 / -1;
+    }
+
+    main > cv-page#wallpanel.active > cv-group {
+      flex: none;
+    }
+
+    cv-page#wallpanel > cv-group:nth-of-type(1) {
+      grid-column: span 3;
+    }
+
+    cv-page#wallpanel > cv-group:nth-of-type(2) {
+      grid-column: span 3;
+    }
+
+    cv-page#wallpanel > cv-group:nth-of-type(3) {
+      grid-column: span 4;
+    }
+
+    cv-page#wallpanel > cv-group:nth-of-type(4) {
+      grid-column: span 2;
+    }
+
+    main > cv-page#showcase.active > cv-group {
+      flex: none;
+    }
+
+    cv-page#showcase > cv-group:nth-of-type(1),
+    cv-page#showcase > cv-group:nth-of-type(2) {
+      grid-column: span 3;
+    }
+
+    cv-page#showcase > cv-group:nth-of-type(3),
+    cv-page#showcase > cv-group:nth-of-type(4),
+    cv-page#showcase > cv-group:nth-of-type(5) {
+      grid-column: span 2;
+    }
+  }
+
+  cv-button.scene-button .button-label {
+    font-size: 0.62em;
+    line-height: 1.1;
+    max-height: 2.2em;
+    white-space: normal;
+    text-overflow: clip;
+    overflow: hidden;
+  }
+}
+
+/* Short landscape panels need a more compact tile rhythm so the Bento grid
+ * fits without scrolling. */
+@media (min-width: 1100px) and (max-height: 900px) {
+  :root {
+    --tileCellHeight: 64px;
+  }
+
+  body main {
+    padding: 4px;
+  }
+
+  body cv-page.active {
+    min-height: auto;
+    padding: 4px;
+  }
+
+  body cv-page.active > h1 {
+    margin: 0 0 4px;
+  }
+
+  body main.has-dock > cv-page.active,
+  body main > cv-page.active {
+    padding-bottom: var(--spacing);
+  }
+}

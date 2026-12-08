@@ -1,0 +1,2332 @@
+/*
+ * Ocean — design for the `pure` structure.
+ *
+ * A marine-instrument look: deep water surfaces, glass panels,
+ * thin cyan horizon lines and a warm brass accent.
+ */
+
+@import url('../pure/basic.css');
+
+@font-face {
+  font-family: 'Ocean Sans';
+  src: url('../../shared/fonts/inter/Inter-Variable.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Ocean Mono';
+  src: url('../../shared/fonts/jetbrains-mono/JetBrainsMono-Variable.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --cv-default-theme: dark;
+  /* Native controls (audio players in the call list, scrollbars, form fields)
+   * must follow the design theme instead of the operating system. */
+  color-scheme: dark;
+  --ocean-ink: #e7f6f8;
+  --ocean-muted: #8eb2ba;
+  --ocean-dim: #54747c;
+  --ocean-deep: #04121a;
+  --ocean-water: #071e2a;
+  --ocean-surface: rgba(9, 36, 48, 0.74);
+  --ocean-surface-strong: rgba(8, 31, 42, 0.92);
+  --ocean-line: rgba(132, 219, 228, 0.18);
+  --ocean-line-strong: rgba(132, 219, 228, 0.36);
+  --ocean-accent: #3ca4b8;
+  --ocean-accent-soft: rgba(60, 164, 184, 0.18);
+  --ocean-brass: #d4a359;
+  --ocean-danger: #d95f4e;
+  --ocean-radius: 16px;
+  --ocean-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+
+  --cv-bg-canvas: var(--ocean-deep);
+  --cv-bg-elevated: var(--ocean-surface-strong);
+  --cv-bg-interactive: rgba(180, 210, 235, 0.05);
+  --cv-border-hairline: var(--ocean-line);
+  --cv-border-active: rgba(212, 163, 89, 0.4);
+  --cv-text-primary: var(--ocean-ink);
+  --cv-text-secondary: var(--ocean-muted);
+  --cv-accent-warm: var(--ocean-brass);
+  --cv-accent-cool: var(--ocean-accent);
+  --cv-accent-alert: var(--ocean-danger);
+  --cv-radius-card: var(--ocean-radius);
+  --cv-radius-control: 10px;
+  --chart-series-1: #d4a359;
+  --chart-series-2: #3ca4b8;
+  --chart-series-3: #d95f4e;
+  --chart-series-4: #a8864d;
+}
+
+.group,
+.widget_container,
+.widget {
+  min-width: 0;
+}
+
+.value,
+.actor,
+.badge,
+.widget .value,
+.widget.info .actor,
+cv-value,
+cv-spinner {
+  font-variant-numeric: tabular-nums;
+}
+
+body {
+  background:
+    repeating-radial-gradient(
+      ellipse at 12% -10%,
+      transparent 0 46px,
+      rgba(111, 227, 225, 0.035) 46px 47px,
+      transparent 47px 92px
+    ),
+    repeating-radial-gradient(
+      ellipse at 90% 110%,
+      transparent 0 58px,
+      rgba(216, 178, 115, 0.028) 58px 59px,
+      transparent 59px 118px
+    ),
+    radial-gradient(1200px 600px at 15% -10%, rgba(111, 227, 225, 0.11), transparent 55%),
+    radial-gradient(900px 500px at 85% 110%, rgba(216, 178, 115, 0.08), transparent 60%),
+    linear-gradient(180deg, #061923 0%, #031018 100%);
+  background-attachment: fixed;
+  color: var(--ocean-ink);
+  font-family: 'Ocean Sans', 'Roboto', Arial, sans-serif;
+  font-size: 4.6mm;
+  letter-spacing: 0.01em;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--ocean-ink);
+  font-family: 'Ocean Sans', 'Roboto', Arial, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-size: 1.7em;
+}
+
+h2 {
+  font-size: 1.05em;
+  color: var(--ocean-accent);
+}
+
+body hr {
+  height: 1px;
+  border: 0;
+  background: linear-gradient(90deg, transparent, var(--ocean-accent), transparent);
+  opacity: 0.65;
+}
+
+.nav_path {
+  color: var(--ocean-accent);
+}
+
+.nav_path a {
+  color: var(--ocean-ink);
+}
+
+#centerContainer {
+  box-sizing: border-box;
+  border: 0;
+  border-image: none;
+  box-shadow:
+    inset 0 1px 0 var(--ocean-line),
+    inset 1px 0 0 var(--ocean-line),
+    inset -1px 0 0 var(--ocean-line);
+  background: rgba(4, 18, 26, 0.35);
+  backdrop-filter: blur(12px);
+}
+
+#navbarLeft,
+#navbarRight {
+  box-sizing: border-box;
+  background: rgba(5, 22, 31, 0.66);
+  border: 0;
+  border-image: none;
+  backdrop-filter: blur(14px);
+}
+
+#navbarLeft {
+  border-right: 1px solid var(--ocean-line);
+}
+
+#navbarRight {
+  border-left: 1px solid var(--ocean-line);
+}
+
+#navbarTop,
+#navbarBottom,
+#bottom {
+  background: rgba(4, 18, 26, 0.72);
+  border-color: var(--ocean-line);
+  backdrop-filter: blur(14px);
+}
+
+#bottom hr {
+  background: linear-gradient(90deg, transparent, var(--ocean-brass), transparent);
+}
+
+.footer,
+.footer * {
+  color: var(--ocean-muted);
+}
+
+.widget_container {
+  box-sizing: border-box;
+}
+
+#navbarLeft .widget .widget,
+#navbarRight .widget .widget {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+#navbarLeft .widget .widget::before,
+#navbarLeft .widget .widget::after,
+#navbarRight .widget .widget::before,
+#navbarRight .widget .widget::after {
+  display: none;
+}
+
+#navbarLeft .widget .widgetinfo,
+#navbarRight .widget .widgetinfo {
+  padding-right: 0.5em;
+}
+
+.widget {
+  position: relative;
+  margin: 0.3em;
+  padding: 0.6em 0.7em 0.7em;
+  border: 1px solid var(--ocean-line);
+  border-radius: var(--ocean-radius);
+  background:
+    linear-gradient(180deg, rgba(19, 57, 72, 0.54), rgba(6, 26, 36, 0.74)),
+    repeating-linear-gradient(0deg, transparent 0 7px, rgba(132, 219, 228, 0.02) 7px 8px);
+  box-shadow: var(--ocean-shadow);
+  backdrop-filter: blur(14px) saturate(120%);
+  overflow: hidden;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.widget:hover {
+  border-color: var(--ocean-line-strong);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.42),
+    inset 0 0 0 1px rgba(111, 227, 225, 0.05);
+}
+
+.widget:has(.switchPressed) {
+  border-color: rgba(111, 227, 225, 0.38);
+  background:
+    radial-gradient(120% 80% at 50% 120%, rgba(111, 227, 225, 0.16), transparent 60%),
+    linear-gradient(180deg, rgba(19, 57, 72, 0.58), rgba(6, 26, 36, 0.78));
+}
+
+.widget::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ocean-accent), transparent);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.widget::after {
+  content: '';
+  position: absolute;
+  right: 14px;
+  bottom: 5px;
+  left: 14px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, rgba(216, 178, 115, 0.28) 0 1px, transparent 1px 9px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.widget.image::after,
+.widget.imagetrigger::after,
+.widget.video::after,
+.widget.web::after,
+.widget.audio::after,
+.widget.colorchooser::after {
+  display: none;
+}
+
+.widget > .label {
+  color: var(--ocean-muted);
+  font-size: 0.72em;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.navbar .widget > .label {
+  font-size: 0.7em;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#navbarTop .widget.pagejump > .label,
+#navbarBottom .widget.pagejump > .label {
+  width: auto;
+  height: 100%;
+  float: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  line-height: 1;
+  text-align: center;
+}
+
+#navbarTop .widget.pagejump .icon,
+#navbarBottom .widget.pagejump .icon {
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+#top .nav_path {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.55em 1.1em;
+  color: var(--ocean-muted);
+  font-size: 0.7em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.nav_path a {
+  color: var(--ocean-muted);
+}
+
+.nav_path a:last-of-type {
+  color: var(--ocean-accent);
+}
+
+.nav_path span {
+  color: var(--ocean-line-strong);
+}
+
+#navbarTop hr,
+#navbarBottom hr {
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, var(--ocean-line-strong), transparent);
+  opacity: 0.8;
+}
+
+#navbarTop .navbar .widget.pagejump,
+#navbarBottom .navbar .widget.pagejump {
+  min-height: 100%;
+  margin: 0 0.1em;
+  padding: 0.55em 0.9em;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+#navbarTop .navbar .widget.pagejump {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1em;
+}
+
+#navbarTop .navbar .widgetinfo {
+  position: static;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+
+#navbarTop .navbar .widgetinfo .widget.info {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#navbarTop .navbar .widget.pagejump:hover,
+#navbarBottom .navbar .widget.pagejump:hover {
+  border-bottom-color: var(--ocean-line-strong);
+  background: var(--ocean-accent-soft);
+}
+
+#navbarTop .navbar .widget.pagejump.active,
+#navbarBottom .navbar .widget.pagejump.active {
+  border-bottom-color: var(--ocean-accent);
+  background: transparent;
+}
+
+#navbarTop .navbar .widget.pagejump.active .label,
+#navbarBottom .navbar .widget.pagejump.active .label,
+#navbarLeft .navbar .widget.pagejump.active .label,
+#navbarRight .navbar .widget.pagejump.active .label {
+  color: var(--ocean-accent);
+}
+
+#navbarLeft .navbar .widget.pagejump,
+#navbarRight .navbar .widget.pagejump {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  margin: 0.1em 0;
+  padding: 0.45em 0.45em;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+#navbarLeft .navbar .widget.pagejump:hover,
+#navbarRight .navbar .widget.pagejump:hover {
+  background: var(--ocean-accent-soft);
+}
+
+#navbarLeft .navbar .widget.pagejump.active,
+#navbarRight .navbar .widget.pagejump.active {
+  border-left-color: var(--ocean-accent);
+  background: transparent;
+}
+
+#navbarLeft .navbar .widget.pagejump > .label,
+#navbarRight .navbar .widget.pagejump > .label {
+  float: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 1.4em;
+  width: 1.4em;
+  padding: 0;
+  text-align: center;
+  min-width: 0;
+}
+
+/* A pagejump whose label is plain text (no icon glyph) must not be squeezed
+ * into the 1.4em icon slot, otherwise it is clipped to a fragment.
+ * Render it as a small caption before the page name instead. */
+#navbarLeft .navbar .widget.pagejump > .label:not(:has(.icon)),
+#navbarRight .navbar .widget.pagejump > .label:not(:has(.icon)) {
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 50%;
+  padding-right: 0.35em;
+  overflow: hidden;
+  color: var(--ocean-muted);
+  font-size: 0.68em;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#navbarLeft .navbar .widget.pagejump,
+#navbarRight .navbar .widget.pagejump {
+  justify-content: space-between;
+}
+
+/* Room temperatures from the demo navbar must stay visible next to the room
+ * name, like in the classic designs. */
+#navbarLeft .navbar .widget.pagejump > .widgetinfo,
+#navbarRight .navbar .widget.pagejump > .widgetinfo {
+  position: static;
+  inset: auto;
+  flex: 0 0 auto;
+  /* the parser writes an inline width, which must not squeeze the name */
+  width: auto !important;
+  height: auto;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+#navbarLeft .navbar .widget.pagejump > .widgetinfo .widget.info,
+#navbarRight .navbar .widget.pagejump > .widgetinfo .widget.info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--ocean-line);
+  border-radius: 999px;
+  background: var(--ocean-accent-soft);
+  box-shadow: none;
+  font-size: 0.66em;
+  line-height: 1.25;
+}
+
+#navbarLeft .navbar .widget.pagejump > .widgetinfo .widget.info .actor,
+#navbarRight .navbar .widget.pagejump > .widgetinfo .widget.info .actor {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ocean-ink);
+  font-size: 1em;
+  line-height: inherit;
+  white-space: nowrap;
+}
+
+#navbarLeft .navbar .widget.pagejump > .actor,
+#navbarRight .navbar .widget.pagejump > .actor {
+  float: none;
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ocean-ink);
+  font-size: 0.92em;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#navbarLeft .navbar .widget.pagejump > .actor .value,
+#navbarRight .navbar .widget.pagejump > .actor .value {
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#navbarLeft .widget.pagejump .icon,
+#navbarRight .widget.pagejump .icon {
+  color: var(--ocean-accent);
+}
+
+#navbarTop .widget.pagejump::before,
+#navbarTop .widget.pagejump::after,
+#navbarBottom .widget.pagejump::before,
+#navbarBottom .widget.pagejump::after,
+#navbarLeft .widget.pagejump::before,
+#navbarLeft .widget.pagejump::after,
+#navbarRight .widget.pagejump::before,
+#navbarRight .widget.pagejump::after {
+  display: none;
+}
+
+.widget .actor {
+  color: var(--ocean-ink);
+}
+
+.widget.info .actor,
+.text > div {
+  color: var(--ocean-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.widget .value {
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+#main .widget.info .actor {
+  font-family: 'Ocean Sans', 'Roboto', Arial, sans-serif;
+  font-size: 2em;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.group {
+  background: rgba(5, 22, 31, 0.5);
+  border: 1px solid var(--ocean-line);
+  border-radius: calc(var(--ocean-radius) + 4px);
+  padding: 0.6em;
+  backdrop-filter: blur(12px);
+}
+
+.group > .clearfix > h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  margin: 0.15em 0.35em 0.5em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--ocean-line);
+  letter-spacing: 0.14em;
+}
+
+/* Architectural headings: plain tracked uppercase text, no glyph marker. */
+.group > .clearfix > h2::before {
+  content: none;
+  display: none;
+}
+
+.switchUnpressed,
+.switchPressed {
+  border-radius: 999px;
+  border: 1px solid var(--ocean-line);
+  background: linear-gradient(180deg, rgba(18, 52, 66, 0.94), rgba(6, 26, 36, 0.98));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 6px 18px rgba(0, 0, 0, 0.18);
+  padding: 0;
+  overflow: hidden;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
+}
+
+.switchUnpressed div,
+.switchPressed div {
+  min-width: 4.6em;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--ocean-ink);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  padding: 0.46em 0.95em;
+  float: none;
+  width: auto;
+}
+
+.switchUnpressed:hover {
+  border-color: var(--ocean-line-strong);
+}
+
+.switchPressed {
+  border-color: var(--ocean-accent);
+  background: var(--ocean-accent-soft);
+  color: var(--ocean-ink);
+  box-shadow: none;
+}
+
+.widget .actor.switchPressed div {
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font-weight: 600;
+}
+
+.switchInvisible div {
+  color: var(--ocean-muted);
+}
+
+.widget.rgb > .actor > .value {
+  border-radius: 12px;
+  border: 1px solid var(--ocean-line);
+  box-shadow: 0 0 24px rgba(111, 227, 225, 0.16);
+}
+
+.widget .ui-slider {
+  /* Single source of truth for the slider geometry. The value badge floats
+   * completely above the track so it can never cover the track border, and the
+   * track is inset by half a badge so a badge centered on the value never
+   * leaves the card at 0 % or 100 %. */
+  --cv-slider-track-em: 2.75;
+  --cv-handle-gap-em: 0.4;
+  --cv-handle-height-em: 2;
+  --cv-handle-width-em: 4.6; /* badge width, in badge em (badge font = 0.6em) */
+  --cv-handle-half: calc(var(--cv-handle-width-em) * 0.3em);
+  width: calc(100% - 2 * var(--cv-handle-half));
+  height: calc(var(--cv-slider-track-em) * 1em);
+  margin-top: 2.1em;
+  margin-left: var(--cv-handle-half);
+  margin-right: var(--cv-handle-half);
+  border: 1px solid var(--ocean-line);
+  border-radius: var(--cv-radius-control);
+  background: rgba(4, 18, 26, 0.8);
+}
+
+.widget .ui-slider-range {
+  --slider-range-color: var(--cv-color, var(--cv-flavour, var(--ocean-accent)));
+  border-radius: var(--cv-radius-control);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--slider-range-color) 25%, transparent),
+    var(--slider-range-color)
+  ) !important;
+}
+
+.widget .ui-slider-handle {
+  /* The badge is anchored to the track's top edge and floats fully above it,
+   * independent of font sizes: `bottom: 100%` is the track top, the extra gap
+   * is added in badge em so the clearance scales with the badge.
+   * Its width is fixed (not derived from the value text) so the centered
+   * position stays correct no matter when the widget measures the badge. */
+  z-index: 3;
+  box-sizing: border-box;
+  position: absolute;
+  top: auto;
+  bottom: calc(100% + var(--cv-handle-gap-em) * 1em);
+  /* The horizontal position of the handle is set by cv.ui.structure.pure.Slide
+   * (translate3d), so only the vertical placement is defined here. */
+  width: calc(var(--cv-handle-width-em) * 1em);
+  height: 1.35em;
+  min-height: calc(var(--cv-handle-height-em) * 1em);
+  margin: 0;
+  padding: 0 0.4em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ocean-brass);
+  border-radius: 4px;
+  background: #04121a;
+  color: #e7f6f8;
+  font-size: 0.6em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: visible;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* Short pointer that connects the badge to the track without crossing it. */
+.widget .ui-slider-handle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 0.25em;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: var(--ocean-brass);
+  opacity: 0.7;
+}
+
+[data-theme='light'] .widget .ui-slider-handle {
+  /* Daylight badge: light chip with a teal outline instead of a dark plate. */
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--ocean-ink);
+  border-color: var(--ocean-accent);
+  box-shadow: 0 1px 3px rgba(13, 42, 51, 0.16);
+}
+
+.widget.colorchooser {
+  background: rgba(5, 25, 35, 0.82);
+}
+
+.widget.colorchooser .ui-slider-range {
+  background: linear-gradient(90deg, var(--ocean-brass), var(--ocean-accent)) !important;
+}
+
+.widget.audio .actor,
+.widget.video .actor,
+.widget.web .actor {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.widget.image .actor,
+.widget.imagetrigger .actor {
+  border-radius: var(--ocean-radius);
+  overflow: hidden;
+  border: 3px solid rgba(216, 178, 115, 0.42);
+  box-shadow:
+    inset 0 0 0 1px rgba(4, 18, 26, 0.9),
+    0 0 26px rgba(111, 227, 225, 0.12);
+}
+
+.widget.roundbar .value {
+  fill: var(--ocean-ink);
+}
+
+.widget.toggle .actor,
+.widget.trigger .actor,
+.widget.pushbutton .actor,
+.widget.multitrigger .actor,
+.widget.infotrigger .actor,
+.widget.infoaction .actor,
+.widget.refresh .actor,
+.widget.reload .actor,
+.widget.urltrigger .actor,
+.widget.designtoggle .actor {
+  border-radius: 999px;
+}
+
+.widget.trigger .actor.switchPressed {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    0 0 24px var(--ocean-accent-soft);
+}
+
+.widget.trigger .actor.switchUnpressed {
+  box-shadow: inset 0 0 0 1px var(--ocean-line);
+}
+
+.widget.imagetrigger .actor img,
+.widget.image .actor img {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--ocean-radius);
+}
+
+.widget.video .actor video,
+.widget.web .actor iframe,
+.widget.audio .actor audio {
+  display: block;
+  max-width: 100%;
+  border-radius: 12px;
+  background: var(--ocean-deep);
+}
+
+.widget.text .actor,
+.widget.info .actor {
+  line-height: 1.35;
+}
+
+.widget.line hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ocean-line-strong), transparent);
+}
+
+.widget.designtoggle .value,
+.widget.themetoggle .value {
+  color: var(--ocean-accent);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.widget.multitrigger {
+  container-type: inline-size;
+}
+
+.widget.multitrigger > .label {
+  float: none;
+  width: 100%;
+  padding: 0 0 0.4em;
+  text-align: left;
+}
+
+.widget.multi .actor_container,
+.widget.multitrigger .actor_container {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--ocean-line);
+  border-radius: var(--cv-radius-control);
+  background: rgba(4, 18, 26, 0.55);
+  float: none !important;
+}
+
+.widget.multitrigger .actor {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  min-width: 0;
+  width: auto;
+  min-height: 2.9em;
+  margin: 0;
+  padding: 0 0.65em;
+  border: 0;
+  border-right: 1px solid var(--ocean-line);
+  border-radius: 0;
+  box-shadow: none;
+  float: none;
+  font-size: 0.82em;
+  text-align: center;
+  white-space: nowrap;
+  transition: none;
+}
+
+/* The four operating modes only have ~280px on mobile/tablet; drop the
+ * decorative icons there so the labels keep their internal padding. */
+@container (max-width: 360px) {
+  .widget.multitrigger .actor {
+    padding: 0 0.45em;
+    font-size: 0.75em;
+  }
+
+  .widget.multitrigger .actor .icon {
+    display: none;
+  }
+}
+
+.widget.multitrigger .actor:active {
+  filter: brightness(0.9);
+}
+
+[data-theme='light'] .widget.multitrigger .actor:active {
+  filter: brightness(0.96);
+}
+
+.widget.multitrigger .actor_container br {
+  display: none;
+}
+
+.widget.multitrigger .actor .value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  min-width: 0;
+  padding: 0;
+  float: none;
+  letter-spacing: 0;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.widget.multitrigger .actor .icon {
+  flex: none;
+  font-size: 0.9em;
+}
+
+.widget.multitrigger .actor:last-child {
+  border-right: 0;
+}
+
+/* Selected segment. In daylight the accent wash was still reading as a dark
+ * grey block, with even darker text on top. Use a very light tint and colour
+ * the label with the accent instead, so the active mode blends into the rail
+ * while the label stays legible. */
+[data-theme='light'] .widget.multitrigger .actor.switchPressed {
+  background: color-mix(in srgb, var(--ocean-accent) 8%, var(--ocean-surface-strong));
+  color: var(--ocean-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ocean-accent) 30%, transparent);
+}
+
+[data-theme='light'] .widget.multitrigger .actor.switchPressed .value,
+[data-theme='light'] .widget.multitrigger .actor.switchPressed .icon {
+  color: inherit;
+}
+
+/* Temperature stepper: always render as
+ * [ - ]  21.5 °C  [ + ] on one single line. */
+#main .widget.infotrigger {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+#main .widget.infotrigger > .label {
+  float: none;
+  width: 100%;
+  padding: 0 0 0.4em;
+  text-align: left;
+}
+
+.widget.infotrigger > div:not(.label) {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4em;
+  width: 100%;
+  float: none !important;
+}
+
+.widget.infotrigger .actor {
+  margin: 0;
+  min-width: 0;
+}
+
+#main .widget.infotrigger .actor.switchInvisible {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  order: 2;
+  min-width: 0;
+  font-size: 1.55em;
+  border: 1px solid var(--ocean-line);
+  border-radius: var(--cv-radius-control);
+  background: rgba(4, 18, 26, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.widget.infotrigger .actor.switchInvisible div {
+  border: 0;
+  background: transparent;
+  width: auto;
+  max-width: 100%;
+  padding: 0.35em 0.4em;
+  float: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.widget.infotrigger .actor.downlabel,
+.widget.infotrigger .actor.uplabel {
+  flex: 0 0 3.2em;
+  min-width: 3.2em;
+  min-height: 2.6em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.5em;
+}
+
+.widget.infotrigger .actor.downlabel {
+  order: 1;
+}
+
+.widget.infotrigger .actor.uplabel {
+  order: 3;
+}
+
+/* Info widgets: keep label left, value right, instead of leaving half of the
+ * card empty on wall-panel widths. */
+#main .widget.info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+
+#main .widget.info > .label {
+  float: none;
+  width: auto;
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+#main .widget.info > .actor {
+  float: none;
+  margin-left: auto;
+  text-align: right;
+}
+
+#main .widget.info .value {
+  white-space: nowrap;
+}
+
+/* The mapping paints the active bulb in pure yellow (#ffff00), which is
+ * illegible on the pale daylight surface. Keep it inside the palette. */
+[data-theme='light'] #main .widget.switch .actor.switchPressed .icon {
+  color: #7a5320 !important;
+}
+
+.widget.diagram .actor,
+.widget.gauge .actor,
+.widget.openweathermap .actor,
+.widget.rss .actor,
+.widget.rsslog .actor,
+.widget.powerspectrum .actor,
+.widget.upnpcontroller .actor,
+.widget.tr064 .actor,
+.widget.calllist .actor,
+.widget.clock .actor,
+.widget.strftime .actor,
+.widget.svg .actor,
+.widget.speech .actor,
+.widget.link .actor {
+  border-radius: 12px;
+  background: rgba(4, 18, 26, 0.45);
+  padding: 0.35em;
+}
+
+.page {
+  background: transparent;
+}
+
+a {
+  color: var(--ocean-accent);
+  text-decoration: none;
+}
+
+a:hover,
+a:focus-visible {
+  color: var(--ocean-brass);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.link a {
+  color: var(--ocean-accent);
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget,
+  .switchPressed,
+  .switchUnpressed {
+    transition: none;
+  }
+}
+
+/* Daylight variant for the pure theme toggle. */
+[data-theme='light'] {
+  /* Keep native controls light as well, so the call list's audio players and
+   * scrollbars do not stay dark on a daylight page. */
+  color-scheme: light;
+  --ocean-ink: #0b2a33;
+  --ocean-muted: #4f6d75;
+  --ocean-dim: #8aa3a9;
+  --ocean-deep: #eaf4f5;
+  --ocean-water: #dcebed;
+  --ocean-surface: rgba(255, 255, 255, 0.72);
+  --ocean-surface-strong: rgba(255, 255, 255, 0.9);
+  --ocean-line: rgba(15, 125, 134, 0.18);
+  --ocean-line-strong: rgba(15, 125, 134, 0.36);
+  --ocean-accent: #1e5b70;
+  --ocean-accent-soft: rgba(30, 91, 112, 0.12);
+  --ocean-brass: #a8864d;
+  --ocean-danger: #b84a39;
+  --ocean-shadow: 0 4px 20px rgba(15, 30, 46, 0.08);
+  --chart-series-1: #a8864d;
+  --chart-series-2: #1e5b70;
+  --chart-series-3: #b84a39;
+  --chart-series-4: #6e5a3d;
+}
+
+[data-theme='light'] body {
+  background:
+    repeating-radial-gradient(
+      ellipse at 12% -10%,
+      transparent 0 46px,
+      rgba(15, 125, 134, 0.04) 46px 47px,
+      transparent 47px 92px
+    ),
+    repeating-radial-gradient(
+      ellipse at 90% 110%,
+      transparent 0 58px,
+      rgba(168, 117, 50, 0.03) 58px 59px,
+      transparent 59px 118px
+    ),
+    radial-gradient(1200px 600px at 15% -10%, rgba(15, 125, 134, 0.1), transparent 55%),
+    radial-gradient(900px 500px at 85% 110%, rgba(168, 117, 50, 0.08), transparent 60%),
+    linear-gradient(180deg, #f8fcfc 0%, #e7f1f2 100%);
+}
+
+[data-theme='light'] #centerContainer {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+[data-theme='light'] #navbarLeft,
+[data-theme='light'] #navbarRight {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+[data-theme='light'] #navbarTop,
+[data-theme='light'] #navbarBottom,
+[data-theme='light'] #bottom {
+  background: rgba(248, 252, 252, 0.92);
+}
+
+[data-theme='light'] .widget {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(238, 246, 247, 0.62)),
+    repeating-linear-gradient(0deg, transparent 0 7px, rgba(15, 125, 134, 0.02) 7px 8px);
+  border: 1px solid rgba(15, 125, 134, 0.16);
+  box-shadow: 0 1px 2px rgba(13, 42, 51, 0.05);
+}
+
+[data-theme='light'] .widget:hover {
+  border-color: rgba(15, 125, 134, 0.28);
+  box-shadow: 0 2px 6px rgba(13, 42, 51, 0.08);
+}
+
+[data-theme='light'] .widget:has(.switchPressed) {
+  background:
+    radial-gradient(120% 80% at 50% 120%, rgba(15, 125, 134, 0.1), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(232, 244, 245, 0.72));
+}
+
+[data-theme='light'] .group {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+[data-theme='light'] .switchUnpressed,
+[data-theme='light'] .switchPressed {
+  background: linear-gradient(180deg, #ffffff, #eef6f7);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 6px 18px rgba(13, 42, 51, 0.08);
+}
+
+[data-theme='light'] .switchPressed {
+  background: var(--ocean-accent-soft);
+  border-color: var(--ocean-accent);
+  box-shadow: none;
+  color: var(--ocean-ink);
+}
+
+[data-theme='light'] .widget .actor.switchPressed div {
+  color: var(--ocean-ink);
+}
+
+[data-theme='light'] .widget.infotrigger .actor.switchInvisible {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+[data-theme='light'] .widget .ui-slider {
+  background: #dfeaec;
+}
+
+/* Daylight: the multi-trigger rail was a dark slab in both themes. */
+[data-theme='light'] .widget.multi .actor_container,
+[data-theme='light'] .widget.multitrigger .actor_container {
+  background: var(--ocean-surface-strong);
+}
+
+/* Daylight slider fill: a clean pastel tint of the range colour instead of a
+ * solid saturated block that reads as a coloured blob on a page full of
+ * sliders. */
+[data-theme='light'] .widget .ui-slider-range {
+  background: color-mix(in srgb, var(--slider-range-color) 26%, #ffffff) !important;
+}
+
+[data-theme='light'] .widget.colorchooser,
+[data-theme='light'] .widget.diagram .actor,
+[data-theme='light'] .widget.gauge .actor,
+[data-theme='light'] .widget.openweathermap .actor,
+[data-theme='light'] .widget.rss .actor,
+[data-theme='light'] .widget.rsslog .actor,
+[data-theme='light'] .widget.powerspectrum .actor,
+[data-theme='light'] .widget.upnpcontroller .actor,
+[data-theme='light'] .widget.tr064 .actor,
+[data-theme='light'] .widget.calllist .actor,
+[data-theme='light'] .widget.clock .actor,
+[data-theme='light'] .widget.strftime .actor,
+[data-theme='light'] .widget.svg .actor,
+[data-theme='light'] .widget.speech .actor,
+[data-theme='light'] .widget.link .actor {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+/* Flavour palette — keep the pure flavours inside the marine range. */
+.flavour_black {
+  --cv-flavour: #6f8a93;
+}
+
+.flavour_white {
+  --cv-flavour: #d7eef2;
+}
+
+.flavour_antimony {
+  --cv-flavour: #3ca4b8;
+}
+
+.flavour_boron {
+  --cv-flavour: #5fbfa8;
+}
+
+.flavour_lithium {
+  --cv-flavour: #d95f4e;
+}
+
+.flavour_potassium {
+  --cv-flavour: #b07a92;
+}
+
+.flavour_sodium {
+  --cv-flavour: #d4a359;
+}
+
+.flavour_red {
+  --cv-flavour: #ff8f7a;
+}
+
+.flavour_green {
+  --cv-flavour: #7be0c2;
+}
+
+.flavour_blue {
+  --cv-flavour: #6fb7ff;
+}
+
+[data-theme='light'] .flavour_black {
+  --cv-flavour: #24343a;
+}
+
+[data-theme='light'] .flavour_white {
+  --cv-flavour: #a7b8bc;
+}
+
+[data-theme='light'] .flavour_antimony {
+  --cv-flavour: #0f7d86;
+}
+
+[data-theme='light'] .flavour_boron {
+  --cv-flavour: #1d9a7a;
+}
+
+[data-theme='light'] .flavour_lithium {
+  --cv-flavour: #b44935;
+}
+
+[data-theme='light'] .flavour_potassium {
+  --cv-flavour: #8f4b63;
+}
+
+[data-theme='light'] .flavour_sodium {
+  --cv-flavour: #a87532;
+}
+
+[data-theme='light'] .flavour_red {
+  --cv-flavour: #b44935;
+}
+
+[data-theme='light'] .flavour_green {
+  --cv-flavour: #1d9a7a;
+}
+
+[data-theme='light'] .flavour_blue {
+  --cv-flavour: #3f7f9a;
+}
+
+:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )
+  hr {
+  background: linear-gradient(90deg, transparent, var(--cv-flavour), transparent);
+  opacity: 0.9;
+}
+
+:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )
+  .link
+  a {
+  color: var(--cv-flavour);
+}
+
+:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )
+  .widget::before,
+.widget:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )::before {
+  background: linear-gradient(90deg, transparent, var(--cv-flavour), transparent);
+}
+
+.widget:is(
+  .flavour_black,
+  .flavour_white,
+  .flavour_antimony,
+  .flavour_boron,
+  .flavour_lithium,
+  .flavour_potassium,
+  .flavour_sodium,
+  .flavour_red,
+  .flavour_green,
+  .flavour_blue
+) {
+  border-color: color-mix(in srgb, var(--cv-flavour) 35%, var(--ocean-line));
+}
+
+.group:is(
+  .flavour_black,
+  .flavour_white,
+  .flavour_antimony,
+  .flavour_boron,
+  .flavour_lithium,
+  .flavour_potassium,
+  .flavour_sodium,
+  .flavour_red,
+  .flavour_green,
+  .flavour_blue
+) {
+  border-color: color-mix(in srgb, var(--cv-flavour) 55%, transparent);
+  box-shadow: inset 3px 0 0 var(--cv-flavour);
+}
+
+.group:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )
+  > .clearfix
+  > h2 {
+  border-bottom-color: color-mix(in srgb, var(--cv-flavour) 45%, transparent);
+}
+
+.group:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )
+  > .clearfix
+  > h2::before {
+  background: var(--cv-flavour);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--cv-flavour) 55%, transparent);
+}
+
+:is(
+    .flavour_black,
+    .flavour_white,
+    .flavour_antimony,
+    .flavour_boron,
+    .flavour_lithium,
+    .flavour_potassium,
+    .flavour_sodium,
+    .flavour_red,
+    .flavour_green,
+    .flavour_blue
+  )
+  .ui-slider-range {
+  background: linear-gradient(
+    90deg,
+    var(--cv-flavour),
+    color-mix(in srgb, var(--cv-flavour) 50%, var(--ocean-brass))
+  );
+}
+
+/* Predefined styling colours — mapped to the Ocean palette. */
+.red {
+  --cv-color: #ff8f7a;
+}
+
+.white {
+  --cv-color: #f3ffff;
+}
+
+.cyan {
+  --cv-color: #6fe3e1;
+}
+
+.silver {
+  --cv-color: #a7b8bc;
+}
+
+.blue {
+  --cv-color: #6fb7ff;
+}
+
+.grey {
+  --cv-color: #8eb2ba;
+}
+
+.darkblue {
+  --cv-color: #3f7f9a;
+}
+
+.black {
+  --cv-color: #7f9aa3;
+}
+
+.lightblue {
+  --cv-color: #9fe6f2;
+}
+
+.orange {
+  --cv-color: #d8b273;
+}
+
+.purple {
+  --cv-color: #d78bb0;
+}
+
+.brown {
+  --cv-color: #b08d72;
+}
+
+.yellow {
+  --cv-color: #e6cf8f;
+}
+
+.maroon {
+  --cv-color: #c96a6a;
+}
+
+.lime {
+  --cv-color: #9ee07a;
+}
+
+.green {
+  --cv-color: #7be0c2;
+}
+
+.fuchsia {
+  --cv-color: #e39ac8;
+}
+
+.olive {
+  --cv-color: #a8b36a;
+}
+
+[data-theme='light'] .red {
+  --cv-color: #b44935;
+}
+
+[data-theme='light'] .white {
+  --cv-color: #a7b8bc;
+}
+
+[data-theme='light'] .cyan {
+  --cv-color: #0f7d86;
+}
+
+[data-theme='light'] .silver {
+  --cv-color: #6f858b;
+}
+
+[data-theme='light'] .blue {
+  --cv-color: #2f6fa8;
+}
+
+[data-theme='light'] .grey {
+  --cv-color: #5f7c83;
+}
+
+[data-theme='light'] .darkblue {
+  --cv-color: #234f63;
+}
+
+[data-theme='light'] .black {
+  --cv-color: #24343a;
+}
+
+[data-theme='light'] .lightblue {
+  --cv-color: #4f8fa3;
+}
+
+[data-theme='light'] .orange {
+  --cv-color: #a87532;
+}
+
+[data-theme='light'] .purple {
+  --cv-color: #8f4b63;
+}
+
+[data-theme='light'] .brown {
+  --cv-color: #7a5a40;
+}
+
+[data-theme='light'] .yellow {
+  --cv-color: #8a6a1f;
+}
+
+[data-theme='light'] .maroon {
+  --cv-color: #8f3a32;
+}
+
+[data-theme='light'] .lime {
+  --cv-color: #3f7f3a;
+}
+
+[data-theme='light'] .green {
+  --cv-color: #1d9a7a;
+}
+
+[data-theme='light'] .fuchsia {
+  --cv-color: #8f4b7a;
+}
+
+[data-theme='light'] .olive {
+  --cv-color: #5f6b32;
+}
+
+:is(
+  .red,
+  .white,
+  .cyan,
+  .silver,
+  .blue,
+  .grey,
+  .darkblue,
+  .black,
+  .lightblue,
+  .orange,
+  .purple,
+  .brown,
+  .yellow,
+  .maroon,
+  .lime,
+  .green,
+  .fuchsia,
+  .olive
+) {
+  color: var(--cv-color);
+}
+
+.widget
+  .actor:is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  ):not(.switchPressed),
+.widget
+  .actor:is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  ):not(.switchPressed)
+  div {
+  color: var(--cv-color);
+}
+
+.link
+  a:is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  ) {
+  color: var(--cv-color);
+}
+
+:is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  )
+  .ui-slider-range {
+  background: var(--cv-color);
+}
+
+:is(
+  .red,
+  .white,
+  .cyan,
+  .silver,
+  .blue,
+  .grey,
+  .darkblue,
+  .black,
+  .lightblue,
+  .orange,
+  .purple,
+  .brown,
+  .yellow,
+  .maroon,
+  .lime,
+  .green,
+  .fuchsia,
+  .olive
+) {
+  --cv-contrast: #031018;
+}
+
+[data-theme='light']
+  :is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  ) {
+  --cv-contrast: #f7ffff;
+}
+
+.darkblue,
+.maroon {
+  --cv-contrast: #f7ffff;
+}
+
+[data-theme='light'] .white,
+[data-theme='light'] .silver {
+  --cv-contrast: #031018;
+}
+
+.widget
+  .actor:is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  ).switchPressed {
+  border-color: var(--cv-color);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cv-color) 70%, #fff), var(--cv-color));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 0 26px color-mix(in srgb, var(--cv-color) 45%, transparent);
+}
+
+.widget
+  .actor:is(
+    .red,
+    .white,
+    .cyan,
+    .silver,
+    .blue,
+    .grey,
+    .darkblue,
+    .black,
+    .lightblue,
+    .orange,
+    .purple,
+    .brown,
+    .yellow,
+    .maroon,
+    .lime,
+    .green,
+    .fuchsia,
+    .olive
+  ).switchPressed
+  div {
+  color: var(--cv-contrast);
+  font-weight: 700;
+}
+
+/* Ocean-specific flavour names. */
+.flavour_abyss {
+  --cv-flavour: #6f8a93;
+}
+
+.flavour_foam {
+  --cv-flavour: #d7eef2;
+}
+
+.flavour_lagoon {
+  --cv-flavour: #3ca4b8;
+}
+
+.flavour_reef {
+  --cv-flavour: #5fbfa8;
+}
+
+.flavour_coral {
+  --cv-flavour: #d95f4e;
+}
+
+.flavour_orchid {
+  --cv-flavour: #b07a92;
+}
+
+.flavour_beacon {
+  --cv-flavour: #d4a359;
+}
+
+[data-theme='light'] .flavour_abyss {
+  --cv-flavour: #24343a;
+}
+
+[data-theme='light'] .flavour_foam {
+  --cv-flavour: #5f7d82;
+}
+
+[data-theme='light'] .flavour_lagoon {
+  --cv-flavour: #0f7d86;
+}
+
+[data-theme='light'] .flavour_reef {
+  --cv-flavour: #1d9a7a;
+}
+
+[data-theme='light'] .flavour_coral {
+  --cv-flavour: #b44935;
+}
+
+[data-theme='light'] .flavour_orchid {
+  --cv-flavour: #8f4b63;
+}
+
+[data-theme='light'] .flavour_beacon {
+  --cv-flavour: #a87532;
+}
+
+[class*='flavour_'] hr {
+  background: linear-gradient(90deg, transparent, var(--cv-flavour), transparent);
+  opacity: 0.9;
+}
+
+[class*='flavour_'] .link a {
+  color: var(--cv-flavour);
+}
+
+[class*='flavour_'] .widget::before,
+.widget[class*='flavour_']::before {
+  background: linear-gradient(90deg, transparent, var(--cv-flavour), transparent);
+}
+
+.widget[class*='flavour_']:not(.group) {
+  border-color: color-mix(in srgb, var(--cv-flavour) 35%, var(--ocean-line));
+}
+
+/* Group frames always use the theme's own border/accent. Flavours are
+ * reserved for the controls inside the group, so the page never turns into
+ * a rainbow of different card outlines. */
+
+[class*='flavour_'] .ui-slider-range {
+  background: linear-gradient(
+    90deg,
+    var(--cv-flavour),
+    color-mix(in srgb, var(--cv-flavour) 50%, var(--ocean-brass))
+  );
+}
+
+/* Message centre and toasts — Ocean marine palette. */
+:root {
+  --cv-msg-bg: rgba(6, 26, 36, 0.97);
+  --cv-msg-text: #e7f6f8;
+  --cv-msg-border: rgba(132, 219, 228, 0.26);
+  --cv-msg-accent: #6fe3e1;
+  --cv-msg-badge: #0c3340;
+  --cv-msg-badge-text: #e7f6f8;
+  --cv-msg-urgent: #ff8f7a;
+  --cv-msg-urgent-text: #04121a;
+  --cv-msg-high: #d8b273;
+  --cv-msg-high-text: #04121a;
+  --cv-msg-normal: #f3ffff;
+  --cv-msg-normal-text: #04121a;
+  --cv-msg-low: #1d4652;
+  --cv-msg-low-text: #e7f6f8;
+  --cv-msg-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme='light'] {
+  --cv-msg-bg: rgba(255, 255, 255, 0.97);
+  --cv-msg-text: #0b2a33;
+  --cv-msg-border: rgba(15, 125, 134, 0.22);
+  --cv-msg-accent: #0f7d86;
+  --cv-msg-badge: #0f7d86;
+  --cv-msg-badge-text: #ffffff;
+  --cv-msg-urgent: #b44935;
+  --cv-msg-urgent-text: #ffffff;
+  --cv-msg-high: #a87532;
+  --cv-msg-high-text: #ffffff;
+  --cv-msg-normal: #d9eef0;
+  --cv-msg-normal-text: #0b2a33;
+  --cv-msg-low: #e6eff1;
+  --cv-msg-low-text: #0b2a33;
+  --cv-msg-shadow: 0 18px 44px rgba(13, 42, 51, 0.18);
+}
+
+#notification-center {
+  background: var(--cv-msg-bg);
+  border-left: 3px solid var(--cv-msg-accent);
+  color: var(--cv-msg-text);
+  box-shadow: var(--cv-msg-shadow);
+  font-family: 'Ocean Sans', 'Roboto', Arial, sans-serif;
+}
+
+#notification-center > header,
+#notification-center .message > header,
+#notification-center > footer {
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+#notification-center .message > header {
+  border: 0;
+  padding: 0;
+}
+
+#notification-center > .badge {
+  background: var(--cv-msg-badge);
+  border-color: var(--cv-msg-accent);
+  color: var(--cv-msg-badge-text);
+}
+
+#notification-center > .badge:hover {
+  border-color: var(--cv-msg-accent);
+  filter: brightness(1.08);
+}
+
+#notification-center > .badge.urgent,
+#toast-list .toast.urgent {
+  background: var(--cv-msg-urgent);
+  color: var(--cv-msg-urgent-text);
+}
+
+#notification-center > .badge.high,
+#toast-list .toast.high {
+  background: var(--cv-msg-high);
+  color: var(--cv-msg-high-text);
+}
+
+#notification-center > .badge.normal,
+#toast-list .toast.normal {
+  background: var(--cv-msg-normal);
+  color: var(--cv-msg-normal-text);
+}
+
+#notification-center > .badge.low,
+#toast-list .toast.low {
+  background: var(--cv-msg-low);
+  color: var(--cv-msg-low-text);
+}
+
+#notification-center > header {
+  border-bottom: 2px solid var(--cv-msg-border);
+}
+
+#notification-center > header > h3 {
+  color: var(--cv-msg-text);
+  font-family: 'Ocean Sans', 'Roboto', Arial, sans-serif;
+  font-size: 1.05em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+#notification-center > header .hide a {
+  color: var(--cv-msg-accent);
+}
+
+#notification-center .message {
+  border-bottom-color: var(--cv-msg-border);
+}
+
+#notification-center .message.urgent {
+  border-left-color: var(--cv-msg-urgent);
+}
+
+#notification-center .message.high {
+  border-left-color: var(--cv-msg-high);
+}
+
+#notification-center .message.normal {
+  border-left-color: var(--cv-msg-normal);
+}
+
+#notification-center .message.low {
+  border-left-color: var(--cv-msg-low);
+}
+
+#notification-center a {
+  color: var(--cv-msg-accent);
+}
+
+#notification-center .message .delete {
+  color: var(--cv-msg-accent);
+}
+
+#notification-center footer {
+  border-top: 2px solid var(--cv-msg-border);
+}
+
+#notification-center footer .clear:hover {
+  background: var(--cv-msg-border);
+}
+
+#toast-list .toast {
+  background: var(--cv-msg-bg);
+  border: 1px solid var(--cv-msg-border);
+  border-left: 5px solid var(--cv-msg-accent);
+  border-radius: 12px;
+  box-shadow: var(--cv-msg-shadow);
+  color: var(--cv-msg-text);
+  font-family: 'Ocean Sans', 'Roboto', Arial, sans-serif;
+}
+
+#toast-list .toast.urgent {
+  border-left-color: var(--cv-msg-urgent);
+}
+
+#toast-list .toast.high {
+  border-left-color: var(--cv-msg-high);
+}
+
+#toast-list .toast.normal {
+  border-left-color: var(--cv-msg-normal);
+}
+
+#toast-list .toast.low {
+  border-left-color: var(--cv-msg-low);
+}
+
+:root {
+  --cv-msg-accent-text: #04121a;
+}
+
+[data-theme='light'] {
+  --cv-msg-accent-text: #ffffff;
+}
+
+.popup_background,
+.popup.notification,
+.popup_background.notification {
+  background: var(--cv-msg-bg);
+  border: 1px solid var(--cv-msg-border);
+  border-radius: var(--ocean-radius);
+  box-shadow: var(--cv-msg-shadow);
+  color: var(--cv-msg-text);
+  font-family: 'Ocean Sans', 'Roboto', Arial, sans-serif;
+}
+
+.popup_background.error {
+  background: var(--cv-msg-urgent);
+  border-color: var(--cv-msg-urgent);
+  color: var(--cv-msg-urgent-text);
+}
+
+.popup_background.error a {
+  color: var(--cv-msg-urgent-text);
+  text-decoration: underline;
+}
+
+.popup div.head {
+  border-bottom-color: var(--cv-msg-border);
+  color: var(--cv-msg-text);
+}
+
+.popup_close {
+  background: var(--cv-msg-accent);
+  border-color: var(--cv-msg-accent);
+  color: var(--cv-msg-accent-text);
+}
+
+.widget.infotrigger .actor:not(.switchPressed),
+.widget.multitrigger .actor:not(.switchPressed) {
+  border-color: var(--ocean-line);
+  background: rgba(4, 18, 26, 0.55);
+  color: var(--ocean-ink);
+}
+
+.widget.multitrigger .actor:not(.switchPressed) {
+  background: transparent;
+}
+
+[data-theme='light'] #main .widget.infotrigger .actor.switchInvisible,
+[data-theme='light'] .widget.infotrigger .actor.uplabel,
+[data-theme='light'] .widget.infotrigger .actor.downlabel,
+[data-theme='light'] .widget.multitrigger .actor:not(.switchPressed) {
+  border-color: var(--ocean-line);
+  background: var(--ocean-surface-strong);
+  color: var(--ocean-ink);
+}
+
+.widget .actor.badge {
+  width: 2.4em;
+  height: 2.4em;
+  line-height: 2.4em;
+  border: 1px solid var(--cv-msg-border);
+  border-radius: 50%;
+  background: var(--cv-msg-badge);
+  color: var(--cv-msg-badge-text);
+  font-family: 'Ocean Sans', 'Roboto', Arial, sans-serif;
+  font-size: 0.9em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.widget .actor.badge.urgent {
+  background: var(--cv-msg-urgent);
+  color: var(--cv-msg-urgent-text);
+}
+
+.widget .actor.badge.high {
+  background: var(--cv-msg-high);
+  color: var(--cv-msg-high-text);
+}
+
+.widget .actor.badge.normal {
+  background: var(--cv-msg-normal);
+  color: var(--cv-msg-normal-text);
+}
+
+.widget .actor.badge.low {
+  background: var(--cv-msg-low);
+  color: var(--cv-msg-low-text);
+}
+
+body {
+  overflow-x: hidden;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ocean-line-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: var(--ocean-line-strong);
+}
+
+/* =========================================================================
+ * Customer review fixes
+ * =========================================================================*/
+
+/* Lighting dimmers always use the design metal (marine brass/amber). Slides
+ * that carry their own flavour class (e.g. the R/G/B channels of an rgb
+ * widget) keep that colour in the slider fill. */
+#main .widget.slide:not([class*='flavour_']) .ui-slider-range {
+  --slider-range-color: var(--ocean-brass);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ocean-brass) 25%, transparent),
+    var(--ocean-brass)
+  ) !important;
+}
+
+/* Daylight dimmers: pastel brass fill instead of the full-strength gradient. */
+[data-theme='light'] #main .widget.slide:not([class*='flavour_']) .ui-slider-range {
+  background: color-mix(in srgb, var(--ocean-brass) 26%, #ffffff) !important;
+}
+
+/* Notification badge: a centred, unclipped circle inside its own cell. */
+.widget.notificationcenterbadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  overflow: visible;
+}
+
+.widget.notificationcenterbadge > .actor.badge {
+  margin: 0 auto;
+  text-align: center;
+  box-shadow: 0 0 0 3px rgba(216, 178, 115, 0.18);
+}
+
+/* Footer: never clip the logo on narrow panels; wrap instead. */
+#bottom .footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em 0.6em;
+  max-width: 100%;
+  padding: 0.5em 0.9em;
+}
+
+#bottom .footer img {
+  flex: 0 0 auto;
+}
+
+/* One primary navigation: on wall/desktop the left rail is the navigation, so
+ * the duplicate page list in the top bar is not rendered. */
+@media (min-width: 1100px) {
+  body:has(#navbarLeft .navbar .pagejump) #navbarTop {
+    display: none !important;
+  }
+}
+
+/* Roundbar: the widget draws its own SVG, so it needs the full tile and must
+ * never be clipped by the card. Colours follow the marine palette instead of
+ * the stock white / #FF8000. */
+#main .widget.roundbar {
+  padding: 0;
+  height: 100%;
+  box-sizing: border-box;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+#main .widget.roundbar::before,
+#main .widget.roundbar::after {
+  content: none;
+  display: none;
+}
+
+#main .widget.roundbar > .actor {
+  height: 100%;
+  display: block;
+  line-height: 0;
+}
+
+#main .widget.roundbar svg {
+  display: block;
+  overflow: visible;
+}
+
+#main .widget.roundbar text.value {
+  font-size: 26px;
+}
+
+#main .widget.roundbar .axis,
+#main .widget.roundbar .major,
+#main .widget.roundbar .minor {
+  stroke: var(--ocean-line-strong);
+}
+
+#main .widget.roundbar .indicator {
+  fill: var(--ocean-brass);
+  stroke: var(--ocean-brass);
+}
+
+[data-theme='light'] #main .widget.roundbar .indicator {
+  fill: #a8864d;
+  stroke: #a8864d;
+}
+
+#main .widget.roundbar .axislabel {
+  fill: var(--ocean-muted);
+}
+
+/* A slider without a value has nothing to point at: hide the empty handle. */
+#main .widget .ui-slider-handle:empty {
+  display: none;
+}
