@@ -342,6 +342,9 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
         }
       }
       if (target === 'default') {
+        if (typeof this.confirmCommand === 'function') {
+          this.confirmCommand();
+        }
         if (this.isOn() === value) {
           this._applyOn();
         } else {

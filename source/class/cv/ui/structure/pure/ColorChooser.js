@@ -187,7 +187,8 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
       const placeholder = this.getFormat() === '' ? '' : '-';
       const self = this;
       let retval = '';
-      const historicWidth = this.getLayout().colspan === undefined ? ' style="width:195px"' : '';
+      // #1535: the historic fallback width is a class, not an inline style.
+      const historicClass = this.getLayout().colspan === undefined ? ' cc-historic-width' : '';
       let controls = this.getControls().split(';');
       if (controls[0] === '') {
         controls[0] = 'box';
@@ -265,7 +266,7 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
           }
         }
       });
-      return '<div class="actors"' + historicWidth + '>' + retval + '</div>';
+      return '<div class="actors' + historicClass + '">' + retval + '</div>';
     },
 
     // overridden

@@ -137,3 +137,57 @@ Im folgenden Beispiel wie folgt:
 
 **Die Farben können auch im HTML-Code angegeben werden. Zum Beispiel:
 #F33333**
+
+Plugin-Design-Tokens
+====================
+
+Einige Plugins zeichnen in ein Canvas, SVG oder eine Diagramm-Bibliothek und
+können CSS daher nicht direkt lesen. Sie lesen die folgenden Custom Properties
+über ``cv.util.DesignTokens``. Alle Tokens sind auf ``:root`` mit neutralen
+Standardwerten definiert; Designs können sie überschreiben, auch pro Farbmodus
+(``[data-theme="light|"]``).
+
+.. list-table::
+   :header-rows: 1
+
+   * - Token
+     - Verwendung / Bedeutung
+   * - ``--cv-chart-grid-color``
+     - Gitter- und Achsenfarbe von ``diagram``, ``diagram2`` und ``powerspectrum``
+   * - ``--cv-chart-background``, ``--cv-chart-label``
+     - Hintergrund und Achsenbeschriftung der Diagramme
+   * - ``--cv-chart-series-1`` … ``--cv-chart-series-5``
+     - Gemeinsame Serienfarben von ``diagram``, ``diagram2`` und ``powerspectrum``
+   * - ``--cv-chart-legend-*``, ``--cv-chart-tooltip-*``
+     - Legenden- und Tooltip-Farben der Diagramme
+   * - ``--cv-plugin-text``, ``--cv-plugin-muted-text``
+     - Text von RSS, RSS-Log und anderen Listen-Plugins
+   * - ``--cv-plugin-border``
+     - Rahmen von Plugin-Karten und -Listen
+   * - ``--cv-plugin-gauge-surface``, ``--cv-plugin-gauge-value``, ``--cv-plugin-gauge-pointer``
+     - ``gauge``-Oberfläche und steelseries-Farbnamen (z. B. ``RED``, ``BLUE``)
+
+Die ``--cv-chart-*``-Tokens gelten für alle Diagramm-Plugins. ``powerspectrum``
+ist ein Diagramm und verwendet dieselben Tokens. Die ``--cv-plugin-*``-Tokens
+decken die allgemeinen Plugin-Oberflächen und das Canvas-Gauge ab. Wechselt das
+Design zwischen Hell- und Dunkelmodus, rendern Canvas- und Diagramm-Plugins mit
+den neuen Token-Werten neu.
+
+Semantische Plugin-Klassen
+--------------------------
+
+Plugins stellen die folgenden Klassen zur Gestaltung bereit:
+
+- ``rss``: Wrapper, ``rss_inline``: die ``<ul>``-Liste (Größe über
+  ``--rss-width`` / ``--rss-height``)
+- ``rsslog``: Größe über ``--rsslog-width`` / ``--rsslog-height``; Zeilenfarben
+  über ``rsslogeven``, ``rsslogodd``, ``rsslog_separator``, ``rsslog_future*``
+- ``upnpcontroller``: Schaltflächen sind über ``upnpc-row`` gruppiert,
+  zentrierte Werte nutzen ``upnpc-center``
+- ``calllist`` / ``TR064_calllist``: die TR-064-Anrufliste ist eine semantische
+  ``<ul>``/``<li>``-Liste mit ``tr064-row`` und ``column-*``-Klassen
+- ``clock`` und ``clock-svg``: Klassen am Clock-Actor und -SVG
+- ``strftime`` und ``strftime_value``: Klassen am gerenderten Wert
+- ``openweathermap``: ``icon-set="design"`` fügt die Klasse
+  ``owm-icon-set-design`` hinzu
+
