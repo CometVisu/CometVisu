@@ -60,7 +60,7 @@ qx.Class.define('cv.ui.structure.pure.MultiTrigger', {
     // overridden
     _getInnerDomString() {
       // create the actor
-      let ret_val = '<div class="actor_container" style="float:left">';
+      let ret_val = '<div class="actor_container cv-float-left">';
       const mapping = this.getMapping();
       const elementsPerLine = this.getElementsPerLine();
 

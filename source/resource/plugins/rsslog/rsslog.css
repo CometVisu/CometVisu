@@ -1,5 +1,7 @@
 .rsslog_inline {
   padding-left:0.15em;
+  width: var(--rsslog-width, auto);
+  height: var(--rsslog-height, auto);
 }
 
 .rsslog_inline>ul {
@@ -23,11 +25,11 @@
 }
 
 .rsslogeven  {
-  color: #CCCCCC;
+  color: var(--cv-plugin-text, #CCCCCC);
 }
 
 .rsslogodd {
-  color: #888888;
+  color: var(--cv-plugin-muted-text, #888888);
 }
 
 .rsslog_popup > ul > .rsslogRow {
@@ -40,16 +42,16 @@
 
 .rsslog_separator {
   border-top-style: double;
-  border-color: #DDDDDD;
+  border-color: var(--cv-plugin-border, #DDDDDD);
 }
 
 .rsslog_prevday {
 }
 
 .rsslog_futureodd {
-  color: #ff9300;
+  color: var(--cv-plugin-future-odd, #ff9300);
 }
 
 .rsslog_futureeven {
-  color: #cc7600;
+  color: var(--cv-plugin-future-even, #cc7600);
 }

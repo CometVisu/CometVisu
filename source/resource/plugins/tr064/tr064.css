@@ -3,3 +3,33 @@
   height: 100%;
   overflow-y: auto;
 }
+
+/* #1539: the call list is a semantic <ul>/<li> list instead of a table */
+.TR064_calllist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.TR064_calllist > .tr064-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.1em 0;
+}
+
+.TR064_calllist .column {
+  flex: 0 0 auto;
+}
+
+.TR064_calllist .column-name,
+.TR064_calllist .column-caller {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.TR064_calllist > .tr064-loading {
+  list-style: none;
+}

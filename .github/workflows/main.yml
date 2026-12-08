@@ -12,7 +12,6 @@ env:
 jobs:
 
   lint:
-    if: ${{ false }}  # disable for now
     runs-on: ubuntu-latest
     steps:
       - name: Use Node.js

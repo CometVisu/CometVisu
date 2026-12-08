@@ -93,30 +93,25 @@ qx.Class.define('cv.ui.structure.pure.InfoTrigger', {
   members: {
     // overridden
     _getInnerDomString() {
-      // create buttons + info
-      let ret_val = '<div style="float:left;">';
+      // #1535: static float and text-align became classes so designs can style
+      // them. Unknown align values keep the inline fallback to stay compatible.
+      const alignClass = cv.ui.structure.pure.AbstractWidget.getAlignClass(this.getAlign());
+      const alignInline = this.getAlign() && !alignClass ? 'style="text-align: ' + this.getAlign() + '" ' : '';
+      const align = alignClass ? ' ' + alignClass : '';
 
-      let actordown = '<div class="actor switchUnpressed downlabel" ';
-      if (this.getAlign()) {
-        actordown += 'style="text-align: ' + this.getAlign() + '" ';
-      }
-      actordown += '>';
+      // create buttons + info
+      let ret_val = '<div class="cv-float-left">';
+
+      let actordown = '<div class="actor switchUnpressed downlabel' + align + '" ' + alignInline + '>';
       actordown += '<div class="label">' + (this.getDownLabel() || '-') + '</div>';
       actordown += '</div>';
 
-      let actorup = '<div class="actor switchUnpressed uplabel" ';
-      if (this.getAlign()) {
-        actorup += 'style="text-align: ' + this.getAlign() + '" ';
-      }
-      actorup += '>';
+      let actorup = '<div class="actor switchUnpressed uplabel' + align + '" ' + alignInline + '>';
       actorup += '<div class="label">' + (this.getUpLabel() || '+') + '</div>';
       actorup += '</div>';
 
-      let actorinfo = '<div class="actor switchInvisible" ';
-      if (this.getAlign()) {
-        actorinfo += 'style="text-align: ' + this.getAlign() + '" ';
-      }
-      actorinfo += '><div class="value">-</div></div>';
+      let actorinfo = '<div class="actor switchInvisible' + align + '" ' + alignInline + '>';
+      actorinfo += '<div class="value">-</div></div>';
 
       switch (this.getInfoPosition()) {
         case 'middle':

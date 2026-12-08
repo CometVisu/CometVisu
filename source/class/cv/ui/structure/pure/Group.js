@@ -128,15 +128,20 @@ qx.Class.define('cv.ui.structure.pure.Group', {
 
     // overridden
     getDomString() {
-      // heading style
-      let hstyle = '';
-      if (this.getAlign()) {
-        hstyle += 'style="text-align:' + this.getAlign() + '"';
+      // #1535: heading alignment via a class instead of an inline style.
+      const alignClass = cv.ui.structure.pure.AbstractWidget.getAlignClass(this.getAlign());
+      let h2attrs = ' class="group-header';
+      if (alignClass) {
+        h2attrs += ' ' + alignClass;
+      }
+      h2attrs += '"';
+      if (!alignClass && this.getAlign()) {
+        h2attrs += ' style="text-align:' + this.getAlign() + '"';
       }
 
-      let container = '<div class="clearfix">';
+      let container = '<div class="clearfix group-body">';
       if (this.getName()) {
-        container += '<h2 ' + hstyle + '>' + this.getName() + '</h2>';
+        container += '<h2' + h2attrs + '>' + this.getName() + '</h2>';
       }
 
       container += this.getChildrenDomString();

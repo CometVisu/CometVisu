@@ -55,7 +55,8 @@ describe('testing a image widget', function() {
     expect(element).toHaveLabel('Test');
     expect(widget.getPath()).toBe('id_0');
     expect(element.querySelector('img').getAttribute('src')).toBe('/source/resource/icons/comet_64_ff8000.png');
-    expect(element.querySelector('img').getAttribute('style')).toBe('width:100%;');
+    expect(element.querySelector('img')).toHaveClass('cv-image-styled');
+    expect(element.querySelector('img').getAttribute('style')).toBe('--cv-image-width:100%;');
   });
 
   it('should test the image creator and refreshing', function() {
@@ -69,7 +70,7 @@ describe('testing a image widget', function() {
     qx.event.message.Bus.dispatchByName('setup.dom.finished');
 
     expect(spiedTimer.start).toHaveBeenCalled();
-    expect(widget.querySelector('img').getAttribute('style')).toBe('width:50%;height:51%;');
+    expect(widget.querySelector('img').getAttribute('style')).toBe('--cv-image-width:50%;--cv-image-height:51%;');
   });
 
   it('should test the image creator width size', function() {
@@ -79,7 +80,8 @@ describe('testing a image widget', function() {
     });
     var widget = res.getDomElement();
 
-    expect(widget.querySelector('img').getAttribute('style')).toBe('width:100%;max-width:100%;');
+    expect(widget.querySelector('img')).toHaveClass('cv-image-fit');
+    expect(widget.querySelector('img').getAttribute('style')).toBe('--cv-image-width:100%;');
   });
 
   it('should test the image placeholder src mode', function() {
@@ -131,15 +133,16 @@ describe('testing a image widget', function() {
     });
     var widget = res.getDomElement();
 
-    expect(widget.querySelector('img').getAttribute('style')).toBe('width:100%;display:none;');
+    expect(widget.querySelector('img')).toHaveClass('cv-image-hidden');
+    expect(widget.querySelector('img').getAttribute('style')).toBe('--cv-image-width:100%;');
 
     res.update('TestItem', '/source/resource/icons/comet_64_ff8000.png');
 
-    expect(widget.querySelector('img').getAttribute('style')).toBe('width: 100%; display: inline;');
+    expect(widget.querySelector('img').getAttribute('style')).toBe('--cv-image-width: 100%; display: inline;');
 
     res.update('TestItem', '');
 
-    expect(widget.querySelector('img').getAttribute('style')).toBe('width: 100%; display: none;');
+    expect(widget.querySelector('img').getAttribute('style')).toBe('--cv-image-width: 100%; display: none;');
   });
 });
 

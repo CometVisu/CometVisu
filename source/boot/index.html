@@ -95,7 +95,9 @@
         '${resourcePath}sentry/bundle.tracing.min.js',
         '${resourcePath}sentry/rewriteframes.min.js',
         function () {
-        if (!window.Sentry || typeof Sentry.init !== 'function') {
+        if (typeof window.Sentry?.init !== 'function' ||
+            typeof Sentry.browserTracingIntegration !== 'function' ||
+            typeof Sentry.rewriteFramesIntegration !== 'function') {
           return;
         }
         Sentry.init({

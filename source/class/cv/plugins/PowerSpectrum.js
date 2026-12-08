@@ -308,6 +308,8 @@ qx.Class.define('cv.plugins.PowerSpectrum', {
   members: {
     __plot: null,
     __plotCurve: null,
+    /** unsubscribes the mode change listener */
+    __offModeChange: null,
 
     _beforePropsApplied(props) {
       if (!props.name1) {
@@ -334,7 +336,34 @@ qx.Class.define('cv.plugins.PowerSpectrum', {
 
     _onDomReady() {
       super._onDomReady();
-      const colors = [this.getLimitColor(), this.getColor1(), this.getColor2(), this.getColor3()];
+      this.__createPlots();
+      // flot does not follow CSS, so re-render with the new theme colors
+      this.__offModeChange = cv.util.DesignTokens.getInstance().onModeChange(() => {
+        this.__createPlots();
+      }, this);
+    },
+
+    /**
+     * Compute the plot colors. Colors that were not configured explicitly fall
+     * back to the design token series palette (#1539).
+     *
+     * @return {Array} [limit, color1, color2, color3]
+     */
+    __effectiveColors() {
+      const palette = cv.util.DesignTokens.getInstance().palette();
+      return [
+        this.getLimitColor() === '#edc240' ? palette[0] : this.getLimitColor(),
+        this.getColor1() === '#afd8f8' ? palette[1] : this.getColor1(),
+        this.getColor2() === '#cb4b4b' ? palette[2] : this.getColor2(),
+        this.getColor3() === '#4da74d' ? palette[3] : this.getColor3()
+      ];
+    },
+
+    /**
+     * (Re-)create the curve and spectrum plots with the current theme colors.
+     */
+    __createPlots() {
+      const colors = this.__effectiveColors();
 
       const diagramCurve = this.isShowCurve() && $('#' + this.getPath() + ' .actor div.curve').empty();
       const optionsCurve = this.isShowCurve() && {
@@ -600,6 +629,18 @@ qx.Class.define('cv.plugins.PowerSpectrum', {
             { label: this.getName2(), data: this.getSpectrum()[1], color: 2 },
             { label: this.getName3(), data: this.getSpectrum()[2], color: 3 }
           ];
+    }
+  },
+
+  /*
+  ******************************************************
+    DESTRUCTOR
+  ******************************************************
+  */
+  destruct() {
+    if (this.__offModeChange) {
+      this.__offModeChange();
+      this.__offModeChange = null;
     }
   },
 

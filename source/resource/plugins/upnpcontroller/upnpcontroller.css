@@ -1,7 +1,14 @@
 .upnpController {
 /*	overflow: auto; */
 }
+/* #1539: semantic layout classes replace inline float / text-align styles */
+.upnpc-row {
+    float: left;
+}
 
+.upnpc-center {
+    text-align: center;
+}
 .upnpController div.name {
 	font-weight: bold;
 	height: 24px;

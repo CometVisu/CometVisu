@@ -180,7 +180,10 @@ qx.Class.define('cv.plugins.tr064.CallList', {
     __TAMeventAttached: null,
 
     _getInnerDomString() {
-      return '<div class="actor"><table class="TR064_calllist"><tr><td>Loading TR-064...</td></tr></table></div>';
+      return (
+        '<div class="actor"><ul class="TR064_calllist calllist">' +
+        '<li class="tr064-loading">Loading TR-064...</li></ul></div>'
+      );
     },
     _setupRefreshAction() {
       this._timer = new qx.event.Timer(this.getRefresh());
@@ -243,7 +246,7 @@ qx.Class.define('cv.plugins.tr064.CallList', {
             '</div>';
         }
 
-        html += '<tr>';
+        html += '<li class="tr064-row">';
         self
           .getColumns()
           .split(';')
@@ -251,37 +254,37 @@ qx.Class.define('cv.plugins.tr064.CallList', {
             switch (col) {
               case 'type':
                 html +=
-                  '<td>' +
+                  '<span class="column column-type">' +
                   cv.IconHandler.getInstance().getIconElement(type.name, '*', '*', type.color, '', '', true) +
-                  '</td>';
+                  '</span>';
                 break;
 
               case 'date':
-                html += '<td>' + cl.Date + '</td>';
+                html += '<span class="column column-date">' + cl.Date + '</span>';
                 break;
 
               case 'name':
-                html += '<td>' + cl.Name + '</td>';
+                html += '<span class="column column-name">' + cl.Name + '</span>';
                 break;
 
               case 'caller':
-                html += '<td>' + cl.Caller + '</td>';
+                html += '<span class="column column-caller">' + cl.Caller + '</span>';
                 break;
 
               case 'nameOrCaller':
                 if (cl.Name !== '') {
-                  html += '<td>' + cl.Name + '</td>';
+                  html += '<span class="column column-name">' + cl.Name + '</span>';
                 } else {
-                  html += '<td>' + cl.Caller + '</td>';
+                  html += '<span class="column column-caller">' + cl.Caller + '</span>';
                 }
                 break;
 
               case 'tam':
-                html += '<td>' + audio + '</td>';
+                html += '<span class="column column-tam">' + audio + '</span>';
                 break;
             }
           });
-        html += '</tr>';
+        html += '</li>';
       });
       clLi.innerHTML = html;
       const tamList = clLi.getElementsByClassName('tam');

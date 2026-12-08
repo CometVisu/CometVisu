@@ -68,6 +68,35 @@ qx.Class.define('cv.ui.structure.pure.AbstractWidget', {
 
   /*
   ******************************************************
+    STATICS
+  ******************************************************
+  */
+  statics: {
+    /** Known CSS text-align keywords mapped to a styled class (#1535). */
+    ALIGN_CLASSES: {
+      left: 'align-left',
+      right: 'align-right',
+      center: 'align-center',
+      justify: 'align-justify',
+      start: 'align-start',
+      end: 'align-end'
+    },
+
+    /**
+     * Map an align value to a CSS class so the alignment can be styled by a
+     * design instead of an inline style (#1535). Unknown values return an empty
+     * string; callers keep their inline fallback for those.
+     *
+     * @param align {String?} configured alignment
+     * @return {String} the class name or an empty string
+     */
+    getAlignClass(align) {
+      return (align && cv.ui.structure.pure.AbstractWidget.ALIGN_CLASSES[align]) || '';
+    }
+  },
+
+  /*
+  ******************************************************
     PROPERTIES
   ******************************************************
   */
@@ -235,6 +264,42 @@ qx.Class.define('cv.ui.structure.pure.AbstractWidget', {
         return elem.querySelector('.widget');
       }
       return null;
+    },
+
+    /**
+     * Numeric rowspan parsed from the rowspan class, or null when unset.
+     * @return {Number|null}
+     */
+    getRowspanValue() {
+      const rowspanClass = this.getRowspanClass ? this.getRowspanClass() : '';
+      const match = /rowspan\s+rowspan(\d+)/.exec(rowspanClass || '');
+      return match ? parseInt(match[1], 10) : null;
+    },
+
+    /**
+     * Semantic grid attributes for this widget, emitted on the enclosing
+     * <code>.widget_container</code> (#1536). Designs can style spans through
+     * these attributes instead of relying on percentage widths. This is purely
+     * additive, the layout itself is unchanged.
+     *
+     * @return {String} space separated HTML attributes (may be empty)
+     */
+    getLayoutDataAttributes() {
+      const attributes = [];
+      if (typeof this.getColspan === 'function') {
+        attributes.push('data-colspan="' + this.getColspan() + '"');
+      }
+      if (typeof this.getColspanS === 'function') {
+        attributes.push('data-colspan-s="' + this.getColspanS() + '"');
+      }
+      if (typeof this.getColspanM === 'function') {
+        attributes.push('data-colspan-m="' + this.getColspanM() + '"');
+      }
+      const rowspan = this.getRowspanValue();
+      if (rowspan !== null) {
+        attributes.push('data-rowspan="' + rowspan + '"');
+      }
+      return attributes.length ? ' ' + attributes.join(' ') : '';
     },
 
     /**
@@ -443,6 +508,9 @@ qx.Class.define('cv.ui.structure.pure.AbstractWidget', {
       this.__deferredParentInit.cancel();
       this.__deferredParentInit.dispose();
       this.__deferredParentInit = null;
+    }
+    if (typeof this._stopAckTimer === 'function') {
+      this._stopAckTimer();
     }
     qx.event.Registration.removeListener(document, 'pointerup', this._onPointerUp, this);
   }
