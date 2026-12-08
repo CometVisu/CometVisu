@@ -108,7 +108,8 @@ qx.Class.define('cv.plugins.OpenweatherMap', {
         detailItems: {},
         showSunrise: {},
         appid: {},
-        description: {}
+        description: {},
+        'icon-set': { target: 'iconSet' }
       };
     }
   },
@@ -187,6 +188,17 @@ qx.Class.define('cv.plugins.OpenweatherMap', {
     description: {
       check: 'String',
       nullable: true
+    },
+
+    /**
+     * Selects the icon set used for the weather symbols. The default is the
+     * bundled weather-icons webfont. <code>icon-set="design"</code> adds the
+     * <code>owm-icon-set-design</code> class so the active design can replace
+     * the symbols through CSS without patching the plugin (#1539).
+     */
+    iconSet: {
+      check: 'String',
+      nullable: true
     }
   },
 
@@ -207,6 +219,9 @@ qx.Class.define('cv.plugins.OpenweatherMap', {
       let classes = 'widget clearfix text openweathermap';
       if (this.getCssClass()) {
         classes += ' ' + this.getCssClass();
+      }
+      if (this.getIconSet()) {
+        classes += ' owm-icon-set-' + this.getIconSet();
       }
       return (
         '<div class="' + classes + '"><div id="owm_' + this.getPath() + '" class="openweathermap_value"></div></div>'

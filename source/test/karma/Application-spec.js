@@ -17,7 +17,7 @@
  * 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA
  */
 
-describe('cv.Application missing custom schema notification', function () {
+describe('cv.Application backend environment check', function () {
   const key = 'cv.custom_visu_config_xsd_missing';
   let app;
   let success;
@@ -66,7 +66,7 @@ describe('cv.Application missing custom schema notification', function () {
     }
   });
 
-  const checkEnvironment = missing => {
+  const checkEnvironment = (missing, environment = {}) => {
     app._checkBackend();
     success({
       getTarget() {
@@ -77,13 +77,33 @@ describe('cv.Application missing custom schema notification', function () {
               PHP_VERSION_ID: 80300,
               required_php_version: '>=8.0',
               SERVER_SOFTWARE: 'test',
-              custom_visu_config_xsd_missing: missing
+              custom_visu_config_xsd_missing: missing,
+              ...environment
             };
           }
         };
       }
     });
   };
+
+  it('completes the backend check when the Sentry core bundle is blocked', function () {
+    const originalSentry = window.Sentry;
+    const originalSentryEnabled = cv.Config.sentryEnabled;
+    window.Sentry = { rewriteFramesIntegration() {} };
+    try {
+      cv.Config.enableErrorReporting(true);
+      checkEnvironment(false, {
+        server_release: 'test',
+        server_branch: 'develop',
+        server_id: 'test-server'
+      });
+
+      expect(app.setManagerChecked).toHaveBeenCalledWith(true);
+    } finally {
+      window.Sentry = originalSentry;
+      cv.Config.sentryEnabled = originalSentryEnabled;
+    }
+  });
 
   it('dispatches immediately when starting directly in the manager', function () {
     cv.Config.loadManager = true;
@@ -320,5 +340,56 @@ describe('cv.Application manager-first startup', function () {
       cv.Application.structureController = oldController;
       cv.Config.cacheUsed = oldCacheUsed;
     }
+  });
+});
+
+describe('cv.Application build identification', function () {
+  it('reports the CometVisu version and the git short hash', function () {
+    const info = cv.Application.getVersionInfo();
+
+    expect(info).toContain('CometVisu ' + cv.Version.VERSION);
+    expect(info).toContain('(' + cv.Version.REV.substring(0, 7) + ')');
+  });
+
+  it('reports only the version when no revision is known', function () {
+    const originalRevision = cv.Version.REV;
+    try {
+      cv.Version.REV = '';
+
+      expect(cv.Application.getVersionInfo()).toBe('CometVisu ' + cv.Version.VERSION);
+    } finally {
+      cv.Version.REV = originalRevision;
+    }
+  });
+});
+
+describe('cv.Application global error popup', function () {
+  it('shows the build identification less intense below the error message', function () {
+    const showPopup = spyOn(cv.ui.PopupHandler, 'showPopup');
+
+    qx.event.GlobalError.handleError(new Error('unit test error'));
+
+    expect(showPopup).toHaveBeenCalled();
+    const attributes = showPopup.calls.mostRecent().args[1];
+    // the info must not be part of the pre-formatted stack trace so it can be
+    // rendered separately (smaller and less intense)
+    expect(attributes.content).toContain('</pre><div class="cv-version-info">');
+    expect(attributes.content).toContain(cv.Application.getVersionInfo());
+  });
+});
+
+describe('cv.Application uncaught exception handling', function () {
+  it('extracts the exception from a window error event', function () {
+    const error = new Error('uncaught test error');
+    const event = new ErrorEvent('error', { error, message: error.message });
+
+    expect(cv.Application._getUncaughtError(event)).toBe(error);
+  });
+
+  it('ignores error events without an exception, e.g. failed resource loads', function () {
+    // cross-origin errors only contain "Script error." and no exception object
+    const event = new ErrorEvent('error', { message: 'Script error.' });
+
+    expect(cv.Application._getUncaughtError(event)).toBeNull();
   });
 });

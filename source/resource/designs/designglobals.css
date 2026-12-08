@@ -2,6 +2,59 @@
  * global CSS declarations for all designs 
  */
 
+/*
+ * Plugin and chart design tokens (#1539)
+ *
+ * Plugins that render into a canvas, SVG or a chart library cannot read CSS
+ * directly. They read the values below through cv.util.DesignTokens. Every
+ * token maps to the corresponding tile design token when it exists, otherwise
+ * to a neutral default.
+ *
+ * Two namespaces:
+ *  - --cv-chart-*  : shared by every chart/diagram plugin (diagram, diagram2
+ *                    and powerspectrum). A design sets these once.
+ *  - --cv-plugin-* : general plugin UI surfaces plus the canvas gauge.
+ *
+ * Designs may override any of these on :root or for a color mode, e.g.
+ *   [data-theme="light"] { --cv-chart-grid-color: #d8d4d4; }
+ */
+:root {
+  /* general surfaces and text (DOM based plugins) */
+  --cv-plugin-text: var(--primaryText, #333333);
+  --cv-plugin-muted-text: var(--secondaryText, #777777);
+  --cv-plugin-surface: var(--buttonBackground, transparent);
+  --cv-plugin-background: var(--tileBackground, transparent);
+  --cv-plugin-border: var(--borderColor, #7a7a7a);
+  --cv-plugin-accent: var(--primaryColor, #ff9900);
+
+  /* generic chart colors, shared by diagram, diagram2 and powerspectrum */
+  --cv-chart-grid-color: var(--chart-grid-color, #81664b);
+  --cv-chart-background: var(--chart-background, #000000);
+  --cv-chart-label: var(--chart-label-color, #545454);
+  --cv-chart-legend-background: var(--chart-legend-background, rgba(16, 16, 16, 0.85));
+  --cv-chart-legend-border: var(--chart-legend-border, #cccccc);
+  --cv-chart-tooltip-background: var(--tooltip-background, #ffeeee);
+  --cv-chart-tooltip-border: var(--tooltip-border, #ffdddd);
+  --cv-chart-tooltip-text: var(--tooltip-text, #000000);
+
+  /* generic chart series palette */
+  --cv-chart-series-1: var(--chart-series-1, #edc240);
+  --cv-chart-series-2: var(--chart-series-2, #afd8f8);
+  --cv-chart-series-3: var(--chart-series-3, #cb4b4b);
+  --cv-chart-series-4: var(--chart-series-4, #4da74d);
+  --cv-chart-series-5: var(--chart-series-5, #9440ed);
+
+  /* gauge (steelseries canvas) */
+  --cv-plugin-gauge-surface: var(--gaugeSurface, linear-gradient(#444444, #2d2d2d));
+  --cv-plugin-gauge-value: var(--gaugeValueColor, RED);
+  --cv-plugin-gauge-pointer: var(--gaugePointerColor, RED);
+}
+
+[data-theme='dark'] {
+  --cv-plugin-text: var(--primaryText, #e6e6e6);
+  --cv-plugin-muted-text: var(--secondaryText, #aaaaaa);
+}
+
 html
 {
   height: 100%;
@@ -66,7 +119,8 @@ a, img {
   padding-left: 0;   /* left bar width */
   padding-right: 0;  /* right bar width */
 }
-#centerContainer > div {
+#centerContainer > div,
+#centerContainer > nav {
   position: relative;
   float: left;
   display: block;
@@ -724,6 +778,16 @@ button.ui-slider-handle {
   overflow: auto;
   white-space: pre-wrap;
   font-size: 0.8em;
+}
+
+/* build identification (version and git hash) in error popups, deliberately
+   unobtrusive in the bottom right corner */
+.popup .cv-version-info {
+  margin-top: 0.5em;
+  text-align: right;
+  font-size: 0.75em;
+  opacity: 0.6;
+  user-select: text;
 }
 
 .popup .reload,

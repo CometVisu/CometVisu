@@ -22,6 +22,7 @@
  */
 qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
   extend: cv.ui.structure.tile.elements.AbstractCustomElement,
+  include: [cv.ui.common.MOptimisticState],
   type: 'abstract',
 
   /*
@@ -112,6 +113,33 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
      * @var {Map} value store for addresses to be able to use them e.g. in mapping formulas
      */
     _store: null,
+
+    /**
+     * Element that receives the optimistic state attributes (<code>data-pending</code>, ...).
+     * @return {Element|null}
+     */
+    getStateTargetElement() {
+      if (typeof this.getContainerElement === 'function') {
+        const container = this.getContainerElement();
+        if (container) {
+          return container;
+        }
+      }
+      return this._element;
+    },
+
+    /**
+     * @return {var} the last confirmed value used to revert on timeout
+     */
+    getConfirmedValue() {
+      return typeof this.getBasicValue === 'function' ? this.getBasicValue() : undefined;
+    },
+
+    /**
+     * Re-apply the confirmed value (default: nothing to do).
+     * @param value {var} the last confirmed value
+     */
+    applyConfirmedValue(value) {},
 
     _checkEnvironment() {
       let inPopup = false;
@@ -239,6 +267,9 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
     },
 
     _disconnected() {
+      if (typeof this._stopAckTimer === 'function') {
+        this._stopAckTimer();
+      }
       qx.core.Init.getApplication().removeListener('changeMobile', this.__updateAttributes, this);
       if (this.__stateUpdateHandler) {
         this._element.removeEventListener('stateUpdate', this.__stateUpdateHandler);
@@ -387,6 +418,11 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
     _applyValue(value) {
       if (this.isConnected()) {
         this._element.setAttribute('value', value || '');
+        if (value !== undefined && value !== null) {
+          this._element.setAttribute('data-value', String(value));
+        } else {
+          this._element.removeAttribute('data-value');
+        }
         let mappedValue = this._mapValue(value);
         mappedValue = this._formatValue(mappedValue);
         this._updateValue(mappedValue, value);
@@ -394,6 +430,7 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
         if (styleClass !== undefined) {
           this.setStyleClass(styleClass);
         }
+        this._syncTileState();
       }
     },
 
@@ -408,7 +445,55 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
       }
       if (value) {
         classes.add(value);
+        this._element.setAttribute('data-state', value);
+      } else {
+        this._element.removeAttribute('data-state');
       }
+      this._syncTileState();
+    },
+
+    /**
+     * Propagate the normalized state of this component to the enclosing
+     * <code>&lt;cv-tile&gt;</code> host so that whole-card effects work without
+     * JavaScript. Only the primary child component of a tile is propagated;
+     * nested components (e.g. icons inside a value) and popup contents are
+     * ignored.
+     */
+    _syncTileState() {
+      const tile = this._getTileParent();
+      if (!tile || tile === this._element) {
+        return;
+      }
+      if (this.isInPopup && this.isInPopup()) {
+        return;
+      }
+      if (!this._isPrimaryTileChild(tile)) {
+        return;
+      }
+      const attributes = ['data-state', 'data-value', 'data-pending', 'data-moving', 'data-error'];
+      for (const name of attributes) {
+        if (this._element.hasAttribute(name)) {
+          tile.setAttribute(name, this._element.getAttribute(name));
+        } else {
+          tile.removeAttribute(name);
+        }
+      }
+    },
+
+    /**
+     * @param tile {HTMLElement} the enclosing cv-tile
+     * @return {Boolean} true if this component is the primary (outermost) child
+     *   of the tile and not nested inside another component
+     */
+    _isPrimaryTileChild(tile) {
+      let node = this._element.parentElement;
+      while (node && node !== tile) {
+        if (node._instance instanceof cv.ui.structure.tile.components.AbstractComponent) {
+          return false;
+        }
+        node = node.parentElement;
+      }
+      return node === tile;
     },
 
     _applyEnabled(value) {
@@ -503,6 +588,9 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
 
         case '':
           this.setValue(ev.detail.state);
+          if (typeof this.confirmCommand === 'function') {
+            this.confirmCommand();
+          }
           ev.stopPropagation();
           return true;
       }
@@ -517,6 +605,9 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
   ***********************************************
   */
   destruct() {
+    if (typeof this._stopAckTimer === 'function') {
+      this._stopAckTimer();
+    }
     this._writeAddresses = null;
     this._readAddresses = null;
     this._headerFooterParent = null;

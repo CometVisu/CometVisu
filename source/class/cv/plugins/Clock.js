@@ -261,7 +261,8 @@ qx.Class.define('cv.plugins.Clock', {
     },
 
     _getInnerDomString() {
-      return '<div class="actor" style="width:100%;height:100%"></div>';
+      // #1539: stable classes so designs can target the clock without inline styles
+      return '<div class="actor clock" style="width:100%;height:100%"></div>';
     },
 
     _onDomReady() {
@@ -297,6 +298,7 @@ qx.Class.define('cv.plugins.Clock', {
           let actor = this.getActor();
           actor.innerHTML = texts[0];
           let svg = actor.firstElementChild;
+          svg.classList.add('clock-svg');
 
           // make sure that the SVG fits exactly to the available space
           if (!svg.getAttribute('viewBox')) {
@@ -331,6 +333,7 @@ qx.Class.define('cv.plugins.Clock', {
               });
             });
             svg = popup.firstElementChild;
+            svg.classList.add('clock-svg');
 
             // make sure that also this SVG fits exactly to the available space
             if (!svg.getAttribute('viewBox')) {

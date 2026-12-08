@@ -139,6 +139,46 @@ A CometVisu design consists of at least the following files:
     `./generate source` (clone once and each time a new file is added to the design).
 
 
+Design-facing structure hooks
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The pure structure exposes some layout information as attributes that a design
+can use for its CSS:
+
+*   Every widget container carries ``data-colspan``, ``data-colspan-s``,
+    ``data-colspan-m`` and (when configured) ``data-rowspan``. The value
+    ``data-colspan="0"`` marks an auto-width widget. This allows a design to build
+    a CSS-grid layout without relying on the percentage-width inline styles.
+
+
+The `design_setup.js` lifecycle API
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The optional *design_setup.js* file can register callbacks for the most common
+lifecycle events without having to know the internal event names. The helpers
+in `cv.ui.DesignLifecycle` work for both the *pure* and the *tile* structure and
+each one returns a function that removes the listener again:
+
+.. code-block:: javascript
+    :caption: Registering design lifecycle callbacks in `design_setup.js`
+
+    cv.ui.DesignLifecycle.onDesignInit(function () {
+        // the DOM is ready
+    });
+    cv.ui.DesignLifecycle.onModeChange(function (mode) {
+        // mode is 'light' or 'dark'
+    });
+    cv.ui.DesignLifecycle.onPageChange(function (page) {
+        // the visible page changed (path for pure, element for tile)
+    });
+    cv.ui.DesignLifecycle.onResize(function () {
+        // the window was resized
+    });
+
+Existing *design_setup.js* files that subscribe to the Bus events directly keep
+working unchanged.
+
+
 .. _custom_plugins:
 
 Write your own widgets via plugins
