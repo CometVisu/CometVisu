@@ -180,6 +180,10 @@ qx.Class.define('cv.plugins.Gauge', {
   members: {
     __gaugeElement: null,
     __updateQueue: null,
+    /** the last value handed to the gauge, re-applied after a re-render */
+    __lastValue: null,
+    /** unsubscribes the mode change listener */
+    __offModeChange: null,
 
     _getInnerDomString() {
       return (
@@ -193,14 +197,50 @@ qx.Class.define('cv.plugins.Gauge', {
 
     // overridden
     _onDomReady() {
+      this.__createGauge();
+      // canvas based gauges do not follow a CSS color change, so redraw them
+      // when the design switches between light and dark mode
+      this.__offModeChange = cv.util.DesignTokens.getInstance().onModeChange(() => {
+        this.__createGauge();
+      }, this);
+      super._onDomReady();
+    },
+
+    /**
+     * Resolve a steelseries ColorDef by name. Designs theme the gauge through
+     * the <code>--cv-plugin-gauge-value</code> and
+     * <code>--cv-plugin-gauge-pointer</code> tokens that contain the name of a
+     * steelseries color (e.g. <code>RED</code>, <code>BLUE</code>,
+     * <code>GREEN</code>). Unknown values fall back to the given default.
+     *
+     * @param tokenName {String} the design token name
+     * @param fallback {steelseries.ColorDef} the fallback color definition
+     * @return {steelseries.ColorDef} the resolved color definition
+     */
+    __tokenColorDef(tokenName, fallback) {
+      const name = cv.util.DesignTokens.getInstance().token(tokenName, null);
+      if (name && steelseries.ColorDef && steelseries.ColorDef[name]) {
+        return steelseries.ColorDef[name];
+      }
+      return fallback;
+    },
+
+    /**
+     * Create (or re-create) the steelseries gauge with the current theme colors.
+     */
+    __createGauge() {
       const additional = {
         gaugeType: this.getSubtype() ? steelseries.GaugeType[this.getSubtype()] : undefined,
         frameDesign: this.getFrameDesign() ? steelseries.FrameDesign[this.getFrameDesign()] : undefined,
         backgroundColor: this.getBackgroundColor() ? steelseries.BackgroundColor[this.getBackgroundColor()] : undefined,
-        valueColor: this.getValueColor() ? steelseries.ColorDef[this.getValueColor()] : steelseries.ColorDef.RED,
+        valueColor: this.getValueColor()
+          ? steelseries.ColorDef[this.getValueColor()]
+          : this.__tokenColorDef('gauge-value', steelseries.ColorDef.RED),
         foregroundType: steelseries.ForegroundType.TYPE1,
         pointerType: steelseries.PointerType.TYPE1,
-        pointerColor: steelseries.ColorDef.RED,
+        pointerColor: this.getPointerColor()
+          ? steelseries.ColorDef[this.getPointerColor()]
+          : this.__tokenColorDef('gauge-pointer', steelseries.ColorDef.RED),
         lcdColor: steelseries.LcdColor.STANDARD,
         ledColor: steelseries.LedColor.RED_LED
       };
@@ -208,8 +248,9 @@ qx.Class.define('cv.plugins.Gauge', {
       const params = Object.assign({}, cv.data.Model.getInstance().getWidgetData(this.getPath()), additional);
 
       this.__gaugeElement = new steelseries[this.getGType()]('gauge_' + this.getPath(), params);
-
-      super._onDomReady();
+      if (typeof this.__lastValue === 'number') {
+        this.__gaugeElement.setValue(this.__lastValue);
+      }
     },
 
     // overridden
@@ -240,6 +281,9 @@ qx.Class.define('cv.plugins.Gauge', {
     handleUpdate(value, address) {
       if (!address || value === undefined) {
         return;
+      }
+      if (typeof value === 'number') {
+        this.__lastValue = value;
       }
 
       const variant = this.getAddress()[address].variantInfo;
@@ -300,6 +344,18 @@ qx.Class.define('cv.plugins.Gauge', {
       if (this.getPagejumpTarget()) {
         cv.Application.structureController.scrollToPage(this.getPagejumpTarget());
       }
+    }
+  },
+
+  /*
+  ******************************************************
+    DESTRUCTOR
+  ******************************************************
+  */
+  destruct() {
+    if (this.__offModeChange) {
+      this.__offModeChange();
+      this.__offModeChange = null;
     }
   },
 

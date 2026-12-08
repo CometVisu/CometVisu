@@ -422,3 +422,7 @@ stdin
 stdout
 loopback
 lifecycle
+steelseries
+stylable
+webfont
+owm

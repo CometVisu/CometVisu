@@ -1086,3 +1086,8 @@ themetoggle
 systemtrigger
 komma
 IDs
+steelseries
+Canvas
+Hacks
+Actor
+set

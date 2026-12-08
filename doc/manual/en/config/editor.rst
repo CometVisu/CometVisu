@@ -12,7 +12,7 @@ Overview
 
 The editor consists out of two areas:
 
-.. figure:: _static/editor.png
+.. figure:: _static/editor.webp
 
 On the left side the structure of the configuration is shown, on the right side a preview is shown.
 Above the structure there is a search field that allows a textual search for elements in the structure.
@@ -43,7 +43,7 @@ element you can open the attribute editing dialog for that element. Additional f
 that can be opened by right-clicking on an element. On touchscreen devices a special menu button is shown in the right
 which opens the context menu.
 
-.. figure:: _static/editor_node_right_click.png
+.. figure:: _static/editor_node_right_click.webp
 
 A context menu will appear with options for:
 

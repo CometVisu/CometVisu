@@ -1058,7 +1058,7 @@ qx.Class.define('cv.Application', {
       }
 
       if (qx.core.Environment.get('cv.sentry')) {
-        if (window.Sentry) {
+        if (cv.Config.sentryEnabled && typeof window.Sentry?.captureException === 'function') {
           // Sentry has been loaded -> add option to send the error
           notification.actions.link.push({
             title: qx.locale.Manager.tr('Send error to sentry.io'),
@@ -1151,6 +1151,27 @@ qx.Class.define('cv.Application', {
         // initialize NotificationCenter
         cv.ui.NotificationCenter.getInstance();
         cv.ui.ToastManager.getInstance();
+        if (cv.Config.request.queryKey.reportErrors === 'true') {
+          const warnIfReportingUnavailable = () => {
+            if (!cv.Config.sentryEnabled || !window.Sentry?.isInitialized?.()) {
+              const topic = 'cv.warning.errorReportingUnavailable';
+              cv.core.notifications.Router.dispatchMessage(topic, {
+                topic,
+                target: 'notificationCenter',
+                severity: 'normal',
+                title: qx.locale.Manager.tr('Error reporting unavailable'),
+                message: qx.locale.Manager.tr('The error reporting scripts could not be loaded. The visualization can still be used.'),
+                deletable: true,
+                unique: true
+              });
+            }
+          };
+          if (document.readyState === 'complete') {
+            warnIfReportingUnavailable();
+          } else {
+            window.addEventListener('load', warnIfReportingUnavailable, { once: true });
+          }
+        }
         if (!window.cvTestMode && !cv.Config.loadManager) {
           this._loadConfig();
         }
@@ -1596,7 +1617,7 @@ qx.Class.define('cv.Application', {
               }
             }
 
-            if (window.Sentry) {
+            if (typeof window.Sentry?.setTag === 'function') {
               if ('server_release' in env) {
                 Sentry.setTag('server.release', env.server_release);
               }
