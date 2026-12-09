@@ -44,6 +44,15 @@ A match in the blacklist excludes the client. The ID is set with
 Available screen savers
 -----------------------
 
+Black screen (``black``)
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+The display goes completely black until the next interaction.
+
+.. figure:: _static/screensaver-black.png
+    :align: center
+    :alt: Completely black display
+
 Clock (``clock``)
 ^^^^^^^^^^^^^^^^^
 
@@ -88,14 +97,40 @@ The browser language controls the format. For example, US English displays
 and minutes and includes the weekday in the date. XML offers no option
 to change the format or hide the date.
 
-Black screen (``black``)
-^^^^^^^^^^^^^^^^^^^^^^^^
+Fireworks (``fireworks``)
+^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The display goes completely black until the next interaction.
+Rockets rise and bursts of colour briefly light up the Visu. An optional
+countdown and a greeting mark the occasion, from New Year’s Eve to a birthday.
 
-.. figure:: _static/screensaver-black.png
+.. figure:: _static/screensaver-fireworks.png
     :align: center
-    :alt: Completely black display
+    :alt: Colourful fireworks over the Visu with a New Year greeting
+
+With ``countdown=true`` in ``options``, the fireworks start after ten
+seconds. A number such as ``countdown=5`` sets the countdown length in seconds.
+Without a countdown, the fireworks start immediately. The text from
+``message`` appears when the fireworks begin. Its appearance can be
+customized in the design.
+
+.. code-block:: xml
+
+    <screensaver name="fireworks" message="Happy New Year!"
+                 options="countdown=true"/>
+
+Storm (``scary``)
+^^^^^^^^^^^^^^^^^
+
+Night falls across the Visu and lightning flashes across the screen.
+For Halloween, glowing pumpkins and a spider at work in its web can join
+the scene.
+
+.. figure:: _static/screensaver-scary.png
+    :align: center
+    :alt: Lightning over the darkened Visu with glowing pumpkins and a spider web
+
+In ``options``, ``jack-o-lantern=true`` adds the pumpkins and
+``spider=true`` adds the spider. Either option can be used on its own.
 
 Slideshow (``slideshow``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -199,6 +234,16 @@ Display options
 - ``shuffle`` defaults to ``true`` and shuffles each list or page separately.
   Set it to ``false`` to display images in the order supplied by the source.
 
+Snowfall (``snowfall``)
+^^^^^^^^^^^^^^^^^^^^^^^
+
+Snowflakes drift across the Visu. As the snow falls, a soft layer gathers
+on the tiles and widgets.
+
+.. figure:: _static/screensaver-snowfall.png
+    :align: center
+    :alt: Falling snow and a layer of snow along the tile edges
+
 Video (``video``)
 ^^^^^^^^^^^^^^^^^
 
@@ -215,51 +260,6 @@ the usual screensaver dismissal stops the video.
 For a direct source, use a URL such as
 ``options="url=resource/config/media/video.mp4"``. Direct videos loop.
 An HLS URL ending in ``.m3u8`` requires a browser with native HLS playback.
-
-Snowfall (``snowfall``)
-^^^^^^^^^^^^^^^^^^^^^^^
-
-Snowflakes drift across the Visu. As the snow falls, a soft layer gathers
-on the tiles and widgets.
-
-.. figure:: _static/screensaver-snowfall.png
-    :align: center
-    :alt: Falling snow and a layer of snow along the tile edges
-
-Fireworks (``fireworks``)
-^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Rockets rise and bursts of colour briefly light up the Visu. An optional
-countdown and a greeting mark the occasion, from New Year’s Eve to a birthday.
-
-.. figure:: _static/screensaver-fireworks.png
-    :align: center
-    :alt: Colourful fireworks over the Visu with a New Year greeting
-
-With ``countdown=true`` in ``options``, the fireworks start after ten
-seconds. A number such as ``countdown=5`` sets the countdown length in seconds.
-Without a countdown, the fireworks start immediately. The text from
-``message`` appears when the fireworks begin. Its appearance can be
-customized in the design.
-
-.. code-block:: xml
-
-    <screensaver name="fireworks" message="Happy New Year!"
-                 options="countdown=true"/>
-
-Storm (``scary``)
-^^^^^^^^^^^^^^^^^
-
-Night falls across the Visu and lightning flashes across the screen.
-For Halloween, glowing pumpkins and a spider at work in its web can join
-the scene.
-
-.. figure:: _static/screensaver-scary.png
-    :align: center
-    :alt: Lightning over the darkened Visu with glowing pumpkins and a spider web
-
-In ``options``, ``jack-o-lantern=true`` adds the pumpkins and
-``spider=true`` adds the spider. Either option can be used on its own.
 
 If the device is set to reduce motion in its accessibility settings,
 some screen savers use less motion or show a still scene.

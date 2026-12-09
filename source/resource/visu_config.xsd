@@ -664,8 +664,8 @@
     </xsd:sequence>
     <xsd:attribute name="name" type="xsd:string" use="optional">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Screen saver to use: clock, black, slideshow, video, snowfall, fireworks or scary. Defaults to clock. Custom screen savers can register additional names.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Zu verwendender Bildschirmschoner: clock, black, slideshow, video, snowfall, fireworks oder scary. Standard ist clock. Eigene Bildschirmschoner können weitere Namen anmelden.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Screen saver to use: black, clock, fireworks, scary, slideshow, snowfall or video. Defaults to clock. Custom screen savers can register additional names.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Zu verwendender Bildschirmschoner: black, clock, fireworks, scary, slideshow, snowfall oder video. Standard ist clock. Eigene Bildschirmschoner können weitere Namen anmelden.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>

@@ -47,6 +47,15 @@ Ein Treffer in der Blacklist schließt den Client aus. Die ID wird über
 Verfügbare Bildschirmschoner
 ----------------------------
 
+Schwarzer Bildschirm (``black``)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Die Anzeige bleibt bis zur nächsten Eingabe vollständig schwarz.
+
+.. figure:: _static/screensaver-black.png
+    :align: center
+    :alt: Vollständig schwarze Anzeige
+
 Uhr (``clock``)
 ^^^^^^^^^^^^^^^
 
@@ -91,14 +100,42 @@ läuft. Die Sprache des Browsers bestimmt die Darstellung, etwa
 Stunden und Minuten sowie das Datum mit Wochentag. Für ein abweichendes
 Format oder zum Ausblenden des Datums gibt es keine XML-Option.
 
-Schwarzer Bildschirm (``black``)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Feuerwerk (``fireworks``)
+^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Die Anzeige bleibt bis zur nächsten Eingabe vollständig schwarz.
+Raketen steigen auf und tauchen die Visu für einen Moment in buntes
+Licht. Ein Countdown und ein eigener Gruß passen zu Silvester ebenso
+wie zu einem Geburtstag.
 
-.. figure:: _static/screensaver-black.png
+.. figure:: _static/screensaver-fireworks.png
     :align: center
-    :alt: Vollständig schwarze Anzeige
+    :alt: Buntes Feuerwerk über der Visu mit einem Neujahrsgruß
+
+Mit ``countdown=true`` in ``options`` beginnt das Feuerwerk nach zehn
+Sekunden. Mit ``countdown=5`` sind es fünf Sekunden. Ohne Countdown
+startet das Feuerwerk sofort. Der Text aus ``message`` erscheint mit
+Beginn des Feuerwerks. Die Darstellung des Grußes kann über das Design
+angepasst werden.
+
+.. code-block:: xml
+
+    <screensaver name="fireworks" message="Frohes neues Jahr!"
+                 options="countdown=true"/>
+
+Gewitter (``scary``)
+^^^^^^^^^^^^^^^^^^^^
+
+Über der Visu bricht die Nacht herein und Blitze zucken über die Anzeige.
+Für Halloween kommen auf Wunsch leuchtende Kürbisse und eine Spinne dazu,
+die ihr Netz spinnt.
+
+.. figure:: _static/screensaver-scary.png
+    :align: center
+    :alt: Blitze über der dunklen Visu mit leuchtenden Kürbissen und einem Spinnennetz
+
+Mit ``jack-o-lantern=true`` in ``options`` werden die Kürbisse eingeblendet,
+mit ``spider=true`` die Spinne. Beide Optionen können einzeln oder gemeinsam
+verwendet werden.
 
 Diashow (``slideshow``)
 ^^^^^^^^^^^^^^^^^^^^^^^
@@ -209,6 +246,16 @@ Anzeigeoptionen
   einzeln. Mit ``false`` bleibt die von der Quelle gelieferte Reihenfolge
   erhalten.
 
+Schneefall (``snowfall``)
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Schneeflocken treiben über die Visu. Nach und nach legt sich eine weiße
+Schicht auf Kacheln und Widgets.
+
+.. figure:: _static/screensaver-snowfall.png
+    :align: center
+    :alt: Fallende Flocken und Schnee auf den Kachelkanten
+
 Video (``video``)
 ^^^^^^^^^^^^^^^^^
 
@@ -227,53 +274,6 @@ Als direkte Quelle eignet sich beispielsweise
 ``options="url=resource/config/media/video.mp4"``. Direkt abgespielte
 Videos werden wiederholt. Eine HLS-URL mit der Endung ``.m3u8`` benötigt
 einen Browser mit nativer HLS-Wiedergabe.
-
-Schneefall (``snowfall``)
-^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Schneeflocken treiben über die Visu. Nach und nach legt sich eine weiße
-Schicht auf Kacheln und Widgets.
-
-.. figure:: _static/screensaver-snowfall.png
-    :align: center
-    :alt: Fallende Flocken und Schnee auf den Kachelkanten
-
-Feuerwerk (``fireworks``)
-^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Raketen steigen auf und tauchen die Visu für einen Moment in buntes
-Licht. Ein Countdown und ein eigener Gruß passen zu Silvester ebenso
-wie zu einem Geburtstag.
-
-.. figure:: _static/screensaver-fireworks.png
-    :align: center
-    :alt: Buntes Feuerwerk über der Visu mit einem Neujahrsgruß
-
-Mit ``countdown=true`` in ``options`` beginnt das Feuerwerk nach zehn
-Sekunden. Mit ``countdown=5`` sind es fünf Sekunden. Ohne Countdown
-startet das Feuerwerk sofort. Der Text aus ``message`` erscheint mit
-Beginn des Feuerwerks. Die Darstellung des Grußes kann über das Design
-angepasst werden.
-
-.. code-block:: xml
-
-    <screensaver name="fireworks" message="Frohes neues Jahr!"
-                 options="countdown=true"/>
-
-Gewitter (``scary``)
-^^^^^^^^^^^^^^^^^^^^
-
-Über der Visu bricht die Nacht herein und Blitze zucken über die Anzeige.
-Für Halloween kommen auf Wunsch leuchtende Kürbisse und eine Spinne dazu,
-die ihr Netz spinnt.
-
-.. figure:: _static/screensaver-scary.png
-    :align: center
-    :alt: Blitze über der dunklen Visu mit leuchtenden Kürbissen und einem Spinnennetz
-
-Mit ``jack-o-lantern=true`` in ``options`` werden die Kürbisse eingeblendet,
-mit ``spider=true`` die Spinne. Beide Optionen können einzeln oder gemeinsam
-verwendet werden.
 
 Ist auf dem Gerät die Bedienungshilfe zum Reduzieren von Bewegung aktiv,
 können Bildschirmschoner vereinfacht oder als Standbild erscheinen.
