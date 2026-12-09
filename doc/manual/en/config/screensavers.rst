@@ -192,8 +192,8 @@ Display options
 
 - ``interval`` sets the time in seconds between slide changes for all
   sources. The default is ``10``. The screensaver's ``delay`` attribute sets
-  the time until it appears. Existing configurations can still use
-  ``delay`` inside ``options`` as an alias for ``interval``.
+  the time until it appears. ``delay`` inside ``options`` is an alias for
+  ``interval``.
 - ``transition`` controls the transition. ``soft`` fades between images
   (default), while ``hard`` switches directly to the next image.
 - ``shuffle`` defaults to ``true`` and shuffles each list or page separately.
@@ -237,7 +237,7 @@ countdown and a greeting mark the occasion, from New Year’s Eve to a birthday.
     :alt: Colourful fireworks over the Visu with a New Year greeting
 
 With ``countdown=true`` in ``options``, the fireworks start after ten
-seconds. A number such as ``countdown=5`` sets a duration in seconds.
+seconds. A number such as ``countdown=5`` sets the countdown length in seconds.
 Without a countdown, the fireworks start immediately. The text from
 ``message`` appears when the fireworks begin. Its appearance can be
 customized in the design.
@@ -268,13 +268,13 @@ Start button
 ------------
 
 With ``button="true"``, a start button appears on the right of the breadcrumb
-bar if this entry has the highest priority among entries allowed by their
+bar if this entry has the lowest ``priority`` number among entries allowed by their
 time window, client filters, and bus enable state. The button skips the idle delay.
 In Tile layouts without breadcrumbs, the button appears on the right of
 the header if one is present.
 
 For example, the following entry makes the button available on Halloween
-when ``scary`` has the highest priority among eligible entries. The dates
+when ``scary`` has the lowest ``priority`` number among eligible entries. The dates
 use the client's local time.
 
 .. code-block:: xml

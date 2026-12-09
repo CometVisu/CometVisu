@@ -25,7 +25,7 @@ In diesem Beispiel erscheint nach 30 Sekunden ohne Eingabe die Uhr. Nach
 insgesamt fünf Minuten wechselt die Anzeige zum schwarzen Bildschirm. In
 der Silvesternacht startet das Feuerwerk um Mitternacht sofort und kann bis
 00:05 Uhr angezeigt werden. Sind die Bedingungen für mehrere
-Bildschirmschoner erfüllt, erscheint der mit der niedrigsten ``priority``-Wert.
+Bildschirmschoner erfüllt, erscheint der Eintrag mit dem niedrigsten ``priority``-Wert.
 Eine Berührung, ein Mausklick oder ein Tastendruck beendet den
 Bildschirmschoner.
 
@@ -201,9 +201,8 @@ Anzeigeoptionen
 
 - ``interval`` gibt für alle Bildquellen die Zeit zwischen Bildwechseln in
   Sekunden an. Standard ist ``10``. Das Attribut ``delay`` legt fest, wann
-  der Bildschirmschoner erscheint. In bestehenden Konfigurationen kann
-  ``delay`` in ``options`` weiterhin als Alias für ``interval`` verwendet
-  werden.
+  der Bildschirmschoner erscheint. ``delay`` in ``options`` ist ein Alias für
+  ``interval``.
 - ``transition`` legt den Übergang fest. ``soft`` blendet über und ist die
   Standardeinstellung. ``hard`` wechselt direkt zum nächsten Bild.
 - ``shuffle`` ist standardmäßig ``true`` und mischt jede Liste oder Seite
@@ -285,13 +284,13 @@ Start über die Kopfzeile
 Mit ``button="true"`` erscheint rechts neben der Brotkrumennavigation
 eine Schaltfläche zum Starten des Bildschirmschoners. Sie wird angezeigt,
 wenn der Eintrag unter den durch Zeitfenster, Client-Listen und Busfreigabe
-zugelassenen Einträgen die höchste Priorität hat. Beim Start über die
+zugelassenen Einträgen den niedrigsten ``priority``-Wert hat. Beim Start über die
 Schaltfläche entfällt die Wartezeit.
 Hat die Tile-Struktur keine Brotkrumennavigation, erscheint die Schaltfläche
 rechts in der Kopfzeile, sofern eine vorhanden ist.
 
 Im folgenden Beispiel ist die Schaltfläche an Halloween sichtbar,
-sofern der Eintrag die höchste Priorität hat.
+sofern der Eintrag den niedrigsten ``priority``-Wert hat.
 
 .. code-block:: xml
 

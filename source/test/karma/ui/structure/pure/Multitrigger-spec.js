@@ -46,14 +46,18 @@ describe('testing a multitrigger widget', function() {
     }
   });
 
-  it('should update an multitrigger widget', function(done) {
+  it('should update an multitrigger widget', async function() {
     var creator = this.createTestElement('multitrigger', {
       'showstatus': 'true'
     }, '<buttons><button label="B1">1</button><button label="B2">2</button><button label="B3">3</button><button label="B4">4</button></buttons>', null, {'transform': '4.001'});
     this.initWidget(creator);
 
+    var getActors = function() {
+      return this.container.children[0].querySelectorAll('.actor_container .actor');
+    }.bind(this);
+
     var check = function(index) {
-      this.container.children[0].querySelectorAll('.actor_container .actor').forEach(function(actor, i) {
+      getActors().forEach(function(actor, i) {
         if (index === i) {
           expect(actor).toHaveClass('switchPressed');
           expect(actor).not.toHaveClass('switchUnpressed');
@@ -62,44 +66,34 @@ describe('testing a multitrigger widget', function() {
           expect(actor).toHaveClass('switchUnpressed');
         }
       });
-    }.bind(this);
+    };
 
-    var i = 1;
-    new Promise(function(resolve) {
+    // The widget applies incoming values in a deferred call, so wait for the
+    // expected DOM state instead of relying on a fixed delay. A fixed delay is
+    // racy under load (as seen on CI), where the deferred call may not have run
+    // yet when the assertion executes.
+    var waitForPressed = function(index) {
+      return new Promise(function(resolve, reject) {
+        var start = Date.now();
+        var poll = function() {
+          var actor = getActors()[index];
+          if (actor && actor.classList.contains('switchPressed')) {
+            resolve();
+          } else if (Date.now() - start > 2000) {
+            reject(new Error('timeout waiting for actor ' + index + ' to be pressed'));
+          } else {
+            window.setTimeout(poll, 10);
+          }
+        };
+        poll();
+      });
+    };
+
+    for (var i = 1; i <= 4; i++) {
       creator.update('12/7/37', i.toString());
-      qx.event.Timer.once(function() {
-        check(i-1);
-        i++;
-        resolve();
-      }, this, 10);
-    }).then(function() {
-      return new Promise(function(resolve) {
-        creator.update('12/7/37', i.toString());
-        qx.event.Timer.once(function () {
-          check(i - 1);
-          i++;
-          resolve();
-        }, this, 10);
-      });
-    }).then(function() {
-      return new Promise(function(resolve) {
-        creator.update('12/7/37', i.toString());
-        qx.event.Timer.once(function () {
-          check(i - 1);
-          i++;
-          resolve();
-        }, this, 10);
-      });
-    }).then(function() {
-      return new Promise(function(resolve) {
-        creator.update('12/7/37', i.toString());
-        qx.event.Timer.once(function () {
-          check(i - 1);
-          i++;
-          resolve();
-        }, this, 10);
-      });
-    }).then(done).catch(done.fail);
+      await waitForPressed(i - 1);
+      check(i - 1);
+    }
   });
 
   it('should trigger the multitrigger action', function() {

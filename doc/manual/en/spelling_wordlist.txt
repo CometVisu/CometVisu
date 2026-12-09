@@ -427,3 +427,6 @@ owm
 DDTHH
 macOS
 Wakabayashi
+subfolders
+WebP
+embeddable

@@ -1112,3 +1112,9 @@ Brotkrumennavigation
 Scrollbereiche
 macOS
 Busfreigaben
+WebP
+Cross
+einbettbares
+Streams
+HLS
+url
