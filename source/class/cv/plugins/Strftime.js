@@ -50,10 +50,6 @@ qx.Class.define('cv.plugins.Strftime', {
   ******************************************************
   */
   statics: {
-    __elements: {},
-    __internalCounter: 0,
-    __timer: null,
-
     /**
      * Parses the widgets XML configuration and extracts the given information
      * to a simple key/value map.
@@ -79,19 +75,6 @@ qx.Class.define('cv.plugins.Strftime', {
         lang: { target: 'locale' },
         format: { default: '%c' }
       };
-    },
-
-    uniqid() {
-      return this.__internalCounter++;
-    },
-
-    startTimer() {
-      if (!this.__timer) {
-        this.__timer = new qx.event.Timer(1000);
-      }
-      if (!this.__timer.isEnabled()) {
-        this.__timer.start();
-      }
     }
   },
 
@@ -101,7 +84,7 @@ qx.Class.define('cv.plugins.Strftime', {
   ******************************************************
   */
   members: {
-    __timerStarted: false,
+    __stopClock: null,
     __valueElement: null,
 
     _getInnerDomString() {
@@ -119,15 +102,7 @@ qx.Class.define('cv.plugins.Strftime', {
 
     // overridden
     _onDomReady() {
-      this.self(arguments).startTimer();
-      this.self(arguments).__timer.addListener('interval', this.__update, this);
-    },
-
-    __update() {
-      const elem = this.getValueElement();
-      const d = new Date();
-      d.locale = this.getLocale();
-      elem.innerText = d.strftime(this.getFormat());
+      this.__stopClock = cv.util.Time.startClock(this.getValueElement(), this.getFormat(), this.getLocale());
     }
   },
 
@@ -137,7 +112,10 @@ qx.Class.define('cv.plugins.Strftime', {
   ******************************************************
   */
   destruct() {
-    this.self(arguments).__timer.removeListener('interval', this.__update, this);
+    if (this.__stopClock) {
+      this.__stopClock();
+      this.__stopClock = null;
+    }
   },
 
   defer(statics) {

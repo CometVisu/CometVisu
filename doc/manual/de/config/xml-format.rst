@@ -436,3 +436,25 @@ werden:
 
 Damit ist die visu_config.xml vollständig und kann auf den Server
 übertragen werden.
+
+Datum und Uhrzeit in der oberen Leiste
+--------------------------------------
+
+Das optionale Attribut ``nav_datetime`` am ``<pages>``-Element zeigt ein
+laufendes Datum und/oder eine Uhrzeit in der oberen Leiste neben der
+Breadcrumb-Navigation an. Der Wert ist ein strftime-Muster, sodass Inhalt und
+Format vollständig über die Konfiguration gesteuert werden:
+
+.. code-block:: xml
+
+    <pages design="pure" nav_datetime="%d.%m.%Y %H:%M:%S">
+
+- ``%H:%M`` - Uhrzeit ohne Sekunden
+- ``%H:%M:%S`` - Uhrzeit mit Sekunden
+- ``%d.%m.%Y`` - nur das Datum
+- ``%A, %d.%m.%Y %H:%M`` - Wochentag, Datum und Uhrzeit
+
+Ohne dieses Attribut wird kein Datum und keine Uhrzeit angezeigt. Der Wert wird
+jede Sekunde aktualisiert, wenn das Format Sekunden enthält, sonst einmal pro
+Minute. Die Formatangaben entsprechen denen des :ref:`strftime-Widgets
+<strftime>`.
