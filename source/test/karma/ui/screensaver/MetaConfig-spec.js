@@ -34,8 +34,8 @@ describe('testing the screen saver meta configuration', function () {
 
       expect(cv.Config.configSettings.screenSavers.map(entry => entry.name)).toEqual(['clock', 'fireworks']);
       expect(cv.Config.configSettings.screenSavers[0].delay).toBe(45);
-      expect(cv.Config.configSettings.burnInInterval).toBe(120);
-      expect(cv.Config.configSettings.burnInRadius).toBe(2);
+      expect(cv.Config.configSettings.burnIn.interval).toBe(120);
+      expect(cv.Config.configSettings.burnIn.radius).toBe(2);
     } finally {
       cv.Config.configSettings = settings;
     }

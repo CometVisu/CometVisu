@@ -258,6 +258,10 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
           while ((child = configElement.firstElementChild)) {
             target.appendChild(child);
           }
+          // Burn-in protection normally initialises itself through the
+          // <cv-burn-in> web component. When it is switched on only through
+          // the burn_in URL parameter, no such element exists, so start it
+          // here explicitly.
           if (cv.Config.burnIn === true && !target.querySelector(':scope > cv-meta > cv-burn-in')) {
             cv.ui.BurnInProtection.getInstance().init();
           }

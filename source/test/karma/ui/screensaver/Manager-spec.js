@@ -32,9 +32,6 @@ describe('testing the screen saver manager', function () {
     settings.screensaverOptions = undefined;
     settings.screenSavers = undefined;
     settings.burnIn = undefined;
-    settings.burnInInterval = undefined;
-    settings.burnInRadius = undefined;
-    settings.burnInRespectReducedMotion = undefined;
   };
 
   const cleanDom = function () {

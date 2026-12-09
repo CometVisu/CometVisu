@@ -188,13 +188,9 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
         cv.Config.ackTimeout = parseInt(pagesElement.getAttribute('ack_timeout'), 10);
       }
 
-      settings.screenSavers = Array.from(pagesElement.querySelectorAll(':scope > meta > screensaver'), element =>
-        cv.ui.screensaver.Manager.parseScreenSaverConfig(element)
-      );
-      const burnIn = pagesElement.querySelector(':scope > meta > burn-in');
-      if (burnIn) {
-        Object.assign(settings, cv.ui.BurnInProtection.parseConfig(burnIn));
-      }
+      const meta = pagesElement.querySelector(':scope > meta');
+      settings.screenSavers = cv.ui.screensaver.Manager.parseConfig(meta);
+      settings.burnIn = cv.ui.BurnInProtection.parseConfig(meta);
 
       const globalClass = pagesElement.getAttribute('class');
       if (globalClass !== null) {

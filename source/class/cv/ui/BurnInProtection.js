@@ -25,8 +25,8 @@
  * The actual shifting is done by
  * the independent {@link cv.util.PixelShift} utility.
  *
- * Configured through a `<burn-in>` element in the meta section (or the
- * `burn_in` URL parameter).
+ * Configured through a `<burn-in>` element (Pure) or `<cv-burn-in>` element
+ * (Tile) in the meta section, or the `burn_in` URL parameter.
  */
 qx.Class.define('cv.ui.BurnInProtection', {
   extend: qx.core.Object,
@@ -113,27 +113,24 @@ qx.Class.define('cv.ui.BurnInProtection', {
   */
   statics: {
     /**
-     * Read a `<burn-in>` configuration element.
+     * Collect the burn-in configuration from a meta element.
+     * Recognises both the Pure `<burn-in>` and the Tile `<cv-burn-in>` element
+     * so both structures share the same configuration parser.
      *
-     * @param element {Element} the `<burn-in>` element
-     * @return {Object|null} parsed settings
+     * @param metaElement {Element?} the `<meta>` / `<cv-meta>` element
+     * @return {Object|null} normalised options or `null` when not configured
      */
-    parseConfig(element) {
-      if (!element) {
-        return null;
-      }
-      const options = this.readOptions(element);
-      return {
-        burnIn: options.enabled,
-        burnInInterval: options.interval,
-        burnInRadius: options.radius,
-        burnInRespectReducedMotion: options.respectReducedMotion,
-        burnInTarget: options.targetSelector,
-        burnInWhitelist: options.whitelist,
-        burnInBlacklist: options.blacklist
-      };
+    parseConfig(metaElement) {
+      const element = metaElement?.querySelector(':scope > burn-in, :scope > cv-burn-in');
+      return element ? this.readOptions(element) : null;
     },
 
+    /**
+     * Read a `<burn-in>` / `<cv-burn-in>` element into normalised options.
+     *
+     * @param element {Element} the burn-in element
+     * @return {Object} normalised options
+     */
     readOptions(element) {
       const interval = element.getAttribute('interval');
       const radius = element.getAttribute('radius');
@@ -162,39 +159,43 @@ qx.Class.define('cv.ui.BurnInProtection', {
     __onMotionPreferenceChange: null,
 
     /**
-     * Configure and enable the burn-in protection. Reads the settings from
-     * {@link cv.Config} when not given explicitly.
+     * Configure and enable the burn-in protection. Without explicit settings
+     * the options stored as `configSettings.burnIn` are used; the `burn_in`
+     * URL parameter takes precedence over both.
      *
-     * @param settings {Object?} optional overrides
+     * @param settings {Object?} normalised options (see {@link #readOptions})
      * @return {cv.ui.BurnInProtection} this
      */
     init(settings) {
       this.destroy();
-      settings = settings || {};
       const config = cv.Config.configSettings || {};
-      const enabled = cv.Config.burnIn ?? settings.enabled ?? config.burnIn;
+      // Tile passes the options of its <cv-burn-in> element; Pure stores them
+      // as `configSettings.burnIn`. The `burn_in` URL parameter overrides the
+      // enabled state in both cases.
+      const stored = settings || config.burnIn || {};
+      const enabled = cv.Config.burnIn ?? stored.enabled ?? false;
       this.setEnabled(enabled === true || enabled === 'true');
       if (!this.isEnabled()) {
         return this;
       }
 
-      this.setWhitelist((settings.whitelist ?? config.burnInWhitelist) || null);
-      this.setBlacklist((settings.blacklist ?? config.burnInBlacklist) || null);
+      this.setWhitelist(stored.whitelist || null);
+      this.setBlacklist(stored.blacklist || null);
       if (cv.Config.burnIn !== true &&
           !cv.util.ClientFilter.isAllowed(cv.Config.clientID, this.getWhitelist(), this.getBlacklist())) {
         this.destroy();
         return this;
       }
 
-      const interval = settings.interval ?? config.burnInInterval ?? 300;
+      const interval = stored.interval ?? 300;
       this.setInterval(Math.round(parseFloat(interval) * 1000));
 
-      const radius = settings.radius ?? config.burnInRadius ?? 4;
+      const radius = stored.radius ?? 4;
       this.setRadius(parseInt(radius, 10));
 
-      const respect = settings.respectReducedMotion ?? config.burnInRespectReducedMotion ?? true;
+      const respect = stored.respectReducedMotion ?? true;
       this.setRespectReducedMotion(respect === true || respect === 'true');
-      this.setTargetSelector((settings.targetSelector ?? config.burnInTarget) || 'body');
+      this.setTargetSelector(stored.targetSelector || 'body');
 
       const target = this._resolveTarget();
       if (!target) {

@@ -22,12 +22,8 @@ qx.Class.define('cv.ui.structure.tile.elements.BurnIn', {
 
   members: {
     _init() {
-      cv.TemplateEngine.getInstance().executeWhenDomFinished(() => {
-        if (this.isConnected()) {
-          const protection = cv.ui.BurnInProtection;
-          protection.getInstance().init(protection.readOptions(this._element));
-        }
-      });
+      const protection = cv.ui.BurnInProtection;
+      protection.getInstance().init(protection.readOptions(this._element));
     },
 
     _disconnected() {

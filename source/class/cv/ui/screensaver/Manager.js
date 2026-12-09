@@ -202,10 +202,28 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     },
 
     /**
-     * Read a `<screensaver>` configuration element into a configured saver
-     * entry.
+     * Collect all screen saver entries of a meta element.
+     * Recognises both the Pure `<screensaver>` and the Tile `<cv-screensaver>`
+     * elements so both structures share the same configuration parser.
      *
-     * @param element {Element} the `<screensaver>` element
+     * @param metaElement {Element?} the `<meta>` / `<cv-meta>` element
+     * @return {Array<Object>} configured screen saver entries
+     */
+    parseConfig(metaElement) {
+      if (!metaElement) {
+        return [];
+      }
+      return Array.from(
+        metaElement.querySelectorAll(':scope > screensaver, :scope > cv-screensaver')
+      ).map(element => this.parseScreenSaverConfig(element));
+    },
+
+    /**
+     * Read a `<screensaver>` configuration element into a configured saver
+     * entry. Works for the Pure `<screensaver>`/`<address>` and the Tile
+     * `<cv-screensaver>`/`<cv-address>` markup.
+     *
+     * @param element {Element} the screen saver element
      * @return {Object|null} `{ name, priority, from, to, values, delay, message, options }`
      */
     parseScreenSaverConfig(element) {
