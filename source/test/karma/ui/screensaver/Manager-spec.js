@@ -203,6 +203,9 @@ describe('testing the screen saver manager', function () {
       jasmine.clock().tick(1000);
 
       expect(button()).not.toBeNull();
+
+      expect(button()?.querySelector('.icon')).not.toBeNull();
+
       button()?.click();
 
       expect(manager.getActiveScreenSaver()).toBe('black');
@@ -681,6 +684,34 @@ describe('testing the screen saver manager', function () {
   });
 
   it('respects the idle delay when re-starting within a time window', function () {
+    jasmine.clock().mockDate(new Date(2026, 11, 9, 18, 4, 50));
+    manager.init({
+      idleTime: 45,
+      configuredScreenSavers: [
+        { name: 'fireworks', priority: 0, from: '18:05', to: '19:05', countdown: 10, delay: 15 }
+      ]
+    });
+
+    // the `from` time triggers the saver once at the window start
+    jasmine.clock().tick(10000);
+
+    expect(manager.getActiveScreenSaver()).toBe('fireworks');
+
+    manager.hide();
+
+    expect(manager.isVisible()).toBe(false);
+
+    jasmine.clock().tick(14000);
+
+    expect(manager.isVisible()).toBe(false);
+
+    jasmine.clock().tick(2000);
+
+    expect(manager.isVisible()).toBe(true);
+    expect(manager.getActiveScreenSaver()).toBe('fireworks');
+  });
+
+  it('waits for the idle delay when loading inside an open window', function () {
     jasmine.clock().mockDate(new Date(2026, 11, 9, 18, 30, 0));
     manager.init({
       idleTime: 45,
@@ -689,11 +720,7 @@ describe('testing the screen saver manager', function () {
       ]
     });
 
-    // the `from` time triggers the saver inside the window
-    expect(manager.getActiveScreenSaver()).toBe('fireworks');
-
-    manager.hide();
-
+    // `from` already passed when the Visu loaded, so it must not trigger now
     expect(manager.isVisible()).toBe(false);
 
     jasmine.clock().tick(14000);

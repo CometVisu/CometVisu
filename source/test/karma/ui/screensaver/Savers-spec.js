@@ -544,7 +544,18 @@ describe('testing the screen saver implementations', function () {
       const context = canvas.getContext('2d');
       const drawRocket = spyOn(context, 'arc').and.callThrough();
       frame(1000);
+
       expect(drawRocket.calls.count()).toBeGreaterThan(0);
+
+      // frames within the ~30 fps interval are skipped
+      const firstFrameCalls = drawRocket.calls.count();
+      frame(1010);
+
+      expect(drawRocket.calls.count()).toBe(firstFrameCalls);
+
+      frame(1050);
+
+      expect(drawRocket.calls.count()).toBeGreaterThan(firstFrameCalls);
     } finally {
       saver.destroy();
     }

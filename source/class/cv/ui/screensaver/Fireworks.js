@@ -50,14 +50,24 @@ qx.Class.define('cv.ui.screensaver.Fireworks', {
       root.classList.toggle('is-static', !animate);
 
       const start = performance.now();
+      // Limit to ~30 fps: the fireworks are soft glows, so extra frames only
+      // cost CPU/GPU without a visible benefit (especially on 120 Hz panels).
+      const minFrameMs = 1000 / 30;
+      let previousTime;
       const display = { rockets: [], bursts: [], nextLaunch: 0 };
       const frame = now => {
         this.__frame = null;
-        const elapsed = (now - start) / 1000;
-        if (animate) {
-          this.__drawSky(canvas, context, display, elapsed);
-          this.__frame = window.requestAnimationFrame(frame);
+        if (!animate) {
+          return;
         }
+        if (previousTime !== undefined && now - previousTime < minFrameMs) {
+          this.__frame = window.requestAnimationFrame(frame);
+          return;
+        }
+        previousTime = now;
+        const elapsed = (now - start) / 1000;
+        this.__drawSky(canvas, context, display, elapsed);
+        this.__frame = window.requestAnimationFrame(frame);
       };
       if (animate) {
         this.__frame = window.requestAnimationFrame(frame);
@@ -78,7 +88,7 @@ qx.Class.define('cv.ui.screensaver.Fireworks', {
       if (!width || !height) {
         return;
       }
-      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      const scale = Math.min(window.devicePixelRatio || 1, 1.5);
       const pixelWidth = Math.round(width * scale);
       const pixelHeight = Math.round(height * scale);
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {

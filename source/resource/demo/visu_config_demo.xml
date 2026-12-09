@@ -145,7 +145,7 @@
     <screensaver name="black" delay="10" priority="10"/>
     -->
     <screensaver name="fireworks" delay="15" priority="0" button="true"
-            from="18:05" to="19:05"
+            from="18:05" to="23:05"
              message="Happy New Year" countdown="true"/>
     <!--
     <screensaver name="snowfall" delay="5"/>

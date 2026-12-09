@@ -359,6 +359,19 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       }
       this.setConfiguredScreenSavers(entries);
 
+      // A window that is already open when the Visu loads had its `from` time
+      // pass earlier, so it must not trigger immediately. Marking it as
+      // triggered makes only the normal idle delay apply inside the window.
+      const loadedAt = Date.now();
+      for (const entry of entries) {
+        if (entry.from && entry.to) {
+          const window = this.__getRuleWindow(entry, new Date(loadedAt));
+          if (window && window.start <= loadedAt) {
+            this.__triggered.set(entry, window.start);
+          }
+        }
+      }
+
       // fallback default name
       let defaultScreenSaver = settings.defaultScreenSaver ?? config.screensaver;
       if (!defaultScreenSaver) {
@@ -664,10 +677,10 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         button.className = 'cv-screensaver-start';
         button.setAttribute('aria-label', qx.locale.Manager.tr('Start screen saver'));
         button.setAttribute('title', qx.locale.Manager.tr('Start screen saver'));
-        const icon = document.createElement('i');
-        icon.className = 'icon ri-play-line';
-        icon.setAttribute('aria-hidden', 'true');
-        button.appendChild(icon);
+        const iconHtml = cv.IconHandler.getInstance().getIconElement(
+          'audio_play', null, null, null, '', '', true);
+        button.innerHTML = iconHtml || '';
+        button.firstElementChild?.setAttribute('aria-hidden', 'true');
         button.addEventListener('click', () => {
           const current = this.__getSelection(new Date(), -Infinity, true).entry;
           if (current?.button) {

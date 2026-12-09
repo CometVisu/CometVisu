@@ -1073,12 +1073,12 @@ pre.inline { display: inline-block; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--defaultButtonSize, 2em);
-  height: var(--defaultButtonSize, 2em);
-  margin-inline: auto 0.6em;
+  width: var(--cv-screensaver-start-size, 1.6em);
+  height: var(--cv-screensaver-start-size, 1.6em);
+  margin-inline: auto 0.4em;
   padding: 0;
   border: 1px solid currentColor;
-  border-radius: var(--spacing, 0.35em);
+  border-radius: var(--spacing, 0.25em);
   background: var(--buttonBackground, transparent);
   color: inherit;
   font: inherit;
@@ -1096,7 +1096,7 @@ pre.inline { display: inline-block; }
 }
 
 .cv-screensaver-start .icon {
-  font-size: 1.4em;
+  font-size: var(--cv-screensaver-start-icon-size, 0.9em);
   margin: 0;
 }
 
