@@ -41,6 +41,7 @@ qx.Class.define('cv.ui.manager.model.schema.DocumentationMapping', {
       'custom-css': '/1.1/manual/#custom-css',
       'custom-cssrules': '/1.1/manual/#custom-cssrules',
       'custom-plugins': '/1.1/manual/#custom-plugins',
+      'custom-screen-savers': '/1.1/manual/#custom-screen-savers',
       'customizing': '/1.1/manual/#customizing',
       'cv-installation-in-terminal': '/1.1/manual/#cv-installation-in-terminal',
       'designtoggle': '/1.1/manual/#designtoggle',

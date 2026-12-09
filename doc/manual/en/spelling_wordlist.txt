@@ -430,3 +430,5 @@ Wakabayashi
 subfolders
 WebP
 embeddable
+MyScreenSaver
+Screensavers

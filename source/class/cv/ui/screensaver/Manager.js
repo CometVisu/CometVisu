@@ -232,7 +232,8 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         };
         if (role === 'enable' || role === 'trigger') {
           controls[role + 'Address'] = reading;
-        } else if (name === 'clock') {
+        } else {
+          // value address for the clock and for custom screen savers
           valueAddresses.push({ ...reading, label: role });
         }
       }

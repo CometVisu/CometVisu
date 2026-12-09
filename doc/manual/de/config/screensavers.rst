@@ -278,6 +278,9 @@ verwendet werden.
 Ist auf dem Gerät die Bedienungshilfe zum Reduzieren von Bewegung aktiv,
 können Bildschirmschoner vereinfacht oder als Standbild erscheinen.
 
+Zusätzliche Bildschirmschoner lassen sich durch ein eigenständiges Plugin
+ergänzen. Siehe :ref:`eigene Bildschirmschoner <custom_screen_savers>`.
+
 Start über die Kopfzeile
 ------------------------
 

@@ -264,6 +264,9 @@ In ``options``, ``jack-o-lantern=true`` adds the pumpkins and
 If the device is set to reduce motion in its accessibility settings,
 some screen savers use less motion or show a still scene.
 
+Additional screen savers can be added by extending CometVisu with a
+standalone plugin. See :ref:`custom screen savers <custom_screen_savers>`.
+
 Start button
 ------------
 

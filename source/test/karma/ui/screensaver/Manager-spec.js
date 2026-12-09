@@ -98,6 +98,7 @@ describe('testing the screen saver manager', function () {
       const addAddress = spyOn(model, 'addAddress').and.callThrough();
 
       SaverManager.registerAddresses([config]);
+
       expect(addAddress).toHaveBeenCalledWith('1/2/3', 'cv-screensaver', 'clock-test');
       expect(addAddress).toHaveBeenCalledWith('1/2/4', 'cv-screensaver', null);
       expect(addAddress).toHaveBeenCalledWith('1/2/5', 'cv-screensaver', null);
@@ -108,12 +109,16 @@ describe('testing the screen saver manager', function () {
       manager.trigger('clock');
 
       const values = document.querySelector('.cv-screensaver-values');
+
       expect(values?.textContent).toBe('Outside: 1 °C / Inside:  °C');
       model.onUpdate('1/2/3', '0000');
+
       expect(values?.textContent).toBe('Outside: 1 °C / Inside:  °C');
       model.onUpdate('1/2/4', '00c8');
+
       expect(values?.textContent).toBe('Outside: 1 °C / Inside: 2 °C');
       manager.hide();
+
       expect(model.getStateListener('clock-test')['1/2/3']).toBeUndefined();
       model.setState('1/2/3', undefined, 'clock-test');
       model.setState('1/2/4', undefined);
@@ -138,6 +143,24 @@ describe('testing the screen saver manager', function () {
     expect(config.options.message).toBe('Hi');
   });
 
+  it('collects value addresses for custom screen savers', function () {
+    const xml = new DOMParser().parseFromString(
+      '<screensaver name="my">' +
+        '<address variant="outside" transform="DPT:9.001" mode="read">1/2/3</address>' +
+        '<address variant="enable" transform="DPT:1.001" mode="read">1/2/4</address>' +
+      '</screensaver>',
+      'application/xml'
+    );
+
+    const config = cv.ui.screensaver.Manager.parseScreenSaverConfig(xml.documentElement);
+
+    expect(config.valueAddresses.length).toBe(1);
+    expect(config.valueAddresses[0].address).toBe('1/2/3');
+    expect(config.valueAddresses[0].label).toBe('outside');
+    expect(config.valueAddresses[0].transform).toBe('DPT:9.001');
+    expect(config.enableAddress.address).toBe('1/2/4');
+  });
+
   it('registers all built-in screen savers', function () {
     expect(manager.getRegisteredScreenSavers()).toEqual(
       jasmine.arrayContaining(['clock', 'black', 'slideshow', 'video', 'snowfall', 'fireworks', 'scary'])
@@ -156,12 +179,16 @@ describe('testing the screen saver manager', function () {
         { name: 'black', delay: 600, priority: 0, button: true, from: '10-31T20:00', to: '10-31T20:01' }
       ] });
       const button = () => bar.querySelector('.cv-screensaver-start');
+
       expect(button()).toBeNull();
       jasmine.clock().tick(1000);
+
       expect(button()).not.toBeNull();
       button()?.click();
+
       expect(manager.getActiveScreenSaver()).toBe('black');
       jasmine.clock().tick(60000);
+
       expect(button()).toBeNull();
     } finally {
       bar.remove();
@@ -186,18 +213,24 @@ describe('testing the screen saver manager', function () {
       ] });
 
       model.onUpdate(trigger, '01', backend);
+
       expect(manager.isVisible()).toBe(false);
       model.onUpdate(enable, '01', backend);
+
       expect(manager.isVisible()).toBe(false);
       model.onUpdate(trigger, '01');
+
       expect(manager.isVisible()).toBe(false);
       model.onUpdate(trigger, '01', backend);
+
       expect(manager.getActiveScreenSaver()).toBe('black');
       model.onUpdate(enable, '00', backend);
+
       expect(manager.isVisible()).toBe(false);
       manager.destroy();
       model.onUpdate(enable, '01', backend);
       model.onUpdate(trigger, '01', backend);
+
       expect(manager.isVisible()).toBe(false);
     });
   }
@@ -206,8 +239,10 @@ describe('testing the screen saver manager', function () {
     manager.init({ configuredScreenSavers: [
       { name: 'black', delay: 600, triggerAddress: { address: 'screensaver-uncached-test-trigger', transform: 'raw' } }
     ] });
+
     expect(manager.isVisible()).toBe(false);
     cv.data.Model.getInstance().onUpdate('screensaver-uncached-test-trigger', 'ON');
+
     expect(manager.getActiveScreenSaver()).toBe('black');
   });
 
@@ -216,6 +251,7 @@ describe('testing the screen saver manager', function () {
 
     expect(manager.isEnabled()).toBe(false);
     manager.show();
+
     expect(manager.isVisible()).toBe(false);
     expect(document.querySelector('#cv-screensaver-overlay')).toBeNull();
   });
@@ -237,10 +273,13 @@ describe('testing the screen saver manager', function () {
     for (const clientID of ['phone', 'panel-kitchen', 'panel-hall']) {
       cv.Config.clientID = clientID;
       manager.init();
+
       expect(manager.isEnabled()).toBe(true);
       jasmine.clock().tick(45000);
+
       expect(manager.isVisible()).toBe(clientID === 'panel-hall');
     }
+
     expect(manager.getActiveScreenSaver()).toBe('black');
   });
 
@@ -248,11 +287,13 @@ describe('testing the screen saver manager', function () {
     cv.Config.configSettings.screenSavers = [{ name: 'black' }];
     manager.init();
     jasmine.clock().tick(45000);
+
     expect(manager.isVisible()).toBe(true);
 
     cv.Config.screensaver = false;
     manager.init();
     manager.trigger('black');
+
     expect(manager.isEnabled()).toBe(false);
     expect(manager.isVisible()).toBe(false);
   });
@@ -267,8 +308,10 @@ describe('testing the screen saver manager', function () {
     manager.init();
 
     jasmine.clock().tick(1000);
+
     expect(manager.getActiveScreenSaver()).toBe('clock');
     jasmine.clock().tick(1000);
+
     expect(manager.getActiveScreenSaver()).toBe('black');
   });
 
@@ -284,12 +327,14 @@ describe('testing the screen saver manager', function () {
     expect(manager.isVisible()).toBe(true);
     expect(manager.getActiveScreenSaver()).toBe('clock');
     const root = document.querySelector('#cv-screensaver-overlay');
+
     expect(root).not.toBeNull();
     expect(document.body.classList.contains('cv-screensaver-active')).toBe(true);
     expect(root.querySelector('.cv-screensaver-time').textContent.length).toBeGreaterThan(0);
     expect(root.querySelector('.cv-screensaver-label').textContent).toBe('Outside');
 
     cv.data.Model.getInstance().onUpdate('1/2/3', '23.0');
+
     expect(root.querySelector('.cv-screensaver-value-text').textContent).toBe('23.0');
   });
 
@@ -314,12 +359,16 @@ describe('testing the screen saver manager', function () {
     manager.init();
 
     jasmine.clock().tick(29999);
+
     expect(manager.isVisible()).toBe(false);
     jasmine.clock().tick(1);
+
     expect(manager.getActiveScreenSaver()).toBe('clock');
     jasmine.clock().tick(269999);
+
     expect(manager.getActiveScreenSaver()).toBe('clock');
     jasmine.clock().tick(1);
+
     expect(manager.getActiveScreenSaver()).toBe('black');
   });
 
@@ -334,13 +383,17 @@ describe('testing the screen saver manager', function () {
 
     jasmine.clock().tick(9999);
     window.dispatchEvent(new KeyboardEvent('keydown'));
+
     expect(manager.isVisible()).toBe(false);
     jasmine.clock().tick(1);
+
     expect(manager.getActiveScreenSaver()).toBe('fireworks');
     window.dispatchEvent(new KeyboardEvent('keydown'));
     jasmine.clock().tick(30000);
+
     expect(manager.getActiveScreenSaver()).toBe('clock');
     jasmine.clock().tick(270000);
+
     expect(manager.getActiveScreenSaver()).toBe('black');
   });
 
@@ -373,16 +426,20 @@ describe('testing the screen saver manager', function () {
     const select = () => manager._selectConfiguredScreenSaver(new Date(2026, 11, 24, 12, 0));
 
     cv.Config.clientID = 'panel-1';
+
     expect(select().name).toBe('clock');
 
     cv.Config.clientID = 'mobile-2';
+
     expect(select().name).toBe('black');
 
     cv.Config.clientID = 'other';
+
     expect(select()).toBeNull();
 
     // a filtered entry cannot be triggered manually on a non-matching client
     manager.trigger('clock');
+
     expect(manager.isVisible()).toBe(false);
   });
 
@@ -397,11 +454,13 @@ describe('testing the screen saver manager', function () {
     });
 
     jasmine.clock().tick(10000);
+
     expect(manager.isVisible()).toBe(true);
     expect(manager.getActiveScreenSaver()).toBe('fireworks');
     expect(document.querySelector('.cv-screensaver-fireworks')).not.toBeNull();
 
     jasmine.clock().tick(60000);
+
     expect(manager.isVisible()).toBe(true);
     expect(manager.getActiveScreenSaver()).toBe('clock');
   });
@@ -416,9 +475,11 @@ describe('testing the screen saver manager', function () {
     });
 
     const active = manager._selectConfiguredScreenSaver(new Date(2027, 0, 1, 0, 1));
+
     expect(active.name).toBe('fireworks');
 
     const inactive = manager._selectConfiguredScreenSaver(new Date(2026, 11, 31, 22, 0));
+
     expect(inactive.name).toBe('clock');
   });
 
@@ -440,10 +501,13 @@ describe('testing the screen saver manager', function () {
 
     const message = () => document.querySelector('.cv-screensaver-fireworks-message').textContent;
     jasmine.clock().tick(45000);
+
     expect(message()).toBe('Default');
     jasmine.clock().tick(15000);
+
     expect(message()).toBe('Holiday');
     jasmine.clock().tick(60000);
+
     expect(message()).toBe('Default');
   });
 
@@ -451,13 +515,18 @@ describe('testing the screen saver manager', function () {
     manager.init({ idleTime: 45 });
 
     manager.trigger('fireworks');
+
     expect(manager.getActiveScreenSaver()).toBe('fireworks');
 
     manager.setActiveScreenSaver('clock');
+
     expect(manager.getActiveScreenSaver()).toBe('clock');
   });
 
   it('allows registering additional screen savers', function () {
+    /**
+     *
+     */
     function FakeSaver() {}
     FakeSaver.prototype.init = function () {};
     FakeSaver.prototype.show = function (container) {
@@ -507,6 +576,7 @@ describe('testing the screen saver manager', function () {
     manager.show();
 
     const overlay = document.querySelector('#cv-screensaver-overlay');
+
     expect(overlay.getAttribute('data-screensaver')).toBe('clock');
     expect(overlay).not.toHaveClass('no-blend');
   });
@@ -523,6 +593,7 @@ describe('testing the screen saver manager', function () {
 
     try {
       const { left, top } = badge.getBoundingClientRect();
+
       expect(document.elementFromPoint(left + 25, top + 25)).toBe(badge);
       manager.init({ idleTime: 45 });
       manager.trigger('black');
@@ -538,11 +609,15 @@ describe('testing the screen saver manager', function () {
     manager.trigger('snowfall');
 
     const overlay = document.getElementById('cv-screensaver-overlay');
+
     expect(getComputedStyle(overlay).backgroundColor).toBe('rgba(0, 0, 0, 0.24)');
     expect(getComputedStyle(overlay).cursor).not.toBe('none');
   });
 
   it('lets a screen saver opt out of the blend-in', function () {
+    /**
+     *
+     */
     function NoBlendSaver() {}
     NoBlendSaver.prototype.init = function () {};
     NoBlendSaver.prototype.show = function (container) {
@@ -559,6 +634,7 @@ describe('testing the screen saver manager', function () {
     manager.trigger('noblend');
 
     const overlay = document.querySelector('#cv-screensaver-overlay');
+
     expect(overlay).toHaveClass('no-blend');
     expect(overlay).toHaveClass('cv-screensaver-visible');
   });
@@ -567,10 +643,12 @@ describe('testing the screen saver manager', function () {
     manager.init({ idleTime: 45 });
 
     manager.trigger('black');
+
     expect(manager.getActiveScreenSaver()).toBe('black');
     expect(document.querySelector('.cv-screensaver-black')).not.toBeNull();
 
     manager.trigger('snowfall');
+
     expect(manager.getActiveScreenSaver()).toBe('snowfall');
     expect(document.querySelector('.cv-screensaver-snowfall')).not.toBeNull();
   });
@@ -587,9 +665,11 @@ describe('testing the screen saver manager', function () {
 
     expect(manager.getActiveScreenSaver()).toBe('slideshow');
     const root = document.querySelector('.cv-screensaver-slideshow');
+
     expect(root).not.toBeNull();
     expect(root).toHaveClass('hard');
     const slides = root.querySelectorAll('.cv-screensaver-slide');
+
     expect(slides.length).toBe(2);
     expect(['a.jpg', 'b.jpg', 'c.jpg']).toContain(slides[0].getAttribute('src'));
   });
@@ -606,6 +686,7 @@ describe('testing the screen saver manager', function () {
 
     const click = new Event('click', { bubbles: true, cancelable: true });
     document.body.dispatchEvent(click);
+
     expect(click.defaultPrevented).toBe(true);
   });
 

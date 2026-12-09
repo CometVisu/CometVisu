@@ -15,7 +15,8 @@ degree of complexity - are described in detail.
 3.    Widgets with ``class``    Appearance     Many widgets can be customized by adding the ``class`` attribute and matching CSS rules.
 4.    Write own Design          Appearance     If additional CSS rules are not enough, a new design can be created.
 5.    Write own Widgets         Content        Add new widgets through plugins.
-6.    Write own Structure       Content        The conversion of the configuration files into HTML code can be completely changed by creating a new structure.
+6.    Write own Screensavers    Content        Add new screen savers through standalone plugins.
+7.    Write own Structure       Content        The conversion of the configuration files into HTML code can be completely changed by creating a new structure.
 ===   ======================    ===========    ===================================================
 
 
@@ -334,6 +335,81 @@ stand-alone plugin, it must be specified with the attributes
 ``type="js" content="plugin"``. If this does not happen,
 it can happen that the file is loaded at the wrong time and
 can not be used due to an error.
+
+
+.. _custom_screen_savers:
+
+Write your own screen savers
+----------------------------
+
+Additional screen savers can be added without building CometVisu, in the same
+way as standalone widget plugins described above. A JavaScript file defines
+the screen saver and registers it with the screen saver manager.
+
+A screen saver is a class that CometVisu creates for each activation. It must
+provide ``init(config)``, ``show(container)``, ``hide()`` and ``destroy()``
+and may provide ``shouldBlendIn()``. The simplest way is to extend
+``cv.ui.screensaver.AbstractScreenSaver`` and implement
+``_createContent(container)``. Timers and listeners are released in
+``_onHide()``.
+
+The manager passes the entry's ``options`` and ``message`` to ``init``. If the
+entry has ``<address>``/``<cv-address>`` children or a ``values`` attribute,
+the readings are available as ``config.values``, an array of
+``{ address, label }`` entries. Entries taken from address elements also
+carry ``transform`` and ``backend``. Subscribe to them with
+``cv.data.Model.getInstance().addUpdateListener(...)``.
+
+.. code-block:: javascript
+    :caption: resource/config/media/MyScreenSaver.js
+
+    qx.Class.define('cv.ui.screensaver.MyScreenSaver', {
+      extend: cv.ui.screensaver.AbstractScreenSaver,
+
+      members: {
+        _createContent(container) {
+          const root = document.createElement('div');
+          root.className = 'my-screen-saver';
+          root.textContent = this.getConfig().message || 'Hello';
+          return root;
+        }
+      },
+
+      defer(statics) {
+        cv.ui.screensaver.Manager.getInstance().registerScreenSaver('my', statics);
+      }
+    });
+
+Load the file from the configuration. In the Pure structure, add it to the
+``<files>`` element with ``type="js" content="plugin"``:
+
+.. code-block:: xml
+
+    <meta>
+        <files>
+            <file type="js" content="plugin">resource/config/media/MyScreenSaver.js</file>
+        </files>
+    </meta>
+
+In the Tile structure, use ``<cv-loader>``:
+
+.. code-block:: xml
+
+    <cv-meta>
+        <cv-loader type="js" src="resource/config/media/MyScreenSaver.js"/>
+    </cv-meta>
+
+Then refer to the registered name in a ``<screensaver>`` entry:
+
+.. code-block:: xml
+
+    <screensaver name="my" delay="60" message="Hello from my screen saver"/>
+
+See :ref:`screen savers <xml-format_screensaver>` for the available entries
+and attributes. The file ``resource/config/screensaver_custom.js`` contains a
+complete example that also displays a bus value. Like standalone widget
+plugins, custom screen savers are not part of CometVisu and are not checked
+for compatibility with future versions.
 
 
 Write your own structure

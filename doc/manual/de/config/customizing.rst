@@ -14,7 +14,8 @@ werden die verschiedenen Möglichkeiten - sortiert nach Komplexitätsgrad - im D
 3.    Widgets durch ``class``          Optisch             Viele Widgets können individualisiert werden durch Hinzufügen des ``class`` Attributs und dazu passenden CSS-Regeln.
 4.    Eigenes Design schreiben         Optisch             Sollten zusätzliche CSS-Regeln nicht ausreichen, kann ein neues Design erstellt werden.
 5.    Eigene Widgets schreiben         Inhaltlich          Hinzufügen neuer Widgets durch Plugins.
-6.    Eigene Struktur schreiben        Inhaltlich          Die Umwandlung der Konfigurationsdateien in HTML-Code, kann durch erstellen einer neuen Struktur komplett verändert werden.
+6.    Eigene Bildschirmschoner         Inhaltlich          Hinzufügen neuer Bildschirmschoner durch eigenständige Plugins.
+7.    Eigene Struktur schreiben        Inhaltlich          Die Umwandlung der Konfigurationsdateien in HTML-Code, kann durch erstellen einer neuen Struktur komplett verändert werden.
 ===   =============================    ================    ===================================================
 
 
@@ -301,6 +302,85 @@ Um dieses Plugin benutzen zu können, muss die Datei geladen werden.
 Damit die CometVisu erkennt, dass die Datei ein Eigenständiges Plugin bereitstellt muss diese mit den Attributen
 ``type="js" content="plugin"`` angegeben werden. Geschieht dies nicht, kann es passieren, dass die Datei zu einem falschen
 Zeitpunkt geladen wird und dann aufgrund eines Fehlers nicht nutzbar ist.
+
+
+.. _custom_screen_savers:
+
+Eigene Bildschirmschoner schreiben
+----------------------------------
+
+Zusätzliche Bildschirmschoner lassen sich ohne Neubau der CometVisu ergänzen,
+ebenso wie die oben beschriebenen eigenständigen Widget-Plugins. Eine
+JavaScript-Datei definiert den Bildschirmschoner und meldet ihn beim
+Bildschirmschoner-Manager an.
+
+Ein Bildschirmschoner ist eine Klasse, die CometVisu bei jeder Aktivierung
+erzeugt. Sie stellt ``init(config)``, ``show(container)``, ``hide()`` und
+``destroy()`` bereit und kann ``shouldBlendIn()`` ergänzen. Am einfachsten
+wird ``cv.ui.screensaver.AbstractScreenSaver`` erweitert und
+``_createContent(container)`` implementiert. Timer und Listener werden in
+``_onHide()`` freigegeben.
+
+Der Manager übergibt ``options`` und ``message`` des Eintrags an ``init``.
+Enthält der Eintrag ``<address>``/``<cv-address>``-Elemente oder ein
+``values``-Attribut, stehen die Werte als ``config.values`` zur Verfügung,
+ein Array aus ``{ address, label }``-Einträgen. Einträge aus
+``<address>``-Elementen enthalten zusätzlich ``transform`` und ``backend``. Die
+Anmeldung erfolgt über
+``cv.data.Model.getInstance().addUpdateListener(...)``.
+
+.. code-block:: javascript
+    :caption: resource/config/media/MyScreenSaver.js
+
+    qx.Class.define('cv.ui.screensaver.MyScreenSaver', {
+      extend: cv.ui.screensaver.AbstractScreenSaver,
+
+      members: {
+        _createContent(container) {
+          const root = document.createElement('div');
+          root.className = 'my-screen-saver';
+          root.textContent = this.getConfig().message || 'Hallo';
+          return root;
+        }
+      },
+
+      defer(statics) {
+        cv.ui.screensaver.Manager.getInstance().registerScreenSaver('my', statics);
+      }
+    });
+
+Die Datei wird über die Konfiguration geladen. In der Pure-Struktur wird sie
+mit ``type="js" content="plugin"`` im ``<files>``-Element eingetragen:
+
+.. code-block:: xml
+
+    <meta>
+        <files>
+            <file type="js" content="plugin">resource/config/media/MyScreenSaver.js</file>
+        </files>
+    </meta>
+
+In der Tile-Struktur wird ``<cv-loader>`` verwendet:
+
+.. code-block:: xml
+
+    <cv-meta>
+        <cv-loader type="js" src="resource/config/media/MyScreenSaver.js"/>
+    </cv-meta>
+
+Anschließend wird der angemeldete Name in einem ``<screensaver>``-Eintrag
+verwendet:
+
+.. code-block:: xml
+
+    <screensaver name="my" delay="60" message="Hallo von meinem Bildschirmschoner"/>
+
+Die :ref:`Bildschirmschoner <xml-format_screensaver>` beschreiben die
+verfügbaren Einträge und Attribute. Die Datei
+``resource/config/screensaver_custom.js`` enthält ein vollständiges Beispiel,
+das zusätzlich einen Buswert anzeigt. Wie eigenständige Widget-Plugins sind
+eigene Bildschirmschoner nicht Bestandteil der CometVisu und werden nicht auf
+Kompatibilität mit künftigen Versionen geprüft.
 
 
 Eigene Struktur schreiben
