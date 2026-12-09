@@ -30,7 +30,7 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
   construct() {
     super();
     this.__HTML_STRUCT =
-      '<div id="top" class="loading"><div class="nav_path">-</div></div><nav id="navbarTop" data-position="top" class="loading"></nav><div id="centerContainer" class="clearfix"><nav id="navbarLeft" data-position="left" class="loading page"></nav><div id="main" style="position:relative; overflow: hidden;" class="loading"><div id="pages" style="position:relative;clear:both;"><!-- all pages will be inserted here --></div></div><nav id="navbarRight" data-position="right" class="loading page"></nav></div><nav id="navbarBottom" data-position="bottom" class="loading"></nav><footer id="bottom" data-position="bottom" class="loading"><hr /><div class="footer"></div></footer>';
+      '<div id="top" class="loading"><div class="nav_path">-</div><div class="nav_datetime"></div></div><nav id="navbarTop" data-position="top" class="loading"></nav><div id="centerContainer" class="clearfix"><nav id="navbarLeft" data-position="left" class="loading page"></nav><div id="main" style="position:relative; overflow: hidden;" class="loading"><div id="pages" style="position:relative;clear:both;"><!-- all pages will be inserted here --></div></div><nav id="navbarRight" data-position="right" class="loading page"></nav></div><nav id="navbarBottom" data-position="bottom" class="loading"></nav><footer id="bottom" data-position="bottom" class="loading"><hr /><div class="footer"></div></footer>';
     this.__supportedFeatures = {
       cache: true
     };
@@ -79,6 +79,7 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
     main_scroll: null,
     old_scroll: '',
     pagePartsHandler: null,
+    __stopNavDateTime: null,
 
     getHtmlStructure() {
       return this.__HTML_STRUCT;
@@ -171,6 +172,8 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
         settings.screensave_time = parseInt(settings.screensave_time, 10);
       }
       settings.screensave_page = pagesElement.getAttribute('screensave_page');
+      // optional live date/time in the top bar next to the breadcrumb
+      settings.navDatetime = pagesElement.getAttribute('nav_datetime');
 
       cv.ui.DeviceAttributes.applySettings(pagesElement);
 
@@ -236,6 +239,7 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
       this.debug('setup.dom.finished');
       qx.event.message.Bus.dispatchByName('setup.dom.finished.before');
       cv.TemplateEngine.getInstance().setDomFinished(true);
+      this._initNavDateTime();
 
       this.login().then(() => {
         if (qx.core.Environment.get('qx.debug')) {
@@ -674,6 +678,44 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
         Sentry.setTag('ui.structure', 'pure');
         Sentry.setTag('ui.design', cv.Config.getDesign());
       }
+    },
+
+    /**
+     * Show a live date/time in the top bar next to the breadcrumb navigation.
+     * The <code>nav_datetime</code> attribute (strftime pattern) controls the
+     * content and format; without it the element stays empty.
+     */
+    _initNavDateTime() {
+      const format = cv.Config.configSettings.navDatetime;
+      const top = document.querySelector('#top');
+      this._stopNavDateTime();
+      if (!top) {
+        return;
+      }
+      // create the element when a cached DOM does not contain it yet
+      let target = top.querySelector('.nav_datetime');
+      if (!target) {
+        target = document.createElement('div');
+        target.className = 'nav_datetime';
+        top.appendChild(target);
+      }
+      if (!format) {
+        target.textContent = '';
+        top.classList.remove('has-nav-datetime');
+        return;
+      }
+      top.classList.add('has-nav-datetime');
+      this.__stopNavDateTime = cv.util.Time.startClock(target, format);
+    },
+
+    /**
+     * Stop updating the nav bar date/time.
+     */
+    _stopNavDateTime() {
+      if (this.__stopNavDateTime) {
+        this.__stopNavDateTime();
+        this.__stopNavDateTime = null;
+      }
     }
   },
 
@@ -683,6 +725,7 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
   ***********************************************
   */
   destruct() {
+    this._stopNavDateTime();
     qx.core.Init.getApplication().removeListener('changeMobile', this._onMobileChanged, this);
   },
 

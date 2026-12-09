@@ -582,6 +582,12 @@
           <xsd:appinfo>level:expert</xsd:appinfo>
         </xsd:annotation>
       </xsd:attribute>
+      <xsd:attribute name="nav_datetime" type="xsd:string" use="optional">
+        <xsd:annotation>
+          <xsd:documentation xml:lang="en">strftime format for a live date/time shown in the top bar next to the breadcrumb navigation (e.g. "%d.%m.%Y %H:%M:%S" for date and time with seconds, "%H:%M" for time only). Nothing is shown when this attribute is omitted.</xsd:documentation>
+          <xsd:documentation xml:lang="de">strftime-Format für ein laufendes Datum/Uhrzeit in der oberen Leiste neben der Breadcrumb-Navigation (z. B. "%d.%m.%Y %H:%M:%S" für Datum und Uhrzeit mit Sekunden, "%H:%M" nur für die Uhrzeit). Ohne dieses Attribut wird nichts angezeigt.</xsd:documentation>
+        </xsd:annotation>
+      </xsd:attribute>
       <xsd:attribute name="class" type="xsd:string" use="optional">
         <xsd:annotation>
           <xsd:documentation xml:lang="en">CSS class that will be added to the document body.</xsd:documentation>

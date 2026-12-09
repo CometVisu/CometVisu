@@ -1435,6 +1435,28 @@ header.cv-screensaver-control-bar > .cv-screensaver-start {
 }
 
 /*
+ * Optional live date/time in the top bar next to the breadcrumb navigation.
+ * The class is only added when <pages nav_datetime="..."> is configured, so
+ * existing configs keep the previous #top layout.
+ */
+#top.has-nav-datetime {
+  display: flex;
+  align-items: center;
+}
+
+#top.has-nav-datetime .nav_path {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#top.has-nav-datetime .nav_datetime {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0 15px;
+  white-space: nowrap;
+}
+
+/*
  * #1535: targeted inline-style cleanup for the pure structure.
  *
  * Static visual values moved to classes and dynamic geometry moved to CSS
