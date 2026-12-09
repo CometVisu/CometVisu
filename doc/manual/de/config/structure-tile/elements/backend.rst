@@ -216,6 +216,27 @@ Sofern das Design Light & Dark-Themes unterstützt, kann über das System Backen
       <span slot="primaryLabel">Light-Theme</span>
     </cv-switch>
 
+Das Theme folgt dieser Reihenfolge: eine gespeicherte manuelle Auswahl (z.B. über
+den Schalter oben) hat Vorrang vor einem Wert aus einer Adresse, der wiederum
+Vorrang vor der Betriebssystem-Einstellung (``prefers-color-scheme``) hat.
+
+Design per Adresse umschalten
+.............................
+
+Das aktive Design lässt sich über das System Backend wechseln, indem ein
+Design-Name auf das Ziel ``design`` geschrieben wird. Das funktioniert mit
+allen Designs die für die Tile-Struktur verfügbar sind. So lassen sich 
+Tag-/Nacht- oder spezielle Designs über eine Gruppenadresse auswählen.
+
+.. code-block:: xml
+
+    <cv-switch on-value="ocean" off-value="alpine" mapping="" styling="DesignStyling">
+      <cv-address slot="address" backend="system">design</cv-address>
+      <span slot="primaryLabel">Design wechseln</span>
+    </cv-switch>
+
+Der aktuelle Design-Name steht im Attribut ``data-design`` des ``<html>``-Elements
+zur Verfügung, unabhängig vom Hell/Dunkel-Modus in ``data-theme``.
 
 Interne Stati
 .............

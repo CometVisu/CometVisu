@@ -65,7 +65,7 @@ Nach dem Aufnehmen des Benutzers nochmal neu Anmelden
 .. code-block:: xml
     
     <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-    <pages xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" design="pure" xsi:noNamespaceSchemaLocation="../visu_config.xsd" lib_version="8">
+    <pages xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" design="pure" xsi:noNamespaceSchemaLocation="../visu_config.xsd" lib_version="10">
     <meta>
         <statusbar>
         <status type="html"><![CDATA[

@@ -46,7 +46,7 @@ The following settings are relevant in the second line:
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 | ``password="secret"``      | Deprecated, only for openHAB: password                                                                       |                                                                            | NO         |
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
-| ``lib_version="9"``        | Version of the CometVisu-library. This value is only required for the upgrade script.                        | The CometVisu version 0.12.0 uses the value ``9``                          | YES        |
+| ``lib_version="10"``       | Version of the CometVisu-library. This value is only required for the upgrade script.                        | The CometVisu version 1.1.0 uses the value ``10``                          | YES        |
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 
 The meta section also contains the configuration for
@@ -56,6 +56,9 @@ The meta section also contains the configuration for
 Next in the visu_config.xml within the meta tag are all definitions for
 plugins, mappings, stylings, icons and the status bar. The correct
 order must be adhered to!
+
+The meta tag can also contain :doc:`systemtrigger <systemtrigger>` elements
+that switch the design, the light/dark theme or the page by a bus message.
 
 The following is an overview of the options in the meta-tag.
 

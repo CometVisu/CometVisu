@@ -50,7 +50,7 @@ In der zweiten Zeile sind folgende Einstellungen relevant:
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 | ``password="secret"``      | Veraltet, nur für openHAB: Passwort                                                                          |                                                                            | NEIN       |
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
-| ``lib_version="9"``        | Version der CometVisu-library. Dieser Wert ist nur für die korrekte Funktion des Upgrade-Scripts notwendig.  | In der CometVisu Version 0.12.0 muss der Wert ``9`` sein                   | JA         |
+| ``lib_version="10"``       | Version der CometVisu-library. Dieser Wert ist nur für die korrekte Funktion des Upgrade-Scripts notwendig.  | In der CometVisu Version 1.1.0 muss der Wert ``10`` sein                   | JA         |
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 
 
@@ -60,6 +60,10 @@ und :ref:`Einbrennschutz <xml-format_burn-in>` konfiguriert.
 Als nächstes kommen in der visu_config.xml innerhalb des meta-tags alle Definitionen für
 Plugins, Mappings, Stylings, Icons und die Statusleiste. Die richtige Reihenfolge ist dabei
 einzuhalten!
+
+Das meta-tag kann außerdem :doc:`systemtrigger <systemtrigger>`-Elemente
+enthalten, die Design, Hell/Dunkel-Modus oder Seite per Bus-Botschaft
+umschalten.
 
 
 Nachstehend wird werden der Reihe nach ein Überblick über die Optionen im meta-tag gegeben.

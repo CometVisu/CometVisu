@@ -118,39 +118,12 @@ describe('testing a page widget', function () {
     expect(backdrop.getAttribute('src')).toBe('test.png');
   });
 
-  it('should test the page update', function () {
-    const controller = cv.ui.structure.pure.Controller.getInstance();
-    spyOn(controller, 'scrollToPage');
-
-    const pageLink = this.createTestElement('page', {
-      'type': 'text',
-      'ga': '1/0/0',
-      'name': 'Testpage'
-    });
-    this.initWidget(pageLink);
-
-    var page = cv.ui.structure.WidgetFactory.getInstanceById(pageLink.getPath() + '_');
-    spyOn(page, 'sendToBackend');
-    cv.ui.structure.pure.Page.createFinal();
-
-    page.update('1/0/0', 1);
-
-    //expect(page.sendToBackend).toHaveBeenCalledWith('0'); // currently not implemented
-    // first call should be hihibited (assuming it's within 1 second)
-    expect(controller.scrollToPage).not.toHaveBeenCalledWith('id_0_');
-
-    // second call should work now
-    page.update('1/0/0', 1);
-    expect(controller.scrollToPage).toHaveBeenCalledWith('id_0_');
-  });
-
   it('should trigger the page action', function () {
     const controller = cv.ui.structure.pure.Controller.getInstance();
     spyOn(controller, 'scrollToPage');
 
     var pageLink = this.createTestElement('page', {
       'type': 'text',
-      'ga': '1/0/0',
       'name': 'Testpage'
     });
     this.initWidget(pageLink);

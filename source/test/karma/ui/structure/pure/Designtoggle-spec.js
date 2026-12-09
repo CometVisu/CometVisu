@@ -70,4 +70,5 @@ describe('testing a designtoggle widget', function() {
 
     expect(cv.util.Location.setHref).toHaveBeenCalledWith(loc+'?other=parameter&design=metal'+anchor);
   });
+
 });

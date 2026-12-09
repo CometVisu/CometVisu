@@ -33,13 +33,6 @@ qx.Class.define('cv.parser.pure.widgets.Page', {
       const storagePath = cv.parser.pure.WidgetParser.getStoragePath(page, path);
 
       const addresses = {};
-      const src = page.getAttribute('ga');
-      if (src) {
-        cv.data.Model.getInstance().addAddress(src, storagePath);
-        const transform = page.getAttribute('transform') ?? 'DPT:1.001';
-        const clients = page.getAttribute('clients') ?? '';
-        addresses[src] = { transform, mode: cv.data.Model.READ, clients };
-      }
 
       const name = page.getAttribute('name');
       pageType = page.getAttribute('type') || 'text'; //text, 2d or 3d

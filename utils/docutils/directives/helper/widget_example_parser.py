@@ -41,7 +41,7 @@ tile_parser = etree.XMLParser(schema=tile_xsd)
 class WidgetExampleParser:
 
     config_parts_pure = {
-        "start": '<pages xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" lib_version="9" design="%%%DESIGN%%%" xsi:noNamespaceSchemaLocation="../visu_config.xsd" scroll_speed="0">',
+        "start": '<pages xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" lib_version="10" design="%%%DESIGN%%%" xsi:noNamespaceSchemaLocation="../visu_config.xsd" scroll_speed="0">',
         "meta": '<meta/>',
         "meta_tag": "meta",
         "default_meta_content": "",
