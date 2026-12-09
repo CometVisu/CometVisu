@@ -32,9 +32,11 @@
  *   Tile structure:
  *     <cv-meta>
  *       <cv-loader type="js" src="resource/config/screensaver_custom.js"/>
+ *       <cv-screensaver name="hello" delay="60" message="Hello!"
+ *                       values="1/2/3:Outside"/>
  *     </cv-meta>
  *
- * Then use it like any other screen saver:
+ * In the Pure structure, add the screen saver entry to <meta>:
  *
  *   <screensaver name="hello" delay="60" message="Hello!"
  *                values="1/2/3:Outside"/>

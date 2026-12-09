@@ -366,9 +366,10 @@ In der Tile-Struktur wird ``<cv-loader>`` verwendet:
 
     <cv-meta>
         <cv-loader type="js" src="resource/config/media/MyScreenSaver.js"/>
+        <cv-screensaver name="my" delay="60" message="Hallo von meinem Bildschirmschoner"/>
     </cv-meta>
 
-Anschließend wird der angemeldete Name in einem ``<screensaver>``-Eintrag
+In der Pure-Struktur wird der angemeldete Name in einem ``<screensaver>``-Eintrag
 verwendet:
 
 .. code-block:: xml

@@ -397,9 +397,10 @@ In the Tile structure, use ``<cv-loader>``:
 
     <cv-meta>
         <cv-loader type="js" src="resource/config/media/MyScreenSaver.js"/>
+        <cv-screensaver name="my" delay="60" message="Hello from my screen saver"/>
     </cv-meta>
 
-Then refer to the registered name in a ``<screensaver>`` entry:
+In the Pure structure, refer to the registered name in a ``<screensaver>`` entry:
 
 .. code-block:: xml
 

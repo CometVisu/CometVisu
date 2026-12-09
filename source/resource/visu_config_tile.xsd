@@ -42,7 +42,7 @@
   </xsd:element>
 
   <!-- meta area -->
-  <xsd:complexType name="burn-in">
+  <xsd:complexType name="cv-burn-in">
     <xsd:attribute name="enabled" type="xsd:boolean" use="optional" default="true">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Enable the OLED burn-in protection (pixel shift) for the visu content. This is independent of the screen savers.</xsd:documentation>
@@ -94,7 +94,7 @@
     </xsd:attribute>
   </xsd:complexType>
 
-  <xsd:complexType name="screensaver">
+  <xsd:complexType name="cv-screensaver">
     <xsd:sequence>
       <xsd:element name="cv-address" type="address" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:sequence>
@@ -184,8 +184,8 @@
       <xsd:element name="cv-translations" type="cv-translations" minOccurs="0" />
       <xsd:element name="style" type="html-style" minOccurs="0" />
       <xsd:element name="cv-state-notification" type="cv-state-notification" minOccurs="0" />
-      <xsd:element name="screensaver" type="screensaver" minOccurs="0" maxOccurs="unbounded"/>
-      <xsd:element name="burn-in" type="burn-in" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="cv-screensaver" type="cv-screensaver" minOccurs="0" maxOccurs="unbounded"/>
+      <xsd:element name="cv-burn-in" type="cv-burn-in" minOccurs="0" maxOccurs="1"/>
     </xsd:choice>
   </xsd:complexType>
 

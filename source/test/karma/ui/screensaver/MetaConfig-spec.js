@@ -17,107 +17,111 @@
  * 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA
  */
 
-/**
- * The screen saver configuration is not page related and therefore lives in
- * the meta section (<meta> for pure, <cv-meta> for tile). Burn-in protection
- * has its own element there.
- */
 describe('testing the screen saver meta configuration', function () {
-  it('finds multiple screensaver entries in the pure meta section', function () {
+  it('reads screen savers and burn-in from Pure meta settings', function () {
     const xml = new DOMParser().parseFromString(
       '<pages design="pure"><meta>' +
-        '<screensaver name="clock" priority="0" delay="45"/>' +
-        '<screensaver name="fireworks" priority="10" from="12-31T23:59" to="01-01T00:05"/>' +
+        '<screensaver name="clock" delay="45"/>' +
+        '<screensaver name="fireworks" priority="10"/>' +
+        '<burn-in interval="120" radius="2"/>' +
         '</meta><page/></pages>',
       'application/xml'
     );
-
-    const elements = cv.TemplateEngine.getInstance()._findScreensaverConfigs(xml.documentElement);
-
-    expect(elements.length).toBe(2);
-    expect(elements[0].getAttribute('name')).toBe('clock');
-    expect(elements[1].getAttribute('priority')).toBe('10');
-  });
-
-  it('finds the screensaver entries in the tile cv-meta section', function () {
-    const xml = new DOMParser().parseFromString(
-      '<config><cv-meta><screensaver name="slideshow" priority="5"/></cv-meta><main/></config>',
-      'application/xml'
-    );
-
-    const elements = cv.TemplateEngine.getInstance()._findScreensaverConfigs(xml.documentElement);
-
-    expect(elements.length).toBe(1);
-    expect(elements[0].getAttribute('name')).toBe('slideshow');
-  });
-
-  it('finds the independent burn-in element', function () {
-    const xml = new DOMParser().parseFromString(
-      '<pages design="pure"><meta><burn-in interval="120" radius="2"/></meta><page/></pages>',
-      'application/xml'
-    );
-
-    const element = cv.TemplateEngine.getInstance()._findBurnInConfig(xml.documentElement);
-
-    expect(element).not.toBeNull();
-    expect(element.getAttribute('interval')).toBe('120');
-  });
-
-  it('returns empty results when nothing is configured', function () {
-    const xml = new DOMParser().parseFromString('<pages design="pure"><meta/><page/></pages>', 'application/xml');
-    const instance = cv.TemplateEngine.getInstance();
-
-    expect(instance._findScreensaverConfigs(xml.documentElement)).toEqual([]);
-    expect(instance._findBurnInConfig(xml.documentElement)).toBeNull();
-  });
-
-  it('configures screensaver and burn-in from the tile cv-meta section', function () {
-    const xml = new DOMParser().parseFromString(
-      '<config><cv-meta>' +
-        '<screensaver name="clock" priority="5" delay="45" values="1/2/3:Outside"/>' +
-        '<burn-in enabled="true" interval="120" radius="2" target="#test-main"/>' +
-        '</cv-meta><main/></config>',
-      'application/xml'
-    );
-    const instance = cv.TemplateEngine.getInstance();
-    const manager = cv.ui.screensaver.Manager.getInstance();
-    const burnIn = cv.ui.BurnInProtection.getInstance();
     const settings = cv.Config.configSettings;
-    const entries = instance
-      ._findScreensaverConfigs(xml.documentElement)
-      .map(element => cv.ui.screensaver.Manager.parseScreenSaverConfig(element));
+    cv.Config.configSettings = {};
+    try {
+      cv.ui.structure.pure.Controller.getInstance().parseSettings(xml);
 
-    const target = document.createElement('div');
-    target.id = 'test-main';
-    document.body.appendChild(target);
+      expect(cv.Config.configSettings.screenSavers.map(entry => entry.name)).toEqual(['clock', 'fireworks']);
+      expect(cv.Config.configSettings.screenSavers[0].delay).toBe(45);
+      expect(cv.Config.configSettings.burnInInterval).toBe(120);
+      expect(cv.Config.configSettings.burnInRadius).toBe(2);
+    } finally {
+      cv.Config.configSettings = settings;
+    }
+  });
 
-    manager.destroy();
-    burnIn.destroy();
-    settings.screenSavers = entries;
-    Object.assign(
-      settings,
-      cv.ui.BurnInProtection.parseConfig(instance._findBurnInConfig(xml.documentElement))
-    );
+  describe('in Tile', function () {
+    let container;
+    let engine;
+    let manager;
+    let burnIn;
+    let oldDomFinished;
+    let oldScreenSaverOverride;
+    let oldBurnInOverride;
 
-    manager.init();
-    burnIn.init();
+    function attachConfig() {
+      const xml = new DOMParser().parseFromString(
+        '<config xmlns="http://www.w3.org/1999/xhtml"><cv-meta>' +
+          '<cv-screensaver name="clock" priority="5" delay="45"/>' +
+          '<cv-screensaver name="black" priority="10" delay="60">' +
+            '<cv-address target="trigger" mode="read" backend="tile-meta-test">tile-saver-trigger</cv-address>' +
+          '</cv-screensaver>' +
+          '<cv-burn-in interval="120" radius="2" respect-reduced-motion="false" target="#tile-meta-target"/>' +
+          '</cv-meta><main id="tile-meta-target"/></config>',
+        'application/xml'
+      );
+      container.append(...xml.documentElement.children);
+      qx.event.message.Bus.dispatchByName('setup.dom.finished.before');
+      engine.setDomFinished(true);
+    }
 
-    expect(manager.getConfiguredScreenSavers()[0].delay).toBe(45);
-    expect(manager.getConfiguredScreenSavers().length).toBe(1);
-    // burn-in protects the visu content (here the explicit test target)
-    expect(burnIn.isActive()).toBe(true);
-    expect(burnIn.getInterval()).toBe(120000);
-    expect(burnIn.getRadius()).toBe(2);
-    expect(burnIn.getTarget()).toBe(target);
+    beforeEach(function () {
+      engine = cv.TemplateEngine.getInstance();
+      manager = cv.ui.screensaver.Manager.getInstance();
+      burnIn = cv.ui.BurnInProtection.getInstance();
+      oldDomFinished = engine.isDomFinished();
+      oldScreenSaverOverride = cv.Config.screensaver;
+      oldBurnInOverride = cv.Config.burnIn;
+      cv.Config.screensaver = null;
+      cv.Config.burnIn = null;
+      engine.setDomFinished(false);
+      container = document.createElement('div');
+      document.body.appendChild(container);
+    });
 
-    manager.destroy();
-    burnIn.destroy();
-    target.remove();
-    settings.screenSavers = undefined;
-    settings.burnIn = undefined;
-    settings.burnInInterval = undefined;
-    settings.burnInRadius = undefined;
-    settings.burnInRespectReducedMotion = undefined;
-    settings.burnInTarget = undefined;
+    afterEach(async function () {
+      container.remove();
+      await Promise.resolve();
+      manager.destroy();
+      burnIn.destroy();
+      cv.Config.screensaver = oldScreenSaverOverride;
+      cv.Config.burnIn = oldBurnInOverride;
+      engine.setDomFinished(oldDomFinished);
+    });
+
+    it('starts connected components and releases them on removal', async function () {
+      attachConfig();
+
+      expect(manager.getConfiguredScreenSavers().map(entry => entry.name)).toEqual(['clock', 'black']);
+      expect(manager.getConfiguredScreenSavers()[0].delay).toBe(45);
+      const model = cv.data.Model.getInstance();
+      expect(model.getAddresses('tile-meta-test')).toContain('tile-saver-trigger');
+      model.onUpdate('tile-saver-trigger', 'ON', 'tile-meta-test');
+      expect(manager.getActiveScreenSaver()).toBe('black');
+      manager.hide(false);
+      expect(burnIn.isActive()).toBe(true);
+      expect(burnIn.getInterval()).toBe(120000);
+      expect(burnIn.getRadius()).toBe(2);
+      expect(burnIn.getTarget()).toBe(container.querySelector('main'));
+
+      container.querySelector('cv-screensaver[name="black"]').remove();
+      container.querySelector('cv-burn-in').remove();
+      await Promise.resolve();
+
+      expect(manager.getConfiguredScreenSavers().map(entry => entry.name)).toEqual(['clock']);
+      model.onUpdate('tile-saver-trigger', 'ON', 'tile-meta-test');
+      expect(manager.isVisible()).toBe(false);
+      expect(burnIn.isActive()).toBe(false);
+    });
+
+    it('honors URL overrides that disable both features', function () {
+      cv.Config.screensaver = false;
+      cv.Config.burnIn = false;
+      attachConfig();
+
+      expect(manager.isEnabled()).toBe(false);
+      expect(burnIn.isActive()).toBe(false);
+    });
   });
 });

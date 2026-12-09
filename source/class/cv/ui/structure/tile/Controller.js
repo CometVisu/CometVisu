@@ -256,10 +256,10 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
           }
 
           while ((child = configElement.firstElementChild)) {
-            if (child.localName === 'cv-meta') {
-              child.querySelectorAll(':scope > screensaver').forEach(element => element.remove());
-            }
             target.appendChild(child);
+          }
+          if (cv.Config.burnIn === true && !target.querySelector(':scope > cv-meta > cv-burn-in')) {
+            cv.ui.BurnInProtection.getInstance().init();
           }
           document.body.classList.remove('loading-structure');
           this.debug('finalizing');

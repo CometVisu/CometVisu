@@ -7,8 +7,8 @@ Description
 -----------
 
 Screen savers are configured in the meta section. The ``<screensaver>``
-elements are placed in ``<meta>`` in the Pure structure and in
-``<cv-meta>`` in the Tile structure. Each screen saver can have its own
+elements go in ``<meta>`` in the Pure structure. In the Tile structure,
+use ``<cv-screensaver>`` in ``<cv-meta>``. Each screen saver can have its own
 idle delay and time window.
 
 .. code-block:: xml
@@ -20,6 +20,16 @@ idle delay and time window.
                      from="01-01T00:00" to="01-01T00:05"
                      message="Happy New Year"/>
     </meta>
+
+.. code-block:: xml
+
+    <cv-meta>
+        <cv-screensaver name="clock" priority="20" delay="30"/>
+        <cv-screensaver name="black" priority="10" delay="300"/>
+        <cv-screensaver name="fireworks" priority="0" delay="0"
+                     from="01-01T00:00" to="01-01T00:05"
+                     message="Happy New Year"/>
+    </cv-meta>
 
 In this example, the clock appears after 30 seconds of inactivity. After
 five minutes, the black screen takes over. At midnight on New Year's Eve,
@@ -99,10 +109,10 @@ In the Tile structure, ``target`` names each reading.
 
 .. code-block:: xml
 
-    <screensaver name="clock" delay="30" values="Outside: ${outside} °C&#10;Inside: ${inside} °C">
+    <cv-screensaver name="clock" delay="30" values="Outside: ${outside} °C&#10;Inside: ${inside} °C">
         <cv-address target="outside" transform="DPT:9.001" mode="read">1/2/3</cv-address>
         <cv-address target="inside" transform="DPT:9.001" mode="read">1/2/4</cv-address>
-    </screensaver>
+    </cv-screensaver>
 
 If ``values`` is omitted, the readings appear with their names. A reading
 stays blank until its first update. Use ``backend`` on an address to select
@@ -327,10 +337,10 @@ In the Tile structure, the ``target`` attribute of ``<cv-address>`` selects the 
 
 .. code-block:: xml
 
-    <screensaver name="snowfall" delay="60" button="true">
+    <cv-screensaver name="snowfall" delay="60" button="true">
         <cv-address target="enable" transform="DPT:1.001" mode="read">1/2/3</cv-address>
         <cv-address target="trigger" transform="DPT:1.001" mode="read">1/2/4</cv-address>
-    </screensaver>
+    </cv-screensaver>
 
 The :ref:`screensaver URL parameter <screensaver>` can be used to turn all
 configured screen savers on or off for testing. The ``screensave_time`` and
@@ -341,8 +351,8 @@ configured screen savers on or off for testing. The ``screensave_time`` and
 Burn-in protection
 ------------------
 
-Add a separate ``<burn-in>`` entry in the same meta section to enable
-pixel shifting. ``enabled`` defaults to ``true`` when the entry is present.
+Add a burn-in protection entry in the same meta section to enable pixel
+shifting. ``enabled`` defaults to ``true`` when the entry is present.
 The ``interval`` defaults to 300 seconds, and each step moves one CSS pixel.
 The ``radius`` defaults to 4 pixels and sets both the border width on each
 side and the maximum offset. With the default ``target="body"``, the
@@ -358,7 +368,7 @@ the offset returns to zero and the black border is removed. On macOS, the
 setting is called Reduce motion in
 `Accessibility settings <https://support.apple.com/guide/mac-help/mchlc03f57a1/mac>`_.
 
-Burn-in protection is configured in ``<meta>`` in the Pure structure and
+Use ``<burn-in>`` in ``<meta>`` in the Pure structure and ``<cv-burn-in>``
 in ``<cv-meta>`` in the Tile structure.
 
 .. code-block:: xml
@@ -366,6 +376,12 @@ in ``<cv-meta>`` in the Tile structure.
     <meta>
         <burn-in interval="300" radius="4" whitelist="panel-*"/>
     </meta>
+
+.. code-block:: xml
+
+    <cv-meta>
+        <cv-burn-in interval="300" radius="4" whitelist="panel-*"/>
+    </cv-meta>
 
 The same client lists apply to burn-in protection. For example,
 ``whitelist="panel-*"`` restricts it to clients whose IDs begin with

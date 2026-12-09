@@ -188,6 +188,14 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
         cv.Config.ackTimeout = parseInt(pagesElement.getAttribute('ack_timeout'), 10);
       }
 
+      settings.screenSavers = Array.from(pagesElement.querySelectorAll(':scope > meta > screensaver'), element =>
+        cv.ui.screensaver.Manager.parseScreenSaverConfig(element)
+      );
+      const burnIn = pagesElement.querySelector(':scope > meta > burn-in');
+      if (burnIn) {
+        Object.assign(settings, cv.ui.BurnInProtection.parseConfig(burnIn));
+      }
+
       const globalClass = pagesElement.getAttribute('class');
       if (globalClass !== null) {
         document.querySelector('body').classList.add(globalClass);
@@ -223,6 +231,9 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
      * @param xml {XMLDocument} loaded config file
      */
     createUI(xml) {
+      if (cv.Config.screensaver !== false) {
+        cv.ui.screensaver.Manager.registerAddresses(cv.Config.configSettings.screenSavers || []);
+      }
       cv.util.ScriptLoader.getInstance().addListenerOnce('stylesAndScriptsLoaded', () => {
         cv.ui.structure.pure.layout.ResizeHandler.invalidateScreensize();
       }, this);
@@ -247,6 +258,8 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
         }
       });
 
+      cv.ui.screensaver.Manager.getInstance().init();
+      cv.ui.BurnInProtection.getInstance().init();
       this.initLayout();
     },
 

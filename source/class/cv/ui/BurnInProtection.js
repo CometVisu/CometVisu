@@ -122,17 +122,29 @@ qx.Class.define('cv.ui.BurnInProtection', {
       if (!element) {
         return null;
       }
+      const options = this.readOptions(element);
+      return {
+        burnIn: options.enabled,
+        burnInInterval: options.interval,
+        burnInRadius: options.radius,
+        burnInRespectReducedMotion: options.respectReducedMotion,
+        burnInTarget: options.targetSelector,
+        burnInWhitelist: options.whitelist,
+        burnInBlacklist: options.blacklist
+      };
+    },
+
+    readOptions(element) {
       const interval = element.getAttribute('interval');
       const radius = element.getAttribute('radius');
-      const target = element.getAttribute('target');
       return {
-        burnIn: element.getAttribute('enabled') !== 'false',
-        burnInInterval: interval === null ? null : parseFloat(interval),
-        burnInRadius: radius === null ? null : parseInt(radius, 10),
-        burnInRespectReducedMotion: element.getAttribute('respect-reduced-motion') !== 'false',
-        burnInTarget: target || null,
-        burnInWhitelist: element.getAttribute('whitelist'),
-        burnInBlacklist: element.getAttribute('blacklist')
+        enabled: element.getAttribute('enabled') !== 'false',
+        interval: interval === null ? null : parseFloat(interval),
+        radius: radius === null ? null : parseInt(radius, 10),
+        respectReducedMotion: element.getAttribute('respect-reduced-motion') !== 'false',
+        targetSelector: element.getAttribute('target') || null,
+        whitelist: element.getAttribute('whitelist'),
+        blacklist: element.getAttribute('blacklist')
       };
     }
   },

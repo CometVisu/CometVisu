@@ -8,7 +8,8 @@ Beschreibung
 
 Bildschirmschoner werden im Meta-Bereich der Konfiguration eingerichtet.
 In der Pure-Struktur stehen die ``<screensaver>``-Elemente in ``<meta>``,
-in der Tile-Struktur in ``<cv-meta>``. Für jeden Eintrag können eine Wartezeit
+in der Tile-Struktur stehen die ``<cv-screensaver>``-Elemente in ``<cv-meta>``.
+Für jeden Eintrag können eine Wartezeit
 und ein Zeitfenster festgelegt werden.
 
 .. code-block:: xml
@@ -20,6 +21,16 @@ und ein Zeitfenster festgelegt werden.
                      from="01-01T00:00" to="01-01T00:05"
                      message="Frohes neues Jahr"/>
     </meta>
+
+.. code-block:: xml
+
+    <cv-meta>
+        <cv-screensaver name="clock" priority="20" delay="30"/>
+        <cv-screensaver name="black" priority="10" delay="300"/>
+        <cv-screensaver name="fireworks" priority="0" delay="0"
+                     from="01-01T00:00" to="01-01T00:05"
+                     message="Frohes neues Jahr"/>
+    </cv-meta>
 
 In diesem Beispiel erscheint nach 30 Sekunden ohne Eingabe die Uhr. Nach
 insgesamt fünf Minuten wechselt die Anzeige zum schwarzen Bildschirm. In
@@ -104,10 +115,10 @@ In der Tile-Struktur wird der Name mit ``target`` vergeben.
 
 .. code-block:: xml
 
-    <screensaver name="clock" delay="30" values="Außen: ${outside} °C&#10;Innen: ${inside} °C">
+    <cv-screensaver name="clock" delay="30" values="Außen: ${outside} °C&#10;Innen: ${inside} °C">
         <cv-address target="outside" transform="DPT:9.001" mode="read">1/2/3</cv-address>
         <cv-address target="inside" transform="DPT:9.001" mode="read">1/2/4</cv-address>
-    </screensaver>
+    </cv-screensaver>
 
 Ohne ``values`` werden die Werte mit ihren Namen angezeigt. Bis ein
 Wert empfangen wird, bleibt seine Stelle leer. Mit ``backend`` kann
@@ -345,10 +356,10 @@ In der Tile-Struktur wird die Funktion in ``<cv-address>`` mit ``target`` angege
 
 .. code-block:: xml
 
-    <screensaver name="snowfall" delay="60" button="true">
+    <cv-screensaver name="snowfall" delay="60" button="true">
         <cv-address target="enable" transform="DPT:1.001" mode="read">1/2/3</cv-address>
         <cv-address target="trigger" transform="DPT:1.001" mode="read">1/2/4</cv-address>
-    </screensaver>
+    </cv-screensaver>
 
 Zum Testen können alle konfigurierten Bildschirmschoner über den
 :ref:`URL-Parameter screensaver <screensaver>` ein- oder ausgeschaltet werden.
@@ -360,8 +371,8 @@ separate Einstellungen.
 Einbrennschutz
 --------------
 
-Ein eigener ``<burn-in>``-Eintrag im selben Metabereich schaltet die
-Pixelverschiebung ein. Wenn der Eintrag vorhanden ist, gilt für ``enabled``
+Ein eigener Eintrag für den Einbrennschutz im selben Metabereich schaltet
+die Pixelverschiebung ein. Wenn der Eintrag vorhanden ist, gilt für ``enabled``
 standardmäßig ``true``. Nach jedem ``interval`` verschiebt sich der Bereich um
 einen CSS-Pixel. Die Voreinstellung beträgt 300 Sekunden. Der ``radius``
 beträgt standardmäßig 4 Pixel und bestimmt die Randbreite auf jeder Seite
@@ -379,14 +390,20 @@ wird auf null gesetzt und der schwarze Rand entfällt. Unter macOS heißt
 diese Einstellung „Bewegung reduzieren“. Sie befindet sich in den
 `Bedienungshilfen <https://support.apple.com/de-de/guide/mac-help/mchlc03f57a1/mac>`_.
 
-Der Einbrennschutz wird in der Pure-Struktur in ``<meta>`` und in der
-Tile-Struktur in ``<cv-meta>`` konfiguriert.
+Der Einbrennschutz wird in der Pure-Struktur mit ``<burn-in>`` in ``<meta>``
+und in der Tile-Struktur mit ``<cv-burn-in>`` in ``<cv-meta>`` konfiguriert.
 
 .. code-block:: xml
 
     <meta>
         <burn-in interval="300" radius="4" whitelist="panel-*"/>
     </meta>
+
+.. code-block:: xml
+
+    <cv-meta>
+        <cv-burn-in interval="300" radius="4" whitelist="panel-*"/>
+    </cv-meta>
 
 Für den Einbrennschutz gelten dieselben Client-Listen wie für
 Bildschirmschoner. Mit ``whitelist="panel-*"`` kann der Einbrennschutz

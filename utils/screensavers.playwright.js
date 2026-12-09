@@ -63,7 +63,7 @@ function registerScreensaverScreenshots(config) {
             const page = await context.newPage();
             await page.addInitScript(() => localStorage.setItem('cv.custom_visu_config_xsd_missing', 'true'));
             const { attributes = '', addresses = '' } = scene(german);
-            const entry = `<screensaver name="${name}" delay="120" button="true" ${attributes}>${addresses}</screensaver>`;
+            const entry = `<cv-screensaver name="${name}" delay="120" button="true" ${attributes}>${addresses}</cv-screensaver>`;
             const xml = demo.replace('</cv-meta>', entry + '</cv-meta>')
               .replace('<tr key="Light-Theme">Light Theme</tr>', '<tr key="Light-Theme">Helles Design</tr>');
             await page.route('**/resource/demo/visu_config_demo-tile.xml*', route =>
