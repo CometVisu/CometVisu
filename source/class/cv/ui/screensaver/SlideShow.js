@@ -20,18 +20,10 @@
 /**
  * Slide show screen saver.
  *
- * Configuration (`options`):
- * - `directory`  image directory (all images are shown in random order)
- * - `manifest`   file inside the directory that lists the images
- *                (default `slides.json`; may be JSON array or `{ "images": [] }`)
- * - `images`     explicit comma/space separated image URLs (alternative to
- *                `directory`, useful without directory listing support)
- * - `delay`      seconds between image changes (default 10)
- * - `transition` `soft` (crossfade, default) or `hard` (instant change)
- * - `shuffle`    `true`/`false` (default `true`)
+ * Supports explicit URLs, administrator-defined server directories and
+ * URLs that return text or JSON lists.
  *
- * When only `directory` is configured the saver first tries the manifest and
- * then a server directory listing (e.g. Apache/nginx autoindex).
+ * @asset(screensaver/directory.php)
  */
 qx.Class.define('cv.ui.screensaver.SlideShow', {
   extend: cv.ui.screensaver.AbstractScreenSaver,
@@ -42,7 +34,12 @@ qx.Class.define('cv.ui.screensaver.SlideShow', {
     __back: null,
     __timer: null,
     __images: null,
+    __imageBase: null,
     __index: -1,
+    __requests: null,
+    __loading: false,
+    __source: null,
+    __objectUrls: null,
 
     // overridden
     _createContent() {
@@ -68,18 +65,23 @@ qx.Class.define('cv.ui.screensaver.SlideShow', {
       this.__back = back;
       this.__images = [];
       this.__index = -1;
+      this.__imageBase = null;
 
+      this.__requests = new window.AbortController();
+      this.__objectUrls = new Map();
       const explicit = this.__explicitImages();
-      if (explicit.length) {
+      const config = this.getConfig();
+      if (explicit.length === 1 && this.__getInterval() > 0) {
+        this.__source = 'images';
+      } else if (!explicit.length) {
+        this.__source = config.directorySource ? 'directorySource' : config.listUrl ? 'listUrl' : null;
+      }
+
+      if (this.__source) {
+        this.__startTimer();
+        this._next();
+      } else if (explicit.length) {
         this.__start(explicit);
-      } else {
-        this._discoverImages()
-          .then(images => {
-            if (this.__root) {
-              this.__start(images);
-            }
-          })
-          .catch(err => this.warn('Could not load slide show images: ' + err));
       }
       return root;
     },
@@ -87,20 +89,26 @@ qx.Class.define('cv.ui.screensaver.SlideShow', {
     // overridden
     _onHide() {
       if (this.__timer) {
-        this.__timer.stop();
+        this.__timer.dispose();
         this.__timer = null;
       }
-      if (this.__front) {
-        this.__front.src = '';
+      this.__requests?.abort();
+      for (const layer of [this.__front, this.__back]) {
+        if (layer) {
+          this.__releaseImage(layer);
+          layer.removeAttribute('src');
+        }
       }
-      if (this.__back) {
-        this.__back.src = '';
-      }
+      this.__requests = null;
+      this.__objectUrls = null;
+      this.__source = null;
+      this.__loading = false;
       this.__root = null;
       this.__front = null;
       this.__back = null;
       this.__images = [];
       this.__index = -1;
+      this.__imageBase = null;
     },
 
     /*
@@ -120,7 +128,11 @@ qx.Class.define('cv.ui.screensaver.SlideShow', {
      * @return {String|null} currently shown image URL
      */
     getCurrentImage() {
-      return this.__images && this.__index >= 0 ? this.__images[this.__index] : null;
+      if (this.__index < 0) {
+        return this.__objectUrls?.get(this.__front) ?? null;
+      }
+      const url = this.__expandUrl(this.__images[this.__index]);
+      return this.__imageBase ? new window.URL(url, this.__imageBase).href : url;
     },
 
     /**
@@ -132,17 +144,25 @@ qx.Class.define('cv.ui.screensaver.SlideShow', {
 
     /**
      * Advance to the next image.
+     *
+     * @return {Promise<void>} resolves after loading and displaying the image
      */
     next() {
-      this._next();
+      return this._next();
     },
 
     /**
-     * @return {Number} configured delay in ms
+     * @return {Number} configured slide interval in ms
      */
     _getDelayMs() {
-      const delay = parseFloat(this.getConfig().delay);
-      return (isNaN(delay) || delay <= 0 ? 10 : delay) * 1000;
+      const interval = this.__getInterval();
+      return (interval > 0 ? interval : 10) * 1000;
+    },
+
+    __getInterval() {
+      const config = this.getConfig();
+      const interval = parseFloat(config.interval ?? config.delay);
+      return Number.isFinite(interval) ? interval : 0;
     },
 
     /*
@@ -167,82 +187,86 @@ qx.Class.define('cv.ui.screensaver.SlideShow', {
         .filter(Boolean);
     },
 
-    /**
-     * Discover the images to show.
-     *
-     * @return {Promise<Array<String>>} image URLs
-     */
-    _discoverImages() {
-      const config = this.getConfig();
-      const directory = config.directory;
-      if (!directory) {
-        return Promise.resolve([]);
+    __expandUrl(value) {
+      return String(value)
+        .replaceAll('{clientID}', () => encodeURIComponent(cv.Config.clientID ?? ''))
+        .replaceAll('{width}', () => String(window.innerWidth))
+        .replaceAll('{height}', () => String(window.innerHeight));
+    },
+
+    async __fetch(url) {
+      const response = await window.fetch(url, { cache: 'no-store', signal: this.__requests.signal });
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
       }
-      const base = String(directory).replace(/\/+$/, '');
-      const manifest = config.manifest || 'slides.json';
-      return this._fetchManifest(base + '/' + manifest, base).catch(() =>
-        this._parseDirectoryListing(base + '/')
-      );
+      return response;
     },
 
-    /**
-     * @param url {String} manifest URL
-     * @param base {String} image directory
-     * @return {Promise<Array<String>>} image URLs
-     */
-    _fetchManifest(url, base) {
-      return window
-        .fetch(url, { cache: 'no-cache' })
-        .then(response => {
-          if (!response.ok) {
-            throw new Error('manifest HTTP ' + response.status);
-          }
-          return response.json();
-        })
-        .then(json => {
-          let list = [];
-          if (Array.isArray(json)) {
-            list = json;
-          } else if (json && Array.isArray(json.images)) {
-            list = json.images;
-          }
-          return list.map(name => {
-            const value = String(name);
-            if (/^(https?:)?\/\//.test(value) || value.charAt(0) === '/') {
-              return value;
-            }
-            return base + '/' + value.replace(/^\.?\//, '');
-          });
-        });
+    __releaseImage(layer) {
+      const url = this.__objectUrls.get(layer);
+      if (url) {
+        window.URL.revokeObjectURL(url);
+        this.__objectUrls.delete(layer);
+      }
     },
 
-    /**
-     * Best effort fallback: parse a server generated directory listing.
-     *
-     * @param url {String} directory URL
-     * @return {Promise<Array<String>>} image URLs
-     */
-    _parseDirectoryListing(url) {
-      return window
-        .fetch(url, { cache: 'no-cache' })
-        .then(response => {
-          if (!response.ok) {
-            throw new Error('directory HTTP ' + response.status);
+    async __loadNext() {
+      const root = this.__root;
+      this.__loading = true;
+      try {
+        const config = this.getConfig();
+        const source = this.__source;
+        const directory = source === 'directorySource';
+        const endpoint = directory ? 'resource/screensaver/directory.php?clientID={clientID}'
+          : source === 'images' ? this.__explicitImages()[0] : config.listUrl;
+        const url = new window.URL(this.__expandUrl(endpoint), document.baseURI);
+        if (directory) {
+          url.searchParams.set('source', config.directorySource);
+        }
+        const response = await this.__fetch(url.href);
+        if (source === 'images') {
+          const image = await response.blob();
+          if (this.__root === root) {
+            await this.__displayImage(window.URL.createObjectURL(image), true);
           }
-          return response.text();
-        })
-        .then(html => {
-          const parser = new window.DOMParser();
-          const doc = parser.parseFromString(html, 'text/html');
-          const images = [];
-          doc.querySelectorAll('a[href]').forEach(anchor => {
-            const href = anchor.getAttribute('href');
-            if (/\.(jpe?g|png|gif|webp|avif|bmp|svg)(\?.*)?$/i.test(href)) {
-              images.push(new window.URL(href, new window.URL(url, window.location.href)).href);
-            }
-          });
-          return images;
-        });
+          return;
+        }
+
+        const contentType = response.headers.get('Content-Type') || '';
+        if (/^image\//i.test(contentType)) {
+          throw new Error('Expected an image URL list');
+        }
+        const body = (await response.text()).trim();
+        const page = /\bjson\b/i.test(contentType) || /^[\[{]/.test(body)
+          ? JSON.parse(body)
+          : body.split(/\r?\n/).map(line => line.trim());
+        if (this.__root !== root) {
+          return;
+        }
+        const list = Array.isArray(page) ? page : page?.images;
+        if (!Array.isArray(list)) {
+          throw new Error('Expected an array of image URLs');
+        }
+        const base = response.url || url.href;
+        const images = list.filter(name => typeof name === 'string' && name.trim() &&
+          window.URL.canParse(this.__expandUrl(name), base)
+        );
+        if (images.length) {
+          this.__images = this._shuffle(images);
+          this.__imageBase = base;
+          this.__index = 0;
+          await this.__displayImage(this.getCurrentImage());
+        }
+      } catch (err) {
+        if (this.__root === root) {
+          this.warn('Could not load slide show images: ' + err);
+        }
+      } finally {
+        if (this.__root === root) {
+          this.__loading = false;
+          this.__timer.restart();
+        }
+      }
     },
 
     /**
@@ -255,11 +279,17 @@ qx.Class.define('cv.ui.screensaver.SlideShow', {
       }
       this.__images = list;
       this.__index = 0;
-      this.__front.src = list[0];
+      this.__front.src = this.getCurrentImage();
       this.__front.style.opacity = '1';
       if (this.__back) {
         this.__back.style.opacity = '0';
       }
+      if (list.length > 1) {
+        this.__startTimer();
+      }
+    },
+
+    __startTimer() {
       this.__timer = new qx.event.Timer(this._getDelayMs());
       this.__timer.addListener('interval', this._next, this);
       this.__timer.start();
@@ -287,35 +317,60 @@ qx.Class.define('cv.ui.screensaver.SlideShow', {
     /**
      * Change to the next image.
      */
-    _next() {
-      if (!this.__root || !this.__front || this.__images.length < 1) {
+    async _next() {
+      if (!this.__root || this.__loading) {
         return;
       }
-      this.__index = (this.__index + 1) % this.__images.length;
-      const src = this.__images[this.__index];
+      const paginate = this.__source === 'listUrl' && [true, 'true'].includes(this.getConfig().paginate);
+      if (this.__source && (!this.__images.length ||
+          (paginate && this.__index === this.__images.length - 1))) {
+        await this.__loadNext();
+        return;
+      }
+      if (this.__images.length) {
+        const root = this.__root;
+        this.__index = (this.__index + 1) % this.__images.length;
+        this.__loading = paginate;
+        try {
+          await this.__displayImage(this.getCurrentImage());
+        } finally {
+          if (paginate && this.__root === root) {
+            this.__loading = false;
+            this.__timer.restart();
+          }
+        }
+      }
+    },
+
+    async __displayImage(src, direct = false) {
+      const root = this.__root;
       const incoming = this.__back;
       const outgoing = this.__front;
-      if (!incoming) {
-        outgoing.src = src;
-        return;
+      this.__releaseImage(incoming);
+      if (direct) {
+        this.__objectUrls.set(incoming, src);
       }
       incoming.src = src;
 
-      const swap = () => {
-        if (!this.__root) {
-          return;
+      try {
+        if (typeof incoming.decode === 'function') {
+          await incoming.decode();
         }
+      } catch (err) {
+        if (direct) {
+          if (this.__root === root) {
+            this.__releaseImage(incoming);
+            incoming.removeAttribute('src');
+          }
+          throw err;
+        }
+      }
+
+      if (this.__root === root && this.__back === incoming && incoming.getAttribute('src') === src) {
         incoming.style.opacity = '1';
         outgoing.style.opacity = '0';
-        // swap the roles for the next transition
         this.__front = incoming;
         this.__back = outgoing;
-      };
-
-      if (typeof incoming.decode === 'function') {
-        incoming.decode().then(swap).catch(swap);
-      } else {
-        swap();
       }
     }
   }

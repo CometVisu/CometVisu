@@ -1070,14 +1070,34 @@ pre.inline { display: inline-block; }
 
 .cv-screensaver-start {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--defaultButtonSize, 2em);
+  height: var(--defaultButtonSize, 2em);
   margin-inline: auto 0.6em;
-  padding: 0.25em 0.6em;
+  padding: 0;
   border: 1px solid currentColor;
-  border-radius: 0.25em;
-  background: transparent;
+  border-radius: var(--spacing, 0.35em);
+  background: var(--buttonBackground, transparent);
   color: inherit;
   font: inherit;
+  line-height: 1;
   cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.cv-screensaver-start:hover {
+  transform: scale(1.05);
+}
+
+.cv-screensaver-start:active {
+  transform: scale(0.95);
+}
+
+.cv-screensaver-start .icon {
+  font-size: 1.4em;
+  margin: 0;
 }
 
 header.cv-screensaver-control-bar {

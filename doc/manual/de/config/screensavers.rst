@@ -106,23 +106,109 @@ Diashow (``slideshow``)
 Die Visu wird zum Bilderrahmen für Lieblingsfotos. Die Bilder können
 sanft überblenden oder direkt wechseln.
 
+.. code-block:: xml
+
+    <screensaver name="slideshow" delay="60"
+        options="images=https://picsum.photos/{width}/{height};interval=15"/>
+
 .. figure:: _static/screensaver-slideshow.png
     :align: center
     :alt: Blick ins Yosemite-Tal in der Diashow
 
     Foto von Ted Wakabayashi (`Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Tunnel_view,_Yosemite.jpg>`_).
 
-Die Einstellungen für die Diashow stehen in ``options``.
+Bildquellen
+"""""""""""
 
-- ``directory`` gibt das Bildverzeichnis an.
-- ``manifest`` gibt die Datei mit der Bildliste an. Standard ist ``slides.json``.
-- ``images`` gibt statt eines Verzeichnisses die Bilddateien an. Die Einträge
-  werden durch Kommas oder Leerzeichen getrennt.
-- ``delay`` gibt die Anzeigedauer pro Bild in Sekunden an. Standard ist ``10``.
+Im Attribut ``options`` des Bildschirmschoners wird eine Bildquelle angegeben.
+
+- ``images`` enthält Bild-URLs, getrennt durch Kommas oder Leerzeichen.
+  Bei einer einzigen URL und einem positiven Wert für ``interval`` ruft die
+  Visu die URL in jedem Intervall erneut auf.
+- ``directorySource`` wählt einen benannten Ordner aus der
+  :doc:`hidden-config` des Managers einschließlich der Bilder in seinen
+  Unterordnern.
+- ``listUrl`` verweist auf eine Textliste mit einer Bild-URL pro Zeile
+  oder auf eine JSON-Liste mit einem Array von Bild-URLs.
+
+Für eine Ordnerquelle wird in der versteckten Konfiguration mit ``path``
+ein absoluter Serverpfad angegeben. Mit dem relativen Pfad ``subdirectory``
+lässt sich ein Teil des Ordners auswählen. Mit ``{clientID}`` wird die
+:ref:`Client-ID <urlClientID>` eingesetzt. In diesem Beispiel verwendet
+die mit ``?clientID=kitchen`` geöffnete Visu den Ordner
+``/srv/slides/rooms/kitchen``.
+
+.. code-block:: json
+
+    {
+        "slideshow.directories": {
+            "roomPhotos": {
+                "path": "/srv/slides",
+                "subdirectory": "rooms/{clientID}"
+            }
+        }
+    }
+
+.. code-block:: xml
+
+    <screensaver name="slideshow" options="directorySource=roomPhotos;shuffle=false"/>
+
+Ordnerquellen unterstützen JPEG, JPEG XL, PNG, GIF, WebP, BMP und AVIF
+(ab PHP 8.2 für AVIF). Der Browser muss das Bildformat unterstützen.
+Die Ordner sollten nur Bilder enthalten, die alle Visu-Clients sehen
+dürfen. Ein Client kann seine ID selbst wählen.
+
+URL-Quellen
+"""""""""""
+
+Mit ``listUrl`` wird die URL einer Text- oder JSON-Liste angegeben.
+Leerzeilen in Textlisten werden übersprungen. Eine JSON-Liste kann ein
+Array oder ein Objekt mit einem ``images``-Array sein. Relative Bild-URLs
+beziehen sich auf die URL der Liste. Für eine vorhandene ``slides.json``
+wird deren URL in ``listUrl`` eingetragen.
+
+Administratoren können ein PHP-Skript mit dem Manager hochladen und
+dessen URL als Quelle verwenden. Eine Quelle auf einem anderen Origin
+muss Cross-Origin-Anfragen (CORS) erlauben.
+
+Alle Diashow-URLs, auch die Einträge in Text- und JSON-Listen, können
+``{width}`` und ``{height}`` für die Größe des Browser-Ansichtsbereichs in
+CSS-Pixeln sowie ``{clientID}`` für die :ref:`Client-ID <urlClientID>`
+enthalten. Ohne Client-ID wird ``{clientID}`` durch eine leere Zeichenfolge
+ersetzt.
+
+.. code-block:: xml
+
+    <screensaver name="slideshow"
+        options="listUrl=resource/config/slides.php?clientID={clientID};paginate=true;shuffle=false"/>
+
+Mit ``paginate=true`` ruft die Visu dieselbe ``listUrl`` erneut auf,
+sobald alle Bilder der aktuellen Liste angezeigt wurden. Die Quelle
+kann bei jedem Aufruf eine andere Liste liefern. Mit ``paginate=false``
+(Standardeinstellung) lädt die Visu die Liste einmal pro Aktivierung
+und wiederholt sie.
+
+Für eine URL, die bei jeder Anfrage ein anderes Bild liefern kann,
+wird diese URL in ``images`` und das Intervall in ``interval`` angegeben.
+
+.. code-block:: xml
+
+    <screensaver name="slideshow"
+        options="images=resource/config/next-slide.php?w={width}&amp;h={height}&amp;clientID={clientID};interval=15"/>
+
+Anzeigeoptionen
+"""""""""""""""
+
+- ``interval`` gibt für alle Bildquellen die Zeit zwischen Bildwechseln in
+  Sekunden an. Standard ist ``10``. Das Attribut ``delay`` legt fest, wann
+  der Bildschirmschoner erscheint. In bestehenden Konfigurationen kann
+  ``delay`` in ``options`` weiterhin als Alias für ``interval`` verwendet
+  werden.
 - ``transition`` legt den Übergang fest. ``soft`` blendet über und ist die
   Standardeinstellung. ``hard`` wechselt direkt zum nächsten Bild.
-- ``shuffle`` bestimmt die Reihenfolge. Mit ``true`` (Standard) werden die
-  Bilder gemischt, mit ``false`` bleibt die ursprüngliche Reihenfolge erhalten.
+- ``shuffle`` ist standardmäßig ``true`` und mischt jede Liste oder Seite
+  einzeln. Mit ``false`` bleibt die von der Quelle gelieferte Reihenfolge
+  erhalten.
 
 Schneefall (``snowfall``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^

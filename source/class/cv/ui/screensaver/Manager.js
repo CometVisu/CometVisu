@@ -613,7 +613,12 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'cv-screensaver-start';
-        button.textContent = qx.locale.Manager.tr('Start screen saver');
+        button.setAttribute('aria-label', qx.locale.Manager.tr('Start screen saver'));
+        button.setAttribute('title', qx.locale.Manager.tr('Start screen saver'));
+        const icon = document.createElement('i');
+        icon.className = 'icon ri-play-line';
+        icon.setAttribute('aria-hidden', 'true');
+        button.appendChild(icon);
         button.addEventListener('click', () => {
           const current = this.__getSelection(new Date(), -Infinity, true).entry;
           if (current?.button) {

@@ -103,23 +103,101 @@ Slideshow (``slideshow``)
 The Visu becomes a picture frame for favorite photos. The images can
 fade gently into one another or change at once.
 
+.. code-block:: xml
+
+    <screensaver name="slideshow" delay="60"
+        options="images=https://picsum.photos/{width}/{height};interval=15"/>
+
 .. figure:: _static/screensaver-slideshow.png
     :align: center
     :alt: Yosemite Valley displayed in the slideshow
 
     Photo by Ted Wakabayashi (`Wikimedia Commons <https://commons.wikimedia.org/wiki/File:Tunnel_view,_Yosemite.jpg>`_).
 
-The slideshow settings are configured in ``options``.
+Image sources
+"""""""""""""
 
-- ``directory`` specifies the image directory.
-- ``manifest`` specifies the file listing the images. The default is ``slides.json``.
-- ``images`` specifies the image files directly instead of using a directory.
-  The entries are separated by commas or spaces.
-- ``delay`` sets the display time per image in seconds. The default is ``10``.
+Use one of these source options in the screensaver's ``options`` attribute.
+
+- ``images`` lists image URLs separated by commas or spaces. With one URL
+  and a positive ``interval``, the Visu requests that URL again at each interval.
+- ``directorySource`` selects a named folder from the Manager's
+  :doc:`hidden-config`, including images in its subfolders.
+- ``listUrl`` points to a text list with one image URL per line or a JSON list
+  with an array of image URLs.
+
+For a folder source, set ``path`` to an absolute server path in the hidden
+configuration. Set ``subdirectory`` to a relative path to use only part of
+that folder. Use ``{clientID}`` to insert the :ref:`client ID <urlClientID>`.
+In this example, a Visu opened with ``?clientID=kitchen`` uses
+``/srv/slides/rooms/kitchen``.
+
+.. code-block:: json
+
+    {
+        "slideshow.directories": {
+            "roomPhotos": {
+                "path": "/srv/slides",
+                "subdirectory": "rooms/{clientID}"
+            }
+        }
+    }
+
+.. code-block:: xml
+
+    <screensaver name="slideshow" options="directorySource=roomPhotos;shuffle=false"/>
+
+Folder sources accept JPEG, JPEG XL, PNG, GIF, WebP, BMP and AVIF
+(PHP 8.2 or newer for AVIF). The browser must support the image format.
+Use folders whose contents may be viewed by any Visu client. A client
+can choose its own ID.
+
+URL sources
+"""""""""""
+
+Set ``listUrl`` to the URL of a text or JSON list. Blank lines in a text
+list are skipped. A JSON list can be an array or an object with an
+``images`` array. Relative image URLs resolve against the list URL.
+To use an existing ``slides.json``, set ``listUrl`` to that file's URL.
+
+An administrator can upload a PHP script using the Manager and use its URL
+as the source. A source on another origin must allow cross-origin requests
+(CORS).
+
+All slideshow URLs, including entries in text and JSON lists, can use
+``{width}`` and ``{height}`` for the browser viewport size in CSS pixels
+and ``{clientID}`` for the :ref:`client ID <urlClientID>`. When no client ID
+is set, ``{clientID}`` becomes an empty string.
+
+.. code-block:: xml
+
+    <screensaver name="slideshow"
+        options="listUrl=resource/config/slides.php?clientID={clientID};paginate=true;shuffle=false"/>
+
+With ``paginate=true``, the Visu requests the list again from the same
+``listUrl`` after showing every image in the current list. The source can
+return a different list each time. With ``paginate=false`` (the default),
+the Visu loads the list once per activation and repeats it.
+
+For a URL that returns an image and can serve a different image on each
+request, set ``images`` to that URL and specify an ``interval``.
+
+.. code-block:: xml
+
+    <screensaver name="slideshow"
+        options="images=resource/config/next-slide.php?w={width}&amp;h={height}&amp;clientID={clientID};interval=15"/>
+
+Display options
+"""""""""""""""
+
+- ``interval`` sets the time in seconds between slide changes for all
+  sources. The default is ``10``. The screensaver's ``delay`` attribute sets
+  the time until it appears. Existing configurations can still use
+  ``delay`` inside ``options`` as an alias for ``interval``.
 - ``transition`` controls the transition. ``soft`` fades between images
   (default), while ``hard`` switches directly to the next image.
-- ``shuffle`` sets the order. The default ``true`` shuffles the images.
-  With ``false``, the original order is used.
+- ``shuffle`` defaults to ``true`` and shuffles each list or page separately.
+  Set it to ``false`` to display images in the order supplied by the source.
 
 Snowfall (``snowfall``)
 ^^^^^^^^^^^^^^^^^^^^^^^

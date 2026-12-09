@@ -539,10 +539,13 @@ describe('testing the screen saver implementations', function () {
     expect(container.querySelector('canvas')).toBeNull();
   });
 
-  it('uses the configured delay for the slideshow', function () {
+  it('uses the configured slide interval and accepts the legacy delay option', function () {
     const saver = new cv.ui.screensaver.SlideShow();
-    saver.init({ images: 'a.jpg,b.jpg', delay: 5 });
+    saver.init({ images: 'a.jpg,b.jpg', interval: 3, delay: 5 });
 
+    expect(saver._getDelayMs()).toBe(3000);
+
+    saver.init({ images: 'a.jpg,b.jpg', delay: 5 });
     expect(saver._getDelayMs()).toBe(5000);
 
     saver.init({ images: 'a.jpg' });
@@ -563,6 +566,47 @@ describe('testing the screen saver implementations', function () {
     expect(saver.getCurrentImage()).not.toBe(first);
 
     saver.destroy();
+  });
+
+  it('refreshes a paginated slideshow only after displaying the whole list', async function () {
+    const saver = new cv.ui.screensaver.SlideShow();
+    const pixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    const listUrl = new URL('slides.json', document.baseURI).href;
+    const fetch = spyOn(window, 'fetch').and.returnValues(
+      Promise.resolve(new Response(JSON.stringify([pixel + '#first', pixel + '#second']))),
+      Promise.resolve(new Response(JSON.stringify([pixel + '#new'])))
+    );
+    let finishDecoding;
+    const pendingImage = new Promise(resolve => {
+      finishDecoding = resolve;
+    });
+    spyOn(HTMLImageElement.prototype, 'decode').and.returnValues(
+      Promise.resolve(), pendingImage, Promise.resolve()
+    );
+    const advance = spyOn(saver, '_next').and.callThrough();
+    saver.init({ listUrl, paginate: true, shuffle: false });
+
+    try {
+      saver.show(container);
+      await advance.calls.first().returnValue;
+      expect(saver.getCurrentImage()).toBe(pixel + '#first');
+      expect(fetch.calls.count()).toBe(1);
+
+      const showSecond = saver.next();
+      await saver.next();
+      expect(fetch.calls.count()).toBe(1);
+
+      finishDecoding();
+      await showSecond;
+      expect(saver.getCurrentImage()).toBe(pixel + '#second');
+      expect(fetch.calls.count()).toBe(1);
+
+      await saver.next();
+      expect(saver.getCurrentImage()).toBe(pixel + '#new');
+      expect(fetch.calls.allArgs().map(args => args[0])).toEqual([listUrl, listUrl]);
+    } finally {
+      saver.destroy();
+    }
   });
 
   it('supports soft and hard image transitions', function () {

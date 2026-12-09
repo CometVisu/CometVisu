@@ -142,6 +142,7 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('fetch', function(ev) {
   if (config.disableCache === true ||
       ev.request.method.toLowerCase() !== 'get' ||
+      ev.request.cache === 'no-store' ||
       !ev.request.url.startsWith(this.registration.scope) ||
       !CACHE_TEST.test(ev.request.url) ||
       NO_CACHE.test(ev.request.url)
