@@ -89,7 +89,18 @@ qx.Class.define('cv.ui.structure.pure.layout.ResizeHandler', {
       }
     },
 
+    isPureStructure() {
+      const controller = cv.Application.structureController;
+      return !!controller && typeof controller.getCurrentPage === 'function';
+    },
+
     flush() {
+      if (!this.isPureStructure()) {
+        // A pure-layout job survived into another structure (e.g. tile).
+        this.validationQueue.length = 0;
+        this.__request = null;
+        return;
+      }
       while (this.validationQueue.length) {
         const job = this.validationQueue.shift();
         job.apply(this);
@@ -98,6 +109,9 @@ qx.Class.define('cv.ui.structure.pure.layout.ResizeHandler', {
     },
 
     makeAllSizesValid() {
+      if (!this.isPureStructure()) {
+        return;
+      }
       if (this.states.isPageSizeInvalid()) {
         this.makePagesizeValid();
       } // must be first due to dependencies
@@ -118,6 +132,9 @@ qx.Class.define('cv.ui.structure.pure.layout.ResizeHandler', {
 
     __makeBackdropValid() {
       qx.log.Logger.debug(this, 'makeBackdropValid');
+      if (!this.isPureStructure()) {
+        return;
+      }
       const page = cv.Application.structureController.getCurrentPage();
       if (!page) {
         return;
