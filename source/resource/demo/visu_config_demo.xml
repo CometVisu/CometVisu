@@ -139,23 +139,6 @@
     <systemtrigger target="page" select="Subpage" value="1">
       <address transform="DPT:1.001" mode="readwrite">12/7/100</address>
     </systemtrigger>
-    <burn-in enabled="true" interval="2" radius="4"/>
-    <!--
-    <screensaver name="clock" delay="5" priority="20"/>
-    <screensaver name="black" delay="10" priority="10"/>
-    -->
-    <screensaver name="fireworks" delay="15" priority="0" button="true"
-            from="18:05" to="23:05"
-             message="Happy New Year" countdown="true"/>
-    <!--
-    <screensaver name="snowfall" delay="5"/>
-    <screensaver name="scary" delay="5" button="true"
-             options="jack-o-lantern=true;spider=true"/>
-    <screensaver name="slideshow" delay="5" button="true" darken="50"
-        options="images=https://picsum.photos/{width}/{height};interval=5"/>
-    <screensaver name="video" delay="5"  button="true"
-        options="url=https://www.youtube.com/watch?v=zY-ep8L9KGQ"/>        
-    -->
   </meta>
   <page name="CometVisu Widget Demo">
     <navbar position="left" dynamic="true" width="200px">
