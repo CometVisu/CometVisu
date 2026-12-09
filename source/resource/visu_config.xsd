@@ -650,6 +650,12 @@
     </xsd:attribute>
   </xsd:complexType>
 
+  <xsd:simpleType name="timeWindowSpec">
+    <xsd:restriction base="xsd:string">
+      <xsd:pattern value="([0-9]{2}:[0-9]{2}|[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2})"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
   <xsd:complexType name="screensaver">
     <xsd:sequence>
       <xsd:element name="address" minOccurs="0" maxOccurs="unbounded">
@@ -676,14 +682,14 @@
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>
-    <xsd:attribute name="from" type="xsd:string" use="optional">
+    <xsd:attribute name="from" type="timeWindowSpec" use="optional">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Optional start of the time window ("MM-DDTHH:mm" yearly or "YYYY-MM-DDTHH:mm"). Together with "to" the entry is only eligible inside this window.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Optionaler Beginn des Zeitfensters ("MM-DDTHH:mm" jährlich oder "YYYY-MM-DDTHH:mm"). Zusammen mit "to" ist der Eintrag nur in diesem Fenster gültig.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Optional start of the time window ("HH:mm" daily, "MM-DDTHH:mm" yearly or "YYYY-MM-DDTHH:mm"). Together with "to" the entry is only eligible inside this window.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Optionaler Beginn des Zeitfensters ("HH:mm" täglich, "MM-DDTHH:mm" jährlich oder "YYYY-MM-DDTHH:mm"). Zusammen mit "to" ist der Eintrag nur in diesem Fenster gültig.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>
-    <xsd:attribute name="to" type="xsd:string" use="optional">
+    <xsd:attribute name="to" type="timeWindowSpec" use="optional">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Optional end of the time window, see "from".</xsd:documentation>
         <xsd:documentation xml:lang="de">Optionales Ende des Zeitfensters, siehe "from".</xsd:documentation>
@@ -702,6 +708,18 @@
         <xsd:documentation xml:lang="en">Seconds without input before this screen saver can appear. The default is 45 seconds without a time window and 0 seconds with a time window.</xsd:documentation>
         <xsd:documentation xml:lang="de">Wartezeit für diesen Bildschirmschoner in Sekunden seit der letzten Eingabe. Ohne Zeitfenster gelten standardmäßig 45 Sekunden, mit Zeitfenster 0 Sekunden.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="darken" type="xsd:decimal" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Darken the whole screen by overlaying black at this percentage (0-100). 0 disables it, 50 shows the screen at half brightness.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Dunkelt die gesamte Anzeige durch eine schwarze Ebene mit diesem Prozentwert (0-100) ab. 0 deaktiviert die Abdunkelung, 50 zeigt die Anzeige mit halber Helligkeit.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="countdown" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Seconds to count down before a time window (from) opens. "true" counts down ten seconds. The screen saver starts when the window opens. Only used for entries with a time window; idle, manual and button activation start immediately.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Sekunden, die vor dem Öffnen eines Zeitfensters (from) heruntergezählt werden. "true" zählt zehn Sekunden herunter. Der Bildschirmschoner startet beim Öffnen des Zeitfensters. Wird nur für Einträge mit Zeitfenster verwendet; Wartezeit, manueller Start und Start über die Schaltfläche starten sofort.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="button" type="xsd:boolean" use="optional">

@@ -66,6 +66,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     this.__swallowUntil = 0;
     this.__lastActivity = 0;
     this.__dismissed = new Map();
+    this.__triggered = new Map();
     this.__addressListeners = [];
 
     this.__registry = {};
@@ -214,8 +215,31 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       const delay = parseFloat(element.getAttribute('delay'));
       const priority = parseInt(element.getAttribute('priority'), 10);
       const name = element.getAttribute('name') || cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER;
+      const darken = parseFloat(element.getAttribute('darken'));
+      const countdownAttr = element.getAttribute('countdown');
+      const countdown = countdownAttr !== null && ['true', '1'].includes(countdownAttr.toLowerCase())
+        ? 10
+        : Math.max(0, parseFloat(countdownAttr) || 0);
       const controls = {};
       const valueAddresses = [];
+      const from = element.getAttribute('from') || null;
+      const to = element.getAttribute('to') || null;
+      const validSpec = /^(\d{2}:\d{2}|\d{2}-\d{2}T\d{2}:\d{2}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2})$/;
+      if ((from && !validSpec.test(from)) || (to && !validSpec.test(to))) {
+        const detail = 'from="' + (from || '') + '" to="' + (to || '') + '"';
+        qx.log.Logger.error(this, 'Invalid screen saver time window: ' + detail);
+        if (cv.core.notifications?.Router) {
+          cv.core.notifications.Router.dispatchMessage('cv.config.error', {
+            topic: 'cv.config.error',
+            title: qx.locale.Manager.tr('Invalid screen saver time window'),
+            severity: 'urgent',
+            unique: true,
+            message: qx.locale.Manager.tr(
+              'The screen saver time window %1 is invalid. Use HH:mm, MM-DDTHH:mm or YYYY-MM-DDTHH:mm.',
+              detail)
+          });
+        }
+      }
       for (const child of element.children) {
         const roleAttribute = { address: 'variant', 'cv-address': 'target' }[child.localName];
         const role = roleAttribute && child.getAttribute(roleAttribute);
@@ -240,12 +264,14 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       return {
         name,
         priority: isNaN(priority) ? 0 : priority,
-        from: element.getAttribute('from') || null,
-        to: element.getAttribute('to') || null,
+        from,
+        to,
         values: element.getAttribute('values'),
         valueAddresses,
         message: element.getAttribute('message'),
         delay: isNaN(delay) ? null : delay,
+        darken: isNaN(darken) ? null : darken,
+        countdown,
         button: ['true', '1'].includes(element.getAttribute('button')),
         ...controls,
         whitelist: element.getAttribute('whitelist'),
@@ -289,6 +315,12 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     __registry: null,
     __addressListeners: null,
     __startButton: null,
+    __darkenEl: null,
+    __countdownTimer: null,
+    __countdownEl: null,
+    __countdownEntry: null,
+    __countdownStart: null,
+    __triggered: null,
 
     /**
      * Configure and enable the framework. Reads the settings from
@@ -402,6 +434,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         return this;
       }
 
+      this.__endCountdown();
       const wasVisible = this.__visible;
       if (wasVisible && this.__activeName === name && this.__activeEntry === entry) {
         this.__reason = reason;
@@ -428,6 +461,13 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       this.__activeName = name;
       this.__activeEntry = entry;
       this.__reason = reason;
+      if (entry && entry.from && entry.to) {
+        const window = this.__getRuleWindow(entry, new Date());
+        if (window) {
+          this.__triggered.set(entry, window.start);
+        }
+      }
+      this.__applyDarken(entry);
       if (this.__overlay) {
         // lets designs target a specific screen saver
         this.__overlay.setAttribute('data-screensaver', name);
@@ -452,6 +492,12 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         return this;
       }
       const wasName = this.__activeName;
+      // dismissing a running countdown keeps the actual saver scheduled for
+      // the window start instead of showing the countdown again immediately.
+      if (resetIdle && this.__countdownEntry) {
+        this.__dismissed.set(this.__countdownEntry, this.__countdownStart);
+      }
+      this.__endCountdown();
       if (resetIdle && this.__activeEntry && this.__getDelay(this.__activeEntry) === 0) {
         const now = new Date();
         const window = this.__getRuleWindow(this.__activeEntry, now);
@@ -540,6 +586,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       }
       this.__addressListeners.length = 0;
       this.__dismissed.clear();
+      this.__triggered.clear();
       return this;
     },
 
@@ -637,7 +684,20 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       return entry.delay ?? (entry.from && entry.to ? 0 : this.getIdleTime());
     },
 
-    __getSelection(date, idleSince, ignoreDismissal = false) {
+    /**
+     * @param entry {Object} configured entry
+     * @return {Number} countdown seconds (0 when disabled)
+     */
+    __countdownSeconds(entry) {
+      const raw = entry?.countdown;
+      if (raw === true || raw === 'true') {
+        return 10;
+      }
+      const value = parseFloat(raw);
+      return Number.isFinite(value) ? Math.max(0, value) : 0;
+    },
+
+    __getSelection(date, idleSince, ignoreDismissal = false, useCountdown = true) {
       const now = date.getTime();
       let entry = null;
       let next = Infinity;
@@ -652,8 +712,23 @@ qx.Class.define('cv.ui.screensaver.Manager', {
           continue;
         }
         const end = window?.end ?? Infinity;
-        const available = Math.max(idleSince + delay * 1000, window?.start ?? -Infinity,
-          ignoreDismissal ? -Infinity : (this.__dismissed.get(candidate) ?? -Infinity));
+        // a scheduled entry with a countdown becomes eligible before the
+        // window opens so the countdown can run up to the `from` time.
+        const countdownMs = useCountdown && scheduled ? this.__countdownSeconds(candidate) * 1000 : 0;
+        const countdownStart = window ? window.start - countdownMs : -Infinity;
+        const dismissed = ignoreDismissal ? -Infinity : (this.__dismissed.get(candidate) ?? -Infinity);
+        const triggered = !!window && this.__triggered.get(candidate) === window.start;
+        let available;
+        if (window && countdownMs > 0 && now < window.start) {
+          // the pre-window countdown is driven by the `from` time, not inactivity
+          available = Math.max(countdownStart, dismissed);
+        } else if (window && !triggered) {
+          // the `from` time triggers the entry once, regardless of the delay
+          available = Math.max(window.start, dismissed);
+        } else {
+          // inside the window the normal idle delay applies again (re-start)
+          available = Math.max(idleSince + delay * 1000, window?.start ?? -Infinity, dismissed);
+        }
         if (now < end) {
           next = Math.min(next, end, available > now ? available : Infinity);
         }
@@ -693,6 +768,9 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       if (!rule.from || !rule.to) {
         return null;
       }
+      if (/^\d{2}:\d{2}$/.test(rule.from) && /^\d{2}:\d{2}$/.test(rule.to)) {
+        return this.__getDailyRuleWindow(rule, now);
+      }
       const yearly = /^\d{2}-\d{2}T\d{2}:\d{2}$/.test(rule.from);
       const year = now.getFullYear();
       for (const startYear of yearly ? [year - 1, year, year + 1] : [year]) {
@@ -709,6 +787,45 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         }
       }
       return null;
+    },
+
+    /**
+     * Daily window from `HH:mm` to `HH:mm`. An end before the start crosses
+     * midnight. Returns the running occurrence or the next upcoming one.
+     *
+     * @param rule {Object} time window with HH:mm `from` and `to`
+     * @param now {Date} reference time
+     * @return {Object|null} `{ start, end }` in milliseconds
+     */
+    __getDailyRuleWindow(rule, now) {
+      const fromTime = this._parseTimeSpec(rule.from);
+      const toTime = this._parseTimeSpec(rule.to);
+      if (!fromTime || !toTime) {
+        return null;
+      }
+      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      for (const offset of [-1, 0, 1, 2]) {
+        const start = new Date(day.getFullYear(), day.getMonth(), day.getDate() + offset,
+          fromTime[0], fromTime[1], 0, 0);
+        let end = new Date(day.getFullYear(), day.getMonth(), day.getDate() + offset,
+          toTime[0], toTime[1], 0, 0);
+        if (end <= start) {
+          end = new Date(end.getTime() + 24 * 60 * 60 * 1000);
+        }
+        if (end > now) {
+          return { start: start.getTime(), end: end.getTime() };
+        }
+      }
+      return null;
+    },
+
+    /**
+     * @param spec {String} `HH:mm`
+     * @return {Array<Number>|null} `[hours, minutes]`
+     */
+    _parseTimeSpec(spec) {
+      const match = /^(\d{2}):(\d{2})$/.exec(spec);
+      return match ? [+match[1], +match[2]] : null;
     },
 
     /**
@@ -742,8 +859,23 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       const now = date.getTime();
       const { entry, next } = this.__getSelection(date, this.__lastActivity);
       const buttonSelection = this.getConfiguredScreenSavers().some(candidate => candidate.button)
-        ? this.__getSelection(date, -Infinity, true) : { entry: null, next: Infinity };
+        ? this.__getSelection(date, -Infinity, true, false) : { entry: null, next: Infinity };
       this.__updateStartButton(buttonSelection.entry);
+
+      // A countdown runs from `countdown` seconds before a time window up to
+      // the window's `from` time; the saver itself then starts at the window.
+      if (entry) {
+        const window = entry.from && entry.to ? this.__getRuleWindow(entry, date) : null;
+        const countdownMs = this.__countdownSeconds(entry) * 1000;
+        if (window && countdownMs > 0 && now >= window.start - countdownMs && now < window.start) {
+          this.__beginCountdown(entry, window.start);
+          this.__timer = setTimeout(
+            () => this.__evaluate(), Math.min(Math.ceil(window.start - now), 2147483647));
+          return;
+        }
+      }
+      this.__endCountdown();
+
       const fallbackAt = this.__lastActivity + this.getIdleTime() * 1000;
       const useFallback = !this.getConfiguredScreenSavers().length;
       const wakeAt = useFallback && fallbackAt > now ? fallbackAt : Math.min(next, buttonSelection.next);
@@ -763,7 +895,14 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       } else if (useFallback && fallbackAt <= now) {
         this.show(this.getDefaultScreenSaver(), 'idle');
       } else if (this.__visible) {
-        this.hide(false);
+        // keep an already shown scheduled saver until its window ends or the
+        // user dismisses it; only then does the idle delay decide a re-start.
+        const activeWindow = this.__activeEntry?.from && this.__activeEntry?.to
+          ? this.__getRuleWindow(this.__activeEntry, date) : null;
+        const keepVisible = activeWindow && activeWindow.start <= now && now < activeWindow.end;
+        if (!keepVisible) {
+          this.hide(false);
+        }
       }
     },
 
@@ -823,6 +962,101 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     },
 
     /**
+     * Apply the optional `darken` attribute of the current entry. The layer is
+     * a sibling of the content so it also dims savers with transformed roots.
+     *
+     * @param entry {Object?} configured entry providing the `darken` attribute
+     */
+    __applyDarken(entry) {
+      this.__removeDarken();
+      const percent = parseFloat(entry?.darken);
+      if (!this.__overlay || !Number.isFinite(percent) || percent <= 0) {
+        return;
+      }
+      const fraction = Math.min(percent, 100) / 100;
+      const layer = document.createElement('div');
+      layer.className = 'cv-screensaver-darken';
+      layer.setAttribute('aria-hidden', 'true');
+      layer.style.backgroundColor = 'rgba(0, 0, 0, ' + fraction + ')';
+      this.__overlay.appendChild(layer);
+      this.__darkenEl = layer;
+    },
+
+    /**
+     * Remove the optional darkening layer.
+     */
+    __removeDarken() {
+      if (this.__darkenEl) {
+        this.__darkenEl.remove();
+        this.__darkenEl = null;
+      }
+    },
+
+    /**
+     * Show a countdown up to the start of a scheduled time window. Used for
+     * entries with a `countdown` attribute so the saver starts exactly at the
+     * window's `from` time.
+     *
+     * @param entry {Object} configured entry with the `countdown` attribute
+     * @param startTime {Number} window start in milliseconds
+     */
+    __beginCountdown(entry, startTime) {
+      if (this.__countdownEntry === entry && this.__countdownStart === startTime && this.__countdownEl) {
+        return;
+      }
+      this.__endCountdown();
+      let created = false;
+      if (!this.__overlay) {
+        this.__createOverlay();
+        document.body.classList.add('cv-screensaver-active');
+        created = true;
+      }
+      this.__visible = true;
+      this.__countdownEntry = entry;
+      this.__countdownStart = startTime;
+      // replace any saver that may already be visible
+      if (this.__saver) {
+        this._teardownSaver();
+      } else if (this.__contentEl) {
+        this.__contentEl.innerHTML = '';
+      }
+      if (this.__overlay) {
+        this.__overlay.setAttribute('data-screensaver', 'countdown');
+      }
+      this.__applyDarken(entry);
+      const element = document.createElement('div');
+      element.className = 'cv-screensaver-countdown';
+      element.setAttribute('role', 'timer');
+      this.__contentEl.appendChild(element);
+      this.__countdownEl = element;
+      const update = () => {
+        const remaining = Math.max(0, Math.ceil((this.__countdownStart - Date.now()) / 1000));
+        element.textContent = String(remaining);
+      };
+      update();
+      this.__countdownTimer = window.setInterval(update, 250);
+      if (created) {
+        this.__applyBlendIn(null);
+      }
+    },
+
+    /**
+     * Stop the countdown timer and remove its element.
+     */
+    __endCountdown() {
+      if (this.__countdownTimer) {
+        window.clearInterval(this.__countdownTimer);
+        this.__countdownTimer = null;
+      }
+      if (this.__countdownEl) {
+        this.__countdownEl.remove();
+        this.__countdownEl = null;
+      }
+      this.__countdownEntry = null;
+      this.__countdownStart = null;
+    },
+
+    /**
      * Create the full screen overlay shell.
      */
     __createOverlay() {
@@ -873,11 +1107,13 @@ qx.Class.define('cv.ui.screensaver.Manager', {
      * Remove the overlay shell.
      */
     __removeOverlay() {
+      this.__endCountdown();
       if (this.__overlay && this.__overlay.parentNode) {
         this.__overlay.parentNode.removeChild(this.__overlay);
       }
       this.__overlay = null;
       this.__contentEl = null;
+      this.__darkenEl = null;
     },
 
     /*

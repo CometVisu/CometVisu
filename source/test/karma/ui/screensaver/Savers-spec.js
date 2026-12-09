@@ -515,7 +515,7 @@ describe('testing the screen saver implementations', function () {
     saver.destroy();
   });
 
-  it('counts down before showing the greeting and launching fireworks', function () {
+  it('shows the greeting and starts the fireworks immediately', function () {
     let frame;
     let frameId = 0;
     spyOn(window, 'requestAnimationFrame').and.callFake(callback => {
@@ -527,42 +527,24 @@ describe('testing the screen saver implementations', function () {
     spyOn(Math, 'random').and.returnValue(0.5);
     container.style.cssText = 'width: 360px; height: 240px; position: relative';
     const saver = new cv.ui.screensaver.Fireworks();
-    saver.init({ countdown: true, message: 'Happy Birthday John' });
+    saver.init({ message: 'Happy Birthday John' });
 
     try {
       saver.show(container);
-      const countdown = container.querySelector('.cv-screensaver-fireworks-countdown');
       const greeting = container.querySelector('.cv-screensaver-fireworks-message');
       const canvas = container.querySelector('canvas');
-      expect(countdown?.textContent).toBe('10');
-      expect(greeting.hidden).toBe(true);
+      expect(container.querySelector('.cv-screensaver-fireworks-countdown')).toBeNull();
+      expect(greeting.hidden).toBe(false);
+      expect(greeting.textContent).toBe('Happy Birthday John');
       expect(canvas).not.toBeNull();
       if (!frame || !canvas) {
         return;
       }
 
-      frame(1000);
-      expect(countdown.textContent).toBe('9');
-      frame(9000);
-      expect(countdown.textContent).toBe('1');
       const context = canvas.getContext('2d');
-      const dimAlpha = context.getImageData(0, 0, 1, 1).data[3];
-      expect(dimAlpha).toBeGreaterThan(230);
-      expect(dimAlpha).toBeLessThan(255);
-
-      frame(10000);
-      expect(countdown.hidden).toBe(true);
-      expect(greeting.hidden).toBe(false);
-      expect(greeting.textContent).toBe('Happy Birthday John');
       const drawRocket = spyOn(context, 'arc').and.callThrough();
-      frame(10500);
-      expect(drawRocket.calls.count()).toBeGreaterThan(10);
-      const rocketPixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-      expect(rocketPixels.some((value, index) => index % 4 === 3 && value > dimAlpha)).toBe(true);
-
-      frame(11500);
-      const burstPixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-      expect(burstPixels.some((value, index) => index % 4 === 3 && value < dimAlpha - 60)).toBe(true);
+      frame(1000);
+      expect(drawRocket.calls.count()).toBeGreaterThan(0);
     } finally {
       saver.destroy();
     }

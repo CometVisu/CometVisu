@@ -34,15 +34,34 @@ Erlaubte Attribute
 
 .. parameter-information:: screensaver
 
-Die Zeitangaben beziehen sich auf die Ortszeit des Clients. Mit
-``delay="0"`` kann ein Bildschirmschoner sofort zu Beginn seines
-Zeitfensters erscheinen.
+Die Zeitangaben beziehen sich auf die Ortszeit des Clients. Ein Zeitfenster
+wird als ``MM-DDTHH:mm`` (jährlich), ``YYYY-MM-DDTHH:mm`` (ein bestimmtes
+Datum) oder ``HH:mm`` (täglich) angegeben. Die Zeit ``from`` startet den
+Eintrag einmal; solange das Zeitfenster offen ist, bestimmt ``delay``, wann er
+nach dem Schließen erneut erscheint.
 
 ``whitelist`` und ``blacklist`` beschränken einen Eintrag auf bestimmte
 Clients. Die Listen enthalten durch Kommas getrennte Client-IDs oder Muster
 mit ``*`` und ``?``. Bei einer Whitelist muss die ID zu einem Eintrag passen.
 Ein Treffer in der Blacklist schließt den Client aus. Die ID wird über
 :ref:`clientID <urlClientID>` festgelegt.
+
+Das Attribut ``darken`` dunkelt bei jedem Bildschirmschoner die gesamte
+Anzeige ab. Der Wert ist ein Prozentwert von ``0`` bis ``100``:
+``darken=50`` legt eine schwarze Ebene mit 50 Prozent über die Anzeige, die
+damit mit halber Helligkeit erscheint. Mit ``0`` bleibt die Anzeige unverändert.
+
+Das Attribut ``countdown`` zählt vor dem Öffnen eines Zeitfensters herunter,
+bei Einträgen mit ``from``/``to``. ``countdown="true"`` zählt zehn Sekunden
+herunter; eine Zahl wie ``countdown="15"`` legt die Dauer in Sekunden fest.
+Der Bildschirmschoner erscheint genau beim Öffnen des Zeitfensters. Bei
+Wartezeit, manuellem Start und Start über die Schaltfläche startet er sofort
+ohne Countdown.
+
+.. code-block:: xml
+
+    <screensaver name="fireworks" priority="0" delay="0" button="true"
+                 from="01-01T00:00" to="01-01T00:05" countdown="true"/>
 
 Verfügbare Bildschirmschoner
 ----------------------------
@@ -104,23 +123,20 @@ Feuerwerk (``fireworks``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Raketen steigen auf und tauchen die Visu für einen Moment in buntes
-Licht. Ein Countdown und ein eigener Gruß passen zu Silvester ebenso
-wie zu einem Geburtstag.
+Licht. Ein eigener Gruß passt zu Silvester ebenso wie zu einem Geburtstag.
 
 .. figure:: _static/screensaver-fireworks.png
     :align: center
     :alt: Buntes Feuerwerk über der Visu mit einem Neujahrsgruß
 
-Mit ``countdown=true`` in ``options`` beginnt das Feuerwerk nach zehn
-Sekunden. Mit ``countdown=5`` sind es fünf Sekunden. Ohne Countdown
-startet das Feuerwerk sofort. Der Text aus ``message`` erscheint mit
-Beginn des Feuerwerks. Die Darstellung des Grußes kann über das Design
-angepasst werden.
+Der Text aus ``message`` erscheint mit Beginn des Feuerwerks. Die Darstellung
+des Grußes kann über das Design angepasst werden. Zum Herunterzählen bis zu
+einem Zeitfenster vor dem Start des Feuerwerks dient das oben beschriebene
+Attribut ``countdown``.
 
 .. code-block:: xml
 
-    <screensaver name="fireworks" message="Frohes neues Jahr!"
-                 options="countdown=true"/>
+    <screensaver name="fireworks" message="Frohes neues Jahr!"/>
 
 Gewitter (``scary``)
 ^^^^^^^^^^^^^^^^^^^^

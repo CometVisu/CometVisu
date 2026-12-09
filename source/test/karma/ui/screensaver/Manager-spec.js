@@ -128,7 +128,7 @@ describe('testing the screen saver manager', function () {
   it('parses a <screensaver> element including priority', function () {
     const xml = new DOMParser().parseFromString(
       '<pages><meta><screensaver name="fireworks" priority="7" from="12-31T23:59" to="01-01T00:05" ' +
-        'delay="45" values="1/2/3:Outside" options="message=Hi"/></meta><page/></pages>',
+        'delay="45" darken="40" values="1/2/3:Outside" options="message=Hi"/></meta><page/></pages>',
       'application/xml'
     );
 
@@ -139,8 +139,27 @@ describe('testing the screen saver manager', function () {
     expect(config.from).toBe('12-31T23:59');
     expect(config.to).toBe('01-01T00:05');
     expect(config.delay).toBe(45);
+    expect(config.darken).toBe(40);
     expect(config.values).toBe('1/2/3:Outside');
     expect(config.options.message).toBe('Hi');
+  });
+
+  it('reports an invalid time window as a config error', function () {
+    const dispatch = spyOn(cv.core.notifications.Router, 'dispatchMessage');
+    const xml = new DOMParser().parseFromString(
+      '<screensaver name="fireworks" from="1x8:19" to="19:05"/>',
+      'application/xml'
+    );
+
+    cv.ui.screensaver.Manager.parseScreenSaverConfig(xml.documentElement);
+
+    expect(dispatch).toHaveBeenCalled();
+
+    const payload = dispatch.calls.mostRecent().args[1];
+
+    expect(payload.topic).toBe('cv.config.error');
+
+    expect(payload.severity).toBe('urgent');
   });
 
   it('collects value addresses for custom screen savers', function () {
@@ -336,6 +355,29 @@ describe('testing the screen saver manager', function () {
     cv.data.Model.getInstance().onUpdate('1/2/3', '23.0');
 
     expect(root.querySelector('.cv-screensaver-value-text').textContent).toBe('23.0');
+  });
+
+  it('dims the whole screen with the darken attribute for any screen saver', function () {
+    manager.init({
+      configuredScreenSavers: [
+        { name: 'black', priority: 0, darken: 35 },
+        { name: 'clock', priority: 1 }
+      ]
+    });
+
+    manager.trigger('black');
+
+    const overlay = document.querySelector('#cv-screensaver-overlay');
+    const layer = overlay.querySelector('.cv-screensaver-darken');
+
+    expect(layer).not.toBeNull();
+    expect(layer.style.backgroundColor).toBe('rgba(0, 0, 0, 0.35)');
+    // a sibling of the content, so it also covers savers with transformed roots
+    expect(layer.parentElement).toBe(overlay);
+
+    manager.trigger('clock');
+
+    expect(document.querySelector('#cv-screensaver-overlay .cv-screensaver-darken')).toBeNull();
   });
 
   it('shows the screen saver when the idle timer fires', function () {
@@ -553,7 +595,7 @@ describe('testing the screen saver manager', function () {
 
   it('passes the message attribute separately from saver options', function () {
     const xml = new DOMParser().parseFromString(
-      '<screensaver name="fireworks" message="Happy Birthday" options="countdown=2;message=Ignored"/>',
+      '<screensaver name="fireworks" message="Happy Birthday" options="message=Ignored"/>',
       'application/xml'
     );
     manager.init({
@@ -564,10 +606,104 @@ describe('testing the screen saver manager', function () {
     manager.trigger('fireworks');
 
     expect(document.querySelector('.cv-screensaver-fireworks-message').textContent).toBe('Happy Birthday');
-    expect(document.querySelector('.cv-screensaver-fireworks-countdown')?.textContent).toBe('2');
     expect(getComputedStyle(document.getElementById('cv-screensaver-overlay')).backgroundColor).toBe(
       'rgba(0, 0, 0, 0)'
     );
+  });
+
+  it('runs a countdown before the time window and starts the saver at the from time', function () {
+    jasmine.clock().mockDate(new Date(2026, 11, 31, 23, 59, 50));
+    manager.init({
+      idleTime: 45,
+      configuredScreenSavers: [
+        { name: 'clock', priority: 100 },
+        { name: 'fireworks', priority: 0, from: '01-01T00:00', to: '01-01T00:05', countdown: 10, delay: 0 }
+      ]
+    });
+
+    expect(manager.isVisible()).toBe(true);
+    expect(document.querySelector('.cv-screensaver-countdown')?.textContent).toBe('10');
+    expect(document.querySelector('.cv-screensaver-fireworks')).toBeNull();
+
+    jasmine.clock().tick(4000);
+
+    expect(document.querySelector('.cv-screensaver-countdown')?.textContent).toBe('6');
+
+    jasmine.clock().tick(6000);
+
+    expect(document.querySelector('.cv-screensaver-countdown')).toBeNull();
+    expect(document.querySelector('.cv-screensaver-fireworks')).not.toBeNull();
+    expect(manager.getActiveScreenSaver()).toBe('fireworks');
+  });
+
+  it('shows a scheduled saver immediately when its window is already open', function () {
+    jasmine.clock().mockDate(new Date(2027, 0, 1, 0, 1));
+    manager.init({
+      idleTime: 45,
+      configuredScreenSavers: [
+        { name: 'fireworks', priority: 0, from: '01-01T00:00', to: '01-01T00:05', countdown: 10 }
+      ]
+    });
+
+    expect(document.querySelector('.cv-screensaver-countdown')).toBeNull();
+    expect(document.querySelector('.cv-screensaver-fireworks')).not.toBeNull();
+    expect(manager.getActiveScreenSaver()).toBe('fireworks');
+  });
+
+  it('supports daily HH:mm time windows', function () {
+    jasmine.clock().mockDate(new Date(2026, 11, 9, 18, 4, 50));
+    manager.init({
+      idleTime: 45,
+      configuredScreenSavers: [
+        { name: 'clock', priority: 100 },
+        { name: 'fireworks', priority: 0, from: '18:05', to: '19:05', countdown: 10, delay: 0 }
+      ]
+    });
+
+    expect(document.querySelector('.cv-screensaver-countdown')?.textContent).toBe('10');
+
+    jasmine.clock().tick(10000);
+
+    expect(document.querySelector('.cv-screensaver-countdown')).toBeNull();
+    expect(document.querySelector('.cv-screensaver-fireworks')).not.toBeNull();
+  });
+
+  it('starts a scheduled countdown regardless of the idle delay', function () {
+    jasmine.clock().mockDate(new Date(2026, 11, 9, 18, 4, 50));
+    manager.init({
+      idleTime: 45,
+      configuredScreenSavers: [
+        { name: 'fireworks', priority: 0, from: '18:05', to: '19:05', countdown: 10, delay: 600 }
+      ]
+    });
+
+    expect(document.querySelector('.cv-screensaver-countdown')?.textContent).toBe('10');
+  });
+
+  it('respects the idle delay when re-starting within a time window', function () {
+    jasmine.clock().mockDate(new Date(2026, 11, 9, 18, 30, 0));
+    manager.init({
+      idleTime: 45,
+      configuredScreenSavers: [
+        { name: 'fireworks', priority: 0, from: '18:05', to: '19:05', countdown: 10, delay: 15 }
+      ]
+    });
+
+    // the `from` time triggers the saver inside the window
+    expect(manager.getActiveScreenSaver()).toBe('fireworks');
+
+    manager.hide();
+
+    expect(manager.isVisible()).toBe(false);
+
+    jasmine.clock().tick(14000);
+
+    expect(manager.isVisible()).toBe(false);
+
+    jasmine.clock().tick(2000);
+
+    expect(manager.isVisible()).toBe(true);
+    expect(manager.getActiveScreenSaver()).toBe('fireworks');
   });
 
   it('blends in by default and exposes the saver name for designs', function () {

@@ -21,8 +21,7 @@
  * Fireworks over a dimmed view of the visu. The canvas is translucent and
  * briefly lets more of the view show through near each burst.
  *
- * Options: `countdown` (true for ten seconds or a custom number of seconds)
- * and `message` (optional greeting displayed when the fireworks begin).
+ * Option: `message` (optional greeting displayed when the fireworks begin).
  */
 qx.Class.define('cv.ui.screensaver.Fireworks', {
   extend: cv.ui.screensaver.AbstractScreenSaver,
@@ -39,51 +38,28 @@ qx.Class.define('cv.ui.screensaver.Fireworks', {
       canvas.setAttribute('aria-hidden', 'true');
       root.appendChild(canvas);
 
-      const { countdown, message } = this.getConfig();
-      const seconds = countdown === true || countdown === 'true' ? 10 : Number(countdown);
-      const duration = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
-      const counter = document.createElement('div');
-      counter.className = 'cv-screensaver-fireworks-countdown';
-      root.appendChild(counter);
-
+      const { message } = this.getConfig();
       const greeting = document.createElement('div');
       greeting.className = 'cv-screensaver-fireworks-message';
-        greeting.textContent = String(message ?? '');
+      greeting.textContent = String(message ?? '');
+      greeting.hidden = !greeting.textContent;
       root.appendChild(greeting);
-
-      const updateText = remaining => {
-        counter.hidden = remaining === 0;
-        const text = remaining ? String(remaining) : '';
-        if (counter.textContent !== text) {
-          counter.textContent = text;
-        }
-        greeting.hidden = remaining > 0 || !greeting.textContent;
-      };
-      let remaining = duration;
-      updateText(remaining);
 
       const context = canvas.getContext('2d');
       const animate = context && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       root.classList.toggle('is-static', !animate);
 
-      const start = performance.now() + duration * 1000;
+      const start = performance.now();
       const display = { rockets: [], bursts: [], nextLaunch: 0 };
       const frame = now => {
         this.__frame = null;
         const elapsed = (now - start) / 1000;
-        const nextCount = Math.max(0, Math.ceil(-elapsed));
-        if (nextCount !== remaining) {
-          remaining = nextCount;
-          updateText(remaining);
-        }
         if (animate) {
           this.__drawSky(canvas, context, display, elapsed);
-        }
-        if (animate || remaining > 0) {
           this.__frame = window.requestAnimationFrame(frame);
         }
       };
-      if (animate || duration > 0) {
+      if (animate) {
         this.__frame = window.requestAnimationFrame(frame);
       }
       return root;

@@ -32,14 +32,31 @@ Allowed attributes
 
 .. parameter-information:: screensaver
 
-Time windows use the client's local time. With ``delay="0"``, a screen saver
-can start as soon as its time window opens.
+Time windows use the client's local time. A window is written as
+``MM-DDTHH:mm`` (yearly), ``YYYY-MM-DDTHH:mm`` (a specific date), or
+``HH:mm`` (daily). The ``from`` time starts the entry once; while the window
+is open, the ``delay`` controls when it reappears after it was dismissed.
 
 The ``whitelist`` and ``blacklist`` attributes restrict an entry to particular
 clients. The lists contain comma-separated client IDs or patterns with ``*``
 and ``?``. If a whitelist is present, the ID must match an entry in it.
 A match in the blacklist excludes the client. The ID is set with
 :ref:`clientID <urlClientID>`.
+
+The ``darken`` attribute dims the whole screen for every screen saver. Its
+value is a percentage from ``0`` to ``100``: ``darken=50`` overlays black at
+50 percent, so the display shows at half brightness. ``0`` disables it.
+
+The ``countdown`` attribute starts a countdown before a time window opens, for
+entries with ``from``/``to``. ``countdown="true"`` counts down ten seconds; a
+number such as ``countdown="15"`` sets the length in seconds. The screen saver
+appears exactly when the window opens. Idle, manual, and button activation
+start the screen saver immediately without a countdown.
+
+.. code-block:: xml
+
+    <screensaver name="fireworks" priority="0" delay="0" button="true"
+                 from="01-01T00:00" to="01-01T00:05" countdown="true"/>
 
 Available screen savers
 -----------------------
@@ -100,23 +117,20 @@ to change the format or hide the date.
 Fireworks (``fireworks``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Rockets rise and bursts of colour briefly light up the Visu. An optional
-countdown and a greeting mark the occasion, from New Year’s Eve to a birthday.
+Rockets rise and bursts of colour briefly light up the Visu. A greeting can
+mark the occasion, from New Year’s Eve to a birthday.
 
 .. figure:: _static/screensaver-fireworks.png
     :align: center
     :alt: Colourful fireworks over the Visu with a New Year greeting
 
-With ``countdown=true`` in ``options``, the fireworks start after ten
-seconds. A number such as ``countdown=5`` sets the countdown length in seconds.
-Without a countdown, the fireworks start immediately. The text from
-``message`` appears when the fireworks begin. Its appearance can be
-customized in the design.
+The text from ``message`` appears when the fireworks begin. Its appearance
+can be customized in the design. To count down to a time window before the
+fireworks start, use the ``countdown`` attribute described above.
 
 .. code-block:: xml
 
-    <screensaver name="fireworks" message="Happy New Year!"
-                 options="countdown=true"/>
+    <screensaver name="fireworks" message="Happy New Year!"/>
 
 Storm (``scary``)
 ^^^^^^^^^^^^^^^^^

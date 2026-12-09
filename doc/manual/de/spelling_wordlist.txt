@@ -1124,3 +1124,7 @@ HLS
 url
 resource
 MyScreenSaver
+darken
+Herunterzählen
+heruntergezählt
+HH

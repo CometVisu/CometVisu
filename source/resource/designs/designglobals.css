@@ -1145,6 +1145,14 @@ header.cv-screensaver-control-bar > .cv-screensaver-start {
   height: 100%;
 }
 
+/* global countdown shown before a scheduled screen saver's time window opens */
+.cv-screensaver-countdown {
+  font-variant-numeric: tabular-nums;
+  font-weight: 300;
+  line-height: 1;
+  font-size: var(--cv-screensaver-countdown-size, clamp(6rem, 30vmin, 20rem));
+}
+
 /* --- "clock" screen saver --- */
 .cv-screensaver-clock {
   display: flex;
@@ -1248,17 +1256,12 @@ header.cv-screensaver-control-bar > .cv-screensaver-start {
   height: 100%;
 }
 
-.cv-screensaver-fireworks-countdown,
 .cv-screensaver-fireworks-message {
   position: relative;
   max-width: 90%;
   text-align: center;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
-}
-
-.cv-screensaver-fireworks-countdown {
-  font-size: var(--cv-screensaver-fireworks-countdown-size, clamp(4rem, 18vmin, 12rem));
 }
 
 .cv-screensaver-fireworks-message {
@@ -1305,6 +1308,13 @@ header.cv-screensaver-control-bar > .cv-screensaver-start {
   width: 100%;
   height: 100%;
   background: #000;
+}
+
+/* optional global darkening layer driven by the <screensaver darken> attribute */
+.cv-screensaver-darken {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .cv-screensaver-video > video,
