@@ -100,8 +100,8 @@
     </xsd:sequence>
     <xsd:attribute name="name" type="xsd:string" use="optional">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Screen saver to use: clock, black, slideshow, snowfall, fireworks or scary. Defaults to clock.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Zu verwendender Bildschirmschoner: clock, black, slideshow, snowfall, fireworks oder scary. Standard ist clock.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Screen saver to use: clock, black, slideshow, video, snowfall, fireworks or scary. Defaults to clock.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Zu verwendender Bildschirmschoner: clock, black, slideshow, video, snowfall, fireworks oder scary. Standard ist clock.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>
@@ -154,8 +154,8 @@
     </xsd:attribute>
     <xsd:attribute name="options" type="xsd:string" use="optional">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Screen saver specific options as semicolon separated key=value pairs, e.g. directory/delay/transition for the slideshow or countdown for fireworks.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Bildschirmschoner-spezifische Optionen als semikolon-getrennte key=value-Paare, z. B. directory/delay/transition für die Diashow oder countdown für das Feuerwerk.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Screen saver specific options as semicolon separated key=value pairs, e.g. interval for the slideshow or url for video.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Bildschirmschoner-spezifische Optionen als semikolon-getrennte key=value-Paare, z. B. interval für die Diashow oder url für Video.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>

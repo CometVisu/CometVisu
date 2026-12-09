@@ -199,6 +199,23 @@ Display options
 - ``shuffle`` defaults to ``true`` and shuffles each list or page separately.
   Set it to ``false`` to display images in the order supplied by the source.
 
+Video (``video``)
+^^^^^^^^^^^^^^^^^
+
+The Visu plays a live stream or video while the screensaver is active.
+Set ``url`` in ``options`` to an embeddable YouTube video or a direct URL
+for a video or stream the browser supports. Playback starts muted, and
+the usual screensaver dismissal stops the video.
+
+.. code-block:: xml
+
+    <screensaver name="video" delay="60"
+        options="url=https://www.youtube.com/watch?v=zY-ep8L9KGQ"/>
+
+For a direct source, use a URL such as
+``options="url=resource/config/media/video.mp4"``. Direct videos loop.
+An HLS URL ending in ``.m3u8`` requires a browser with native HLS playback.
+
 Snowfall (``snowfall``)
 ^^^^^^^^^^^^^^^^^^^^^^^
 

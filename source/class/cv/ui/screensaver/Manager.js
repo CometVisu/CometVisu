@@ -72,6 +72,7 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     this.__registry[cv.ui.screensaver.Manager.DEFAULT_SCREENSAVER] = cv.ui.screensaver.Clock;
     this.__registry.black = cv.ui.screensaver.Black;
     this.__registry.slideshow = cv.ui.screensaver.SlideShow;
+    this.__registry.video = cv.ui.screensaver.Video;
     this.__registry.snowfall = cv.ui.screensaver.SnowFall;
     this.__registry.fireworks = cv.ui.screensaver.Fireworks;
     this.__registry.scary = cv.ui.screensaver.Scary;

@@ -140,7 +140,7 @@ describe('testing the screen saver manager', function () {
 
   it('registers all built-in screen savers', function () {
     expect(manager.getRegisteredScreenSavers()).toEqual(
-      jasmine.arrayContaining(['clock', 'black', 'slideshow', 'snowfall', 'fireworks', 'scary'])
+      jasmine.arrayContaining(['clock', 'black', 'slideshow', 'video', 'snowfall', 'fireworks', 'scary'])
     );
   });
 

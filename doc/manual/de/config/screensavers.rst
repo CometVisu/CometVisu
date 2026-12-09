@@ -210,6 +210,25 @@ Anzeigeoptionen
   einzeln. Mit ``false`` bleibt die von der Quelle gelieferte Reihenfolge
   erhalten.
 
+Video (``video``)
+^^^^^^^^^^^^^^^^^
+
+Die Visu spielt einen Livestream oder ein Video ab, solange der
+Bildschirmschoner aktiv ist. Mit ``url`` in ``options`` wird ein
+einbettbares YouTube-Video oder die direkte URL eines vom Browser
+unterstützten Videos oder Streams angegeben. Die Wiedergabe startet
+stumm und endet beim Schließen des Bildschirmschoners.
+
+.. code-block:: xml
+
+    <screensaver name="video" delay="60"
+        options="url=https://www.youtube.com/watch?v=zY-ep8L9KGQ"/>
+
+Als direkte Quelle eignet sich beispielsweise
+``options="url=resource/config/media/video.mp4"``. Direkt abgespielte
+Videos werden wiederholt. Eine HLS-URL mit der Endung ``.m3u8`` benötigt
+einen Browser mit nativer HLS-Wiedergabe.
+
 Schneefall (``snowfall``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 

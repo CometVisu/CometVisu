@@ -43,6 +43,38 @@ describe('testing the screen saver implementations', function () {
     saver.destroy();
   });
 
+  it('plays direct video muted and releases it on hide', function () {
+    const saver = new cv.ui.screensaver.Video();
+    saver.init({ url: 'stream.m3u8' });
+    saver.show(container);
+    const video = container.querySelector('video');
+    const pause = spyOn(video, 'pause').and.callThrough();
+    const load = spyOn(video, 'load').and.callThrough();
+
+    expect(video.src).toBe(new URL('stream.m3u8', document.baseURI).href);
+    expect(video.muted && video.autoplay && video.playsInline).toBe(true);
+
+    saver.destroy();
+    expect(pause).toHaveBeenCalled();
+    expect(load).toHaveBeenCalled();
+    expect(video.hasAttribute('src')).toBe(false);
+    expect(container.querySelector('video')).toBeNull();
+  });
+
+  it('creates a muted autoplay embed for a YouTube watch URL', function () {
+    const saver = new cv.ui.screensaver.Video();
+    saver.init({ url: 'https://www.youtube.com/watch?v=zY-ep8L9KGQ' });
+
+    // Keep the frame detached from the document so the test needs no network.
+    saver.show(document.createElement('div'));
+    const frame = saver.getContent().querySelector('iframe');
+    expect(frame.src).toBe('https://www.youtube.com/embed/zY-ep8L9KGQ?autoplay=1&mute=1&playsinline=1');
+    expect(frame.allow).toBe('autoplay');
+
+    saver.destroy();
+    expect(frame.parentNode).toBeNull();
+  });
+
   it('lights the dark visu, drops a struck widget, and restores it when scary closes', function () {
     const Scary = cv.ui.screensaver.Scary;
     expect(Scary).toBeDefined();
