@@ -16,7 +16,7 @@ class ApiCompileHandler extends AbstractCompileHandler {
   constructor(compilerApi, dbConfig) {
     super(compilerApi, dbConfig);
     this.configParts = {
-      start: '<pages xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" lib_version="9" design="%%%DESIGN%%%" xsi:noNamespaceSchemaLocation="../visu_config.xsd" scroll_speed="0">',
+      start: '<pages xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" lib_version="10" design="%%%DESIGN%%%" xsi:noNamespaceSchemaLocation="../visu_config.xsd" scroll_speed="0">',
       meta: '<meta/>',
       content_start: '<page name="Example">',
       content_end: '</page>',

@@ -163,6 +163,8 @@ artefacts
 colorchooser
 nanometers
 designtoggle
+themetoggle
+systemtrigger
 src
 px
 widthfit

@@ -90,7 +90,7 @@ username`` in the ``pages`` element of the CometVisu config file.
     <pages
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         username="oh.CometVisu.NxR3..."
-        design="metal" xsi:noNamespaceSchemaLocation="../visu_config.xsd" scroll_speed="0" lib_version="9">
+        design="metal" xsi:noNamespaceSchemaLocation="../visu_config.xsd" scroll_speed="0" lib_version="10">
 
 
 Now, the CometVisu is directly accessible in the browser with the URL ``http://<server>/?config=<name>``,

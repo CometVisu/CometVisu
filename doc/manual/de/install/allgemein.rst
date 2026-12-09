@@ -156,7 +156,7 @@ Beispiel:
 .. code-block:: xml
 
     <?xml version="1.0" encoding="UTF-8"?>
-    <pages backend="mqtt" backend-url="wss://web.server:443/mqtt/ws" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" lib_version="9" design="pure" xsi:noNamespaceSchemaLocation="../visu_config.xsd">
+    <pages backend="mqtt" backend-url="wss://web.server:443/mqtt/ws" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" lib_version="10" design="pure" xsi:noNamespaceSchemaLocation="../visu_config.xsd">
       <meta>
         <plugins>
     ...

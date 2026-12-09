@@ -608,6 +608,7 @@
       <xsd:element name="notifications" type="notifications" />
       <xsd:element name="files" type="files" />
       <xsd:element name="templates" type="templates" />
+      <xsd:element name="systemtrigger" type="systemtrigger" />
     </xsd:choice>
   </xsd:complexType>
 
@@ -937,27 +938,6 @@
     </xsd:attribute>
     <xsd:attribute ref="flavour" use="optional" />
     <xsd:attribute ref="align" use="optional" />
-    <xsd:attribute name="ga" type="addr" use="optional">
-      <xsd:annotation>
-        <xsd:appinfo>level:expert</xsd:appinfo>
-        <xsd:documentation xml:lang="en">Address to switch to this page by sending a bus message.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Adresse um über den Bus auf diese Seite zu wechseln.</xsd:documentation>
-      </xsd:annotation>
-    </xsd:attribute>
-    <xsd:attribute ref="transform" use="optional">
-      <xsd:annotation>
-        <xsd:appinfo>level:expert</xsd:appinfo>
-        <xsd:documentation xml:lang="en">Transformation of the bus system value to be shown.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Umwandlung des Bus-System Wertes um angezeigt werden zu können.</xsd:documentation>
-      </xsd:annotation>
-    </xsd:attribute>
-    <xsd:attribute name="clients" type="xsd:string" use="optional">
-      <xsd:annotation>
-        <xsd:appinfo>level:expert</xsd:appinfo>
-        <xsd:documentation xml:lang="en">Filter with all clientIDs where this GA applies. Comma separated list.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Filter mit allen ClientIDs für die die GA gültig ist. Komma separierte Liste.</xsd:documentation>
-      </xsd:annotation>
-    </xsd:attribute>
     <xsd:attribute name="visible" type="xsd:boolean">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Displays a widget with the page name being a link to the page</xsd:documentation>
@@ -1260,6 +1240,7 @@
       <xsd:element name="multitrigger" type="multitrigger" />
       <xsd:element name="infotrigger" type="infotrigger" />
       <xsd:element name="designtoggle" type="designtoggle" />
+      <xsd:element name="themetoggle" type="themetoggle" />
       <xsd:element name="slide" type="slide" />
       <xsd:element name="reload" type="reload" />
       <xsd:element name="include" type="include" />
@@ -1319,6 +1300,54 @@
       <xsd:element name="layout" type="layout" minOccurs="0" maxOccurs="1"/>
       <xsd:element name="label" type="label" minOccurs="0" maxOccurs="1"/>
     </xsd:sequence>
+  </xsd:complexType>
+
+  <xsd:complexType name="themetoggle">
+    <xsd:sequence>
+      <xsd:element name="layout" type="layout" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="label" type="label" minOccurs="0" maxOccurs="1"/>
+    </xsd:sequence>
+  </xsd:complexType>
+
+  <xsd:complexType name="systemtrigger">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Invisible element inside the meta section that connects a backend address to a system target (design, theme or page). It is not displayed and not part of a page.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Unsichtbares Element im meta-Bereich, das eine Backend-Adresse mit einem System-Ziel (Design, Theme oder Seite) verbindet. Es wird nicht angezeigt und gehört zu keiner Seite.</xsd:documentation>
+    </xsd:annotation>
+    <xsd:sequence>
+      <xsd:element name="layout" type="layout" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="address" type="address" minOccurs="1" maxOccurs="unbounded"/>
+    </xsd:sequence>
+    <xsd:attribute name="target" type="xsd:string" use="optional" default="design">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">System target to control: "design", "theme" or "page". Defaults to "design".</xsd:documentation>
+        <xsd:documentation xml:lang="de">Zu steuerndes System-Ziel: "design", "theme" oder "page". Standard ist "design".</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="select" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Comma separated list of names. Numeric address values are used as index into this list, and names are sent back as their index.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Komma-getrennte Liste von Namen. Numerische Adresswerte werden als Index in diese Liste verwendet, Namen werden als ihr Index zurückgesendet.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="whitelist" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Comma separated list of client ID patterns. When set, the widget only acts on matching clients. "*" matches any characters, "?" one character.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Komma-getrennte Liste von Client-ID-Mustern. Wenn gesetzt, reagiert das Widget nur auf passende Clients. "*" steht für beliebig viele Zeichen, "?" für ein Zeichen.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="blacklist" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Comma separated list of client ID patterns that never act, regardless of the whitelist.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Komma-getrennte Liste von Client-ID-Mustern, die nie reagieren - unabhängig von der Whitelist.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="value" type="xsd:string" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Only act when the decoded address value equals this value (true/false are treated as 1/0).</xsd:documentation>
+        <xsd:documentation xml:lang="de">Nur reagieren, wenn der dekodierte Adresswert diesem Wert entspricht (true/false werden als 1/0 behandelt).</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="label" mixed="true">

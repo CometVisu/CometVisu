@@ -148,6 +148,127 @@ qx.Class.define('cv.util.ConfigUpgrader', {
       return 9;
     },
 
+    /**
+     * Convert the legacy bus initiated page switch (attributes <code>ga</code>,
+     * <code>transform</code> and <code>clients</code> on a page) into one or
+     * more invisible <code>systemtrigger</code> widgets on the first page.
+     *
+     * The per-client trigger values of the legacy <code>clients</code>
+     * attribute (e.g. <code>floor_basement:0, floor_ground:1</code>) are kept
+     * by emitting one systemtrigger per entry, using <code>whitelist</code> and
+     * <code>value</code>.
+     *
+     * @param source {Document} the parsed config document
+     */
+    from9to10Pure(source) {
+      let c = 0;
+      const root = source.documentElement;
+      const legacyPages = Array.from(source.querySelectorAll('page[ga]'));
+
+      // collect existing page names so placeholder names do not clash
+      const usedNames = new Set();
+      source.querySelectorAll('page[name]').forEach(page => usedNames.add(page.getAttribute('name')));
+      let placeholder = 0;
+
+      const host = this.__getOrCreateMeta(source, root);
+      legacyPages.forEach(page => {
+        const ga = page.getAttribute('ga');
+        const transform = page.getAttribute('transform') || 'DPT:1.001';
+        const clients = page.getAttribute('clients') || '';
+
+        page.removeAttribute('ga');
+        page.removeAttribute('transform');
+        page.removeAttribute('clients');
+
+        let name = page.getAttribute('name');
+        if (!name) {
+          do {
+            name = 'page' + placeholder++;
+          } while (usedNames.has(name));
+          usedNames.add(name);
+          page.setAttribute('name', name);
+          this.__log.push('assigned placeholder name "' + name + '" to a page without a name');
+        }
+
+        let entries;
+        if (clients.trim() === '') {
+          // legacy default: trigger on value 1
+          entries = [{ client: null, value: '1' }];
+        } else {
+          entries = clients
+            .split(',')
+            .map(part => {
+              const match = part.trim().match(/^([^: ]+) *(?:: *([^ ]+))?$/);
+              return match ? { client: match[1], value: match[2] } : null;
+            })
+            .filter(entry => entry !== null);
+        }
+
+        entries.forEach(entry => {
+          this.__appendSystemTrigger(source, host, ga, transform, name, entry);
+          c++;
+        });
+      });
+
+      this.__setVersion(source, 10);
+      if (c > 0) {
+        this.__log.push('converted ' + c + ' bus initiated page switch(es) to <systemtrigger> in <meta>');
+      }
+      return 10;
+    },
+
+    /**
+     * Create and append one systemtrigger element.
+     *
+     * @param source {Document} the parsed config document
+     * @param host {Element} the <code>meta</code> element to append to
+     * @param ga {String} the group address
+     * @param transform {String} the transform of the group address
+     * @param pageName {String} the target page name
+     * @param entry {Object} the parsed legacy client entry
+     * @private
+     */
+    __appendSystemTrigger(source, host, ga, transform, pageName, entry) {
+      const trigger = source.createElement('systemtrigger');
+      trigger.setAttribute('target', 'page');
+      trigger.setAttribute('select', pageName);
+      if (entry.client && entry.client !== '*') {
+        trigger.setAttribute('whitelist', entry.client);
+      }
+      if (entry.value !== undefined && entry.value !== null && entry.value !== '') {
+        trigger.setAttribute('value', entry.value);
+      }
+      const address = source.createElement('address');
+      address.setAttribute('transform', transform);
+      address.setAttribute('mode', 'readwrite');
+      address.textContent = ga;
+
+      trigger.appendChild(source.createTextNode('\n        '));
+      trigger.appendChild(address);
+      trigger.appendChild(source.createTextNode('\n      '));
+
+      host.appendChild(source.createTextNode('\n      '));
+      host.appendChild(trigger);
+      host.appendChild(source.createTextNode('\n    '));
+    },
+
+    /**
+     * Get the <code>meta</code> element, creating it if necessary.
+     *
+     * @param source {Document} the parsed config document
+     * @param root {Element} the root element of the config
+     * @return {Element} the <code>meta</code> element
+     * @private
+     */
+    __getOrCreateMeta(source, root) {
+      let meta = Array.from(root.children).find(child => child.nodeName.toLowerCase() === 'meta');
+      if (!meta) {
+        meta = source.createElement('meta');
+        root.insertBefore(meta, root.firstChild);
+      }
+      return meta;
+    },
+
     __getLevel(node) {
       let level = 1;
       let parent = node.parentNode;

@@ -203,6 +203,26 @@ If the design supports light & dark themes, the theme can also be changed via th
       <span slot="primaryLabel">Light-Theme</span>
     </cv-switch>
 
+The theme follows this cascade: a persisted manual choice (for example made with
+the switch above) wins over a value from an address, which in turn wins over the
+operating system preference (``prefers-color-scheme``).
+
+Switch the design by address
+............................
+
+The active design can be changed through the system backend by writing a design
+name to the ``design`` target. This works with the designs offered for the structure.
+This allows day/night or special designs to be selected by a group address.
+
+.. code-block:: xml
+
+    <cv-switch on-value="ocean" off-value="alpine" mapping="" styling="DesignStyling">
+      <cv-address slot="address" backend="system">design</cv-address>
+      <span slot="primaryLabel">Change design</span>
+    </cv-switch>
+
+The current design name is exposed in the ``data-design`` attribute of the
+``<html>`` element, independently from the light/dark mode in ``data-theme``.
 
 Internal states
 ...............

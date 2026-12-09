@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<pages xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" lib_version="9" design="pure" xsi:noNamespaceSchemaLocation="../visu_config.xsd" max_mobile_screen_width="480" nav_datetime="%d.%m.%Y %H:%M:%S">
+<pages xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" lib_version="10" design="pure" xsi:noNamespaceSchemaLocation="../visu_config.xsd" max_mobile_screen_width="480" nav_datetime="%d.%m.%Y %H:%M:%S">
   <meta>
     <plugins>
       <plugin name="diagram"/>
@@ -136,6 +136,9 @@
           <div style="float:right;padding-right:0.5em">Version: Git</div>
         ]]></status>
     </statusbar>
+    <systemtrigger target="page" select="Subpage" value="1">
+      <address transform="DPT:1.001" mode="readwrite">12/7/100</address>
+    </systemtrigger>
   </meta>
   <page name="CometVisu Widget Demo">
     <navbar position="left" dynamic="true" width="200px">
@@ -179,8 +182,13 @@
       <label>Für die CometVisu gibt es verschiedene Designs.</label>
     </text>
     <designtoggle>
+      <layout colspan="3" colspan-m="6" colspan-s="12"/>
       <label>Wechsle Design</label>
     </designtoggle>
+    <themetoggle>
+      <layout colspan="3" colspan-m="6" colspan-s="12"/>
+      <label>Wechsle Hell/Dunkel</label>
+    </themetoggle>
     <line>
       <layout colspan="12"/>
     </line>
@@ -423,7 +431,7 @@
         <line>
           <layout colspan="12"/>
         </line>
-        <page name="Subpage" ga="12/7/100">
+        <page name="Subpage">
           <text>
             <label>An empty page</label>
           </text>

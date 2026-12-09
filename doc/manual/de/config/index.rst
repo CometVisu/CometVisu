@@ -63,8 +63,12 @@ durch Anhängen von check_config.php an den URL erzwingen.
 
     hidden-config
     url-params
+    systemtrigger
 
 Genaue Beschreibungen zu den verfügbaren URL-Parameter sind unter :doc:`URL-Parameter <url-params>` zu finden.
+
+Das Umschalten von Design, Hell/Dunkel-Modus oder Seite per Bus-Botschaft ist
+in :doc:`systemtrigger <systemtrigger>` beschrieben.
 
 .. _visu-config-details:
 
