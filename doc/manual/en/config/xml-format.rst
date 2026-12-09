@@ -428,3 +428,24 @@ following entry has to be inserted at the end of the file:
     </pages>
 
 This completes the visu_config.xml and can be transferred to the server.
+
+Date and time in the top bar
+----------------------------
+
+The optional ``nav_datetime`` attribute on the ``<pages>`` element shows a live
+date and/or time in the top bar next to the breadcrumb navigation. Its value is
+a strftime pattern, so the displayed content and the format are fully controlled
+by the configuration:
+
+.. code-block:: xml
+
+    <pages design="pure" nav_datetime="%d.%m.%Y %H:%M:%S">
+
+- ``%H:%M`` - time without seconds
+- ``%H:%M:%S`` - time with seconds
+- ``%d.%m.%Y`` - date only
+- ``%A, %d.%m.%Y %H:%M`` - weekday, date and time
+
+When the attribute is omitted, no date and time is shown. The value updates
+every second when the format contains seconds, otherwise once per minute. The
+format specifiers are the same as those of the :ref:`strftime widget <strftime>`.
