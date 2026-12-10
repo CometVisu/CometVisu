@@ -18,7 +18,8 @@ const additionalResources = [
   'cometvisu_management.css',
   'config/visu_config*.xml',
   'config/media/*templates*.xml',
-  'config/hidden.php'
+  'config/hidden.php',
+  'config/custom_visu_config.xsd'
 ];
 
 // files that must be copied in the compiled folder
@@ -276,7 +277,7 @@ class CvCompileHandler extends AbstractCompileHandler {
       ? Object.assign(this._customCompileSettings.additionalResources, additionalResources)
         : additionalResources;
       resources.forEach(res => {
-        fg.sync(path.join(resourceDir, res)).forEach(file => data.dbClassInfo.assets.push(file.substr(resourceDir.length + 1)));
+        fg.sync(path.join(resourceDir, res)).forEach(file => data.dbClassInfo.assets.push(file.substring(resourceDir.length + 1)));
       });
     }
   }
