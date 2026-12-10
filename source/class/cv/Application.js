@@ -1593,7 +1593,7 @@ qx.Class.define('cv.Application', {
                           { src: 'resource/custom_visu_config.xsd', target: 'custom_visu_config.xsd', force: false},
                           function (err) {
                             if (err) {
-                              this.error('Failed to copy default custom_visu_config.xsd', err);
+                              qx.log.Logger.error('Failed to copy default custom_visu_config.xsd', err);
                             }
                           },
                           this
