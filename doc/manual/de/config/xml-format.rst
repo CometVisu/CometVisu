@@ -54,6 +54,9 @@ In der zweiten Zeile sind folgende Einstellungen relevant:
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 
 
+Im Meta-Bereich werden auch :ref:`Bildschirmschoner <xml-format_screensaver>`
+und :ref:`Einbrennschutz <xml-format_burn-in>` konfiguriert.
+
 Als nächstes kommen in der visu_config.xml innerhalb des meta-tags alle Definitionen für
 Plugins, Mappings, Stylings, Icons und die Statusleiste. Die richtige Reihenfolge ist dabei
 einzuhalten!

@@ -359,6 +359,7 @@ qx.Class.define('cv.TemplateEngine', {
         }
       }
       settings.structure = structure;
+
       // design by url
       // design by config file
       if (!cv.Config.clientDesign && !settings.clientDesign) {

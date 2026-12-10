@@ -212,8 +212,8 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
     __updateHandlePosition(ratio) {
       if (this.__button === undefined) {
         let element = this.getDomElement();
-        this.__button = element.querySelector('button');
-        this.__range = element.querySelector('.ui-slider-range');
+        this.__button = element ? element.querySelector('button') : null;
+        this.__range = element ? element.querySelector('.ui-slider-range') : null;
       }
       if (this.__button === null) {
         // most likely reason: the widget / DOM tree was deleted (e.g. due to

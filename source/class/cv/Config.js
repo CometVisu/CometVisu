@@ -149,6 +149,19 @@ qx.Class.define('cv.Config', {
      * @type {String|null}
      */
     clientID: null,
+
+    /**
+     * URL override for all screen savers configured in XML (#1530).
+     * @type {Boolean|null}
+     */
+    screensaver: null,
+
+    /**
+     * URL override for the independent OLED burn-in protection (#1530).
+     * @type {Boolean|null}
+     */
+    burnIn: null,
+
     /**
      * Maturity level
      * @type {var}
@@ -505,6 +518,14 @@ qx.Class.define('cv.Config', {
 
     if (req.queryKey.clientID) {
       cv.Config.clientID = req.queryKey.clientID;
+    }
+
+    const { screensaver, burn_in: burnIn } = req.queryKey;
+    if (screensaver === 'true' || screensaver === 'false') {
+      cv.Config.screensaver = screensaver === 'true';
+    }
+    if (burnIn === 'true' || burnIn === 'false') {
+      cv.Config.burnIn = burnIn === 'true';
     }
 
     if (req.queryKey.design) {

@@ -49,6 +49,10 @@ The following settings are relevant in the second line:
 | ``lib_version="10"``       | Version of the CometVisu-library. This value is only required for the upgrade script.                        | The CometVisu version 1.1.0 uses the value ``10``                          | YES        |
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 
+The meta section also contains the configuration for
+:ref:`screen savers <xml-format_screensaver>` and
+:ref:`burn-in protection <xml-format_burn-in>`.
+
 Next in the visu_config.xml within the meta tag are all definitions for
 plugins, mappings, stylings, icons and the status bar. The correct
 order must be adhered to!

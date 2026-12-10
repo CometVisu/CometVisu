@@ -371,6 +371,13 @@ beforeEach(function () {
   qx.core.Init.getApplication().setStructureLoaded(true);
   cv.Config.unitTesting = true;
 
+  // Recover from fake timers / replaced window.setTimeout in earlier specs
+  // (e.g. spyOn(window, 'setTimeout')). qooxdoo's DeferredCallManager can be
+  // left with a stale timeout id, in which case DeferredCalls never fire again.
+  if (qx.util.DeferredCallManager) {
+    qx.util.DeferredCallManager.getInstance().refreshTimeout();
+  }
+
   this.createTestElement = createTestElement;
   this.createTestWidgetString = createTestWidgetString;
   this.findChild = findChild;

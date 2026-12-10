@@ -281,3 +281,34 @@ console. In the developer version, these are turned on by default.
 
     Default: false for Release, true for develop
     Options: true  (log=true), false (log=false)
+
+.. _screensaver:
+
+*screensaver* - Enable or disable screen savers
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+With ``screensaver=true``, all configured screen savers are enabled for the
+client. Idle delays, time windows, and bus enable values still apply.
+With ``screensaver=false``, all screen savers are disabled. Both values take
+precedence over the whitelist and blacklist. If the parameter is omitted,
+the :ref:`screen saver configuration <xml-format_screensaver>` applies.
+
+.. code::
+
+    Default: as configured in XML
+    Options: true (screensaver=true), false (screensaver=false)
+
+.. _burn-in-url:
+
+*burn_in* - Enable or disable burn-in protection
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+With ``burn_in=true``, burn-in protection is enabled for the client.
+With ``burn_in=false``, it is disabled. Both values take precedence over the
+whitelist and blacklist. If the parameter is omitted, the
+:ref:`burn-in protection configuration <xml-format_burn-in>` applies.
+
+.. code::
+
+    Default: as configured in XML
+    Options: true (burn_in=true), false (burn_in=false)

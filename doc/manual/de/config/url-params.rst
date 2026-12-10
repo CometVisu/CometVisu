@@ -294,3 +294,34 @@ trotzdem eingeschaltet werden
 
     Default: false (worker=false)
     Options: true  (worker=true) [nur in Entwicklungsversion, in einem Release hat dieser Parameter eine Funktion]
+
+.. _screensaver:
+
+*screensaver* - Bildschirmschoner ein- oder ausschalten
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Mit ``screensaver=true`` werden alle konfigurierten Bildschirmschoner für den
+Client freigegeben. Wartezeiten, Zeitfenster und Busfreigaben gelten weiterhin.
+Mit ``screensaver=false`` werden alle Bildschirmschoner abgeschaltet. Beide Werte
+haben Vorrang vor Whitelist und Blacklist. Ohne den Parameter gilt die
+:ref:`Konfiguration der Bildschirmschoner <xml-format_screensaver>`.
+
+.. code::
+
+    Default: gemäß XML-Konfiguration
+    Options: true (screensaver=true), false (screensaver=false)
+
+.. _burn-in-url:
+
+*burn_in* - Einbrennschutz ein- oder ausschalten
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Mit ``burn_in=true`` wird der Einbrennschutz für den Client eingeschaltet, mit
+``burn_in=false`` ausgeschaltet. Beide Werte haben Vorrang vor Whitelist und
+Blacklist. Ohne den Parameter gilt die
+:ref:`Konfiguration des Einbrennschutzes <xml-format_burn-in>`.
+
+.. code::
+
+    Default: gemäß XML-Konfiguration
+    Options: true (burn_in=true), false (burn_in=false)

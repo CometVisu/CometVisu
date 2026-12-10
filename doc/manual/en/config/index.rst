@@ -137,12 +137,15 @@ nested and enclosed by tags:
 -  :ref:`Stylings <xml-format_stylings>`
 -  :ref:`Icons <xml-format_icons>`
 -  :ref:`Statusbar <xml-format_statusbar>`
+-  :ref:`Screen savers <xml-format_screensaver>` and
+   :ref:`burn-in protection <xml-format_burn-in>`
 -  :ref:`Format of the Visu-Pages <xml-format_pages>`
 
 .. toctree::
     :hidden:
 
     xml-format
+    screensavers
 
 Navigation elements in the CometVisu
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

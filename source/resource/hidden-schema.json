@@ -9,6 +9,19 @@
     "^tr064(\\..*)?$": { "$ref": "#/$defs/login" }
   },
   "properties": {
+    "slideshow.directories": {
+      "description": "Named server directories exposed by the slideshow screensaver.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string", "description": "Absolute path to the slideshow root." },
+          "subdirectory": { "type": "string", "description": "Optional relative path inside the root. Supports {clientID}." }
+        },
+        "required": ["path"],
+        "additionalProperties": false
+      }
+    },
     "proxy.whitelist": {
       "description": "list of named regular expressions or URLs that are allowed to be proxied.",
       "type": "object",

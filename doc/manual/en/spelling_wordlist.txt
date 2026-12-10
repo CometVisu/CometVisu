@@ -426,3 +426,12 @@ steelseries
 stylable
 webfont
 owm
+DDTHH
+macOS
+Wakabayashi
+subfolders
+WebP
+embeddable
+MyScreenSaver
+Screensavers
+HH

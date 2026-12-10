@@ -1376,3 +1376,11 @@ msgstr "Aktualisierung fehlgeschlagen"
 #: cv/ui/common/Refresh.js
 msgid "Refreshing %1 failed, the displayed content may be outdated. The refresh is retried automatically and this message disappears as soon as it works again."
 msgstr "Die Aktualisierung von %1 ist fehlgeschlagen, der angezeigte Inhalt ist gegebenenfalls veraltet. Die Aktualisierung wird automatisch erneut versucht und diese Meldung verschwindet, sobald es wieder funktioniert."
+
+#: cv/ui/screensaver/Manager.js
+msgid "Screen saver"
+msgstr "Bildschirmschoner"
+
+#: cv/ui/screensaver/Manager.js
+msgid "Start screen saver"
+msgstr "Bildschirmschoner starten"
