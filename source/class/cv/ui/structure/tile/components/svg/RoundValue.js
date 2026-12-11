@@ -454,6 +454,9 @@ qx.Class.define('cv.ui.structure.tile.components.svg.RoundValue', {
     _detectOverflow() {
       if (this.isVisible()) {
         const target = this._target.querySelector('.value');
+        if (!target) {
+          return;
+        }
         const sizeReference = this._target.querySelector('circle.bg').getBBox();
         this._queuedOverflowDetection = false;
         if (target.clientWidth > sizeReference.width) {
