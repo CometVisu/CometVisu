@@ -17,13 +17,13 @@ $tileColumns: 3;
     --defaultButtonSize: calc(#{$defaultButtonSize} - #{$defaultSpace});
 
     /* colors */
-    --appBackground: #515151;
+    --appBackground: #121212;
     --headerBackground: darken(var(--appBackground), 6);
-    --tileBackground: #2e2e2e;
+    --tileBackground: #1e1e1e;
     --buttonBackground: #1f1f1f;
     --primaryColor: #ff9900;
     --secondaryColor: #666666;
-    --borderColor: #7a7a7a;
+    --borderColor: #393939;
     --chart-grid-color: #484848;
     --baseShadowColor-r: 0;
     --baseShadowColor-g: 0;
@@ -36,7 +36,7 @@ $tileColumns: 3;
 
     --overlayColor: rgba(0, 0, 0, 0.75);
 
-    --primaryText: #b6b6b6;
+    --primaryText: #e2e8f0;
     --secondaryText: #7e7d7d;
     --disabledText: #5b5b5b;
 
@@ -56,11 +56,6 @@ $tileColumns: 3;
     --waterColor: #719aff;
 
     --powerProductionColor: #ff9900;
-
-    --appBackground: #121212;
-    --tileBackground: #1e1e1e;      
-    --primaryText: #e2e8f0;
-    --borderColor: #393939;
 }
 
 [data-theme="light"] {

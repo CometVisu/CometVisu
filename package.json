@@ -20,7 +20,6 @@
     "lint": "eslint --cache source/class client/source/class source/ServiceWorker.js",
     "lint:fix": "npm run lint -- --fix",
     "lint:tooling": "eslint --cache eslint.config.cjs Gruntfile.js compile.js .github/actions/github/index.js",
-    "lint:qx": "qx lint --use-eslintrc=false",
     "update-knxuf-font": "grunt shell:buildicons",
     "update-d3": "rollup -c utils/d3/rollup.config.js",
     "make-client": "cd client && qx compile -t build",
@@ -94,7 +93,7 @@
     "xml-js": "^1.6.11"
   },
   "dependencies": {
-    "@qooxdoo/framework": "^7.9.3",
+    "@qooxdoo/framework": "^7.9.4",
     "@sentry/browser": "^11.10.0",
     "crc-32": "^1.2.2",
     "d3": "^7.9.0",
@@ -113,143 +112,5 @@
     "d3-zoom": "^3.0.0",
     "monaco-editor": "^0.58.0",
     "oauth-pkce": "^0.0.7"
-  },
-  "eslintConfig": {
-    "root": true,
-    "extends": [
-      "@qooxdoo/qx/browser",
-      "plugin:jasmine/recommended",
-      "plugin:custom-elements/minimal"
-    ],
-    "env": {
-      "es2021": true
-    },
-    "parserOptions": {
-      "ecmaVersion": 2022
-    },
-    "rules": {
-      "no-warning-comments": "off",
-      "operator-linebreak": [
-        "error",
-        "after",
-        {
-          "overrides": {
-            "?": "before",
-            ":": "before"
-          }
-        }
-      ],
-      "quotes": [
-        "error",
-        "single"
-      ],
-      "no-multi-spaces": "off",
-      "custom-elements/valid-tag-name": "off",
-      "custom-elements/extends-correct-class": "off"
-    },
-    "plugins": [
-      "jasmine",
-      "custom-elements"
-    ],
-    "overrides": [
-      {
-        "files": [
-          "source/test/karma/*.js",
-          "source/test/karma/karma.conf.js",
-          "source/test/karma/**/*.js"
-        ],
-        "env": {
-          "jasmine": true
-        },
-        "rules": {
-          "no-console": "off",
-          "no-prototype-builtins": "off",
-          "no-unused-vars": "off",
-          "jasmine/prefer-toHaveBeenCalledWith": "off"
-        }
-      },
-      {
-        "files": [
-          "source/test/karma/karma.conf.js"
-        ],
-        "env": {
-          "node": true
-        }
-      },
-      {
-        "files": [
-          "source/test/playwright/**/*.js",
-          "utils/screenshots.playwright.js",
-          "utils/screensavers.playwright.js"
-        ],
-        "env": {
-          "node": true
-        },
-        "rules": {
-          "no-console": "off",
-          "no-prototype-builtins": "off",
-          "no-unused-vars": "off"
-        }
-      },
-      {
-        "files": [
-          "utils/compile/**/*.js"
-        ],
-        "env": {
-          "node": true
-        },
-        "rules": {
-          "no-console": "off",
-          "no-prototype-builtins": "off",
-          "no-unused-vars": "off",
-          "jasmine/no-disabled-tests": "off"
-        }
-      },
-      {
-        "files": [
-          "source/resource/manager/*.js"
-        ],
-        "env": {
-          "worker": true
-        },
-        "rules": {
-          "no-console": "off",
-          "no-prototype-builtins": "off"
-        },
-        "globals": {
-          "xmllint": "readonly",
-          "crc32": "readonly"
-        }
-      }
-    ],
-    "globals": {
-      "cv": "readonly",
-      "steelseries": "readonly",
-      "$": "readonly",
-      "EVENT_RECORDER": "writable",
-      "EventSource": "readonly",
-      "Favico": "readonly",
-      "jQuery": "readonly",
-      "localStorage": "readonly",
-      "sessionStorage": "readonly",
-      "monaco": "readonly",
-      "Paho": "readonly",
-      "replayLog": "readonly",
-      "Sentry": "readonly",
-      "sprintf": "readonly",
-      "svg4everybody": "readonly",
-      "THREE": "readonly",
-      "Worker": "readonly",
-      "Node": "readonly",
-      "indexedDB": "readonly",
-      "URL": "readonly",
-      "sinon": "readonly",
-      "RSSParser": "readonly",
-      "com": "readonly",
-      "qxl": "readonly",
-      "QxConnector": "readonly",
-      "InstallTrigger": "readonly",
-      "d3": "readonly"
-    }
   }
 }

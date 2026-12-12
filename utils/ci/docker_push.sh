@@ -1,10 +1,26 @@
 #!/bin/bash
 
-VERSION_TAG=`cat build/version`
+set -euo pipefail
+
+: "${GITHUB_REF:?GITHUB_REF is required}"
+: "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is required}"
+
+if [[ ! -f build/version ]]; then
+  echo "build/version not found"
+  exit 1
+fi
+
+VERSION_TAG=$(cat build/version)
+if [[ -z "$VERSION_TAG" ]]; then
+  echo "build/version is empty"
+  exit 1
+fi
+
+SUB_TAG=""
 TESTING=0
 IS_RELEASE=0
-
-echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+TAG=""
+BUILD_TAG_ARGS=()
 
 if [[ $GITHUB_REF =~ ^refs/tags/(.+) ]]; then
   IS_TAG=1
@@ -12,19 +28,22 @@ if [[ $GITHUB_REF =~ ^refs/tags/(.+) ]]; then
   BRANCH=""
 else
   IS_TAG=0
-  BRANCH=`echo $GITHUB_REF | awk '{split($0,a,"/"); print tolower(a[3])}'`
+  if [[ $GITHUB_REF =~ ^refs/heads/(.+) ]]; then
+    BRANCH=${BASH_REMATCH[1]}
+    BRANCH=${BRANCH,,}
+  else
+    echo "unsupported GITHUB_REF '$GITHUB_REF'"
+    exit 1
+  fi
   TAG=""
-
-  echo "only tagged git versions are pushed to docker"
-  exit 1
 fi
-IMAGE_NAME=`echo $GITHUB_REPOSITORY | awk '{print tolower($0)}'`
+IMAGE_NAME=$(echo "$GITHUB_REPOSITORY" | awk '{print tolower($0)}')
 
 if [[ $IS_TAG == 1 ]]; then
     MASTER_TAG=$TAG
-    IN_DEVELOP=$(git branch -r --contains "$TAG" | grep -c develop)
-    IN_MASTER=$(git branch -r --contains "$TAG" | grep -c master)
-    IN_RELEASE=$(git branch -r --contains "$TAG" | grep -c release-)
+    IN_DEVELOP=$(git branch -r --contains "$TAG" | grep -c develop || true)
+    IN_MASTER=$(git branch -r --contains "$TAG" | grep -c master || true)
+    IN_RELEASE=$(git branch -r --contains "$TAG" | grep -c release- || true)
 
     if [[ $IN_DEVELOP == 0 && $IN_MASTER == 0 && $IN_RELEASE == 0 ]]; then
       echo "tag '$TAG' needs to be in branch 'master', 'develop' or one of the 'release-*' branches"
@@ -33,7 +52,7 @@ if [[ $IS_TAG == 1 ]]; then
     fi
 
     # check if we have a "real" release tag like "v0.12.0" with no appendix
-    [[ $TAG =~ ^v\d{1,2}\.\d{1,3}\.\d{1,3}$ ]] && IS_RELEASE=1
+    [[ $TAG =~ ^v[0-9]{1,2}\.[0-9]{1,3}\.[0-9]{1,3}$ ]] && IS_RELEASE=1
 
     if [[ $IS_RELEASE -ne 0 && $IN_DEVELOP -ne 0 ]]; then
       echo "building real release versions in the develop-branch are not supported. They must be created either in the master or one of the release-branches!"
@@ -75,7 +94,7 @@ fi
 
 
 if [[ $TESTING == 1 ]]; then
-    SUB_TAG="testing-`date +%Y%m%d`"
+    SUB_TAG="testing-$(date +%Y%m%d)"
 fi
 
 if [[ "$BRANCH" = "ci-test" ]]; then
@@ -84,27 +103,30 @@ if [[ "$BRANCH" = "ci-test" ]]; then
   exit 0
 fi
 
+: "${DOCKER_USER:?DOCKER_USER is required}"
+: "${DOCKER_PASS:?DOCKER_PASS is required}"
+echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+
 echo "building docker container for ${IMAGE_NAME}:${VERSION_TAG},${MASTER_TAG},${SUB_TAG},${TAG} ..."
 
-BUILD_DATE=`date --iso-8601=seconds`
-VCS_REF=`git rev-parse --short HEAD`
+BUILD_DATE=$(date --iso-8601=seconds)
+VCS_REF=$(git rev-parse --short HEAD)
 
-TAGS=""
 if [[ "$MASTER_TAG" != "$VERSION_TAG" ]]; then
-  TAGS="${TAGS} -t ${IMAGE_NAME}:${MASTER_TAG}"
+  BUILD_TAG_ARGS+=(-t "$IMAGE_NAME:$MASTER_TAG")
 fi
 
-if [[ "$SUB_TAG" != "" ]]; then
-  TAGS="${TAGS} -t ${IMAGE_NAME}:${SUB_TAG}"
+if [[ -n "$SUB_TAG" ]]; then
+  BUILD_TAG_ARGS+=(-t "$IMAGE_NAME:$SUB_TAG")
 fi
 
-if [[ "$TAG" != "" ]]; then
-  TAGS="${TAGS} -t ${IMAGE_NAME}:${TAG}"
+if [[ -n "$TAG" ]]; then
+  BUILD_TAG_ARGS+=(-t "$IMAGE_NAME:$TAG")
 fi
-echo "TAGS: '${TAGS}'"
+echo "TAGS: ${BUILD_TAG_ARGS[*]}"
 
-docker buildx build -t $IMAGE_NAME:$VERSION_TAG \
-  ${TAGS} \
+docker buildx build -t "$IMAGE_NAME:$VERSION_TAG" \
+  "${BUILD_TAG_ARGS[@]}" \
   --platform linux/amd64,linux/arm/v7,linux/arm64 \
   --build-arg BUILD_DATE="$BUILD_DATE" \
   --build-arg VCS_REF="$VCS_REF" \

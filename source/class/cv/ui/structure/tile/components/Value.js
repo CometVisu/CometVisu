@@ -79,7 +79,7 @@ qx.Class.define('cv.ui.structure.tile.components.Value', {
       }
       this.__overflowTimerId = window.setTimeout(() => {
         this.__overflowTimerId = null;
-        if (!this.isDisposed() && this.isConnected()) {
+        if (this._initialized && !this.isDisposed() && this.isConnected()) {
           this._detectOverflow();
         }
       }, 20);

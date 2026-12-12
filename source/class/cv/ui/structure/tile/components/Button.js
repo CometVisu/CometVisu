@@ -357,7 +357,7 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
         ev.stopPropagation();
         return true;
       } 
-        return super.onStateUpdate(ev);
+      return super.onStateUpdate(ev);
     },
 
     onClicked(event) {
@@ -401,7 +401,7 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
           }, 500);
         }
         wa.forEach(address => address.dispatchEvent(ev));
-        if (typeof this.beginCommand === 'function') {
+        if (this.getType() === 'button' && typeof this.confirmCommand === 'function') {
           this.beginCommand(ev.detail.value);
         }
         event.stopPropagation();

@@ -121,7 +121,7 @@ qx.Class.define('cv.ui.BurnInProtection', {
      * @return {Object|null} normalised options or `null` when not configured
      */
     parseConfig(metaElement) {
-      const element = metaElement?.querySelector(':scope > burn-in, :scope > cv-burn-in');
+      const element = metaElement?.querySelector(':scope > burn-in');
       return element ? this.readOptions(element) : null;
     },
 
