@@ -56,6 +56,17 @@ qx.Class.define('cv.ui.structure.tile.elements.Mapping', {
     },
 
     /**
+     * Checks if there is an entry for exactly this value (no ranges, wildcards or formulas).
+     * @param val {String}
+     * @return {Boolean}
+     */
+    hasEntry(val) {
+      return Array.from(this._element.querySelectorAll(':scope > entry')).some(
+        entry => entry.getAttribute('value') === val
+      );
+    },
+
+    /**
      *
      * @param val {variant}
      * @param store {Map<string, variant>?} optional stored values from other addresses

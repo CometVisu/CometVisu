@@ -88,6 +88,8 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
     __circumference: null,
     _triggerOnValue: null,
     __pendingTimers: null,
+    // true when the backend has no value for the state of this button
+    _stateUndefined: false,
 
     getConfirmedValue() {
       return this.isOn() ? this.getOnValue() : this.getOffValue();
@@ -266,12 +268,20 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
       if (this.isConnected()) {
         let value = this.isOn() ? this.getOnValue() : this.getOffValue();
         this._element.setAttribute('value', value || '');
-        let mappedValue = this._mapValue(value);
+        // Only the appearance reflects a missing backend value (and only if the mapping/styling has a NULL entry),
+        // the on/off state and therefore the value that is sent on click is not affected.
+        const controller = cv.Application.structureController;
+        const mapping = this._element.getAttribute('mapping');
+        const styling = this._element.getAttribute('styling');
+        const showUndefinedIcon = this._stateUndefined && !!mapping && controller.hasMappingEntry(mapping, 'NULL');
+        const showUndefinedStyle = this._stateUndefined && !!styling && controller.hasStylingEntry(styling, 'NULL');
+
+        let mappedValue = this._mapValue(showUndefinedIcon ? 'NULL' : value);
         this._updateValue(mappedValue, value);
 
         let styleClass = this.isOn() ? this.getOnClass() : this.getOffClass();
         if (this._element.hasAttribute('styling')) {
-          styleClass = this._getStyleClass(value);
+          styleClass = this._getStyleClass(showUndefinedStyle ? 'NULL' : value);
         }
         this.setStyleClass(styleClass);
       }
@@ -342,6 +352,9 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
         }
       }
       if (target === 'default') {
+        this._stateUndefined =
+          ev.detail.source instanceof cv.ui.structure.tile.elements.Address &&
+          cv.transforms.OpenHab.isUndefined(ev.detail.raw);
         if (typeof this.confirmCommand === 'function') {
           this.confirmCommand();
         }
