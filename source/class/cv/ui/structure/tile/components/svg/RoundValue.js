@@ -183,7 +183,7 @@ qx.Class.define('cv.ui.structure.tile.components.svg.RoundValue', {
       value.setAttribute('y', '70%');
       value.setAttribute('class', 'value');
       value.setAttribute('fill', 'var(--primaryText)');
-      value.style.fontSize = `${this._iconSize-4}px`;
+      value.style.fontSize = this._getValueFontSize();
       this._target.appendChild(value);
 
       this._updateHeight();
@@ -320,6 +320,11 @@ qx.Class.define('cv.ui.structure.tile.components.svg.RoundValue', {
       }
     },
 
+    _getValueFontSize() {
+      // keep the value readable in small circles
+      return `${Math.max(10, this._iconSize - 4)}px`;
+    },
+
     _applyRadius(radius) {
       this._updateNormalizedRadius();
       this._iconSize = Math.round(radius / 2);
@@ -327,7 +332,7 @@ qx.Class.define('cv.ui.structure.tile.components.svg.RoundValue', {
         this.__updateIconPosition();
         const value = this._target.querySelector('.value');
         if (value) {
-          value.style.fontSize = `${this._iconSize - 4}px`;
+          value.style.fontSize = this._getValueFontSize();
         }
         this.__updateAmountPosition();
       }
