@@ -280,7 +280,8 @@ qx.Class.define('cv.io.openhab.Rest', {
       // create sse session
       this.running = true;
       if (!cv.report.Record.REPLAYING) {
-        const things = addresses.filter(addr => addr.split(':').length > 3);
+        // Thing UIDs have at least 3 segments: binding:type:id, things behind a bridge have more
+        const things = addresses.filter(addr => addr.split(':').length >= 3);
         let topic = 'openhab/items/*/statechanged';
         if (things.length > 0) {
           topic = 'openhab/*/*/*changed';
@@ -289,6 +290,10 @@ qx.Class.define('cv.io.openhab.Rest', {
           thingsReq.addListener('success', e => {
             const res = e.getTarget().getResponse();
             const update = {};
+            // things that are unknown to openHAB are not part of the response
+            things.forEach(uid => {
+              update[uid] = 'REMOVED';
+            });
             res.forEach(entry => {
               if (things.includes(entry.UID)) {
                 update[entry.UID] = entry.statusInfo.status;
