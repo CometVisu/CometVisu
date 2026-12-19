@@ -765,6 +765,11 @@ body {
             z-index: 1;
         }
 
+        /* nested groups have their own stacking context, which would keep the fullscreen content behind the navigation */
+        &[open]:has(cv-web[fullscreen="true"]) {
+            z-index: 1000000;
+        }
+
         &[open] > summary {
             position: relative;
             z-index: 2;
@@ -2483,12 +2488,14 @@ body {
     cv-web {
         position: relative;
 
-        &[fullscreen="true"] {
-            position: absolute;
+        /* both attributes are needed to override the position for the content of an open cv-group */
+        &[allow-fullscreen="true"][fullscreen="true"] {
+            position: fixed;
             top: 0;
             left: 0;
             bottom: 0;
             right: 0;
+            z-index: 1000000;
             > iframe {
                 height: calc(100% - 32px);
             }
