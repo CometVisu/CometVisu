@@ -20,6 +20,15 @@ if [ ! -f /root/.first_run_complete ]; then
     sudo sed -i "s/^Listen 80$/Listen 8080/" /etc/apache2/ports.conf
     sudo sed -i "s/^<VirtualHost \*:80>$/<VirtualHost *:8080>/" /etc/apache2/sites-enabled/000-default.conf   
 
+    # proxying to a https backend requires mod_ssl
+    if [[ "$BACKEND_PROXY_TARGET" == https://* ]]; then
+        # mod_ssl would listen on 443, which is not allowed in a rootless container
+        sudo sed -i -E "s/^([[:space:]]*)Listen 443$/\1#Listen 443/" /etc/apache2/ports.conf
+        echo "SSLProxyEngine On" | sudo tee /etc/apache2/conf-available/cv-proxy-ssl.conf > /dev/null
+        sudo a2enmod ssl
+        sudo a2enconf cv-proxy-ssl
+    fi
+
     sudo systemctl enable apache2
 
     # create symlinks for distrobox-host-exec to allow running docker and kde-open
