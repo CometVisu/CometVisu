@@ -138,33 +138,69 @@ qx.Class.define('cv.ui.structure.tile.components.chart.Data', {
           intervalFunction = d3.timeMonth;
       }
 
-      
+      const knownTimes = [...new Set(this.times)];
+      let filled = false;
       let lastTime = 0;
       let lastKey;
       for (let i = 0; i < this.times.length; i++) {
         const time = this.times[i];
         const key = this.keys[i];
         if (lastTime > 0 && lastKey === key) {
-          const gapTimes = intervalFunction.every(1).range(new Date(lastTime), new Date(time));
-          gapTimes.pop(); // remove last one as its our current time
-          if (gapTimes.length > 1) {
-            this.times.splice(i, 0, ...gapTimes.map(t => t.getTime()));
+          const src = this.titles[i - 1];
+          const gapTimes = this.__getGapTimes(intervalFunction, lastTime, time, knownTimes);
+          if (gapTimes.length > 0) {
+            this.times.splice(i, 0, ...gapTimes);
             this.values.splice(i, 0, ...gapTimes.map(() => 0));
             this.keys.splice(i, 0, ...gapTimes.map(() => key));
+            this.titles.splice(i, 0, ...gapTimes.map(() => src));
             this.data.splice(i, 0, ...gapTimes.map(t => ({
               key: key,
-              src: this.titles[i - 1],
-              time: t.getTime(),
+              src: src,
+              time: t,
               value: 0
             })));
-            this.titles.splice(i, 0, ...gapTimes.map(() => this.titles[i - 1]));
-            this.indices.splice(i, 0, ...gapTimes.map((_, k) => i+k));
+            // continue after the current entry, which has been moved by the inserted ones
+            i += gapTimes.length;
+            filled = true;
           }
         }
         lastTime = time;
         lastKey = key;
       }
+      if (filled) {
+        this.indices = d3.range(this.data.length);
+      }
       this.__domains.clear();
+    },
+
+    /**
+     * Returns the times of the missing entries between two consecutive entries of a dataset.
+     * They keep the time of day of the existing entries (e.g. 20:00 for daily values), because a
+     * d3.scaleBand reserves a separate slot for every distinct time. If another dataset has an
+     * entry for the missing interval its time is used, so that both share the same slot.
+     * @param {Object} interval d3 time interval
+     * @param {Number} start time of the entry before the gap
+     * @param {Number} end time of the entry after the gap
+     * @param {Number[]} knownTimes times of all datasets
+     * @returns {Number[]}
+     */
+    __getGapTimes(interval, start, end, knownTimes) {
+      const startDate = new Date(start);
+      const gapTimes = [];
+      for (let step = 1; ; step++) {
+        const date = interval.offset(startDate, step);
+        if (interval === d3.timeMonth && date.getDate() !== startDate.getDate()) {
+          // day does not exist in this month (e.g. Feb. 31st): use the last day of the month
+          date.setDate(0);
+        }
+        const time = date.getTime();
+        const tolerance = (interval.offset(date, 1).getTime() - time) / 2;
+        if (time + tolerance > end) {
+          return gapTimes;
+        }
+        const known = knownTimes.filter(t => t > start && t < end && Math.abs(t - time) < tolerance);
+        gapTimes.push(known.length > 0 ? d3.least(known, t => Math.abs(t - time)) : time);
+      }
     },
 
     append(data) {
