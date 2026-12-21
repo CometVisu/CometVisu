@@ -600,6 +600,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         case 'address':
           input = this._createAddressInput(field);
           break;
+        case 'backend':
+          input = this._createBackendInput(field);
+          break;
         case 'element':
           input = this._createElementInput(field);
           break;
@@ -833,16 +836,29 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       second.add(mode.widget, { flex: 1 });
       second.add(edit);
 
-      // for experts, most configs have only one backend
-      const backend = this._createSelect([], value => this._commit(id, { backend: value }));
-      backend.widget.set({ minWidth: 0, toolTipText: this.tr('Backend') });
-      container.add(backend.widget);
       return {
         widget: container,
         textField,
         commitText,
-        update: ({ value, child, removable, backends, transformPrefix }) => {
+        update: ({ value, child, removable, transformPrefix }) => {
           this._setText(textField, value.address);
+          transform.setOptions(getTransforms(transformPrefix));
+          transform.update(value.transform);
+          mode.update(value.mode);
+          second.setVisibility(child ? 'visible' : 'excluded');
+          remove.setVisibility(removable ? 'visible' : 'excluded');
+        },
+        select: ({ value, hints }) => this._commit(id, Object.assign({ address: value }, this._getHints(hints))),
+        focus: () => textField.focus()
+      };
+    },
+
+    _createBackendInput({ id }) {
+      const backend = this._createSelect([], value => this._commit(id, value));
+      backend.widget.setMinWidth(0);
+      return {
+        widget: backend.widget,
+        update: ({ value, backends }) => {
           const defaultBackend = backends.find(entry => entry.isDefault);
           backend.setOptions(
             [
@@ -854,18 +870,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
               }
             ].concat(backends.map(({ name, type }) => ({ label: `${name} (${type})`, value: name })))
           );
-          backend.update(value.backend);
-          backend.widget.setVisibility(
-            child && (value.backend || (this.isAdvanced() && backends.length > 0)) ? 'visible' : 'excluded'
-          );
-          transform.setOptions(getTransforms(transformPrefix));
-          transform.update(value.transform);
-          mode.update(value.mode);
-          second.setVisibility(child ? 'visible' : 'excluded');
-          remove.setVisibility(removable ? 'visible' : 'excluded');
+          backend.update(value);
         },
-        select: ({ value, hints }) => this._commit(id, Object.assign({ address: value }, this._getHints(hints))),
-        focus: () => textField.focus()
+        focus: () => backend.widget.focus()
       };
     },
 

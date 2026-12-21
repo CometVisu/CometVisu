@@ -24,7 +24,7 @@
  * The fields are derived from the XML schema. All of them are maps with the keys:
  * <ul>
  *   <li>id {String} unique and still the same after other fields have been changed</li>
- *   <li>type {String} one of 'attribute', 'text', 'icon', 'address' or 'element'</li>
+ *   <li>type {String} one of 'attribute', 'text', 'icon', 'address', 'backend' or 'element'</li>
  *   <li>section {String} one of 'general', 'addresses' or 'advanced'</li>
  *   <li>label {String} and help {String}</li>
  *   <li>value {String|Map} what is currently configured, empty if there is nothing</li>
@@ -256,6 +256,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         case 'address':
           this.__setAddress(field, value);
           break;
+        case 'backend':
+          this.__setAddress(field, { backend: value });
+          break;
       }
     },
 
@@ -342,7 +345,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
     // Texts, headings and icons have their content directly inside of the element
     __getOwnText(element, children) {
       if (element.getName() === 'cv-address') {
-        return [this.__getAddressField(element, element, null, this.getSlotLabel('address'), 0)];
+        return this.__withBackend(this.__getAddressField(element, element, null, this.getSlotLabel('address'), 0));
       }
       const isIcon = element.getName() === 'cv-icon';
       if (!isIcon && (!element.getSchemaElement().isTextContentAllowed() || children.length > 0)) {
@@ -488,7 +491,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           if (addresses.length > 1) {
             label += ' ' + (index + 1);
           }
-          fields.push(this.__getAddressField(element, child, slot, label, index));
+          fields.push(...this.__withBackend(this.__getAddressField(element, child, slot, label, index)));
         });
       }
       return fields;
@@ -519,6 +522,30 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         slot,
         removable: !!child && child !== element && child.isDeletable()
       };
+    },
+
+    // Most configs have only one backend, so choosing another one is for experts
+    __withBackend(field) {
+      const { child, value, backends } = field;
+      if (!child || (!value.backend && backends.length === 0)) {
+        return [field];
+      }
+      return [
+        field,
+        {
+          id: field.id + ':backend',
+          type: 'backend',
+          section: 'advanced',
+          label: '' + qx.locale.Manager.tr('Backend of %1', field.label),
+          help: '',
+          value: value.backend,
+          backends,
+          element: field.element,
+          child,
+          slot: field.slot,
+          removable: false
+        }
+      ];
     },
 
     __getAttributeFields(element) {

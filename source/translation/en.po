@@ -2009,8 +2009,8 @@ msgstr ""
 msgid "This element already has errors. Changes are only applied when they are fixed."
 msgstr ""
 
-#: cv/ui/manager/editor/visual/PropertyPanel.js
-msgid "Backend"
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Backend of %1"
 msgstr ""
 
 #: cv/ui/manager/editor/visual/PropertyPanel.js
