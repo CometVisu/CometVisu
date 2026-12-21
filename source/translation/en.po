@@ -1956,3 +1956,19 @@ msgstr ""
 #: cv/ui/manager/editor/visual/ElementFields.js
 msgid "This widget is edited on its own. It can also be selected with a second click in the preview."
 msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Replace..."
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Replace %1"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Click to replace the selected widget. It keeps its title."
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Replace with another widget"
+msgstr ""

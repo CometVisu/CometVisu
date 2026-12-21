@@ -62,6 +62,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       edit: { label: qx.locale.Manager.tr('Edit'), icon: 'edit' },
       duplicate: { label: qx.locale.Manager.tr('Duplicate'), icon: 'copy' },
       delete: { label: qx.locale.Manager.tr('Delete'), icon: 'delete' },
+      // only shown when it is possible
+      replace: { label: qx.locale.Manager.tr('Replace...'), icon: 'swap_horiz', optional: true },
       cut: { label: qx.locale.Manager.tr('Cut'), icon: 'cut' },
       copy: { label: qx.locale.Manager.tr('Copy'), icon: 'copy' },
       paste: { label: qx.locale.Manager.tr('Paste'), icon: 'paste' }
@@ -98,8 +100,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       tablet: { label: qx.locale.Manager.tr('Tablet'), icon: 'tablet_mac', width: 800 },
       mobile: { label: qx.locale.Manager.tr('Mobile phone'), icon: 'smartphone', width: 412 }
     },
-    TOOLBAR: ['create', 'edit', 'duplicate', 'delete'],
-    MENU: ['edit', 'duplicate', 'delete', '-', 'cut', 'copy', 'paste', '-', 'create'],
+    TOOLBAR: ['create', 'edit', 'replace', 'duplicate', 'delete'],
+    MENU: ['edit', 'replace', 'duplicate', 'delete', '-', 'cut', 'copy', 'paste', '-', 'create'],
 
     /**
      * Calculate the CRC-32 checksum that is needed to save a file, it has to be the same as in resource/manager/crc32.js
@@ -735,6 +737,87 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       }
     },
 
+    /**
+     * Let the user choose a template that replaces the selected element
+     */
+    chooseReplacement() {
+      if (this._isActionEnabled('replace')) {
+        // the button might just have been shown
+        qx.ui.core.queue.Manager.flush();
+        this.getChildControl('replace-chooser').open(this.getChildControl('replace-button'));
+      }
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement|null}
+     * @param name {String?} name of the new element, default is any template
+     * @return {Boolean} true if the element can be replaced with a new one
+     */
+    _canReplace(element, name) {
+      if (!element || !this._isWriteable() || !this._isPartOfWidget(element)) {
+        return false;
+      }
+      const schemaElement = element.getParent().getSchemaElement();
+      if (name) {
+        return name !== 'cv-address' && schemaElement.isChildElementAllowed(name);
+      }
+      return true;
+    },
+
+    /**
+     * Replace an element with a new one, e.g. a widget of a widget pair with another type of widget.
+     * The new element gets the title and the ID of the old one, everything else comes from the template.
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @param template {Map} see {@link cv.ui.manager.editor.visual.Templates}
+     * @return {cv.ui.manager.model.XmlElement|null} the new element
+     */
+    replace(element, template) {
+      if (!this._canReplace(element, template.element)) {
+        return null;
+      }
+      const { ElementNames } = cv.ui.manager.editor.visual;
+      const title = ElementNames.getOwnTitle(element.getNode());
+      const node = this._createNode(title ? Object.assign({}, template, { name: title }) : template);
+      const parent = element.getParent();
+      const schemaElement = parent.getSchemaElement().getSchemaElementForElementName(node.nodeName);
+      const id = element.getNode().getAttribute('id');
+      if (id && !node.hasAttribute('id') && schemaElement.getAllowedAttributes().id) {
+        // it might be used somewhere else
+        node.setAttribute('id', id);
+      }
+      const newElement = new cv.ui.manager.model.XmlElement(node, schemaElement, this, parent);
+      // needed to find out later if it has been modified
+      newElement.load();
+      const index = parent.getChildren().indexOf(element);
+      let inserted = false;
+      this._groupChanges(
+        parent,
+        () => {
+          element.remove();
+          inserted = parent.insertChild(newElement, index, false, 'added');
+          if (!inserted) {
+            parent.insertChild(element, index, true, 'added');
+          }
+        },
+        this.tr('Replace %1', element.getTitle())
+      );
+      if (!inserted) {
+        // the removal has to be forgotten, too
+        this.getUnDos().pop();
+        return null;
+      }
+      this._onModified();
+      if (!this._updatePreview(parent.getNode(), parent.getParent().getNode(), true)) {
+        this._reloadPreview();
+      }
+      this.setSelected(newElement);
+      this.getChildControl('canvas').reveal(node);
+      this.getChildControl('properties').refresh();
+      this._updateActions();
+      this.showProperties();
+      return newElement;
+    },
+
     _onTemplateDragged(ev) {
       const { item, pointerEvent } = ev.getData();
       if (this._isWriteable()) {
@@ -1122,6 +1205,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           this.delete();
           break;
 
+        case 'replace':
+          this.chooseReplacement();
+          break;
+
         default:
           if (cv.ui.manager.editor.Visual.PAGE_ACTIONS[actionName]) {
             this._handlePageAction(actionName);
@@ -1144,6 +1231,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         case 'cut':
         case 'delete':
           return this._canRemove(element);
+        case 'replace':
+          return this._canReplace(element);
         case 'copy':
           return !!element;
         case 'paste':
@@ -1163,8 +1252,13 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       this.getChildControl('selection').setValue(
         element ? cv.ui.manager.editor.visual.ElementNames.getTitle(element.getNode()) : ''
       );
-      for (const name of cv.ui.manager.editor.Visual.TOOLBAR) {
-        this.getChildControl(name + '-button').setEnabled(this._isActionEnabled(name));
+      const { TOOLBAR, ACTIONS } = cv.ui.manager.editor.Visual;
+      for (const name of TOOLBAR) {
+        const enabled = this._isActionEnabled(name);
+        this.getChildControl(name + '-button').set({
+          enabled,
+          visibility: enabled || !ACTIONS[name].optional ? 'visible' : 'excluded'
+        });
       }
     },
 
@@ -1178,7 +1272,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       for (const item of menu.getChildren()) {
         const action = item.getUserData('action');
         if (action) {
-          item.setEnabled(this._isActionEnabled(action));
+          const enabled = this._isActionEnabled(action);
+          const optional = !!(cv.ui.manager.editor.Visual.ACTIONS[action] || {}).optional;
+          item.set({ enabled, visibility: enabled || !optional ? 'visible' : 'excluded' });
         }
       }
     },
@@ -1403,6 +1499,25 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           break;
         }
 
+        case 'replace-chooser': {
+          const { TemplateChooser } = cv.ui.manager.editor.visual;
+          control = new TemplateChooser();
+          control.set({
+            validator: ({ element }) => this._canReplace(this.getSelected(), element),
+            dragValidator: () => false,
+            showOther: false
+          });
+          control.getChildControl('hint').setValue(this.tr('Click to replace the selected widget. It keeps its title.'));
+          control.addListener('select', ev => {
+            const element = this.getSelected();
+            if (element) {
+              this.replace(element, ev.getData().template);
+            }
+          });
+          this.getChildControl('properties').protectTextFields(control);
+          break;
+        }
+
         case 'message':
           control = new qx.ui.basic.Label();
           control.set({ rich: true, padding: 20, visibility: 'excluded' });
@@ -1471,6 +1586,12 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control.addListener('addAddress', ev => {
             const element = control.getElement();
             this._changeProperties(element, () => ElementFields.addAddress(element, ev.getData()));
+          });
+          control.addListener('replace', ev => {
+            const { child } = ev.getData();
+            this.setSelected(child);
+            this.getChildControl('canvas').reveal(child.getNode());
+            this.chooseReplacement();
           });
           control.addListener('edit', ev => {
             const { child } = ev.getData();

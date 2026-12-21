@@ -69,7 +69,8 @@ abgelegt wird. Wenn das an dieser Stelle nicht erlaubt ist, wird das durch den M
 
 In einem Widget-Paar (``cv-widget-pair``) wählt der erste Klick das Paar aus, ein zweiter Klick eines der beiden
 Widgets darin. Mit :kbd:`Esc` wird wieder das Paar ausgewählt. Die beiden Widgets können nur miteinander getauscht,
-aber nicht einzeln gelöscht oder kopiert werden, da ein Widget-Paar immer genau zwei Widgets enthält.
+aber nicht einzeln gelöscht oder kopiert werden, da ein Widget-Paar immer genau zwei Widgets enthält. Mit „Ersetzen…“
+wird ein Widget gegen eine andere Art von Widget ausgetauscht, z.B. ein Schalter gegen eine Statusanzeige.
 
 Die Größe eines Widgets wird mit dem Anfasser an seiner rechten unteren Ecke geändert. Beim Ziehen springt das Widget
 auf die nächste erlaubte Größe, z.B. ``2x1``. Dieselben Größen stehen auch in den Eigenschaften zur Auswahl.
@@ -78,6 +79,11 @@ auf die nächste erlaubte Größe, z.B. ``2x1``. Dieselben Größen stehen auch 
 
 Bearbeiten (:kbd:`Enter`)
     Zeigt die Einstellungen des Elements.
+
+Ersetzen…
+    Nur für die Widgets in einem Widget-Paar. Öffnet die Liste der Vorlagen, die an dieser Stelle erlaubt sind. Das
+    neue Widget übernimmt den Titel des alten, alle anderen Einstellungen wie Adressen kommen aus der Vorlage. Die
+    Schaltfläche steht auch in den Eigenschaften des Widget-Paars neben jedem der beiden Widgets.
 
 Duplizieren (:kbd:`Strg+D`)
     Fügt eine Kopie nach dem Element ein. IDs werden dabei eindeutig gemacht.

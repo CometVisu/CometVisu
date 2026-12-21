@@ -1836,3 +1836,19 @@ msgstr "Wiederholen: %1"
 #: cv/ui/manager/editor/visual/ElementFields.js
 msgid "This widget is edited on its own. It can also be selected with a second click in the preview."
 msgstr "Dieses Widget wird für sich bearbeitet. Es kann auch mit einem zweiten Klick in der Vorschau ausgewählt werden."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Replace..."
+msgstr "Ersetzen..."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Replace %1"
+msgstr "Ersetze %1"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Click to replace the selected widget. It keeps its title."
+msgstr "Klicken, um das ausgewählte Widget zu ersetzen. Der Titel bleibt erhalten."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Replace with another widget"
+msgstr "Durch ein anderes Widget ersetzen"

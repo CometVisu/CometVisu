@@ -60,6 +60,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /** Edit the child element of a field, data is the field */
     edit: 'qx.event.type.Data',
 
+    /** Replace the child element of a field with another one, data is the field */
+    replace: 'qx.event.type.Data',
+
     /** Add another address, data is the name of the slot */
     addAddress: 'qx.event.type.Data',
 
@@ -551,17 +554,22 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const edit = this._createSmallButton('edit', this.tr('Edit'), () =>
         this.fireDataEvent('edit', this.__inputs.get(id).field)
       );
+      const replace = this._createSmallButton('swap_horiz', this.tr('Replace with another widget'), () =>
+        this.fireDataEvent('replace', this.__inputs.get(id).field)
+      );
       const remove = this._createSmallButton('delete', this.tr('Remove'), () =>
         this.fireDataEvent('remove', this.__inputs.get(id).field)
       );
       container.add(label, { flex: 1 });
       container.add(edit);
+      container.add(replace);
       container.add(remove);
       return {
         widget: container,
-        update: ({ value, child, removable }) => {
+        update: ({ value, child, removable, replaceable }) => {
           label.setValue(value);
           edit.setVisibility(child.isShowEditButton() ? 'visible' : 'excluded');
+          replace.setVisibility(replaceable ? 'visible' : 'excluded');
           remove.setVisibility(removable ? 'visible' : 'excluded');
         },
         focus: () => edit.focus()
