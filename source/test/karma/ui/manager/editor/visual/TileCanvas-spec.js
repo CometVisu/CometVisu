@@ -28,12 +28,14 @@ describe('testing the canvas of the visual editor', () => {
   let config;
   let sourceMap;
   let controller;
+  // the config of the tests, changed by the describe blocks that need another one
+  let source = CONFIG;
 
   beforeAll(async () => {
     await cv.TemplateEngine.getInstance().loadParts(['manager']);
   });
 
-  const setup = source => {
+  beforeEach(() => {
     config = new DOMParser().parseFromString(source, 'text/xml');
     sourceMap = new cv.ui.manager.editor.visual.SourceMap();
     const marked = new DOMParser().parseFromString(sourceMap.getMarkedContent(config), 'text/xml');
@@ -58,17 +60,13 @@ describe('testing the canvas of the visual editor', () => {
     spyOn(canvas, 'getWindow').and.returnValue(frame.contentWindow);
     canvas.setSourceMap(sourceMap);
     canvas._createLayer(doc);
-  };
+  });
 
-  const cleanup = () => {
+  afterEach(() => {
     canvas.destroy();
     sourceMap.dispose();
     frame.remove();
-  };
-
-  beforeEach(() => setup(CONFIG));
-
-  afterEach(() => cleanup());
+  });
 
   const node = id => config.querySelector('#' + id);
   const rendered = id => frame.contentDocument.getElementById(id);
@@ -439,14 +437,20 @@ describe('testing the canvas of the visual editor', () => {
   });
 
   describe('with a widget pair', () => {
-    beforeEach(() => {
-      cleanup();
-      setup(`<config><main><cv-page id="p">
+    beforeAll(() => {
+      source = `<config><main><cv-page id="p">
         <cv-group id="g1" open="true">
           <cv-widget-pair id="pair"><cv-switch id="top"/><cv-switch id="bottom"/></cv-widget-pair>
           <cv-switch id="a"/>
         </cv-group>
-      </cv-page></main></config>`);
+      </cv-page></main></config>`;
+    });
+
+    afterAll(() => {
+      source = CONFIG;
+    });
+
+    beforeEach(() => {
       const style = frame.contentDocument.createElement('style');
       style.textContent = `cv-widget-pair { display: flex; flex-direction: column; width: 100px; height: 100px; margin: 0 }
         cv-widget-pair > cv-switch { width: 100px; height: 40px; margin: 5px 0 }`;
