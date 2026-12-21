@@ -1884,3 +1884,7 @@ msgstr "Diese Änderung ist an dieser Stelle nicht erlaubt: %1"
 #: cv/ui/manager/editor/Visual.js
 msgid "Please fix the errors in the XML first."
 msgstr "Bitte zuerst die Fehler im XML beheben."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "This element already has errors. Changes are only applied when they are fixed."
+msgstr "Dieses Element enthält bereits Fehler. Änderungen werden erst übernommen, wenn sie behoben sind."

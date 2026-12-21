@@ -143,6 +143,16 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       check: 'Function',
       nullable: true,
       init: null
+    },
+
+    /**
+     * Function that gets the element and its XML, and returns a promise with the errors it already has, like
+     * {@link #sourceApplier}, but without changing anything
+     */
+    sourceChecker: {
+      check: 'Function',
+      nullable: true,
+      init: null
     }
   },
 
@@ -330,10 +340,43 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       }
       // changes from somewhere else, e.g. undo, are shown as long as the user is not typing
       if (isOther || (this.isSourceApplied() && !editor.hasFocus())) {
+        const text = element && provider ? provider(element) : '';
+        const isChanged = isOther || text !== editor.getValue();
         editor.set({ readOnly: !element || !element.isEditable() });
-        editor.setValue(element && provider ? provider(element) : '');
-        this._showSourceErrors([]);
+        editor.setValue(text);
+        if (isChanged) {
+          this._showSourceErrors([]);
+          this._checkExistingSource(element, text);
+        }
       }
+    },
+
+    /**
+     * Show the errors the element already has, e.g. from the text editor. They do not prevent the user from leaving,
+     * but the XML is not applied before they are fixed.
+     * @param element {cv.ui.manager.model.XmlElement|null}
+     * @param text {String} its XML
+     */
+    _checkExistingSource(element, text) {
+      const checker = this.getSourceChecker();
+      if (!element || !checker) {
+        return;
+      }
+      Promise.resolve(checker(element, text))
+        .catch(e => {
+          this.error(e);
+          return null;
+        })
+        .then(errors => {
+          const isCurrent =
+            !this.isDisposed() &&
+            element === this.__sourceElement &&
+            text === this.getChildControl('source').getValue() &&
+            this.isSourceApplied();
+          if (isCurrent && errors && errors.length > 0) {
+            this._showSourceErrors(errors, true);
+          }
+        });
     },
 
     _cancelSource() {
@@ -389,14 +432,20 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       this.__sourcePromise = promise;
     },
 
-    _showSourceErrors(errors) {
-      this.__sourceErrors = errors;
+    /**
+     * @param errors {Map[]} see {@link #sourceApplier}
+     * @param existing {Boolean?} true if the element already has these errors, the user has not changed anything yet
+     */
+    _showSourceErrors(errors, existing) {
+      this.__sourceErrors = existing ? [] : errors;
       this.getChildControl('source').setErrors(errors);
       let message = '';
       if (errors.length > 0) {
         const [first] = errors;
         message =
-          this.tr('The XML is not valid, so it is not applied.') +
+          (existing
+            ? this.tr('This element already has errors. Changes are only applied when they are fixed.')
+            : this.tr('The XML is not valid, so it is not applied.')) +
           '<br/>' +
           qx.bom.String.escape((first.line ? this.tr('Line %1', first.line) + ': ' : '') + first.message);
       }

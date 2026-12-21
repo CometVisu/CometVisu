@@ -868,11 +868,22 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
+     * Find the errors an element already has, without changing anything
      * @param element {cv.ui.manager.model.XmlElement}
      * @param source {String} XML of the element
+     * @return {Promise<Map[]|null>} see {@link #_checkSource}
+     */
+    checkElementSource(element, source) {
+      return this._checkSource(element, source, true);
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @param source {String} XML of the element
+     * @param force {Boolean?} also check it if it is not different from the current XML of the element
      * @return {Promise<Map[]|null>} errors with the line and column in the source, null if the element cannot be changed
      */
-    async _checkSource(element, source) {
+    async _checkSource(element, source, force) {
       const isChangeable = () => this._isWriteable() && !!this._root && this._root.getNode().contains(element.getNode());
       if (!isChangeable()) {
         return null;
@@ -892,7 +903,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (doc.documentElement.nodeName !== element.getName()) {
         return [{ line: 1, message: this.tr('The element has to stay a %1.', element.getName()).toString() }];
       }
-      if (source === this.getElementSource(element)) {
+      if (!force && source === this.getElementSource(element)) {
         return [];
       }
 
@@ -1751,7 +1762,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             attributeDefinition: this._getAttributeFormDefinition.bind(this),
             validator: this._validateProperty.bind(this),
             sourceProvider: this.getElementSource.bind(this),
-            sourceApplier: this.applyElementSource.bind(this)
+            sourceApplier: this.applyElementSource.bind(this),
+            sourceChecker: this.checkElementSource.bind(this)
           });
           control.addListener('change', ev => {
             const { field, value } = ev.getData();
