@@ -212,22 +212,23 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
       if (node.hasAttribute('default')) {
         this.setDefaultValue(node.getAttribute('default'));
       }
-      this.setMixed(this._type.hasAttribute('mixed') && this._type.getAttribute('mixed') === 'true');
+      const extendedElement = this.getExtendedElement();
+      this.setMixed(this._type.getAttribute('mixed') === 'true' || (!!extendedElement && extendedElement.isMixed()));
     },
 
     getExtendedElement() {
       if (this.__extendedElement === undefined) {
         this.__extendedElement = null;
-        if (this._type.querySelectorAll(':scope > complexContent').length > 0) {
-          const complex = this._type.querySelector(':scope > complexContent');
-          const extension = complex.querySelector(':scope > extension');
-          if (extension) {
-            const schema = this.getSchema();
-            const baseType = extension.getAttribute('base');
-            const extendedNode = schema.getReferencedNode('complexType', baseType);
-            if (extendedNode) {
-              this.__extendedElement = new cv.ui.manager.model.schema.Element(extendedNode, schema);
-            }
+        const extension = this._type.querySelector(
+          ':scope > complexContent > extension, :scope > simpleContent > extension'
+        );
+        const baseType = extension ? extension.getAttribute('base') : null;
+        if (baseType && !baseType.startsWith('xsd:')) {
+          const schema = this.getSchema();
+          const extendedNode = schema.getReferencedNode('complexType', baseType);
+          // simple types have no attributes or children that could be inherited
+          if (extendedNode && extendedNode.localName === 'complexType') {
+            this.__extendedElement = new cv.ui.manager.model.schema.Element(extendedNode, schema);
           }
         }
       }
@@ -267,6 +268,11 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
         const extension = complex.querySelector(':scope > extension');
         if (extension) {
           allowedContent._grouping = this._parseGrouping(extension, schema);
+        }
+        const extendedElement = this.getExtendedElement();
+        if (extendedElement) {
+          // e.g. an icon that only gets some more attributes
+          allowedContent._text = extendedElement.getAllowedContent()._text;
         }
       } else if (
         this._type.querySelectorAll('complexType > choice, complexType > sequence, complexType > group').length > 0
@@ -522,7 +528,7 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
     getBoundsForElementName(childName) {
       const allowedContent = this.getAllowedContent();
 
-      return allowedContent._grouping.getBoundsForElementName(childName);
+      return allowedContent._grouping ? allowedContent._grouping.getBoundsForElementName(childName) : undefined;
     },
 
     /**

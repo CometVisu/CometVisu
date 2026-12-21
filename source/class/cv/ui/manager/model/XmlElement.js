@@ -832,7 +832,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
               });
             }
           });
-        if (schemaElement.isTextContentRequired()) {
+        if (schemaElement.isTextContentRequired() && !schemaElement.getAllowedContent()._text.isAnyTextAllowed()) {
           // check if we have at least one non empty #text child
           const found = this.getChildren().some(child => child.isTextNode() && child.getNode().nodeValue.trim() !== '');
 
