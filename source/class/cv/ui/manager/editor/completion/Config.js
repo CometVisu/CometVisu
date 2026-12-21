@@ -56,6 +56,50 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
 
   /*
   ***********************************************
+    STATICS
+  ***********************************************
+  */
+  statics: {
+    // model URI => function that returns the XML in front of the text, see setContext
+    __contexts: new Map(),
+
+    /**
+     * Models that contain only a part of a config, e.g. a single widget, need the XML in front of it to find out
+     * which schema and which elements are relevant. It has to contain the opening tags of all ancestors, the root
+     * element with the schema location, and everything else that is needed for the suggestions (e.g. the names of the
+     * mappings in cv-meta).
+     * @param uri {String} URI of the monaco model
+     * @param getPrefix {Function|null} returns that XML, null removes it
+     */
+    setContext(uri, getPrefix) {
+      if (getPrefix) {
+        this.__contexts.set(uri, getPrefix);
+      } else {
+        this.__contexts.delete(uri);
+      }
+    },
+
+    /**
+     * @param model {monaco.editor.ITextModel}
+     * @return {Object} the model, or an object that also contains the context of the model, see setContext
+     */
+    _getContextModel(model) {
+      const getPrefix = this.__contexts.get(model.uri.toString());
+      const prefix = getPrefix ? getPrefix() : '';
+      if (!prefix) {
+        return model;
+      }
+      // the suggestions only need these methods, and always get the text from the start
+      return {
+        uri: model.uri,
+        getValue: () => prefix + model.getValue(),
+        getValueInRange: range => prefix + model.getValueInRange(range)
+      };
+    }
+  },
+
+  /*
+  ***********************************************
     MEMBERS
   ***********************************************
   */
@@ -320,6 +364,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
       return {
         triggerCharacters: ['<', '"'],
         provideCompletionItems: async function (model, position) {
+          model = cv.ui.manager.editor.completion.Config._getContextModel(model);
           this.setCurrentPath(model.uri.toString());
           const completeText = model.getValue();
           if (!this.__currentSchema) {

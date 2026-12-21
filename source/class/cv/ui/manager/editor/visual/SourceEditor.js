@@ -60,6 +60,16 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceEditor', {
       check: 'Boolean',
       init: false,
       apply: '_applyReadOnly'
+    },
+
+    /**
+     * Function that returns the XML in front of the text, needed for the suggestions, see
+     * {@link cv.ui.manager.editor.completion.Config#setContext}
+     */
+    completionContext: {
+      check: 'Function',
+      nullable: true,
+      init: null
     }
   },
 
@@ -165,6 +175,10 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceEditor', {
       const { monaco } = window;
       const id = ++cv.ui.manager.editor.visual.SourceEditor.__counter;
       const model = monaco.editor.createModel(this.__value, 'xml', monaco.Uri.parse(`cv://visual-editor/${id}.xml`));
+      cv.ui.manager.editor.completion.Config.setContext(model.uri.toString(), () => {
+        const getContext = this.getCompletionContext();
+        return getContext ? getContext() : '';
+      });
       model.updateOptions({ tabSize: 2, indentSize: 2, insertSpaces: true });
       this._editor = monaco.editor.create(domElement, {
         model,
@@ -201,6 +215,7 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceEditor', {
   destruct() {
     if (this._editor) {
       const model = this._editor.getModel();
+      cv.ui.manager.editor.completion.Config.setContext(model.uri.toString(), null);
       this._editor.dispose();
       model.dispose();
       this._editor = null;

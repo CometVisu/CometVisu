@@ -1065,6 +1065,33 @@ describe('testing the visual editor', () => {
       expect(node('a').querySelector('cv-address').textContent).toBe('1/4/9');
     });
 
+    it('should give the suggestions the XML in front of the element', () => {
+      expect(editor.getElementContext(element('a'))).toBe(
+        '<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ' +
+          'xsi:noNamespaceSchemaLocation="../visu_config_tile.xsd">\n<cv-meta>\n</cv-meta>\n' +
+          '<main>\n<cv-page>\n<cv-group>\n'
+      );
+
+      expect(source().getCompletionContext()()).toBe(editor.getElementContext(element('a')));
+
+      const { Config } = cv.ui.manager.editor.completion;
+      const model = {
+        uri: { toString: () => 'cv://test/1.xml' },
+        getValue: () => '<cv-switch>',
+        getValueInRange: () => '<cv-sw'
+      };
+
+      expect(Config._getContextModel(model)).toBe(model);
+      Config.setContext('cv://test/1.xml', () => '<config>');
+      const withContext = Config._getContextModel(model);
+
+      expect(withContext.getValue()).toBe('<config><cv-switch>');
+      expect(withContext.getValueInRange({})).toBe('<config><cv-sw');
+      Config.setContext('cv://test/1.xml', null);
+
+      expect(Config._getContextModel(model)).toBe(model);
+    });
+
     it('should mark the errors the element already has', async () => {
       editor._workerWrapper.validateXmlConfig.and.callFake(content => {
         const line = content.split('\n').findIndex(text => text.includes('1/4/1')) + 1;

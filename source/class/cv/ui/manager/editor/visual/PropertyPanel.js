@@ -153,6 +153,16 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       check: 'Function',
       nullable: true,
       init: null
+    },
+
+    /**
+     * Function that gets the element and returns the XML in front of it that the suggestions in the source need,
+     * see {@link cv.ui.manager.editor.visual.SourceEditor#completionContext}
+     */
+    sourceContext: {
+      check: 'Function',
+      nullable: true,
+      init: null
     }
   },
 
@@ -987,6 +997,10 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         case 'source':
           control = new cv.ui.manager.editor.visual.SourceEditor();
           control.addListener('input', this._onSourceInput, this);
+          control.setCompletionContext(() => {
+            const getContext = this.getSourceContext();
+            return getContext && this.__sourceElement ? getContext(this.__sourceElement) : '';
+          });
           break;
 
         case 'source-message':

@@ -104,7 +104,8 @@ Quelltext eines Elements
 Mit dem Reiter „Quelltext“ in den Eigenschaften wird das XML des ausgewählten Elements direkt bearbeitet, z.B. für
 Einstellungen, die das Formular nicht anbietet. Sobald einen Moment lang nichts getippt wird, wird das XML gegen das
 Schema der Konfiguration geprüft und, wenn es gültig ist, übernommen und in der Vorschau angezeigt. Jede übernommene
-Änderung kann mit „Rückgängig“ zurückgenommen werden.
+Änderung kann mit „Rückgängig“ zurückgenommen werden. Wie im Texteditor schlägt :kbd:`Strg+Leertaste` die an dieser
+Stelle erlaubten Elemente, Attribute und Werte vor.
 
 Ungültiges XML wird nicht übernommen. Die Fehler werden im Quelltext markiert und unter dem Editor beschrieben.
 Solange sie nicht behoben sind, kann weder zum Formular gewechselt noch ein anderes Element ausgewählt werden. Der Name
