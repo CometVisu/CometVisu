@@ -32,6 +32,7 @@ describe('testing the visual editor', () => {
   </main>
 </config>`;
 
+  let appRoot;
   let editor;
   let file;
   let previewContent;
@@ -56,6 +57,10 @@ describe('testing the visual editor', () => {
     spyOn(cv.ui.manager.model.Schema, 'getInstance').and.resolveTo(schema);
     file = new cv.ui.manager.model.FileItem('visu_config_visualtest.xml', '/', null);
     file.set({ type: 'file', readable: true, writeable: true, content: CONFIG });
+    // only exists when the manager is shown
+    appRoot = new qx.ui.container.Composite(new qx.ui.layout.Canvas());
+    spyOn(qx.core.Init.getApplication(), 'getRoot').and.returnValue(appRoot);
+    spyOn(cv.ui.manager.editor.visual.IconChooser, 'getIcons').and.resolveTo([]);
     editor = new cv.ui.manager.editor.Visual();
     spyOn(editor._workerWrapper, 'open');
     spyOn(editor._workerWrapper, 'close');
@@ -85,6 +90,7 @@ describe('testing the visual editor', () => {
   afterEach(() => {
     cv.ui.manager.form.ElementForm = elementForm;
     editor.destroy();
+    appRoot.destroy();
     file.dispose();
   });
 
@@ -179,6 +185,10 @@ describe('testing the visual editor', () => {
 
   const element = id => editor._getXmlElement(node(id));
   const select = id => editor.setSelected(element(id));
+  const properties = () => editor.getChildControl('properties');
+  // like a user who leaves the field afterwards
+  const enter = (id, value) => properties().getInput(id).textField.setValue(value);
+  const type = (id, value) => properties().getInput(id).textField.getContentElement().setValue(value);
   // forms are answered immediately
   const answer = data => {
     const forms = [];
@@ -287,7 +297,7 @@ describe('testing the visual editor', () => {
   });
 
   it('should add new elements', async () => {
-    const forms = answer([{ type: 'cv-switch' }, { mapping: '' }]);
+    const forms = answer([{ type: 'cv-switch' }]);
     select('a');
     editor.handleAction('create');
     await wait();
@@ -302,6 +312,11 @@ describe('testing the visual editor', () => {
     expect(added.nodeName).toBe('cv-switch');
     expect(editor.getSelected().getNode()).toBe(added);
     expect(updates).toEqual(['sync cv-switch']);
+    // only the type had to be chosen, everything else is edited next to the preview
+    expect(forms.length).toBe(1);
+    expect(properties().getElement().getNode()).toBe(added);
+    // would be invalid without it
+    expect(added.querySelector('cv-address').getAttribute('slot')).toBe('address');
 
     editor.undo();
 
@@ -309,44 +324,185 @@ describe('testing the visual editor', () => {
   });
 
   it('should suggest an ID for new pages', async () => {
-    const forms = answer([{ type: 'cv-page' }, { name: 'New' }]);
+    answer([{ type: 'cv-page' }]);
     spyOn(editor, '_reloadPreview');
     editor.handleAction('create');
     await wait();
     await wait();
 
-    expect(forms[1].formData.id.value).toBe('page');
     expect(node('page').parentNode).toBe(node('start'));
     expect(editor._reloadPreview).toHaveBeenCalledTimes(1);
     expect(editor._getUniqueId('page')).toBe('page-2');
   });
 
-  it('should update the preview after a form has been closed', async () => {
-    answer([{ mapping: 'OnOff', 'on-value': '5' }, null, { name: 'New name' }]);
+  it('should edit child elements in a form', async () => {
+    answer([{ delay: '5' }, null]);
     select('a');
-    editor.handleAction('edit');
+    const { field } = properties().getInput('cv-address:address:0');
+    properties().fireDataEvent('edit', field);
     await wait();
 
-    expect(node('a').getAttribute('on-value')).toBe('5');
+    expect(field.child.getAttribute('delay')).toBe('5');
     expect(updates).toEqual(['refresh a']);
+    // still the widget, not the address
+    expect(editor.getSelected()).toBe(element('a'));
 
     editor.handleAction('undo');
 
-    expect(node('a').hasAttribute('on-value')).toBeFalse();
+    expect(node('a').firstElementChild.hasAttribute('delay')).toBeFalse();
     expect(updates).toEqual(['refresh a', 'refresh a']);
 
     // cancelled
-    editor.handleAction('edit');
+    properties().fireDataEvent('edit', field);
     await wait();
 
     expect(updates.length).toBe(2);
+  });
 
-    select('g1');
+  it('should apply every change of the properties as one step', () => {
+    select('a');
+    const before = editor.getCurrentContent();
+    enter('span:primaryLabel', 'Light');
+
+    expect(node('a').querySelector('span[slot="primaryLabel"]').textContent).toBe('Light');
+    expect(updates).toEqual(['refresh a']);
+    expect(file.isModified()).toBeTrue();
+
+    // several changes at once
+    properties()._commit('cv-address:address:0', { address: '1/2/3', transform: 'DPT:1.001' });
+
+    expect(node('a').querySelector('cv-address').outerHTML).toBe(
+      '<cv-address slot="address" transform="DPT:1.001">1/2/3</cv-address>'
+    );
+
+    expect(editor.getUnDos().length).toBe(2);
+    const after = editor.getCurrentContent();
+
+    editor.handleAction('undo');
+
+    expect(node('a').querySelector('cv-address').outerHTML).toBe('<cv-address slot="address">1/4/0</cv-address>');
+    expect(properties().getInput('cv-address:address:0').textField.getValue()).toBe('1/4/0');
+    expect(properties().getInput('span:primaryLabel').textField.getValue()).toBe('Light');
+
+    editor.handleAction('undo');
+
+    expect(editor.getCurrentContent()).toBe(before);
+    expect(file.isModified()).toBeFalse();
+    expect(editor.getSelected()).toBe(element('a'));
+
+    editor.handleAction('redo');
+    editor.handleAction('redo');
+
+    expect(editor.getCurrentContent()).toBe(after);
+  });
+
+  it('should render the page again if its name is changed', () => {
+    spyOn(editor, '_reloadPreview');
+    select('sub');
+    enter('@name', 'Other');
+
+    expect(node('sub').getAttribute('name')).toBe('Other');
+    expect(editor._reloadPreview).toHaveBeenCalledTimes(1);
+    expect(updates).toEqual([]);
+  });
+
+  it('should reject invalid values', () => {
+    select('a');
+    enter('cv-address:address:0', '?!');
+    const { textField } = properties().getInput('cv-address:address:0');
+
+    expect(textField.isValid()).toBeFalse();
+    expect(node('a').querySelector('cv-address').textContent).toBe('1/4/0');
+
+    enter('cv-address:address:0', '1/4/9');
+
+    expect(textField.isValid()).toBeTrue();
+
+    select('sub');
+    properties().setAdvanced(true);
+    enter('@id', 'start');
+
+    expect(properties().getInput('@id').textField.isValid()).toBeFalse();
+    enter('@id', '');
+
+    expect(properties().getInput('@id').textField.isValid()).toBeFalse();
+    expect(node('sub')).not.toBeNull();
+    expect(editor.getUnDos().length).toBe(1);
+  });
+
+  it('should not lose what has been typed when something else happens', () => {
+    select('a');
+    // the event is not fired before the field loses the focus
+    type('span:primaryLabel', 'Typed');
+    select('b');
+
+    expect(node('a').textContent).toContain('Typed');
+    expect(node('b').textContent).not.toContain('Typed');
+    expect(editor.getSelected()).toBe(element('b'));
+    expect(properties().getElement()).toBe(element('b'));
+
+    spyOn(editor, 'save').and.callFake(() => {
+      expect(node('b').textContent).toContain('Saved');
+    });
+    type('span:primaryLabel', 'Saved');
+    editor.handleAction('save');
+
+    expect(editor.save).toHaveBeenCalled();
+    // needed to save the file, the worker is too slow for that
+    expect(file.getHash()).toBe(cv.ui.manager.editor.Visual.getHash(editor.getCurrentContent()));
+  });
+
+  it('should calculate the checksum of the content', () => {
+    expect(cv.ui.manager.editor.Visual.getHash('123456789')).toBe(0xcbf43926);
+    expect(cv.ui.manager.editor.Visual.getHash('')).toBe(0);
+  });
+
+  it('should add and remove addresses', () => {
+    select('a');
+    properties().fireDataEvent('addAddress', 'tileAddress');
+    const added = node('a').querySelector('[slot="tileAddress"]');
+
+    expect(added.textContent).toBe('-');
+    expect(properties().getInput('cv-address:tileAddress:0').textField.getValue()).toBe('');
+
+    properties().fireDataEvent('remove', properties().getInput('cv-address:tileAddress:0').field);
+
+    expect(node('a').querySelector('[slot="tileAddress"]')).toBeNull();
+    expect(properties().getInput('cv-address:tileAddress:0')).toBeUndefined();
+    editor.undo();
+
+    expect(node('a').querySelector('[slot="tileAddress"]')).toBe(added);
+    expect(properties().getInput('cv-address:tileAddress:0')).toBeDefined();
+  });
+
+  it('should not change the options of a provider', () => {
+    select('a');
+    const { child } = properties().getInput('cv-address:address:0').field;
+    const attribute = child.getSchemaElement().getAllowedAttributes().transform;
+    const count = () => editor._getAttributeFormDefinition(child, attribute).options.length;
+
+    expect(count()).toBe(count());
+  });
+
+  it('should show the properties again', () => {
+    select('a');
+    properties().fireEvent('close');
+
+    expect(properties().isVisible()).toBeFalse();
     editor.handleAction('edit');
-    await wait();
 
-    expect(updates[2]).toBe('refresh g1');
-    expect(editor.getChildControl('selection').getValue()).toBe('cv-group "New name"');
+    expect(properties().isVisible()).toBeTrue();
+  });
+
+  it('should not change read-only files', () => {
+    select('a');
+    file.setWriteable(false);
+    properties().refresh();
+    enter('span:primaryLabel', 'Light');
+
+    expect(properties().getInput('span:primaryLabel').textField.isEnabled()).toBeFalse();
+    expect(node('a').textContent).not.toContain('Light');
+    expect(editor.getUnDos().length).toBe(0);
   });
 
   it('should update the widget when something inside of it has been changed', () => {

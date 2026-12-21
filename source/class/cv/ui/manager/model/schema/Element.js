@@ -482,6 +482,19 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
       return undefined;
     },
 
+    /**
+     * Get the children that cannot be used together with another one, because the schema only allows one of them.
+     *
+     * @param   elementName string  name of the child element
+     * @return  array   list of element names
+     */
+    getAlternatives(elementName) {
+      const extendedElement = this.getExtendedElement();
+      const alternatives = extendedElement ? extendedElement.getAlternatives(elementName) : [];
+      const { _grouping } = this.getAllowedContent();
+      return _grouping ? alternatives.concat(_grouping.getAlternatives(elementName)) : alternatives;
+    },
+
     getFirstLevelElementSorting() {
       const allowedSorting = this.getAllowedElementsSorting();
       if (allowedSorting) {

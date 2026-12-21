@@ -1,0 +1,682 @@
+/* PropertyPanel.js
+ *
+ * copyright (c) 2026, Christian Mayer and the CometVisu contributors.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 3 of the License, or (at your option)
+ * any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation, Inc.,
+ * 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA
+ */
+
+/**
+ * Form to edit the selected element of the visual editor. It is shown next to the preview, every change is applied
+ * immediately.
+ *
+ * The fields are described by {@link cv.ui.manager.editor.visual.ElementFields}. This panel does not change the config,
+ * that is done by the editor when it receives one of the events.
+ *
+ * @since 0.13.0
+ */
+qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
+  extend: qx.ui.core.Widget,
+
+  /*
+  ***********************************************
+    CONSTRUCTOR
+  ***********************************************
+  */
+  construct() {
+    super();
+    this._setLayout(new qx.ui.layout.VBox());
+    this.set({ width: 330, backgroundColor: 'surface' });
+    this.__inputs = new Map();
+    this._createChildControl('header');
+    this._createChildControl('scroll');
+    this._protectTextFields(this);
+    this.refresh();
+  },
+
+  /*
+  ***********************************************
+    EVENTS
+  ***********************************************
+  */
+  events: {
+    /** Data is a map with the keys field and value */
+    change: 'qx.event.type.Data',
+
+    /** Remove the child element of a field, data is the field */
+    remove: 'qx.event.type.Data',
+
+    /** Edit the child element of a field, data is the field */
+    edit: 'qx.event.type.Data',
+
+    /** Add another address, data is the name of the slot */
+    addAddress: 'qx.event.type.Data',
+
+    /** The user wants to hide this panel */
+    close: 'qx.event.type.Event'
+  },
+
+  /*
+  ***********************************************
+    PROPERTIES
+  ***********************************************
+  */
+  properties: {
+    element: {
+      check: 'cv.ui.manager.model.XmlElement',
+      nullable: true,
+      init: null,
+      apply: '_applyElement'
+    },
+
+    /**
+     * Function that returns the definition of the form field for a schema attribute
+     */
+    attributeDefinition: {
+      check: 'Function',
+      nullable: true,
+      init: null
+    },
+
+    /**
+     * Function that checks a value before it is applied, returns an error message or null
+     */
+    validator: {
+      check: 'Function',
+      nullable: true,
+      init: null
+    },
+
+    /**
+     * Show also the settings most users do not need
+     */
+    advanced: {
+      check: 'Boolean',
+      init: false,
+      apply: 'refresh'
+    }
+  },
+
+  /*
+  ***********************************************
+    MEMBERS
+  ***********************************************
+  */
+  members: {
+    // field ID => input, see _createInput
+    __inputs: null,
+    __signature: null,
+    __updating: false,
+    __chooserInput: null,
+    __flushing: false,
+    // menus and tool tips are not children of this panel
+    __popups: null,
+
+    _applyElement() {
+      this.flush();
+      this.refresh();
+    },
+
+    /**
+     * Show the current state of the element
+     */
+    refresh() {
+      if (this.__flushing) {
+        return;
+      }
+      const { ElementFields } = cv.ui.manager.editor.visual;
+      const element = this.getElement();
+      const fields = element ? ElementFields.getFields(element) : [];
+      const addable = element ? ElementFields.getAddableAddresses(element) : [];
+      // it is not necessary to create everything again if only the values have changed, that would also take the focus
+      const signature = JSON.stringify([
+        element && element.toHashCode(),
+        element && element.isEditable(),
+        this.isAdvanced(),
+        fields.map(field => [field.id, field.label]),
+        addable
+      ]);
+      this.__updating = true;
+      if (signature !== this.__signature) {
+        this.__signature = signature;
+        this._rebuild(element, fields, addable);
+      }
+      for (const field of fields) {
+        const input = this.__inputs.get(field.id);
+        if (input) {
+          input.field = field;
+          input.update(field);
+        }
+      }
+      this.__updating = false;
+    },
+
+    /**
+     * Apply everything the user has typed, normally that happens when the input field loses the focus
+     */
+    flush() {
+      this.__flushing = true;
+      for (const { textField, commitText } of this.__inputs.values()) {
+        if (textField && textField.isEnabled()) {
+          commitText();
+        }
+      }
+      this.__flushing = false;
+    },
+
+    /**
+     * Set the focus to the first field
+     */
+    focusFirst() {
+      const [first] = this.__inputs.values();
+      if (first) {
+        first.focus();
+      }
+    },
+
+    /**
+     * @param id {String} ID of a field
+     * @return {Map|undefined}
+     */
+    getInput(id) {
+      return this.__inputs.get(id);
+    },
+
+    /*
+    ***********************************************
+      FORM
+    ***********************************************
+    */
+
+    _rebuild(element, fields, addable) {
+      const form = this.getChildControl('form');
+      this.__inputs.clear();
+      this._destroyPopups();
+      form.removeAll().forEach(child => child.destroy());
+      if (!element) {
+        const hint = new qx.ui.basic.Label(this.tr('Select an element in the preview to edit it.'));
+        hint.set({ rich: true });
+        form.add(hint);
+        return;
+      }
+      const editable = element.isEditable();
+      const add = field => {
+        const input = this._createInput(field, editable);
+        input.field = field;
+        this.__inputs.set(field.id, input);
+        form.add(input.widget);
+      };
+      fields.filter(field => field.section === 'general').forEach(add);
+
+      const addresses = fields.filter(field => field.section === 'addresses');
+      if (addresses.length > 0 || addable.length > 0) {
+        form.add(this._createTitle(this.tr('Addresses')));
+        addresses.forEach(add);
+        if (addable.length > 0) {
+          form.add(this._createAddButton(addable));
+        }
+      }
+
+      const advanced = fields.filter(field => field.section === 'advanced');
+      if (advanced.length > 0) {
+        const button = new qx.ui.form.Button(
+          this.tr('Advanced'),
+          cv.theme.dark.Images.getIcon(this.isAdvanced() ? 'drop-up' : 'drop-down', 18)
+        );
+        button.set({ marginTop: 12, iconPosition: 'right', center: true });
+        button.addListener('execute', () => this.toggleAdvanced());
+        form.add(button);
+        if (this.isAdvanced()) {
+          advanced.forEach(add);
+        }
+      }
+    },
+
+    _destroyPopups() {
+      (this.__popups || []).forEach(popup => popup.destroy());
+      this.__popups = [];
+    },
+
+    _createTitle(text) {
+      const title = new qx.ui.basic.Label(text);
+      title.set({ font: 'bold', marginTop: 12 });
+      return title;
+    },
+
+    /**
+     * @param slots {String[]} slots another address can be added to
+     */
+    _createAddButton(slots) {
+      const { ElementFields } = cv.ui.manager.editor.visual;
+      const icon = cv.theme.dark.Images.getIcon('add', 18);
+      const label = this.tr('Add another address');
+      let button;
+      if (slots.length === 1) {
+        button = new qx.ui.form.Button(label, icon);
+        button.addListener('execute', () => this.fireDataEvent('addAddress', slots[0]));
+      } else {
+        const menu = new qx.ui.menu.Menu();
+        for (const slot of slots) {
+          const item = new qx.ui.menu.Button(ElementFields.getSlotLabel(slot));
+          item.addListener('execute', () => this.fireDataEvent('addAddress', slot));
+          menu.add(item);
+        }
+        button = new qx.ui.form.MenuButton(label, icon, menu);
+        this.__popups.push(menu);
+      }
+      button.setAlignX('left');
+      return button;
+    },
+
+    /**
+     * @param field {Map}
+     * @param editable {Boolean}
+     * @return {Map} with the keys widget, update(field), focus() and for text fields also textField and commitText()
+     */
+    _createInput(field, editable) {
+      let input;
+      switch (field.type) {
+        case 'icon':
+          input = this._createIconInput(field);
+          break;
+        case 'address':
+          input = this._createAddressInput(field);
+          break;
+        case 'element':
+          input = this._createElementInput(field);
+          break;
+        case 'attribute':
+          input = this._createAttributeInput(field);
+          break;
+        default:
+          input = this._createTextInput(field);
+          break;
+      }
+      const container = new qx.ui.container.Composite(new qx.ui.layout.VBox(2));
+      const label = new qx.ui.basic.Label(field.label);
+      if (field.help) {
+        const toolTip = new qx.ui.tooltip.ToolTip(field.help);
+        toolTip.setRich(true);
+        label.setToolTip(toolTip);
+        this.__popups.push(toolTip);
+      }
+      container.add(label);
+      container.add(input.widget);
+      container.setEnabled(editable);
+      input.widget = container;
+      return input;
+    },
+
+    /**
+     * Tell the editor about a new value
+     * @param id {String} ID of the field
+     * @param value {String|Map}
+     * @param widget {qx.ui.form.IForm?} shows the error message if the value is not valid
+     * @return {Boolean} true if the value is valid
+     */
+    _commit(id, value, widget) {
+      const input = this.__inputs.get(id);
+      if (this.__updating || !input) {
+        return false;
+      }
+      const validator = this.getValidator();
+      const error = validator ? validator(input.field, value) : null;
+      if (widget) {
+        widget.set({ valid: !error, invalidMessage: error || '' });
+      }
+      if (!error && this._isChanged(input.field, value)) {
+        this.fireDataEvent('change', { field: input.field, value });
+      }
+      return !error;
+    },
+
+    _isChanged(field, value) {
+      return typeof value === 'object'
+        ? Object.keys(value).some(key => value[key] !== field.value[key])
+        : value !== field.value;
+    },
+
+    /**
+     * @param commit {Function} called with the text and the text field after the user has entered something
+     * @return {Map} with the keys textField and commitText, the latter can be used to apply the text earlier
+     */
+    _createTextField(commit) {
+      const textField = new qx.ui.form.TextField();
+      const commitText = () => commit((textField.getValue() || '').trim(), textField);
+      textField.addListener('changeValue', () => {
+        if (!this.__updating) {
+          commitText();
+        }
+      });
+      return { textField, commitText };
+    },
+
+    _setText(textField, value) {
+      textField.set({ value, valid: true, invalidMessage: '' });
+    },
+
+    _createTextInput({ id, attribute }) {
+      const { textField, commitText } = this._createTextField((value, widget) => this._commit(id, value, widget));
+      if (attribute && attribute.getDefaultValue()) {
+        textField.setPlaceholder('' + attribute.getDefaultValue());
+      }
+      return {
+        widget: textField,
+        textField,
+        commitText,
+        update: ({ value }) => this._setText(textField, value),
+        focus: () => {
+          textField.focus();
+          textField.selectAllText();
+        }
+      };
+    },
+
+    /**
+     * @param options {Map[]} with the keys label and value
+     * @param commit {Function} called with the value the user has selected
+     */
+    _createSelect(options, commit) {
+      const select = new cv.ui.manager.form.VirtualSelectBox();
+      const createOption = ({ label, value }) => {
+        const option = new cv.ui.manager.form.Option('' + label);
+        option.setValue(value);
+        return option;
+      };
+      const model = new qx.data.Array(options.map(createOption));
+      select.set({ labelPath: 'label', model });
+      select.addListener('changeValue', ev => {
+        const option = ev.getData();
+        if (option && !this.__updating) {
+          commit(option.getValue(), select);
+        }
+      });
+      return {
+        widget: select,
+        update: value => {
+          let option = model.toArray().find(option => option.getValue() === value);
+          if (!option) {
+            // keep what is configured, even if it is not known
+            option = createOption({ label: value, value });
+            model.push(option);
+          }
+          select.setValue(option);
+        },
+        focus: () => select.focus()
+      };
+    },
+
+    _createAttributeInput(field) {
+      const { id, attribute } = field;
+      if (id === '@open') {
+        const checkBox = new qx.ui.form.CheckBox();
+        checkBox.addListener('changeValue', ev => this._commit(id, ev.getData() ? 'true' : ''));
+        return {
+          widget: checkBox,
+          update: ({ value }) => checkBox.setValue(value === 'true'),
+          focus: () => checkBox.focus()
+        };
+      }
+      const getDefinition = this.getAttributeDefinition();
+      const definition = getDefinition ? getDefinition(field.element, attribute) : { type: 'TextField' };
+      let options;
+      if (definition.type === 'CheckBox') {
+        options = [
+          { label: this.tr('Default'), value: '' },
+          { label: this.tr('Yes'), value: 'true' },
+          { label: this.tr('No'), value: 'false' }
+        ];
+      } else if (definition.type.endsWith('SelectBox') && Array.isArray(definition.options)) {
+        const emptyLabel = ['mapping', 'styling'].includes(field.name) ? this.tr('None') : this.tr('Default');
+        options = definition.options.map(({ label, value }) => ({ label: value === '' ? emptyLabel : label, value }));
+      } else {
+        return this._createTextInput(field);
+      }
+      const { widget, update, focus } = this._createSelect(options, value => this._commit(id, value));
+      return { widget, focus, update: ({ value }) => update(value) };
+    },
+
+    _createIconInput({ id }) {
+      const container = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+      const button = new qx.ui.form.Button();
+      button.set({ rich: true, center: false, minWidth: 0, minHeight: 34 });
+      button.addListener('execute', () => this._openChooser('icon-chooser', id, button));
+      const clear = this._createSmallButton('delete', this.tr('Remove'), () => this._commit(id, ''));
+      container.add(button, { flex: 1 });
+      container.add(clear);
+      // the fonts are not loaded by the manager
+      cv.ui.manager.editor.visual.IconChooser.getIcons().catch(e => this.error(e));
+      return {
+        widget: container,
+        update: ({ value }) => {
+          const html = cv.ui.manager.editor.visual.IconChooser.getHtml(value, 22);
+          button.setLabel(
+            value ? `${html}${html ? '&nbsp; ' : ''}${qx.bom.String.escape(value)}` : '' + this.tr('Choose an icon...')
+          );
+          clear.setVisibility(value ? 'visible' : 'excluded');
+        },
+        select: ({ value }) => this._commit(id, value),
+        focus: () => button.focus()
+      };
+    },
+
+    _createAddressInput({ id }) {
+      const container = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
+      const first = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+      const second = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+      container.add(first);
+      container.add(second);
+
+      const { textField, commitText } = this._createTextField((address, widget) =>
+        this._commit(id, { address }, widget)
+      );
+      textField.setPlaceholder(this.tr('Not configured yet'));
+      const choose = this._createSmallButton('search', this.tr('Choose an address'), () =>
+        this._openChooser('address-chooser', id, textField)
+      );
+      const remove = this._createSmallButton('delete', this.tr('Remove'), () =>
+        this.fireDataEvent('remove', this.__inputs.get(id).field)
+      );
+      first.add(textField, { flex: 1 });
+      first.add(choose);
+      first.add(remove);
+
+      const transforms = cv.ui.manager.editor.data.Provider.get('cv-address@transform').data;
+      const transform = this._createSelect(
+        [{ label: this.tr('No data type'), value: '' }].concat(transforms.filter(({ value }) => value)),
+        value => this._commit(id, { transform: value })
+      );
+      transform.widget.setToolTipText(this.tr('Data type'));
+      const mode = this._createSelect(
+        [
+          { label: this.tr('Read and write'), value: 'readwrite' },
+          { label: this.tr('Only read'), value: 'read' },
+          { label: this.tr('Only write'), value: 'write' },
+          { label: this.tr('Disabled'), value: 'disable' }
+        ],
+        // this is the default
+        value => this._commit(id, { mode: value === 'readwrite' ? '' : value })
+      );
+      const edit = this._createSmallButton('edit', this.tr('More settings'), () =>
+        this.fireDataEvent('edit', this.__inputs.get(id).field)
+      );
+      transform.widget.setMinWidth(0);
+      mode.widget.setMinWidth(0);
+      second.add(transform.widget, { flex: 1 });
+      second.add(mode.widget, { flex: 1 });
+      second.add(edit);
+      return {
+        widget: container,
+        textField,
+        commitText,
+        update: ({ value, child, removable }) => {
+          this._setText(textField, value.address);
+          transform.update(value.transform);
+          mode.update(value.mode);
+          second.setVisibility(child ? 'visible' : 'excluded');
+          remove.setVisibility(removable ? 'visible' : 'excluded');
+        },
+        select: ({ value, hints }) => this._commit(id, Object.assign({ address: value }, this._getHints(hints))),
+        focus: () => textField.focus()
+      };
+    },
+
+    /**
+     * @param hints {Map?} additional information about an address
+     * @return {Map}
+     */
+    _getHints(hints) {
+      return hints && hints.transform ? { transform: hints.transform } : {};
+    },
+
+    // Child element that has no field of its own
+    _createElementInput({ id }) {
+      const container = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+      const label = new qx.ui.basic.Label();
+      label.setAlignY('middle');
+      const edit = this._createSmallButton('edit', this.tr('Edit'), () =>
+        this.fireDataEvent('edit', this.__inputs.get(id).field)
+      );
+      const remove = this._createSmallButton('delete', this.tr('Remove'), () =>
+        this.fireDataEvent('remove', this.__inputs.get(id).field)
+      );
+      container.add(label, { flex: 1 });
+      container.add(edit);
+      container.add(remove);
+      return {
+        widget: container,
+        update: ({ value, child, removable }) => {
+          label.setValue(value);
+          edit.setVisibility(child.isShowEditButton() ? 'visible' : 'excluded');
+          remove.setVisibility(removable ? 'visible' : 'excluded');
+        },
+        focus: () => edit.focus()
+      };
+    },
+
+    _createSmallButton(icon, toolTip, callback) {
+      const button = new qx.ui.form.Button(null, cv.theme.dark.Images.getIcon(icon, 18));
+      button.set({ padding: 4, minWidth: 0, toolTipText: toolTip });
+      button.addListener('execute', callback);
+      return button;
+    },
+
+    /*
+    ***********************************************
+      EVENT HANDLERS
+    ***********************************************
+    */
+
+    _openChooser(chooserId, fieldId, widget) {
+      this.__chooserInput = fieldId;
+      const chooser = this.getChildControl(chooserId);
+      if (chooserId === 'icon-chooser') {
+        chooser.setPreferred(this._getUsedIcons());
+      }
+      chooser.open(widget);
+    },
+
+    _onChosen(ev) {
+      const input = this.__inputs.get(this.__chooserInput);
+      if (input) {
+        input.select(ev.getData());
+        input.focus();
+      }
+    },
+
+    /**
+     * @return {String[]} icons that are already used in this config
+     */
+    _getUsedIcons() {
+      const document = this.getElement().getNode().ownerDocument;
+      const icons = Array.from(document.querySelectorAll('main cv-icon')).map(node => node.textContent.trim());
+      document.querySelectorAll('main *[icon]').forEach(node => icons.push(node.getAttribute('icon')));
+      return Array.from(new Set(icons.filter(icon => icon)));
+    },
+
+    toggleAdvanced() {
+      this.flush();
+      this.setAdvanced(!this.isAdvanced());
+    },
+
+    /**
+     * The clipboard and the history of the browser are used as long as the user is typing, not those of the editor
+     * @param widget {qx.ui.core.Widget} contains the text fields
+     */
+    _protectTextFields(widget) {
+      const onKey = ev => {
+        const target = ev.getOriginalTarget();
+        if (
+          ev.isCtrlOrCommandPressed() &&
+          ['Z', 'Y', 'X', 'C', 'V'].includes(ev.getKeyIdentifier()) &&
+          target.nodeName === 'INPUT' &&
+          target.type === 'text'
+        ) {
+          ev.stopPropagation();
+        }
+      };
+      // the commands of the manager use both events
+      widget.addListener('keydown', onKey);
+      widget.addListener('keypress', onKey);
+    },
+
+    // overridden
+    _createChildControlImpl(id) {
+      const { AddressChooser, IconChooser } = cv.ui.manager.editor.visual;
+      let control;
+      switch (id) {
+        case 'header': {
+          control = new qx.ui.container.Composite(new qx.ui.layout.HBox());
+          control.setPadding(8);
+          const title = new qx.ui.basic.Label(this.tr('Properties'));
+          title.set({ font: 'bold', alignY: 'middle', allowGrowX: true });
+          control.add(title, { flex: 1 });
+          control.add(this._createSmallButton('close', this.tr('Close'), () => this.fireEvent('close')));
+          this._add(control);
+          break;
+        }
+
+        case 'scroll':
+          control = new qx.ui.container.Scroll();
+          control.setScrollbarX('off');
+          control.add(this.getChildControl('form'));
+          this._add(control, { flex: 1 });
+          break;
+
+        case 'form':
+          control = new qx.ui.container.Composite(new qx.ui.layout.VBox(8));
+          control.set({ padding: [4, 12, 20, 12] });
+          break;
+
+        case 'icon-chooser':
+        case 'address-chooser':
+          control = id === 'icon-chooser' ? new IconChooser() : new AddressChooser();
+          control.addListener('select', this._onChosen, this);
+          this._protectTextFields(control);
+          break;
+      }
+      return control || super._createChildControlImpl(id);
+    }
+  },
+
+  /*
+  ***********************************************
+    DESTRUCTOR
+  ***********************************************
+  */
+  destruct() {
+    this._destroyPopups();
+    this.__inputs = null;
+  }
+});

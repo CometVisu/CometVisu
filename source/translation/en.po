@@ -1504,3 +1504,303 @@ msgstr ""
 #: cv/ui/screensaver/Manager.js
 msgid "Start screen saver"
 msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Visual editor"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Add"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Duplicate"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This configuration cannot be read. Please fix it in the text editor first."
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "The visual editor only supports configurations for the tile structure."
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This configuration has %1 error(s). You can check them in the text editor."
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "The configuration could not be loaded."
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This ID is already used."
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This element cannot be pasted here."
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "The preview of this configuration could not be loaded."
+msgstr ""
+
+#: cv/ui/manager/editor/visual/AbstractChooser.js
+msgid "Nothing found."
+msgstr ""
+
+#: cv/ui/manager/editor/visual/AbstractChooser.js
+msgid "There is nothing to choose from."
+msgstr ""
+
+#: cv/ui/manager/editor/visual/AbstractChooser.js
+msgid "Search"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/AddressChooser.js
+msgid "The backend does not provide a list of addresses. You can enter the address directly into the field."
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Title"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Subtitle"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Title of the popup"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Unit"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Icon for the value"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Icon"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Address"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Address for the whole tile"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "On/Off"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Brightness"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Down"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Stop"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Up"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Position"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Operating mode"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Target temperature"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Measured temperature"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Live update of the chart"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Title of the song"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Album / Artist"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Previous"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Play / Pause"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Play time"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Duration"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Next"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Volume"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of the PV system"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of the grid"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of the battery"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Other value of the battery"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of the charger"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of the heat pump"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of other consumers"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of the house"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Name"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Link"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Source"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Show content"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Size"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Text"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Select an element in the preview to edit it."
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Addresses"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Advanced"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Add another address"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Default"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "No"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "None"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Remove"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Choose an icon..."
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Not configured yet"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Choose an address"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "No data type"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Data type"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Read and write"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Only read"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Only write"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Disabled"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "More settings"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Properties"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Close"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "The visu shows the translation of this text. If you enter a text without a translation, it is shown as it is."
+msgstr ""
