@@ -66,6 +66,7 @@ qx.Class.define('cv.ui.structure.tile.components.Slider', {
   ***********************************************
   */
   members: {
+    _showMissingValue: true,
     __throttled: null,
     __input: null,
     __decreaseElement: null,

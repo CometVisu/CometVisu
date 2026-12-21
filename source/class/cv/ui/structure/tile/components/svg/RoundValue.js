@@ -476,7 +476,7 @@ qx.Class.define('cv.ui.structure.tile.components.svg.RoundValue', {
 
     onStateUpdate(ev) {
       if (ev.detail.target === 'progress') {
-        this.setProgress(ev.detail.state);
+        this.setProgress(ev.detail.state ?? 0);
         ev.stopPropagation();
         return true;
       }

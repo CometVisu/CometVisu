@@ -195,6 +195,7 @@ Fehlender Wert
 Liefert das Backend (z.B. openHAB) für den Zustand keinen Wert (``NULL`` oder ``UNDEF``), wird der Button wie
 ausgeschaltet dargestellt. Enthalten "mapping" bzw. "styling" einen Eintrag für ``NULL``, wird stattdessen dieser benutzt.
 Das betrifft nur die Darstellung, ein Klick sendet weiterhin den gleichen Wert wie im ausgeschalteten Zustand.
+Voraussetzung ist, dass bei der Adresse ein zum Backend passendes ``transform`` angegeben ist (z.B. ``OH:switch``).
 
 .. code-block:: xml
 

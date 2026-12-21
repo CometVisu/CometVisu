@@ -176,6 +176,14 @@ To display a progress, there are two display options: a horizontal progress bar 
         <cv-round-progress class="value" type="semiCircle" foreground-color="#FF0000"/>
     </cv-value>
 
+Missing value
+^^^^^^^^^^^^^
+
+If the backend (e.g. openHAB) has no value for a number (``NULL`` or ``UNDEF``), a "–" is shown instead of the number.
+This applies to addresses with ``transform="OH:number"``, ``transform="OH:dimmer"`` and ``transform="IOB:number"`` and to
+address groups without a valid result (e.g. a division by 0). If the "mapping" or "styling" has an entry for ``NULL``, this entry is used instead.
+Icons without such an entry are shown like for the value 0.
+
 Allowed attributes
 ^^^^^^^^^^^^^^^^^^
 

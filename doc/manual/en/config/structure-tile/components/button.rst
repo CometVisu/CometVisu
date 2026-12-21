@@ -194,6 +194,7 @@ Missing value
 If the backend (e.g. openHAB) has no value for the state (``NULL`` or ``UNDEF``), the button is shown as switched off.
 If the "mapping" or "styling" has an entry for ``NULL``, this entry is used instead. This only changes the appearance,
 a click still sends the same value as in the switched off state.
+This requires that the address has a ``transform`` that belongs to the backend (e.g. ``OH:switch``).
 
 .. code-block:: xml
 

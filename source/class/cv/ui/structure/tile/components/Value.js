@@ -42,6 +42,7 @@ qx.Class.define('cv.ui.structure.tile.components.Value', {
   ***********************************************
   */
   members: {
+    _showMissingValue: true,
     __overflowTimerId: null,
     __iconUpdateFrame: null,
 
@@ -141,9 +142,16 @@ qx.Class.define('cv.ui.structure.tile.components.Value', {
         switch (tagName) {
           case 'cv-icon':
             if (this._element.hasAttribute('styling')) {
-              styleClass = this._getStyleClass(value);
+              const styling = this._element.getAttribute('styling');
+              const useMissing = this._valueMissing && cv.Application.structureController.hasStylingEntry(styling, 'NULL');
+              styleClass = this._getStyleClass(useMissing ? 'NULL' : value);
             }
-            this.__applyIconValue(target, mappedValue, styleClass);
+            if (this._valueMissing && !this._hasMissingMapping()) {
+              // the placeholder is no icon
+              this.__applyIconValue(target, this._mapValue(value) ?? '', styleClass);
+            } else {
+              this.__applyIconValue(target, mappedValue, styleClass);
+            }
             break;
           case 'meter':
             target.setAttribute('value', value);
@@ -152,8 +160,8 @@ qx.Class.define('cv.ui.structure.tile.components.Value', {
             if (typeof value === 'string') {
               value = parseInt(value);
             }
-            target._instance.setProgress(value);
-            target._instance.setText('' + mappedValue);
+            target._instance.setProgress(value ?? 0);
+            target._instance.setText('' + (mappedValue ?? ''));
             break;
           case 'label':
             target.innerHTML = mappedValue;

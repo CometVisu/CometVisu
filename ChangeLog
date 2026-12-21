@@ -11,6 +11,8 @@ Unreleased
   select these elements by tag name (for example `div#navbarLeft`, `#centerContainer > div`) must be
   adapted. Additive hooks added in the same change: `group-header`/`group-body` classes on groups and
   transient `page-enter`/`page-leave` classes during page transitions (#1538).
+- **tile structure:** numbers without a value in the backend (e.g. `NULL`/`UNDEF` in openHAB) are now shown as `–` instead of `0`.
+  A `NULL` entry in the mapping/styling can be used to change this.
 
 1.0.0
 =====
