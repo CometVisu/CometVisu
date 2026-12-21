@@ -32,8 +32,9 @@ Preview
     editor. A double click on the title of a group opens or closes it, a double click on a widget shows its settings.
 
 Properties
-    The title, icon, size and addresses of the selected element are set here. Settings that are needed less often are
-    found under "Advanced". Every change is shown in the preview immediately. The tab "Source code" shows the XML of
+    The title, icon and addresses of the selected element are set here. Settings that are needed less often are
+    found under "Advanced", e.g. the size and the backend of an address. The list of data types only contains those of
+    the backend the address belongs to. Every change is shown in the preview immediately. The tab "Source code" shows the XML of
     the element instead, see :ref:`visual-editor-source`.
 
 Changes are written to the file with "Save" (:kbd:`Ctrl+S`). Until then they can be undone with :kbd:`Ctrl+Z` and
@@ -71,7 +72,7 @@ their own, because a widget pair always contains exactly two widgets. "Replace..
 of widget, e.g. a switch for a status display.
 
 The size of a widget is changed with the handle at its lower right corner. While dragging, the widget snaps to the next
-allowed size, e.g. ``2x1``. The same sizes can also be chosen in the properties. In a widget pair only sizes up to one
+allowed size, e.g. ``2x1``. The same sizes can also be chosen in the properties under "Advanced". In a widget pair only sizes up to one
 row high are allowed, because the two widgets are shown below each other.
 
 The toolbar, the context menu (right mouse button) and the keyboard offer these actions:

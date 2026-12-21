@@ -2008,3 +2008,15 @@ msgstr ""
 #: cv/ui/manager/editor/visual/PropertyPanel.js
 msgid "This element already has errors. Changes are only applied when they are fixed."
 msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Backend"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Default backend"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Default backend (%1)"
+msgstr ""

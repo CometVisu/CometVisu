@@ -91,8 +91,7 @@ describe('testing the fields of the visual editor', () => {
       'span:secondaryLabel',
       'cv-icon:icon',
       'cv-address:address:0',
-      'cv-address:address:1',
-      '@size'
+      'cv-address:address:1'
     ]);
     const map = fields(get('cv-switch'));
 
@@ -102,11 +101,51 @@ describe('testing the fields of the visual editor', () => {
     expect(map['cv-address:address:0'].value).toEqual({
       address: '1/4/0',
       transform: 'DPT:1.001',
-      mode: 'readwrite'
+      mode: 'readwrite',
+      backend: ''
     });
 
     expect(map['cv-address:address:1'].value.mode).toBe('read');
     expect(map['@mapping'].section).toBe('advanced');
+    // most widgets have the right size from their template
+    expect(map['@size'].section).toBe('advanced');
+  });
+
+  it('should know the backends and their data types', () => {
+    const doc = root.getNode().ownerDocument;
+    const meta = doc.querySelector('cv-meta');
+
+    // without backends in the config, the data types that are used decide
+    expect(Fields.getBackends(doc)).toEqual([]);
+    expect(Fields.getBackendType(doc, '')).toBe('knxd');
+    expect(Fields.getBackendType(doc, 'other')).toBeNull();
+    expect(fields(get('cv-switch'))['cv-address:address:0'].transformPrefix).toBe('DPT');
+
+    meta.insertAdjacentHTML(
+      'afterbegin',
+      '<cv-backend type="openhab"/><cv-backend type="mqtt" name="broker"/><cv-backend type="knxd"/>'
+    );
+
+    expect(Fields.getBackends(doc)).toEqual([
+      { name: 'main', type: 'openhab', isDefault: true },
+      { name: 'broker', type: 'mqtt', isDefault: false }
+    ]);
+
+    expect(Fields.getBackendType(doc, '')).toBe('openhab');
+    expect(Fields.getBackendType(doc, 'broker')).toBe('mqtt');
+
+    meta.querySelector('[name="broker"]').setAttribute('default', 'true');
+
+    expect(Fields.getBackendType(doc, '')).toBe('mqtt');
+
+    const field = fields(get('cv-switch'))['cv-address:address:0'];
+
+    expect(field.backends.length).toBe(2);
+    expect(field.transformPrefix).toBe('MQTT');
+    Fields.setValue(field, { backend: 'main' });
+
+    expect(field.child.getAttribute('backend')).toBe('main');
+    expect(fields(get('cv-switch'))['cv-address:address:0'].transformPrefix).toBe('OH');
   });
 
   it('should only offer what is allowed', () => {

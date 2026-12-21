@@ -52,7 +52,15 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
     TEXT_ELEMENTS: ['span', 'label'],
 
     // everything else is shown as advanced setting
-    GENERAL_ATTRIBUTES: ['name', 'title', 'icon', 'href', 'src', 'open', 'size'],
+    GENERAL_ATTRIBUTES: ['name', 'title', 'icon', 'href', 'src', 'open'],
+
+    // prefix of the transforms of each backend type
+    TRANSFORM_PREFIXES: {
+      knxd: 'DPT',
+      openhab: 'OH',
+      mqtt: 'MQTT',
+      iobroker: 'IOB'
+    },
 
     // slots that are not listed in the schema
     SLOTS: {
@@ -395,6 +403,65 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       return fields;
     },
 
+    /**
+     * The backends that are defined in the config, named like the visu does it
+     * @param doc {XMLDocument} config
+     * @return {Map[]} with the keys name, type and isDefault
+     */
+    getBackends(doc) {
+      const backends = [];
+      for (const node of doc.querySelectorAll(':root > cv-meta > cv-backend[type]')) {
+        const type = node.getAttribute('type');
+        let name = node.getAttribute('name');
+        if (!name) {
+          if (backends.some(backend => backend.name === 'main')) {
+            // the visu ignores it
+            continue;
+          }
+          name = 'main';
+        }
+        backends.push({ name, type, isDefault: node.getAttribute('default') === 'true' });
+      }
+      if (backends.length > 0 && !backends.some(backend => backend.isDefault)) {
+        const main = backends.find(backend => backend.name === 'main');
+        if (main) {
+          main.isDefault = true;
+        }
+      }
+      return backends;
+    },
+
+    /**
+     * @param doc {XMLDocument} config
+     * @param name {String} name of the backend, empty for the default one
+     * @param backends {Map[]?} see {@link #getBackends}
+     * @return {String|null} its type, e.g. knxd, or null if that is not known
+     */
+    getBackendType(doc, name, backends) {
+      backends = backends || this.getBackends(doc);
+      const backend = backends.find(entry => (name ? entry.name === name : entry.isDefault));
+      if (backend) {
+        return backend.type;
+      }
+      if (name) {
+        return null;
+      }
+      // e.g. the backend is set in the URL, the data types that are already used tell which one it is
+      const counts = new Map();
+      for (const address of doc.querySelectorAll('cv-address[transform]')) {
+        const prefix = address.getAttribute('transform').split(':')[0];
+        counts.set(prefix, (counts.get(prefix) || 0) + 1);
+      }
+      let best = null;
+      for (const [prefix, count] of counts) {
+        if (!best || count > counts.get(best)) {
+          best = prefix;
+        }
+      }
+      const type = Object.keys(this.TRANSFORM_PREFIXES).find(key => this.TRANSFORM_PREFIXES[key] === best);
+      return type || null;
+    },
+
     __getAddressFields(element, children, handled) {
       const fields = [];
       const existing = children.filter(child => child.getName() === 'cv-address');
@@ -429,6 +496,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
 
     __getAddressField(element, child, slot, label, index) {
       const address = child ? child.getNode().textContent.trim() : '';
+      const backend = (child && child.getAttribute('backend')) || '';
+      const doc = element.getNode().ownerDocument;
+      const backends = this.getBackends(doc);
       return {
         id: 'cv-address:' + (slot || '') + ':' + index,
         type: 'address',
@@ -438,8 +508,12 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         value: {
           address: address === this.NO_ADDRESS ? '' : address,
           transform: (child && child.getAttribute('transform')) || '',
-          mode: (child && child.getAttribute('mode')) || 'readwrite'
+          mode: (child && child.getAttribute('mode')) || 'readwrite',
+          backend
         },
+        backends,
+        // the data types that fit to the backend, null if that is not known
+        transformPrefix: this.TRANSFORM_PREFIXES[this.getBackendType(doc, backend, backends)] || null,
         element,
         child,
         slot,
@@ -568,7 +642,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
 
     __setAddress(field, value) {
       let child = field.child;
-      const { address, transform, mode } = value;
+      const { address, transform, mode, backend } = value;
       if (!child) {
         if (!address) {
           return;
@@ -584,6 +658,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       }
       if (mode !== undefined) {
         attributes.mode = mode;
+      }
+      if (backend !== undefined) {
+        attributes.backend = backend;
       }
       if (Object.keys(attributes).length > 0) {
         child.setAttributes(attributes);
