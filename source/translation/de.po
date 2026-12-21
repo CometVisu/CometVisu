@@ -1684,3 +1684,131 @@ msgstr "Schließen"
 #: cv/ui/manager/editor/visual/ElementFields.js
 msgid "The visu shows the translation of this text. If you enter a text without a translation, it is shown as it is."
 msgstr "Die Visu zeigt die Übersetzung dieses Textes. Ein Text ohne Übersetzung wird unverändert angezeigt."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "New page"
+msgstr "Neue Seite"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "New sub page"
+msgstr "Neue Unterseite"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Name and settings"
+msgstr "Name und Einstellungen"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Duplicate page"
+msgstr "Seite duplizieren"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Move up"
+msgstr "Nach oben"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Move down"
+msgstr "Nach unten"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Make sub page of the previous page"
+msgstr "Als Unterseite der vorherigen Seite"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Move one level up"
+msgstr "Eine Ebene höher"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Delete page"
+msgstr "Seite löschen"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Pages"
+msgstr "Seiten"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Do you really want to delete this page with everything on it? %1"
+msgstr "Soll diese Seite wirklich mit ihrem gesamten Inhalt gelöscht werden? %1"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Page"
+msgstr "Seite"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Group"
+msgstr "Gruppe"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Switch"
+msgstr "Schalter"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Dimmer"
+msgstr "Dimmer"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Shutter"
+msgstr "Rollladen"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Thermostat"
+msgstr "Thermostat"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Media player"
+msgstr "Mediaplayer"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Status"
+msgstr "Status"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Small status"
+msgstr "Kleiner Status"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Value with chart"
+msgstr "Wert mit Diagramm"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Energy flow"
+msgstr "Energiefluss"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Two small widgets"
+msgstr "Zwei kleine Widgets"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Custom widget"
+msgstr "Eigenes Widget"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Dynamic content"
+msgstr "Dynamischer Inhalt"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Web page"
+msgstr "Webseite"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Popup"
+msgstr "Popup"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Heading"
+msgstr "Überschrift"
+
+#: cv/ui/manager/editor/visual/TemplateChooser.js
+msgid "For experts"
+msgstr "Für Experten"
+
+#: cv/ui/manager/editor/visual/TemplateChooser.js
+msgid "Other element"
+msgstr "Anderes Element"
+
+#: cv/ui/manager/editor/visual/TemplateChooser.js
+msgid "Choose from all elements that are allowed here"
+msgstr "Auswahl aus allen Elementen, die hier erlaubt sind"
+
+#: cv/ui/manager/editor/visual/TemplateChooser.js
+msgid "Click to add it after the selection, or drag it to the wanted place."
+msgstr "Klicken fügt es nach der Auswahl ein, oder an die gewünschte Stelle ziehen."

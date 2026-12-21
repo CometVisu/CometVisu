@@ -66,6 +66,32 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       copy: { label: qx.locale.Manager.tr('Copy'), icon: 'copy' },
       paste: { label: qx.locale.Manager.tr('Paste'), icon: 'paste' }
     },
+    // changes the page that is currently shown
+    PAGE_ACTIONS: {
+      'page-create': { label: qx.locale.Manager.tr('New page'), icon: 'add' },
+      'page-create-sub': { label: qx.locale.Manager.tr('New sub page'), icon: 'subdirectory_arrow_right' },
+      'page-edit': { label: qx.locale.Manager.tr('Name and settings'), icon: 'edit' },
+      'page-duplicate': { label: qx.locale.Manager.tr('Duplicate page'), icon: 'copy' },
+      'page-up': { label: qx.locale.Manager.tr('Move up'), icon: 'arrow_upward' },
+      'page-down': { label: qx.locale.Manager.tr('Move down'), icon: 'arrow_downward' },
+      'page-indent': { label: qx.locale.Manager.tr('Make sub page of the previous page'), icon: 'format_indent_increase' },
+      'page-outdent': { label: qx.locale.Manager.tr('Move one level up'), icon: 'format_indent_decrease' },
+      'page-delete': { label: qx.locale.Manager.tr('Delete page'), icon: 'delete' }
+    },
+    PAGE_MENU: [
+      'page-create',
+      'page-create-sub',
+      '-',
+      'page-edit',
+      'page-duplicate',
+      '-',
+      'page-up',
+      'page-down',
+      'page-indent',
+      'page-outdent',
+      '-',
+      'page-delete'
+    ],
     TOOLBAR: ['create', 'edit', 'duplicate', 'delete'],
     MENU: ['edit', 'duplicate', 'delete', '-', 'cut', 'copy', 'paste', '-', 'create'],
 
@@ -96,6 +122,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     _root: null,
     _savedContent: null,
     __loadCounter: 0,
+    __previewWritten: null,
     __updatingPages: false,
     __scrollPosition: 0,
 
@@ -130,6 +157,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       this.resetSelected();
       this.getChildControl('canvas').unload();
       this.getChildControl('pages').setEnabled(false);
+      this.getChildControl('page-menu-button').setEnabled(false);
       this._root = null;
       this._structure = null;
       this._savedContent = null;
@@ -200,7 +228,18 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      */
     async _loadPreview() {
       const id = ++this.__loadCounter;
-      await this._writePreview(this._sourceMap.getMarkedContent(this._root.getNode().ownerDocument));
+      // the backend cannot handle several changes of the same file at once
+      const previous = this.__previewWritten || Promise.resolve();
+      this.__previewWritten = previous
+        .catch(() => {})
+        .then(() => {
+          // only the latest content is needed, e.g. when the user undoes several changes in a row
+          if (id === this.__loadCounter && !this.isDisposed()) {
+            return this._writePreview(this._sourceMap.getMarkedContent(this._root.getNode().ownerDocument));
+          }
+          return undefined;
+        });
+      await this.__previewWritten;
       if (id !== this.__loadCounter || this.isDisposed()) {
         // something else is loaded in the meantime
         return;
@@ -329,8 +368,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      * @return {Boolean} true if the element can be moved to this position
      */
     canDrop(node, target, position) {
-      const element = this._getXmlElement(node);
       const targetElement = this._getXmlElement(target);
+      if (!node.parentNode) {
+        return !!targetElement && this._canInsert(node.nodeName, { target: targetElement, position });
+      }
+      const element = this._getXmlElement(node);
       if (!element || !targetElement || element === targetElement || element.isAncestor(targetElement)) {
         return false;
       }
@@ -453,14 +495,45 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     */
 
     /**
+     * @param name {String} name of the new element
+     * @param place {Map} see {@link #_findPlace}
+     * @return {Boolean} true if this element can be added there
+     */
+    _canInsert(name, place) {
+      const { target, position } = place;
+      const parent = position === 'inside' ? target : target.getParent();
+      if (!this._isWriteable() || !parent || !parent.getAddableChildren().includes(name)) {
+        return false;
+      }
+      const index = parent.getChildren().indexOf(target) + (position === 'after' ? 1 : 0);
+      return position === 'inside' || parent.isChildAllowedAtPosition(name, index);
+    },
+
+    /**
+     * New pages are added after the current one. As content of it they would be hidden in a sub menu.
+     * @return {Map|null} see {@link #_findPlace}
+     */
+    _findPagePlace() {
+      const page = this._getPageElement();
+      const main = this._isWriteable() && this._root.getNode().querySelector(':scope > main');
+      const place = page
+        ? { target: page, position: 'after' }
+        : main && { target: this._getXmlElement(main), position: 'inside' };
+      return place && this._canInsert('cv-page', place) ? place : null;
+    },
+
+    /**
      * Find the place for new elements: inside of the selected page or group or after the selected widget.
      * If that is not allowed the surrounding elements are used.
      * @param name {String?} name of the new element, default is any element
-     * @return {Map|null} map with the keys target and position ('inside' or 'after')
+     * @return {Map|null} map with the keys target and position ('inside', 'before' or 'after')
      */
     _findPlace(name) {
       if (!this._isWriteable()) {
         return null;
+      }
+      if (name === 'cv-page') {
+        return this._findPagePlace();
       }
       const isAllowed = parent =>
         name
@@ -476,9 +549,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       while (element && element.getName() !== 'main') {
         const parent = element.getParent();
         if (parent && isAllowed(parent)) {
-          const index = parent.getChildren().indexOf(element) + 1;
-          if (!name || parent.isChildAllowedAtPosition(name, index)) {
-            return { target: element, position: 'after' };
+          const place = { target: element, position: 'after' };
+          if (!name || this._canInsert(name, place)) {
+            return place;
           }
         }
         element = parent;
@@ -494,8 +567,18 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      */
     _insert(element, place) {
       const { target, position } = place;
-      const success =
-        position === 'inside' ? target.insertChild(element, -1, false, 'added') : element.insertAfter(target);
+      let success;
+      switch (position) {
+        case 'inside':
+          success = target.insertChild(element, -1, false, 'added');
+          break;
+        case 'before':
+          success = element.insertBefore(target);
+          break;
+        case 'after':
+          success = element.insertAfter(target);
+          break;
+      }
       if (success) {
         this.clearReDos();
         this._afterChange(element, element.getParent());
@@ -552,13 +635,246 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
-     * Let the user choose a new element
+     * Let the user choose what should be added
      */
     create() {
+      if (this._isActionEnabled('create')) {
+        this.getChildControl('template-chooser').open(this.getChildControl('create-button'));
+      }
+    },
+
+    /**
+     * Let the user choose from all elements that are allowed at this place, for those there is no template for
+     */
+    createOther() {
       const place = this._findPlace();
       if (place) {
         this._onCreate(place.target, place.position);
       }
+    },
+
+    /**
+     * Add a new element
+     * @param node {Element} element that is not part of the config yet, see {@link #_createNode}
+     * @param place {Map|null} see {@link #_findPlace}
+     * @return {cv.ui.manager.model.XmlElement|null} the new element
+     */
+    _addNode(node, place) {
+      if (!place || !this._canInsert(node.nodeName, place)) {
+        return null;
+      }
+      const parent = place.position === 'inside' ? place.target : place.target.getParent();
+      const schemaElement = parent.getSchemaElement().getSchemaElementForElementName(node.nodeName);
+      const element = new cv.ui.manager.model.XmlElement(node, schemaElement, this, parent);
+      // needed to find out later if it has been modified
+      element.load();
+      if (!this._insert(element, place)) {
+        return null;
+      }
+      this.showProperties();
+      return element;
+    },
+
+    /**
+     * @param template {Map} see {@link cv.ui.manager.editor.visual.Templates}
+     * @return {Element} new element for the config
+     */
+    _createNode(template) {
+      const node = cv.ui.manager.editor.visual.Templates.createNode(template, this._root.getNode().ownerDocument);
+      if (node.nodeName === 'cv-page') {
+        node.setAttribute('id', this._getUniqueId('page'));
+      }
+      return node;
+    },
+
+    _onTemplateSelected(ev) {
+      const { value, template } = ev.getData();
+      if (value === cv.ui.manager.editor.visual.TemplateChooser.OTHER) {
+        this.createOther();
+      } else if (this._isWriteable()) {
+        this._addNode(this._createNode(template), this._findPlace(template.element));
+      }
+    },
+
+    _onTemplateDragged(ev) {
+      const { item, pointerEvent } = ev.getData();
+      if (this._isWriteable()) {
+        this.getChildControl('canvas').startDrag(this._createNode(item.template), item.template.name, pointerEvent);
+      }
+    },
+
+    /*
+    ***********************************************
+      PAGES
+    ***********************************************
+    */
+
+    /**
+     * @return {cv.ui.manager.model.XmlElement|null} page that is currently shown
+     */
+    _getPageElement() {
+      return this._getXmlElement(this._getCurrentPage());
+    },
+
+    /**
+     * Add a new page
+     * @param inside {Boolean?} true to add it as sub page of the current one, default is after it
+     */
+    async createPage(inside) {
+      const { Templates } = cv.ui.manager.editor.visual;
+      const template = (await Templates.getTemplates()).find(({ element }) => element === 'cv-page');
+      if (!this.isDisposed() && this._isWriteable()) {
+        this._addNode(
+          this._createNode(template),
+          inside ? { target: this._getPageElement(), position: 'inside' } : this._findPagePlace()
+        );
+      }
+    },
+
+    /**
+     * @param page {cv.ui.manager.model.XmlElement}
+     * @param direction {String} 'previous' or 'next'
+     * @return {cv.ui.manager.model.XmlElement|null} the page before or after this one on the same level
+     */
+    _getSiblingPage(page, direction) {
+      let node = page.getNode();
+      do {
+        node = node[direction + 'ElementSibling'];
+      } while (node && node.nodeName !== 'cv-page');
+      return this._getXmlElement(node);
+    },
+
+    /**
+     * Find out where a page has to be moved to
+     * @param page {cv.ui.manager.model.XmlElement}
+     * @param action {String} 'page-up', 'page-down', 'page-indent' or 'page-outdent'
+     * @return {Map|null} see {@link #_findPlace}
+     */
+    _findPageTarget(page, action) {
+      let target = null;
+      let position;
+      switch (action) {
+        case 'page-up':
+          target = this._getSiblingPage(page, 'previous');
+          position = 'before';
+          break;
+        case 'page-down':
+          target = this._getSiblingPage(page, 'next');
+          position = 'after';
+          break;
+        case 'page-indent':
+          target = this._getSiblingPage(page, 'previous');
+          position = 'inside';
+          break;
+        case 'page-outdent':
+          target = page.getParent().getName() === 'cv-page' ? page.getParent() : null;
+          position = 'after';
+          break;
+      }
+      return target ? { target, position } : null;
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {Boolean} true if there would be no page anymore without this element
+     */
+    _containsAllPages(element) {
+      const node = element.getNode();
+      return (
+        node.nodeName === 'cv-page' &&
+        node.querySelectorAll('cv-page').length + 1 === this._root.getNode().querySelectorAll('main cv-page').length
+      );
+    },
+
+    /**
+     * Do something with the current page
+     * @param actionName {String} one of the PAGE_ACTIONS
+     */
+    _handlePageAction(actionName) {
+      const page = this._getPageElement();
+      if (!this._isPageActionEnabled(actionName)) {
+        return;
+      }
+      switch (actionName) {
+        case 'page-create':
+          this.createPage();
+          break;
+        case 'page-create-sub':
+          this.createPage(true);
+          break;
+        case 'page-edit':
+          this.setSelected(page);
+          this.showProperties();
+          break;
+        case 'page-duplicate':
+          this._insert(this._createCopy(page), { target: page, position: 'after' });
+          break;
+        case 'page-delete':
+          this.delete(page);
+          break;
+        default: {
+          const { target, position } = this._findPageTarget(page, actionName);
+          this.move(page.getNode(), target.getNode(), position);
+          break;
+        }
+      }
+    },
+
+    _isPageActionEnabled(actionName) {
+      const page = this._getPageElement();
+      if (actionName === 'page-create') {
+        return !!this._findPagePlace();
+      }
+      if (!page || !this._isWriteable()) {
+        return false;
+      }
+      switch (actionName) {
+        case 'page-create-sub':
+          return this._canInsert('cv-page', { target: page, position: 'inside' });
+        case 'page-edit':
+          return true;
+        case 'page-duplicate':
+          return this._canDuplicate(page);
+        case 'page-delete':
+          return page.isDeletable() && !this._containsAllPages(page);
+        default: {
+          const place = this._findPageTarget(page, actionName);
+          return !!place && this.canDrop(page.getNode(), place.target.getNode(), place.position);
+        }
+      }
+    },
+
+    /**
+     * Delete an element. Pages are only deleted with their content after the user has confirmed that.
+     * @param element {cv.ui.manager.model.XmlElement?} default is the selected element
+     */
+    delete(element) {
+      element = element || this.getSelected();
+      if (!element || !this._isWriteable() || !element.isDeletable() || this._containsAllPages(element)) {
+        return;
+      }
+      if (element.getName() !== 'cv-page' || element.getNode().children.length === 0) {
+        this._onDelete(null, element);
+        return;
+      }
+      const { ElementNames } = cv.ui.manager.editor.visual;
+      qxl.dialog.Dialog.confirm(
+        this.tr(
+          'Do you really want to delete this page with everything on it? %1',
+          '<br/><b>' + qx.bom.String.escape(ElementNames.getTitle(element.getNode())) + '</b>'
+        ),
+        confirmed => {
+          if (this.isDisposed()) {
+            return;
+          }
+          if (confirmed && this._isWriteable() && this._root.getNode().contains(element.getNode())) {
+            this._onDelete(null, element);
+          }
+          this.getChildControl('canvas').focusLayer();
+        },
+        this,
+        this.tr('Delete page')
+      );
     },
 
     // overridden
@@ -650,12 +966,21 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (!element || !this._isWriteable()) {
         return null;
       }
+      if (this._containsAllPages(element)) {
+        return null;
+      }
       const parent = element.getParent();
       const siblings = parent.getChildren();
       const index = siblings.indexOf(element);
+      const nextPage =
+        element.getName() === 'cv-page' &&
+        (this._getSiblingPage(element, 'previous') || this._getSiblingPage(element, 'next'));
       const deleted = super._onDelete(ev, element);
       if (deleted) {
         this._afterChange(element, parent);
+        if (nextPage) {
+          this._showPage(nextPage.getNode());
+        }
         // makes it possible to delete several elements one after another
         const next = siblings.getItem(Math.min(index, siblings.length - 1));
         if (next && next.isElement() && element.getName() !== 'cv-page') {
@@ -726,10 +1051,14 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           break;
 
         case 'delete':
-          this._onDelete();
+          this.delete();
           break;
 
         default:
+          if (cv.ui.manager.editor.Visual.PAGE_ACTIONS[actionName]) {
+            this._handlePageAction(actionName);
+            break;
+          }
           super.handleAction(actionName);
           break;
       }
@@ -739,18 +1068,21 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const element = this.getSelected();
       switch (actionName) {
         case 'create':
-          return !!this._findPlace();
+          return !!this._findPlace() || !!this._findPagePlace();
         case 'edit':
           return !!element && this._isWriteable() && element.isShowEditButton();
         case 'duplicate':
           return this._canDuplicate(element);
         case 'cut':
         case 'delete':
-          return !!element && this._isWriteable() && element.isDeletable();
+          return !!element && this._isWriteable() && element.isDeletable() && !this._containsAllPages(element);
         case 'copy':
           return !!element;
         case 'paste':
           return !!this.getClipboard() && !!this._findPlace(this.getClipboard().getName());
+      }
+      if (cv.ui.manager.editor.Visual.PAGE_ACTIONS[actionName]) {
+        return this._isPageActionEnabled(actionName);
       }
       return false;
     },
@@ -761,11 +1093,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     _updateActions() {
       const element = this.getSelected();
       this.getChildControl('selection').setValue(
-        element
-          ? this._stripTranslation(element.getDisplayName())
-            // marks elements that are modified since the file has been loaded
-            .replace(/ \*$/, '')
-          : ''
+        element ? cv.ui.manager.editor.visual.ElementNames.getTitle(element.getNode()) : ''
       );
       for (const name of cv.ui.manager.editor.Visual.TOOLBAR) {
         this.getChildControl(name + '-button').setEnabled(this._isActionEnabled(name));
@@ -774,13 +1102,33 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
     _openMenu(position) {
       const menu = this.getChildControl('menu');
+      this._updateMenu(menu);
+      menu.openAtPoint(position);
+    },
+
+    _updateMenu(menu) {
       for (const item of menu.getChildren()) {
         const action = item.getUserData('action');
         if (action) {
           item.setEnabled(this._isActionEnabled(action));
         }
       }
-      menu.openAtPoint(position);
+    },
+
+    _createMenu(names, actions) {
+      const menu = new qx.ui.menu.Menu();
+      for (const name of names) {
+        if (name === '-') {
+          menu.addSeparator();
+        } else {
+          const { label, icon } = actions[name];
+          const button = new qx.ui.menu.Button(label.translate(), cv.theme.dark.Images.getIcon(icon, 18));
+          button.setUserData('action', name);
+          button.addListener('execute', () => this.handleAction(name));
+          menu.add(button);
+        }
+      }
+      return menu;
     },
 
     /*
@@ -810,21 +1158,15 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       return item ? item.getModel() : null;
     },
 
-    /**
-     * @param text {String} text that might contain the key of a translation, e.g. tr('kitchen')
-     * @return {String}
-     */
-    _stripTranslation(text) {
-      return text.replace(/tr\('([^']+)'\)/, '$1');
-    },
-
     _fillPages() {
       const pages = this.getChildControl('pages');
       const current = this._getCurrentPage();
       this.__updatingPages = true;
       pages.removeAll().forEach(item => item.destroy());
       for (const page of this._root.getNode().querySelectorAll('main cv-page')) {
-        const name = this._stripTranslation(page.getAttribute('name') || page.id);
+        const name = cv.ui.manager.editor.visual.ElementNames.stripTranslation(
+          page.getAttribute('name') || page.id
+        );
         let level = 0;
         for (let parent = page.parentNode; parent.nodeName === 'cv-page'; parent = parent.parentNode) {
           level++;
@@ -867,6 +1209,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       this.getChildControl('message').exclude();
       const pages = this.getChildControl('pages');
       pages.setEnabled(true);
+      this.getChildControl('page-menu-button').setEnabled(true);
       const page = this._getCurrentPage();
       const canvas = this.getChildControl('canvas');
       const selected = this.getSelected();
@@ -883,7 +1226,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
     // overridden
     _createChildControlImpl(id) {
-      const { ACTIONS, TOOLBAR, MENU } = cv.ui.manager.editor.Visual;
+      const { ACTIONS, TOOLBAR, MENU, PAGE_ACTIONS, PAGE_MENU } = cv.ui.manager.editor.Visual;
       let control;
 
       const [action, type] = id.split('-');
@@ -901,6 +1244,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control.setPadding(4);
           control.setSpacing(10);
           control.add(this.getChildControl('pages'));
+          control.add(this.getChildControl('page-menu-button'));
           TOOLBAR.forEach(name => control.add(this.getChildControl(name + '-button')));
           control.add(this.getChildControl('selection'));
           this._add(control);
@@ -920,19 +1264,36 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           break;
 
         case 'menu':
-          control = new qx.ui.menu.Menu();
-          for (const name of MENU) {
-            if (name === '-') {
-              control.addSeparator();
-            } else {
-              const { label, icon } = ACTIONS[name];
-              const button = new qx.ui.menu.Button(label.translate(), cv.theme.dark.Images.getIcon(icon, 18));
-              button.setUserData('action', name);
-              button.addListener('execute', () => this.handleAction(name));
-              control.add(button);
-            }
-          }
+          control = this._createMenu(MENU, ACTIONS);
           break;
+
+        case 'page-menu':
+          control = this._createMenu(PAGE_MENU, PAGE_ACTIONS);
+          control.addListener('appear', () => this._updateMenu(control));
+          break;
+
+        case 'page-menu-button':
+          control = new qx.ui.toolbar.MenuButton(
+            this.tr('Pages'),
+            cv.theme.dark.Images.getIcon('menu', 18),
+            this.getChildControl('page-menu')
+          );
+          control.setEnabled(false);
+          break;
+
+        case 'template-chooser': {
+          const { TemplateChooser } = cv.ui.manager.editor.visual;
+          control = new TemplateChooser();
+          control.set({
+            validator: ({ element }) => !!this._findPlace(element),
+            // pages are not shown next to each other, so there is no place to drop them
+            dragValidator: ({ element }) => element !== 'cv-page'
+          });
+          control.addListener('select', this._onTemplateSelected, this);
+          control.addListener('dragTemplate', this._onTemplateDragged, this);
+          this.getChildControl('properties').protectTextFields(control);
+          break;
+        }
 
         case 'message':
           control = new qx.ui.basic.Label();
@@ -957,9 +1318,13 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             this.setSelected(this._getXmlElement(ev.getData()));
           });
           control.addListener('menu', ev => this._openMenu(ev.getData()));
-          control.addListener('move', ev => {
+          control.addListener('moveElement', ev => {
             const { node, target, position } = ev.getData();
             this.move(node, target, position);
+          });
+          control.addListener('insertElement', ev => {
+            const { node, target, position } = ev.getData();
+            this._addNode(node, { target: this._getXmlElement(target), position });
           });
           control.addListener('action', ev => this.handleAction(ev.getData()));
           break;

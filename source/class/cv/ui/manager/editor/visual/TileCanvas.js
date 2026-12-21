@@ -57,7 +57,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     select: 'qx.event.type.Data',
 
     /** The user dropped an element, data is a map with the keys node, target and position (before, after or inside) */
-    move: 'qx.event.type.Data',
+    moveElement: 'qx.event.type.Data',
+
+    /** The user dropped something that is not part of the config yet, data is the same as for moveElement */
+    insertElement: 'qx.event.type.Data',
 
     /** The user pressed the shortcut of an action, data is the name of the action */
     action: 'qx.event.type.Data',
@@ -594,7 +597,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      * Find the position where an element would be dropped
      * @param x {Number}
      * @param y {Number}
-     * @param dragged {HTMLElement}
+     * @param dragged {HTMLElement|null} null for something that is not rendered yet
      * @return {Map|null} map with the keys element, position and horizontal
      */
     _findDropTarget(x, y, dragged) {
@@ -603,7 +606,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       while (container) {
         const children = this._getEditableChildren(container);
         const child = children.find(child => this._contains(child, x, y));
-        if (child === dragged) {
+        if (child && child === dragged) {
           return null;
         }
         if (!child) {
@@ -710,7 +713,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
 
     _updateDropTarget() {
       const drag = this._drag;
-      const target = this._findDropTarget(drag.x, drag.y, drag.element);
+      const target = drag.outside ? null : this._findDropTarget(drag.x, drag.y, drag.element);
       const validator = this.getDropValidator();
       const allowed =
         !!target && (!validator || validator(drag.node, this._getNode(target.element), target.position));
@@ -728,7 +731,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
           position: drag.target.position
         };
         this._cancelDrag();
-        this.fireDataEvent('move', data);
+        this.fireDataEvent(drag.ghost ? 'insertElement' : 'moveElement', data);
       } else {
         this._cancelDrag();
       }
@@ -738,10 +741,78 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       const drag = this._drag;
       this._drag = null;
       if (drag && drag.active) {
-        drag.element.style.opacity = drag.opacity;
-        this._layer.classList.remove('dragging', 'forbidden');
-        this._schedulePaint();
+        if (drag.ghost) {
+          drag.ghost.remove();
+          window.removeEventListener('keydown', drag.onKeyDown, true);
+        } else {
+          drag.element.style.opacity = drag.opacity;
+        }
+        if (this._layer) {
+          this._layer.classList.remove('dragging', 'forbidden');
+          this._schedulePaint();
+        }
       }
+    },
+
+    /**
+     * Drag something from outside to this canvas, that is not part of the config yet.
+     * @param node {Element} new element
+     * @param label {String} shown next to the pointer
+     * @param ev {PointerEvent} event of the pointer that drags it
+     */
+    startDrag(node, label, ev) {
+      this._cancelDrag();
+      if (!this._layer) {
+        return;
+      }
+      const ghost = document.createElement('div');
+      ghost.className = 'cv-visual-editor-ghost';
+      ghost.textContent = label;
+      ghost.style.cssText =
+        'position:fixed;z-index:2147483647;padding:6px 12px;border-radius:4px;background:#4ea1ff;color:#000;' +
+        'font:14px sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.5);touch-action:none;user-select:none;cursor:grabbing';
+      document.body.appendChild(ghost);
+      const onKeyDown = event => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          this._cancelDrag();
+        }
+      };
+      window.addEventListener('keydown', onKeyDown, true);
+      this._drag = { node, element: null, ghost, onKeyDown, active: true, target: null };
+      ghost.addEventListener('pointermove', event => this._onGhostMove(event));
+      ghost.addEventListener('pointerup', () => this._onPointerUp());
+      ghost.addEventListener('lostpointercapture', () => this._cancelDrag());
+      // all events of this pointer go to the ghost, even those inside of the iframe
+      ghost.setPointerCapture(ev.pointerId);
+      this._layer.classList.add('dragging');
+      this._setHovered(null);
+      this._onGhostMove(ev);
+      this._autoScroll();
+    },
+
+    /**
+     * @return {DOMRect} position of the iframe in the window of the manager
+     */
+    _getFrameRect() {
+      return this.getContentElement().getDomElement().getBoundingClientRect();
+    },
+
+    _onGhostMove(ev) {
+      const drag = this._drag;
+      if (!drag || !drag.ghost) {
+        return;
+      }
+      drag.ghost.style.left = ev.clientX + 12 + 'px';
+      drag.ghost.style.top = ev.clientY + 12 + 'px';
+      const rect = this._getFrameRect();
+      drag.x = ev.clientX - rect.left;
+      drag.y = ev.clientY - rect.top;
+      drag.outside = drag.x < 0 || drag.y < 0 || drag.x > rect.width || drag.y > rect.height;
+      this._updateDropTarget();
+      drag.ghost.style.cursor = drag.target ? 'grabbing' : 'not-allowed';
+      drag.ghost.style.opacity = drag.target ? '1' : '0.6';
     },
 
     /**
@@ -755,7 +826,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       const edge = cv.ui.manager.editor.visual.TileCanvas.SCROLL_EDGE;
       const main = this.getDocument().querySelector('main');
       const rect = main.getBoundingClientRect();
-      const step = drag.y < rect.top + edge ? -8 : drag.y > rect.bottom - edge ? 8 : 0;
+      const step = drag.outside ? 0 : drag.y < rect.top + edge ? -8 : drag.y > rect.bottom - edge ? 8 : 0;
       if (step) {
         this._scroll(this._getActivePage(), 0, step);
         this._updateDropTarget();
@@ -810,7 +881,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       const node = this._getNode(this._hitTest(ev.clientX, ev.clientY));
       this.setSelected(node);
       this.fireDataEvent('select', node);
-      const rect = this.getContentElement().getDomElement().getBoundingClientRect();
+      const rect = this._getFrameRect();
       this.fireDataEvent('menu', { left: Math.round(rect.left + ev.clientX), top: Math.round(rect.top + ev.clientY) });
     },
 
@@ -916,6 +987,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
   */
   destruct() {
     clearInterval(this.__readyTimer);
+    this._cancelDrag();
     if (this.__resizeObserver) {
       this.__resizeObserver.disconnect();
       this.__resizeObserver = null;

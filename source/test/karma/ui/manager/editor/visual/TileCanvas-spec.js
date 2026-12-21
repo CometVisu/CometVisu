@@ -87,6 +87,50 @@ describe('testing the canvas of the visual editor', () => {
     other.dispose();
   });
 
+  it('should drag new elements from outside', () => {
+    spyOn(HTMLElement.prototype, 'setPointerCapture');
+    spyOn(canvas, '_getFrameRect').and.callFake(() => frame.getBoundingClientRect());
+    frame.style.left = '100px';
+    const inserted = [];
+    canvas.addListener('insertElement', ev => inserted.push(ev.getData()));
+    const newNode = config.createElement('cv-switch');
+    const getGhost = () => document.querySelector('.cv-visual-editor-ghost');
+    const drag = (type, x, y) => getGhost().dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y }));
+    const start = () => {
+      canvas.startDrag(newNode, 'Switch', new PointerEvent('pointermove', { clientX: 10, clientY: 10, pointerId: 1 }));
+    };
+    start();
+
+    expect(getGhost().textContent).toBe('Switch');
+    // not above the canvas
+    expect(canvas._drag.target).toBeNull();
+    drag('pointerup');
+
+    expect(getGhost()).toBeNull();
+    expect(inserted).toEqual([]);
+
+    start();
+    drag('pointermove', 270, 50);
+    drag('pointerup');
+
+    expect(inserted).toEqual([{ node: newNode, target: node('b'), position: 'before' }]);
+    expect(getGhost()).toBeNull();
+    expect(canvas._drag).toBeNull();
+
+    start();
+    drag('pointermove', 270, 50);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(getGhost()).toBeNull();
+    expect(inserted.length).toBe(1);
+
+    // not possible as long as nothing is rendered
+    canvas._layer = null;
+    start();
+
+    expect(getGhost()).toBeNull();
+  });
+
   it('should find the innermost element', () => {
     const hit = (x, y) => canvas._hitTest(x, y).id;
 
@@ -119,7 +163,7 @@ describe('testing the canvas of the visual editor', () => {
     const selected = [];
     const moved = [];
     canvas.addListener('select', ev => selected.push(ev.getData()));
-    canvas.addListener('move', ev => moved.push(ev.getData()));
+    canvas.addListener('moveElement', ev => moved.push(ev.getData()));
 
     // a simple click does not move anything
     fire('pointerdown', 50, 50);
@@ -139,7 +183,7 @@ describe('testing the canvas of the visual editor', () => {
 
   it('should not drop elements where the editor does not allow it', () => {
     const moved = jasmine.createSpy('move');
-    canvas.addListener('move', moved);
+    canvas.addListener('moveElement', moved);
     canvas.setDropValidator(() => false);
     fire('pointerdown', 50, 50);
     fire('pointermove', 250, 50);
@@ -264,7 +308,7 @@ describe('testing the canvas of the visual editor', () => {
 
   it('should select the element before the context menu is opened', () => {
     const events = [];
-    spyOn(canvas, 'getContentElement').and.returnValue({ getDomElement: () => frame });
+    spyOn(canvas, '_getFrameRect').and.callFake(() => frame.getBoundingClientRect());
     canvas.addListener('select', ev => events.push(ev.getData().getAttribute('id')));
     canvas.addListener('menu', ev => events.push(ev.getData()));
     frame.style.left = '30px';
@@ -272,7 +316,5 @@ describe('testing the canvas of the visual editor', () => {
     canvas._layer.dispatchEvent(new frame.contentWindow.MouseEvent('contextmenu', { clientX: 50, clientY: 50 }));
 
     expect(events).toEqual(['a', { left: 80, top: 90 }]);
-    // needed to destroy the widget
-    canvas.getContentElement.and.callThrough();
   });
 });

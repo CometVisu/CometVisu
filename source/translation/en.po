@@ -1804,3 +1804,131 @@ msgstr ""
 #: cv/ui/manager/editor/visual/ElementFields.js
 msgid "The visu shows the translation of this text. If you enter a text without a translation, it is shown as it is."
 msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "New page"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "New sub page"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Name and settings"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Duplicate page"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Move up"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Move down"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Make sub page of the previous page"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Move one level up"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Delete page"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Pages"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Do you really want to delete this page with everything on it? %1"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Page"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Group"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Switch"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Dimmer"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Shutter"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Thermostat"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Media player"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Status"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Small status"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Value with chart"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Energy flow"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Two small widgets"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Custom widget"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Dynamic content"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Web page"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Popup"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Heading"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/TemplateChooser.js
+msgid "For experts"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/TemplateChooser.js
+msgid "Other element"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/TemplateChooser.js
+msgid "Choose from all elements that are allowed here"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/TemplateChooser.js
+msgid "Click to add it after the selection, or drag it to the wanted place."
+msgstr ""
