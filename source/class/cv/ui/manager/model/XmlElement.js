@@ -914,6 +914,9 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
     },
 
     setAttribute(name, value) {
+      if (name === '#source') {
+        return this.setSource(value);
+      }
       if (this._node.nodeType === Node.ELEMENT_NODE) {
         const attribute = this.getSchemaElement().getAllowedAttributes()[name];
         let changed = false;
@@ -984,6 +987,46 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       }
       // only root element has nor parent, and a root element is always required
       return true;
+    },
+
+    /**
+     * Replace the attributes and the content of this element, the element itself stays the same.
+     * It can also be changed with <code>setAttribute('#source', value)</code>, so that the change can be undone.
+     * @param source {String|Map} XML of an element with the same name, or the value of a change this method returned.
+     *   With the latter exactly the same nodes are used again, so that other changes that refer to them still work.
+     * @return {Map} with the keys changed, attribute, value and old, like {@link #setAttribute}
+     */
+    setSource(source) {
+      const node = this._node;
+      const snapshot = () => ({
+        attributes: Array.from(node.attributes).map(attr => [attr.namespaceURI, attr.name, attr.value]),
+        childNodes: Array.from(node.childNodes)
+      });
+      const old = snapshot();
+      let newState = source;
+      if (typeof source === 'string') {
+        const doc = new DOMParser().parseFromString(source, 'text/xml');
+        const root = doc.documentElement;
+        if (doc.getElementsByTagName('parsererror').length > 0 || !root || root.nodeName !== node.nodeName) {
+          this.error('the source of a ' + node.nodeName + ' element must be an element with the same name');
+          return { changed: false, attribute: '#source', value: old, old };
+        }
+        newState = {
+          attributes: Array.from(root.attributes).map(attr => [attr.namespaceURI, attr.name, attr.value]),
+          childNodes: Array.from(root.childNodes).map(child => node.ownerDocument.importNode(child, true))
+        };
+      }
+      for (const attr of Array.from(node.attributes)) {
+        node.removeAttributeNode(attr);
+      }
+      for (const [namespace, name, value] of newState.attributes) {
+        node.setAttributeNS(namespace, name, value);
+      }
+      node.replaceChildren(...newState.childNodes);
+      this.load(true);
+      this.updateDisplayName();
+      this.updateModified();
+      return { changed: true, attribute: '#source', value: newState, old };
     },
 
     setAttributes(data) {

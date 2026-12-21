@@ -54,6 +54,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     // the tree editor uses its own file for the preview, both editors can be open at the same time.
     // The backend does not create backups for names that start like this.
     PREVIEW_CONFIG: 'previewtemp_visual',
+    // replaces the element whose XML is checked, see _checkSource
+    SOURCE_MARKER: 'cv-visual-editor-source',
 
     // Actions of the toolbar and the context menu. The labels have to be translated again when they are used, because the
     // language might not be known yet when this class is loaded.
@@ -131,6 +133,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     _savedContent: null,
     __loadCounter: 0,
     __previewWritten: null,
+    // see _getErrorCount
+    __errorCount: null,
     __updatingPages: false,
     __scrollPosition: 0,
 
@@ -832,6 +836,122 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       return newElement;
     },
 
+    /*
+    ***********************************************
+      SOURCE OF AN ELEMENT
+    ***********************************************
+    */
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {String} XML of the element, formatted like in the file
+     */
+    getElementSource(element) {
+      return cv.util.Prettifier.node(element.getNode());
+    },
+
+    /**
+     * Change an element with its XML, but only if the whole config is still valid after that
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @param source {String} XML of the element
+     * @return {Promise<Map[]|null>} errors, null if the element cannot be changed anymore
+     */
+    async applyElementSource(element, source) {
+      const errors = await this._checkSource(element, source);
+      if (!errors || errors.length > 0) {
+        return errors;
+      }
+      if (source !== this.getElementSource(element)) {
+        this._changeProperties(element, () => element.setAttributes({ '#source': source }));
+      }
+      return [];
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @param source {String} XML of the element
+     * @return {Promise<Map[]|null>} errors with the line and column in the source, null if the element cannot be changed
+     */
+    async _checkSource(element, source) {
+      const isChangeable = () => this._isWriteable() && !!this._root && this._root.getNode().contains(element.getNode());
+      if (!isChangeable()) {
+        return null;
+      }
+      const doc = new DOMParser().parseFromString(source, 'text/xml');
+      const parserError = doc.getElementsByTagName('parsererror')[0];
+      if (parserError) {
+        // e.g. "This page contains the following errors:error on line 3 at column 5: ...\nBelow is a rendering..."
+        const text = parserError.textContent;
+        const match = /line (\d+) at column (\d+): ([^\n]*)/.exec(text);
+        return [
+          match
+            ? { line: parseInt(match[1]), startColumn: parseInt(match[2]), message: match[3].trim() }
+            : { line: 1, message: text.split('\n')[0].trim() }
+        ];
+      }
+      if (doc.documentElement.nodeName !== element.getName()) {
+        return [{ line: 1, message: this.tr('The element has to stay a %1.', element.getName()).toString() }];
+      }
+      if (source === this.getElementSource(element)) {
+        return [];
+      }
+
+      // the schema decides if it is allowed at this place, so the whole config is checked
+      const { SOURCE_MARKER } = cv.ui.manager.editor.Visual;
+      const path = [];
+      for (let node = element.getNode(); node.parentNode.nodeType !== Node.DOCUMENT_NODE; node = node.parentNode) {
+        path.unshift(Array.prototype.indexOf.call(node.parentNode.childNodes, node));
+      }
+      const clone = this._root.getNode().ownerDocument.cloneNode(true);
+      const target = path.reduce((node, index) => node.childNodes[index], clone.documentElement);
+      target.replaceWith(clone.createComment(SOURCE_MARKER));
+      const lines = cv.util.Prettifier.xml(clone).split('\n');
+      const start = lines.findIndex(line => line.includes(`<!--${SOURCE_MARKER}-->`));
+      const indent = lines[start].match(/^\s*/)[0];
+      const sourceLines = source.split('\n');
+      lines.splice(start, 1, ...sourceLines.map(line => indent + line));
+      const [result, before] = await Promise.all([
+        this._workerWrapper.validateXmlConfig(lines.join('\n')),
+        this._getErrorCount()
+      ]);
+      if (!isChangeable()) {
+        return null;
+      }
+      const all = Array.isArray(result) ? result : [];
+      // line numbers start with 1
+      const isInside = error => error.line > start && error.line <= start + sourceLines.length;
+      const errors = all.filter(isInside).map(error => ({
+        line: error.line - start,
+        startColumn: Math.max(1, (error.startColumn || 1) - indent.length),
+        endColumn: Math.max(1, (error.endColumn || 1) - indent.length),
+        message: error.message || error.title || '' + error
+      }));
+      const outside = all.filter(error => !isInside(error));
+      if (errors.length === 0 && outside.length > before) {
+        // e.g. a widget pair needs exactly two widgets
+        const [first] = outside;
+        errors.push({
+          line: 1,
+          message: this.tr('This change is not allowed at this place: %1', first.message || first.title || '' + first).toString()
+        });
+      }
+      return errors;
+    },
+
+    /**
+     * @return {Promise<Number>} number of errors the config has now, some of them can only be fixed in the text editor
+     */
+    _getErrorCount() {
+      const content = this.getCurrentContent();
+      if (!this.__errorCount || this.__errorCount.content !== content) {
+        const promise = this._workerWrapper
+          .validateXmlConfig(content)
+          .then(result => (Array.isArray(result) ? result.length : 0));
+        this.__errorCount = { content, promise };
+      }
+      return this.__errorCount.promise;
+    },
+
     _onTemplateDragged(ev) {
       const { item, pointerEvent } = ev.getData();
       if (this._isWriteable()) {
@@ -1038,6 +1158,32 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
+     * Something else can only be selected when the XML of the selected element has been applied, the form cannot fix
+     * what is wrong in it
+     * @param callback {Function} called when that is possible
+     */
+    _whenSourceApplied(callback) {
+      const properties = this.getChildControl('properties');
+      if (properties.isSourceApplied()) {
+        callback();
+        return;
+      }
+      properties.applySource().then(applied => {
+        if (this.isDisposed()) {
+          return;
+        }
+        if (applied) {
+          callback();
+        } else {
+          // the canvas has already shown the new selection
+          const selected = this.getSelected();
+          this.getChildControl('canvas').setSelected(selected ? selected.getNode() : null);
+          cv.ui.manager.snackbar.Controller.error(this.tr('Please fix the errors in the XML first.'));
+        }
+      });
+    },
+
+    /**
      * Let the user edit the selected element
      */
     showProperties() {
@@ -1191,8 +1337,21 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     */
 
     handleAction(actionName) {
+      const properties = this.getChildControl('properties');
+      if (actionName === 'save' && !properties.isSourceApplied()) {
+        // what has just been typed should be saved, too
+        const save = () => super.handleAction(actionName);
+        properties.applySource().then(applied => {
+          if (applied && !this.isDisposed()) {
+            save();
+          } else if (!this.isDisposed()) {
+            cv.ui.manager.snackbar.Controller.error(this.tr('Please fix the errors in the XML first.'));
+          }
+        });
+        return;
+      }
       // e.g. when the user saves the file while typing
-      this.getChildControl('properties').flush();
+      properties.flush();
       if (this._editing) {
         // the form is responsible as long as it is open
         super.handleAction(actionName);
@@ -1372,7 +1531,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (item && !this.__updatingPages) {
         this.getChildControl('canvas').showPage(item.getModel().getAttribute('id'));
         const selected = this.getSelected();
-        if (selected && selected.getNode().closest('cv-page') !== item.getModel()) {
+        const properties = this.getChildControl('properties');
+        // the XML that is being fixed stays where it is
+        if (selected && selected.getNode().closest('cv-page') !== item.getModel() && properties.isSourceApplied()) {
           this.resetSelected();
         }
       }
@@ -1555,7 +1716,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             // clicks inside of the iframe do not close them
             qx.ui.menu.Manager.getInstance().hideAll();
             qx.ui.popup.Manager.getInstance().hideAll();
-            this.setSelected(this._getXmlElement(ev.getData()));
+            const element = this._getXmlElement(ev.getData());
+            this._whenSourceApplied(() => this.setSelected(element));
           });
           control.addListener('menu', ev => this._openMenu(ev.getData()));
           control.addListener('moveElement', ev => {
@@ -1587,7 +1749,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control = new PropertyPanel();
           control.set({
             attributeDefinition: this._getAttributeFormDefinition.bind(this),
-            validator: this._validateProperty.bind(this)
+            validator: this._validateProperty.bind(this),
+            sourceProvider: this.getElementSource.bind(this),
+            sourceApplier: this.applyElementSource.bind(this)
           });
           control.addListener('change', ev => {
             const { field, value } = ev.getData();
@@ -1618,8 +1782,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             }
           });
           control.addListener('close', () => {
-            control.exclude();
-            this.getChildControl('canvas').focusLayer();
+            this._whenSourceApplied(() => {
+              control.exclude();
+              this.getChildControl('canvas').focusLayer();
+            });
           });
           break;
         }

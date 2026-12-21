@@ -1972,3 +1972,35 @@ msgstr ""
 #: cv/ui/manager/editor/visual/PropertyPanel.js
 msgid "Replace with another widget"
 msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Form"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Source code"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Edit the XML of the element, for experts"
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Checking..."
+msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "The XML is not valid, so it is not applied."
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "The element has to stay a %1."
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This change is not allowed at this place: %1"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Please fix the errors in the XML first."
+msgstr ""

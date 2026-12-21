@@ -38,6 +38,15 @@ qx.Class.define('cv.util.Prettifier', {
       return '<?xml version="1.0" encoding="UTF-8"?>\n' + this._prettifyNode(xml.documentElement, 0);
     },
 
+    /**
+     * Formats a single element like it is formatted in the file, but without indentation of its own
+     * @param node {Element}
+     * @returns {string}
+     */
+    node(node) {
+      return this._prettifyNode(node, 0).trimEnd();
+    },
+
     _prettifyNode(node, level, noFormat) {
       let tabs = Array(level).fill('  ').join('');
       let newLine = '\n';
