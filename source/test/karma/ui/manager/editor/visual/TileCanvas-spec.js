@@ -27,6 +27,7 @@ describe('testing the canvas of the visual editor', () => {
   let frame;
   let config;
   let sourceMap;
+  let controller;
 
   beforeAll(async () => {
     await cv.TemplateEngine.getInstance().loadParts(['manager']);
@@ -49,6 +50,8 @@ describe('testing the canvas of the visual editor', () => {
       cv-switch { width: 100px; height: 60px; margin: 20px }`;
     doc.head.appendChild(style);
     frame.contentWindow.QxConnector = { moving: false };
+    controller = jasmine.createSpyObj('structureController', ['translate', 'observeVisibility']);
+    frame.contentWindow.cv = { Application: { structureController: controller } };
 
     canvas = new cv.ui.manager.editor.visual.TileCanvas();
     spyOn(canvas, 'getDocument').and.returnValue(doc);
@@ -72,6 +75,17 @@ describe('testing the canvas of the visual editor', () => {
       new frame.contentWindow.PointerEvent(type, { clientX: x, clientY: y, button: 0, pointerId: 1 })
     );
   };
+
+  it('should recognize the content of other editors', () => {
+    expect(canvas._isOwnContent()).toBeTrue();
+    const other = new cv.ui.manager.editor.visual.SourceMap();
+    other.getMarkedContent(config);
+    canvas.setSourceMap(other);
+
+    expect(canvas._isOwnContent()).toBeFalse();
+    canvas.setSourceMap(sourceMap);
+    other.dispose();
+  });
 
   it('should find the innermost element', () => {
     const hit = (x, y) => canvas._hitTest(x, y).id;
@@ -140,11 +154,11 @@ describe('testing the canvas of the visual editor', () => {
   it('should move the rendered element to the position in the config', () => {
     node('g3').appendChild(node('a'));
 
-    expect(canvas.syncPosition(node('a'))).toBeTrue();
+    expect(canvas.sync(node('a'))).toBeTrue();
     expect(rendered('a').parentElement.id).toBe('g3');
 
     node('g1').insertBefore(node('a'), node('b'));
-    canvas.syncPosition(node('a'));
+    canvas.sync(node('a'));
 
     expect(rendered('a').nextElementSibling.id).toBe('b');
     expect(rendered('g3').classList.contains('empty')).toBeTrue();
@@ -154,5 +168,111 @@ describe('testing the canvas of the visual editor', () => {
   it('should not allow to operate the visu', () => {
     expect(frame.contentDocument.elementFromPoint(50, 50)).toBe(canvas._layer);
     expect(frame.contentDocument.body.inert).toBeTrue();
+  });
+
+  const ids = parent => Array.from(rendered(parent).children).map(child => child.id).join('');
+
+  it('should render added elements and remove deleted ones', () => {
+    const copy = node('a').cloneNode(true);
+    copy.setAttribute('id', 'new');
+    node('b').before(copy);
+
+    expect(canvas.sync(copy)).toBeTrue();
+    expect(ids('g1')).toBe('anewb');
+    expect(rendered('new').namespaceURI).toBe('http://www.w3.org/1999/xhtml');
+    expect(canvas._getNode(rendered('new'))).toBe(copy);
+    expect(controller.translate).toHaveBeenCalledTimes(1);
+    expect(controller.observeVisibility).not.toHaveBeenCalled();
+
+    copy.remove();
+
+    expect(canvas.sync(copy)).toBeTrue();
+    expect(ids('g1')).toBe('ab');
+
+    // a group with its content
+    const group = node('g1').cloneNode(true);
+    group.setAttribute('id', 'g4');
+    node('g3').after(group);
+    canvas.sync(group);
+
+    expect(ids('p')).toBe('g1g2g3g4');
+    expect(Array.from(rendered('g4').children).map(child => canvas._getNode(child))).toEqual(Array.from(group.children));
+  });
+
+  it('should maintain the empty state of groups', () => {
+    node('g3').append(node('c'));
+    canvas.sync(node('c'));
+
+    expect(rendered('g2').classList.contains('empty')).toBeTrue();
+    expect(rendered('g3').classList.contains('empty')).toBeFalse();
+  });
+
+  it('should render changed elements again', () => {
+    node('a').setAttribute('mapping', 'OnOff');
+    node('a').setAttribute('data-src', 'image.png');
+    const old = rendered('a');
+
+    expect(canvas.refresh(node('a'))).toBeTrue();
+    expect(rendered('a')).not.toBe(old);
+    expect(rendered('a').getAttribute('mapping')).toBe('OnOff');
+    expect(ids('g1')).toBe('ab');
+    // to load it when it gets visible
+    expect(controller.observeVisibility).toHaveBeenCalledTimes(1);
+
+    // unknown element
+    expect(canvas.refresh(config.documentElement)).toBeFalse();
+  });
+
+  it('should open closed groups to show an element', () => {
+    rendered('g2').prepend(frame.contentDocument.createElement('summary'));
+    canvas.reveal(node('c'));
+
+    expect(rendered('g2').hasAttribute('open')).toBeTrue();
+    // only in the preview
+    expect(node('g2').hasAttribute('open')).toBeFalse();
+
+    // still open when it is rendered again
+    canvas.refresh(node('g2'));
+
+    expect(rendered('g2').hasAttribute('open')).toBeTrue();
+
+    // but not when the user has changed it in the config
+    node('g2').setAttribute('open', 'false');
+    canvas.refresh(node('g2'));
+
+    expect(rendered('g2').getAttribute('open')).toBe('false');
+  });
+
+  it('should translate keys to actions', () => {
+    const actions = [];
+    const outside = jasmine.createSpy('keydown');
+    frame.contentDocument.addEventListener('keydown', outside);
+    canvas.addListener('action', ev => actions.push(ev.getData()));
+    const press = (key, options) =>
+      canvas._layer.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key, bubbles: true, ...options }));
+    press('Delete');
+    press('Enter');
+    press('d', { ctrlKey: true });
+    press('V', { metaKey: true });
+    press('d');
+    press('z', { ctrlKey: true, shiftKey: true });
+
+    expect(actions).toEqual(['delete', 'edit', 'duplicate', 'paste']);
+    // the visu has its own shortcuts
+    expect(outside).not.toHaveBeenCalled();
+  });
+
+  it('should select the element before the context menu is opened', () => {
+    const events = [];
+    spyOn(canvas, 'getContentElement').and.returnValue({ getDomElement: () => frame });
+    canvas.addListener('select', ev => events.push(ev.getData().getAttribute('id')));
+    canvas.addListener('menu', ev => events.push(ev.getData()));
+    frame.style.left = '30px';
+    frame.style.top = '40px';
+    canvas._layer.dispatchEvent(new frame.contentWindow.MouseEvent('contextmenu', { clientX: 50, clientY: 50 }));
+
+    expect(events).toEqual(['a', { left: 80, top: 90 }]);
+    // needed to destroy the widget
+    canvas.getContentElement.and.callThrough();
   });
 });
