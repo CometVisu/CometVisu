@@ -1,0 +1,129 @@
+.. _visual-editor:
+
+Visueller Editor
+================
+
+Beschreibung
+------------
+
+Mit dem visuellen Editor wird eine Konfiguration der :doc:`Tile-Struktur <structure-tile/index>` direkt in der Vorschau der Visu
+bearbeitet. Widgets, Gruppen und Seiten werden in der Vorschau ausgewählt, verschoben, kopiert und gelöscht. Die
+Einstellungen des ausgewählten Elements stehen in einem Bereich neben der Vorschau. Kenntnisse der
+:ref:`XML-Syntax <xml-format>` sind dafür nicht nötig.
+
+Der Editor wird im :ref:`Manager <manager>` über das Kontextmenü einer Konfigurationsdatei mit
+„Öffnen mit...“ → „Visueller Editor“ geöffnet. Konfigurationen der Pure-Struktur werden mit dem
+:ref:`grafischen Editor <editor>` oder dem Texteditor bearbeitet.
+
+.. figure:: _static/visual-editor.webp
+    :alt: Visueller Editor mit einem ausgewählten Schalter und seinen Einstellungen
+    :align: center
+
+    Der visuelle Editor mit einem ausgewählten Schalter.
+
+Aufbau
+------
+
+Werkzeugleiste
+    Links wird die angezeigte Seite ausgewählt. Daneben stehen das Menü „Seiten“ und die Aktionen für das ausgewählte
+    Element. Der Name des ausgewählten Elements steht rechts daneben, ganz rechts wird die Breite der Vorschau gewählt.
+
+Vorschau
+    Die Visu wird so angezeigt, wie sie im Browser aussieht. Ein Klick wählt ein Element aus, das Bedienen der Widgets
+    ist im Editor nicht möglich. Ein Doppelklick auf den Titel einer Gruppe öffnet oder schließt sie, ein Doppelklick auf
+    ein Widget zeigt seine Einstellungen.
+
+Eigenschaften
+    Hier werden Titel, Icon, Größe und Adressen des ausgewählten Elements eingestellt. Seltener benötigte Einstellungen
+    stehen unter „Erweitert“. Jede Änderung wird sofort in der Vorschau angezeigt.
+
+Änderungen werden erst mit „Speichern“ (:kbd:`Strg+S`) in die Datei geschrieben. Bis dahin können sie mit
+:kbd:`Strg+Z` rückgängig gemacht und mit :kbd:`Strg+Y` wiederholt werden.
+
+Elemente hinzufügen
+-------------------
+
+„Hinzufügen“ öffnet eine Liste mit Vorlagen, geordnet nach ihrem Zweck. Die Liste kann durchsucht werden.
+
+.. figure:: _static/visual-editor-templates.webp
+    :alt: Liste der Vorlagen mit Schalter, Auslöser, Taster und weiteren Einträgen
+    :align: center
+
+    Vorlagen zum Hinzufügen.
+
+Mit einem Klick wird die Vorlage nach dem ausgewählten Element eingefügt, in eine ausgewählte Gruppe oder Seite an
+deren Ende. Alternativ wird die Vorlage mit der Maus an die gewünschte Stelle in der Vorschau gezogen. Die Vorlagen
+enthalten bereits Titel, Icons und die benötigten Adressen. Nicht eingerichtete Adressen enthalten den Platzhalter
+``-`` und werden in den Eigenschaften eingetragen oder über die Lupe aus der Liste des Backends ausgewählt.
+
+Werden in der Konfiguration überwiegend openHAB-Items verwendet, bekommen neue Adressen die Datentypen von openHAB,
+sonst die von KNX.
+
+Unter „Für Experten“ → „Anderes Element“ stehen alle Elemente zur Auswahl, die das Schema an dieser Stelle erlaubt.
+
+Elemente bearbeiten
+-------------------
+
+Ausgewählte Elemente werden mit der Maus an eine andere Stelle gezogen. Eine grüne Linie zeigt, wo das Element
+abgelegt wird. Wenn das an dieser Stelle nicht erlaubt ist, wird das durch den Mauszeiger angezeigt.
+
+Die Größe eines Widgets wird mit dem Anfasser an seiner rechten unteren Ecke geändert. Beim Ziehen springt das Widget
+auf die nächste erlaubte Größe, z.B. ``2x1``. Dieselben Größen stehen auch in den Eigenschaften zur Auswahl.
+
+Über die Werkzeugleiste, das Kontextmenü (rechte Maustaste) und die Tastatur stehen folgende Aktionen bereit:
+
+Bearbeiten (:kbd:`Enter`)
+    Zeigt die Einstellungen des Elements.
+
+Duplizieren (:kbd:`Strg+D`)
+    Fügt eine Kopie nach dem Element ein. IDs werden dabei eindeutig gemacht.
+
+Löschen (:kbd:`Entf`)
+    Löscht das Element. Die letzte Seite einer Konfiguration kann nicht gelöscht werden.
+
+Ausschneiden, Kopieren, Einfügen (:kbd:`Strg+X`, :kbd:`Strg+C`, :kbd:`Strg+V`)
+    Ein kopiertes Element kann mehrfach an der ausgewählten Stelle eingefügt werden.
+
+Seiten
+------
+
+Das Menü „Seiten“ bezieht sich auf die gerade angezeigte Seite:
+
+Neue Seite, Neue Unterseite
+    Fügt eine leere Seite nach der aktuellen Seite oder als ihre Unterseite ein.
+
+Name und Einstellungen
+    Zeigt Name, Icon und weitere Einstellungen der Seite.
+
+Seite duplizieren
+    Fügt eine Kopie der Seite mit ihrem gesamten Inhalt ein.
+
+Nach oben, Nach unten
+    Ändert die Reihenfolge der Seiten im Menü der Visu. Die erste Seite wird beim Start angezeigt.
+
+Als Unterseite der vorherigen Seite, Eine Ebene höher
+    Verschiebt die Seite in der Hierarchie des Menüs.
+
+Seite löschen
+    Löscht die Seite mit ihrem gesamten Inhalt nach einer Rückfrage.
+
+Gerätebreiten
+-------------
+
+Mit den drei Schaltflächen ganz rechts in der Werkzeugleiste wird die Vorschau in voller Breite, in der Breite eines
+Tablets oder eines Handys angezeigt. Die Visu passt ihre Darstellung dabei genauso an wie auf dem jeweiligen Gerät.
+
+.. figure:: _static/visual-editor-mobile.webp
+    :alt: Vorschau in der Breite eines Handys
+    :align: center
+
+    Vorschau in der Breite eines Handys.
+
+Einschränkungen
+---------------
+
+* Es wird nur die Tile-Struktur unterstützt.
+* Eigene Widgets aus ``cv-meta`` und Custom-Tiles werden angezeigt, verschoben, kopiert und gelöscht, ihr Inhalt wird
+  jedoch über „Bearbeiten“ als XML geändert.
+* Wird die ID einer Seite geändert, müssen Verweise auf diese Seite selbst angepasst werden.
+* Neue Elemente werden auf Touch-Geräten angetippt, Ziehen aus der Liste der Vorlagen ist dort nicht möglich.

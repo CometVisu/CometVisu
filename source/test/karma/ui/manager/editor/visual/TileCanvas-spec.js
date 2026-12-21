@@ -131,6 +131,122 @@ describe('testing the canvas of the visual editor', () => {
     expect(getGhost()).toBeNull();
   });
 
+  describe('changing the size', () => {
+    let resized;
+    const press = () => {
+      canvas._layer.setPointerCapture = () => {};
+      canvas._boxes.handle.dispatchEvent(
+        new frame.contentWindow.PointerEvent('pointerdown', {
+          clientX: 120,
+          clientY: 80,
+          button: 0,
+          pointerId: 1,
+          bubbles: true,
+          composed: true
+        })
+      );
+    };
+    const handle = () => {
+      canvas._paint();
+      return canvas._boxes.handle.style.display !== 'none';
+    };
+
+    beforeEach(() => {
+      const doc = frame.contentDocument;
+      const style = doc.createElement('style');
+      style.textContent = `cv-switch[size="2x1"] { width: 240px } cv-switch[size="1x2"] { height: 140px }
+        cv-switch[size="2x2"] { width: 240px; height: 140px }`;
+      doc.head.appendChild(style);
+      resized = [];
+      canvas.addListener('resizeElement', ev => resized.push(ev.getData()));
+      canvas.setSizeProvider(elem => (elem.nodeName === 'cv-switch' ? ['1x1', '2x1', '1x2', '2x2'] : []));
+      canvas.setSelected(node('a'));
+    });
+
+    it('should only be possible for elements with several sizes', () => {
+      expect(handle()).toBeTrue();
+      canvas.setSelected(node('g1'));
+
+      expect(handle()).toBeFalse();
+      canvas.setSelected(null);
+
+      expect(handle()).toBeFalse();
+      // nothing would change
+      canvas.setSizeProvider(() => ['1x1']);
+      canvas.setSelected(node('b'));
+
+      expect(handle()).toBeFalse();
+      expect(rendered('a').hasAttribute('size')).toBeFalse();
+    });
+
+    it('should use the size that fits best', () => {
+      press();
+      fire('pointermove', 230, 90);
+
+      expect(rendered('a').getAttribute('size')).toBe('2x1');
+      canvas._paint();
+
+      expect(canvas._boxes.size.textContent).toBe('2x1');
+      fire('pointermove', 230, 180);
+
+      expect(rendered('a').getAttribute('size')).toBe('2x2');
+      fire('pointerup', 230, 180);
+
+      expect(resized).toEqual([{ node: node('a'), size: '2x2' }]);
+      // the editor changes it
+      expect(rendered('a').hasAttribute('size')).toBeFalse();
+      expect(canvas._resize).toBeNull();
+    });
+
+    it('should not change anything without a new size', () => {
+      press();
+      fire('pointermove', 230, 90);
+      fire('pointermove', 125, 85);
+      fire('pointerup', 125, 85);
+      press();
+      fire('pointermove', 230, 90);
+      canvas._layer.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(rendered('a').hasAttribute('size')).toBeFalse();
+      fire('pointerup', 230, 90);
+
+      expect(resized).toEqual([]);
+      expect(canvas._selected).toBe(node('a'));
+    });
+
+    it('should know the default size of a template', () => {
+      const template = frame.contentDocument.createElement('template');
+      template.id = 'switch';
+      template.setAttribute('size', '2x1');
+      frame.contentDocument.body.appendChild(template);
+      node('a').setAttribute('size', '1x1');
+      rendered('a').setAttribute('size', '1x1');
+      press();
+      fire('pointermove', 230, 90);
+      fire('pointerup', 230, 90);
+
+      // nothing has to be configured for it
+      expect(resized).toEqual([{ node: node('a'), size: null }]);
+    });
+  });
+
+  it('should show a hint on empty pages', () => {
+    const hint = () => {
+      canvas._paint();
+      return canvas._boxes.hint.style.display === 'block' ? canvas._boxes.hint.textContent : null;
+    };
+    canvas.setEmptyHint('empty');
+
+    expect(hint()).toBeNull();
+    for (const child of Array.from(rendered('p').children)) {
+      if (child.localName !== 'cv-page') {
+        child.remove();
+      }
+    }
+
+    expect(hint()).toBe('empty');
+  });
+
   it('should find the innermost element', () => {
     const hit = (x, y) => canvas._hitTest(x, y).id;
 

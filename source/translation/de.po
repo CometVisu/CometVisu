@@ -1812,3 +1812,23 @@ msgstr "Auswahl aus allen Elementen, die hier erlaubt sind"
 #: cv/ui/manager/editor/visual/TemplateChooser.js
 msgid "Click to add it after the selection, or drag it to the wanted place."
 msgstr "Klicken fügt es nach der Auswahl ein, oder an die gewünschte Stelle ziehen."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Full width"
+msgstr "Volle Breite"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Tablet"
+msgstr "Tablet"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Mobile phone"
+msgstr "Handy"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This page is still empty. Click on \"Add\" to choose something for it."
+msgstr "Diese Seite ist noch leer. Über „Hinzufügen“ kann etwas dafür ausgewählt werden."
+
+#: cv/ui/manager/editor/AbstractXmlEditor.js
+msgid "Redo: %1"
+msgstr "Wiederholen: %1"

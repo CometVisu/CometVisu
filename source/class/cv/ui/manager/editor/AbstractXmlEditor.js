@@ -264,7 +264,7 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
               button.setEnabled(true);
               button.setToolTipText(
                 this.tr(
-                  'Undo: %1',
+                  'Redo: %1',
                   this.getReDos()
                     .getItem(length - 1)
                     .getTitle()
@@ -359,7 +359,7 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
      * @return {Boolean} true if something has been changed
      */
     _groupChanges(element, callback) {
-      const title = this.tr('Change %1', element.getDisplayName());
+      const title = this.tr('Change %1', element.getTitle());
       const changes = (this.__groupedChanges = []);
       try {
         callback();

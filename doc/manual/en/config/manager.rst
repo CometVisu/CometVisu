@@ -44,7 +44,8 @@ Open
   Opens the file in the pre-configured editor (this can be configured in the "Preferences"-menu on the very top)
 
 Open with
-  Config files can be opened or edited in 2 different editors.
+  Config files can be opened or edited in 3 different editors: in the text editor, in the
+  :ref:`graphical editor <editor>` and, for the tile structure, in the :ref:`visual editor <visual-editor>`.
 
 Compare with
   If available when a configuration file has already been edited. You can compare the current version

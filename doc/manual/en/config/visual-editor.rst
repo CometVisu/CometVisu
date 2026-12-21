@@ -1,0 +1,126 @@
+.. _visual-editor:
+
+Visual editor
+=============
+
+Description
+-----------
+
+The visual editor edits a configuration of the :doc:`tile structure <structure-tile/index>` directly in the preview of the visu.
+Widgets, groups and pages are selected, moved, copied and deleted in the preview. The settings of the selected element
+are shown in an area next to the preview. Knowledge of the :ref:`XML syntax <xml-format>` is not required.
+
+The editor is opened in the :ref:`manager <manager>` with "Open with..." → "Visual editor" in the context menu of a
+configuration file. Configurations of the pure structure are edited with the :ref:`graphical editor <editor>` or the
+text editor.
+
+.. figure:: _static/visual-editor.webp
+    :alt: Visual editor with a selected switch and its settings
+    :align: center
+
+    The visual editor with a selected switch.
+
+Overview
+--------
+
+Toolbar
+    The page that is shown is selected on the left. Next to it are the "Pages" menu and the actions for the selected
+    element. The name of the selected element follows, the width of the preview is chosen on the very right.
+
+Preview
+    The visu is shown as it looks in the browser. A click selects an element, the widgets cannot be operated in the
+    editor. A double click on the title of a group opens or closes it, a double click on a widget shows its settings.
+
+Properties
+    The title, icon, size and addresses of the selected element are set here. Settings that are needed less often are
+    found under "Advanced". Every change is shown in the preview immediately.
+
+Changes are written to the file with "Save" (:kbd:`Ctrl+S`). Until then they can be undone with :kbd:`Ctrl+Z` and
+redone with :kbd:`Ctrl+Y`.
+
+Adding elements
+---------------
+
+"Add" opens a list of templates that is ordered by their purpose. The list can be searched.
+
+.. figure:: _static/visual-editor-templates.webp
+    :alt: List of templates with switch, trigger, push button and more entries
+    :align: center
+
+    Templates that can be added.
+
+A click adds the template after the selected element, or at the end of a selected group or page. Alternatively the
+template is dragged with the mouse to the wanted place in the preview. The templates already contain titles, icons and
+the required addresses. Addresses that are not configured yet contain the placeholder ``-``. They are entered in the
+properties or chosen from the list of the backend with the magnifier.
+
+If the configuration mostly uses openHAB items, new addresses get the data types of openHAB, otherwise those of KNX.
+
+"For experts" → "Other element" offers all elements that the schema allows at this place.
+
+Editing elements
+----------------
+
+Selected elements are dragged with the mouse to another place. A green line shows where the element is dropped. If
+that place is not allowed, the mouse pointer shows it.
+
+The size of a widget is changed with the handle at its lower right corner. While dragging, the widget snaps to the next
+allowed size, e.g. ``2x1``. The same sizes can also be chosen in the properties.
+
+The toolbar, the context menu (right mouse button) and the keyboard offer these actions:
+
+Edit (:kbd:`Enter`)
+    Shows the settings of the element.
+
+Duplicate (:kbd:`Ctrl+D`)
+    Adds a copy after the element. IDs are made unique.
+
+Delete (:kbd:`Del`)
+    Deletes the element. The last page of a configuration cannot be deleted.
+
+Cut, Copy, Paste (:kbd:`Ctrl+X`, :kbd:`Ctrl+C`, :kbd:`Ctrl+V`)
+    A copied element can be pasted several times at the selected place.
+
+Pages
+-----
+
+The "Pages" menu refers to the page that is currently shown:
+
+New page, New sub page
+    Adds an empty page after the current page or as its sub page.
+
+Name and settings
+    Shows the name, icon and further settings of the page.
+
+Duplicate page
+    Adds a copy of the page with all of its content.
+
+Move up, Move down
+    Changes the order of the pages in the menu of the visu. The first page is shown at start.
+
+Make sub page of the previous page, Move one level up
+    Moves the page in the hierarchy of the menu.
+
+Delete page
+    Deletes the page with all of its content after a confirmation.
+
+Device widths
+-------------
+
+The three buttons on the very right of the toolbar show the preview in full width, in the width of a tablet or of a
+mobile phone. The visu adapts its layout in the same way as on that device.
+
+.. figure:: _static/visual-editor-mobile.webp
+    :alt: Preview in the width of a mobile phone
+    :align: center
+
+    Preview in the width of a mobile phone.
+
+Limitations
+-----------
+
+* Only the tile structure is supported.
+* Custom widgets from ``cv-meta`` and custom tiles are shown, moved, copied and deleted, but their content is changed
+  as XML with "Edit".
+* When the ID of a page is changed, references to this page have to be adapted manually.
+* On touch devices new elements are added by tapping, dragging from the list of templates is not possible there.

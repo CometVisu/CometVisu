@@ -10,6 +10,7 @@ Konfiguration der CometVisu
 
     manager
     editor
+    visual-editor
 
 Die Konfiguration der CometVisu erfolgt durch Bearbeiten der XML-formatierten
 Konfigurationsdatei „visu_config.xml“ im jeweiligen Unterverzeichnis "./config"

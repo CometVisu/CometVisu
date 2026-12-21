@@ -92,6 +92,12 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       '-',
       'page-delete'
     ],
+    // widths of the preview, the visu itself decides how it looks like on such a screen
+    DEVICES: {
+      full: { label: qx.locale.Manager.tr('Full width'), icon: 'desktop_windows', width: null },
+      tablet: { label: qx.locale.Manager.tr('Tablet'), icon: 'tablet_mac', width: 800 },
+      mobile: { label: qx.locale.Manager.tr('Mobile phone'), icon: 'smartphone', width: 412 }
+    },
     TOOLBAR: ['create', 'edit', 'duplicate', 'delete'],
     MENU: ['edit', 'duplicate', 'delete', '-', 'cut', 'copy', 'paste', '-', 'create'],
 
@@ -409,6 +415,29 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       this.clearReDos();
       this._afterChange(element, element.getParent());
       return true;
+    },
+
+    /**
+     * @param node {Element} element of the config file
+     * @return {String[]} all sizes the user can choose for this element
+     */
+    getSizes(node) {
+      const element = this._isWriteable() ? this._getXmlElement(node) : null;
+      const attribute = element && element.getSchemaElement().getAllowedAttributes().size;
+      // this one is only made for the header and footer
+      return attribute ? attribute.getEnumeration().filter(size => size !== 'button') : [];
+    },
+
+    /**
+     * Change the size of an element
+     * @param node {Element} element of the config file
+     * @param size {String|null} one of the allowed sizes, null for the default size
+     */
+    resize(node, size) {
+      const element = this._getXmlElement(node);
+      if (element && (size === null || this.getSizes(node).includes(size))) {
+        this._changeProperties(element, () => element.setAttributes({ size: size || '' }));
+      }
     },
 
     /*
@@ -1200,6 +1229,31 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       }
     },
 
+    /**
+     * Show the visu like on another device
+     * @param name {String} one of the DEVICES
+     */
+    setDevice(name) {
+      const { width } = cv.ui.manager.editor.Visual.DEVICES[name];
+      const canvas = this.getChildControl('canvas');
+      if (width) {
+        const { left, right } = canvas.getInsets();
+        canvas.setMaxWidth(width + left + right);
+      } else {
+        canvas.resetMaxWidth();
+      }
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {String} name that is used to describe a change of this element
+     */
+    getElementTitle(element) {
+      return element.isElement()
+        ? cv.ui.manager.editor.visual.ElementNames.getTitle(element.getNode())
+        : element.getDisplayName();
+    },
+
     _showMessage(message) {
       this.getChildControl('message').set({ value: message, visibility: 'visible' });
       this.getChildControl('body').exclude();
@@ -1246,7 +1300,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control.add(this.getChildControl('pages'));
           control.add(this.getChildControl('page-menu-button'));
           TOOLBAR.forEach(name => control.add(this.getChildControl(name + '-button')));
-          control.add(this.getChildControl('selection'));
+          control.add(this.getChildControl('selection'), { flex: 1 });
+          control.add(this.getChildControl('devices'));
           this._add(control);
           break;
 
@@ -1260,8 +1315,22 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
         case 'selection':
           control = new qx.ui.basic.Label();
-          control.setAlignY('middle');
+          control.set({ alignY: 'middle', allowGrowX: true, allowShrinkX: true, minWidth: 0 });
           break;
+
+        case 'devices': {
+          const { DEVICES } = cv.ui.manager.editor.Visual;
+          control = new qx.ui.toolbar.Part();
+          const group = new qx.ui.form.RadioGroup();
+          for (const [name, { label, icon }] of Object.entries(DEVICES)) {
+            const button = new qx.ui.toolbar.RadioButton(label.translate(), cv.theme.dark.Images.getIcon(icon, 18));
+            button.set({ show: 'icon', toolTipText: label.translate(), model: name });
+            control.add(button);
+            group.add(button);
+          }
+          group.addListener('changeSelection', () => this.setDevice(group.getModelSelection().getItem(0)));
+          break;
+        }
 
         case 'menu':
           control = this._createMenu(MENU, ACTIONS);
@@ -1305,8 +1374,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control = new cv.ui.manager.editor.visual.TileCanvas();
           control.set({
             dragValidator: this.canMove.bind(this),
-            dropValidator: this.canDrop.bind(this)
+            dropValidator: this.canDrop.bind(this),
+            sizeProvider: this.getSizes.bind(this),
+            emptyHint: this.tr('This page is still empty. Click on "Add" to choose something for it.').toString()
           });
+          control.addListener('resizeElement', ev => this.resize(ev.getData().node, ev.getData().size));
           control.addListener('ready', this._onCanvasReady, this);
           control.addListener('failed', () =>
             this._showMessage(this.tr('The preview of this configuration could not be loaded.'))
@@ -1329,9 +1401,15 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control.addListener('action', ev => this.handleAction(ev.getData()));
           break;
 
+        case 'stage':
+          // the canvas is smaller when another device is selected
+          control = new qx.ui.container.Composite(new qx.ui.layout.HBox(0, 'center'));
+          control.add(this.getChildControl('canvas'), { flex: 1 });
+          break;
+
         case 'body':
           control = new qx.ui.container.Composite(new qx.ui.layout.HBox());
-          control.add(this.getChildControl('canvas'), { flex: 1 });
+          control.add(this.getChildControl('stage'), { flex: 1 });
           control.add(this.getChildControl('properties'));
           this._add(control, { flex: 1 });
           break;

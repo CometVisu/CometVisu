@@ -62,13 +62,14 @@ qx.Class.define('cv.ui.manager.editor.visual.IconChooser', {
     },
 
     /**
+     * The size is fixed, because the font might not be loaded yet when the label is measured.
      * @param name {String} name of the icon
      * @param size {Number} font size
      * @return {String} HTML code, empty if this is not the name of an icon
      */
     getHtml(name, size) {
       return /^(ri|knxuf)-[\w-]+$/.test(name)
-        ? `<i class="${name}" style="font-size:${size}px;line-height:1;vertical-align:middle"></i>`
+        ? `<i class="${name}" style="display:inline-block;width:${size}px;height:${size}px;font-size:${size}px;line-height:1;text-align:center;vertical-align:middle"></i>`
         : '';
     }
   },
