@@ -194,7 +194,8 @@ qx.Class.define('cv.io.openhab.Rest', {
     },
 
     __isActive(type, state) {
-      switch (type.toLowerCase()) {
+      // numbers can have a dimension, e.g. Number:Temperature
+      switch (type.toLowerCase().split(':')[0]) {
         case 'decimal':
         case 'percent':
         case 'number':
@@ -202,13 +203,14 @@ qx.Class.define('cv.io.openhab.Rest', {
           return parseInt(state) > 0;
 
         case 'color':
-          return state !== '0,0,0';
+          // HSB value, the color is only visible with a brightness > 0
+          return parseFloat(('' + state).split(',')[2]) > 0;
 
         case 'rollershutter':
           return state === '0';
 
         case 'contact':
-          return state === 'OPENED';
+          return state === 'OPEN';
 
         case 'onoff':
         case 'switch':
@@ -229,6 +231,9 @@ qx.Class.define('cv.io.openhab.Rest', {
         const res = req.getResponse();
         const update = {};
         const model = cv.data.Model.getInstance();
+        // this is also called on every reconnect/restart, so we have to start from scratch here
+        this.__groups = {};
+        this.__memberLookup = {};
         res.forEach(entry => {
           if (entry.members && Array.isArray(entry.members)) {
             // this is a group
