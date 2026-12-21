@@ -178,6 +178,7 @@ qx.Class.define('cv.ui.structure.tile.components.chart.Data', {
      * They keep the time of day of the existing entries (e.g. 20:00 for daily values), because a
      * d3.scaleBand reserves a separate slot for every distinct time. If another dataset has an
      * entry for the missing interval its time is used, so that both share the same slot.
+     * Nothing is filled when a time is invalid or the gap is implausibly large.
      * @param {Object} interval d3 time interval
      * @param {Number} start time of the entry before the gap
      * @param {Number} end time of the entry after the gap
@@ -185,9 +186,14 @@ qx.Class.define('cv.ui.structure.tile.components.chart.Data', {
      * @returns {Number[]}
      */
     __getGapTimes(interval, start, end, knownTimes) {
+      if (!Number.isFinite(start) || !Number.isFinite(end)) {
+        return [];
+      }
+      // a chart period has 60 intervals at most, larger gaps are caused by wrong times (e.g. near 1970)
+      const maxEntries = 1000;
       const startDate = new Date(start);
       const gapTimes = [];
-      for (let step = 1; ; step++) {
+      for (let step = 1; step <= maxEntries; step++) {
         const date = interval.offset(startDate, step);
         if (interval === d3.timeMonth && date.getDate() !== startDate.getDate()) {
           // day does not exist in this month (e.g. Feb. 31st): use the last day of the month
@@ -201,6 +207,8 @@ qx.Class.define('cv.ui.structure.tile.components.chart.Data', {
         const known = knownTimes.filter(t => t > start && t < end && Math.abs(t - time) < tolerance);
         gapTimes.push(known.length > 0 ? d3.least(known, t => Math.abs(t - time)) : time);
       }
+      this.warn(`gap between ${start} and ${end} is too large, it will not be filled`);
+      return [];
     },
 
     append(data) {
