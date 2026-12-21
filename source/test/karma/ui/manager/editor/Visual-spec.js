@@ -90,9 +90,10 @@ describe('testing the visual editor', () => {
     await loaded;
   });
 
-  afterEach(() => {
+  afterEach(function () {
     cv.ui.manager.form.ElementForm = elementForm;
     editor.destroy();
+    this.flushDisposeQueue();
     appRoot.destroy();
     file.dispose();
   });

@@ -96,10 +96,11 @@ describe('testing the tree editor', () => {
     await loaded;
   });
 
-  afterEach(() => {
+  afterEach(function () {
     cv.ui.manager.form.ElementForm = elementForm;
     editor.destroy();
     file.dispose();
+    this.flushDisposeQueue();
     appRoot.destroy();
   });
 

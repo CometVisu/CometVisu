@@ -159,6 +159,18 @@ const resetApplication = function() {
   }
 };
 
+/**
+ * Dispose the widgets that are waiting in the dispose queue. Disposing them can queue more of them, e.g. the menus of
+ * a menu button, which qooxdoo would dispose in a later flush. Call it before the mocks a test has installed are
+ * removed, e.g. the application root, which menus need when they are disposed.
+ */
+const flushDisposeQueue = function () {
+  const queue = qx.ui.core.queue.Dispose;
+  while (!queue.isEmpty()) {
+    queue.flush();
+  }
+};
+
 // DOM Helpers
 
 const findChild = function(elem, selector) {
@@ -381,6 +393,7 @@ beforeEach(function () {
   this.createTestElement = createTestElement;
   this.createTestWidgetString = createTestWidgetString;
   this.findChild = findChild;
+  this.flushDisposeQueue = flushDisposeQueue;
   this.initWidget = function(widget) {
     if (widget.getVisibilityParent) {
       const parent = widget.getVisibilityParent();
