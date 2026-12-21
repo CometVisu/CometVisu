@@ -960,6 +960,9 @@ qx.Class.define('cv.ui.structure.tile.components.Chart', {
         } else {
           this._render();
         }
+      } else if (chartData) {
+        // hidden while the data was loading (e.g. popup closed): load again as soon as it becomes visible
+        this._lastRefresh = null;
       }
     },
 
