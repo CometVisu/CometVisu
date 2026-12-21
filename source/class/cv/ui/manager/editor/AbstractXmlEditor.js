@@ -483,6 +483,7 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
           typeChooserForm = Promise.resolve({ type: addable[0] });
         }
         typeChooserForm.then(result => {
+          this._editing = false;
           if (result) {
             const type = result.type;
             // create new element, open the edit dialog and insert it
