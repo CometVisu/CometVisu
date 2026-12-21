@@ -54,7 +54,8 @@ qx.Class.define('cv.ui.manager.model.ElementChange', {
     },
 
     changeType: {
-      check: ['content', 'created', 'deleted', 'moved'],
+      // a group contains other ElementChanges, that belong to the same user action
+      check: ['content', 'created', 'deleted', 'moved', 'group'],
       init: ['content']
     }
   },
@@ -107,6 +108,13 @@ qx.Class.define('cv.ui.manager.model.ElementChange', {
             success = change.child.moveTo(change.oldParent, change.oldIndex, true);
 
             break;
+
+          case 'group':
+            success = this.getChanges()
+              .slice()
+              .reverse()
+              .every(change => change.undo());
+            break;
         }
       }
       return success;
@@ -151,6 +159,10 @@ qx.Class.define('cv.ui.manager.model.ElementChange', {
           case 'moved':
             change = this.getChanges()[0];
             success = change.child.moveTo(change.parent, change.index, true);
+            break;
+
+          case 'group':
+            success = this.getChanges().every(change => change.redo());
             break;
         }
       }

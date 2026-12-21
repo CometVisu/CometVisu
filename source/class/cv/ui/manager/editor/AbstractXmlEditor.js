@@ -97,6 +97,7 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
     _editing: false,
     _buttonListeners: null,
     _structure: null,
+    __groupedChanges: null,
 
     /*
     ***********************************************
@@ -130,8 +131,19 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
     /**
      * Called with a new element before its attributes are edited
      * @param node {Element}
+     * @param schemaElement {cv.ui.manager.model.schema.Element}
      */
-    _prepareNewNode(node) {},
+    _prepareNewNode(node, schemaElement) {},
+
+    /**
+     * Let the user edit a new element before it is added
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {Promise} resolves with a falsy value if the element should not be added
+     */
+    _editNewElement(element) {
+      // only show edit dialog when we actually have something to edit
+      return element.isShowEditButton() ? this._onEdit(null, element, true) : Promise.resolve(true);
+    },
 
     /**
      * Called after a new element has been added
@@ -332,8 +344,38 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
 
     addUndo(elementChange) {
       if (elementChange instanceof cv.ui.manager.model.ElementChange) {
-        this.getUnDos().push(elementChange);
+        if (this.__groupedChanges) {
+          this.__groupedChanges.push(elementChange);
+        } else {
+          this.getUnDos().push(elementChange);
+        }
       }
+    },
+
+    /**
+     * Combine several changes to one, that is undone at once
+     * @param element {cv.ui.manager.model.XmlElement} element that is changed, or that contains the changed elements
+     * @param callback {Function} changes the elements
+     * @return {Boolean} true if something has been changed
+     */
+    _groupChanges(element, callback) {
+      const title = this.tr('Change %1', element.getDisplayName());
+      const changes = (this.__groupedChanges = []);
+      try {
+        callback();
+      } finally {
+        this.__groupedChanges = null;
+        if (changes.length > 0) {
+          const [first] = changes;
+          const isSimple =
+            changes.length === 1 && first.getElement() === element && first.getChangeType() === 'content';
+          this.addUndo(
+            isSimple ? first : new cv.ui.manager.model.ElementChange(title, element, changes, 'group')
+          );
+          this.clearReDos();
+        }
+      }
+      return changes.length > 0;
     },
 
     undo() {
@@ -549,19 +591,14 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
             };
             if (isElement) {
               initChildren(element, schemaElement);
-              this._prepareNewNode(element);
+              this._prepareNewNode(element, schemaElement);
             }
 
             const xmlElement = new cv.ui.manager.model.XmlElement(element, schemaElement, target.getEditor(), parent);
 
             // load the "empty" element to init the modification comparison
             xmlElement.load();
-            let res = Promise.resolve(true);
-            if (xmlElement.isShowEditButton()) {
-              // only show edit dialog when we actually have something to edit
-              res = this._onEdit(null, xmlElement, true);
-            }
-            res
+            this._editNewElement(xmlElement)
               .then(data => {
                 if (data) {
                   // finally insert the new node

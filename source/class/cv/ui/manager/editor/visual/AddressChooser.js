@@ -1,0 +1,118 @@
+/* AddressChooser.js
+ *
+ * copyright (c) 2026, Christian Mayer and the CometVisu contributors.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 3 of the License, or (at your option)
+ * any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation, Inc.,
+ * 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA
+ */
+
+/**
+ * Shows the addresses (e.g. group addresses or items) the backend knows
+ *
+ * @since 0.13.0
+ */
+qx.Class.define('cv.ui.manager.editor.visual.AddressChooser', {
+  extend: cv.ui.manager.editor.visual.AbstractChooser,
+
+  /*
+  ***********************************************
+    MEMBERS
+  ***********************************************
+  */
+  members: {
+    // overridden
+    async _loadItems() {
+      const { data } = cv.ui.manager.editor.data.Provider.get('address@#text');
+      const options = (await data) || [];
+      const groups = Array.isArray(options) ? { '': options } : options;
+      const items = [];
+      for (const [group, addresses] of Object.entries(groups)) {
+        for (const { label, value, hints } of addresses) {
+          items.push({ value, label, group, hints, text: [label, value, group].join(' ').toLowerCase() });
+        }
+      }
+      return items;
+    },
+
+    // overridden
+    _getEmptyMessage() {
+      return this.tr(
+        'The backend does not provide a list of addresses. You can enter the address directly into the field.'
+      );
+    },
+
+    // overridden
+    _showItems(items) {
+      const list = this.getChildControl('list');
+      const rows = [];
+      let lastGroup = '';
+      for (const item of items) {
+        if (item.group !== lastGroup) {
+          lastGroup = item.group;
+          const row = new cv.ui.manager.form.Option(item.group);
+          row.setType('group');
+          rows.push(row);
+        }
+        const row = new cv.ui.manager.form.Option(
+          item.label && item.label !== item.value ? `${item.label} (${item.value})` : item.value
+        );
+        row.setUserData('item', item);
+        rows.push(row);
+      }
+      const old = list.getModel();
+      this.__updating = true;
+      list.setModel(new qx.data.Array(rows));
+      list.getSelection().removeAll();
+      this.__updating = false;
+      if (old) {
+        old.forEach(row => row.dispose());
+        old.dispose();
+      }
+    },
+
+    _onChangeSelection() {
+      const row = this.getChildControl('list').getSelection().getItem(0);
+      if (row && !this.__updating && row.getUserData('item')) {
+        this._select(row.getUserData('item'));
+      }
+    },
+
+    // overridden
+    _createChildControlImpl(id) {
+      let control;
+      switch (id) {
+        case 'list':
+          control = new qx.ui.list.List();
+          control.set({ labelPath: 'label', selectionMode: 'single', itemHeight: 28 });
+          control.setDelegate({
+            bindItem(controller, item, index) {
+              controller.bindProperty('label', 'label', null, item, index);
+              controller.bindProperty(
+                'type',
+                'appearance',
+                { converter: type => (type === 'group' ? 'optiongroup' : 'listitem') },
+                item,
+                index
+              );
+              controller.bindProperty('type', 'enabled', { converter: type => type !== 'group' }, item, index);
+            }
+          });
+          control.getSelection().addListener('change', this._onChangeSelection, this);
+          this._add(control, { flex: 1 });
+          break;
+      }
+      return control || super._createChildControlImpl(id);
+    }
+  }
+});

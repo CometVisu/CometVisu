@@ -38,7 +38,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     this._handledActions = ['save', 'undo', 'redo', 'cut', 'copy', 'paste'];
     this._createChildControl('toolbar');
     this._createChildControl('message');
-    this._createChildControl('canvas');
+    this._createChildControl('body');
   },
 
   /*
@@ -55,7 +55,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     // The backend does not create backups for names that start like this.
     PREVIEW_CONFIG: 'previewtemp_visual',
 
-    // actions of the toolbar and the context menu
+    // Actions of the toolbar and the context menu. The labels have to be translated again when they are used, because the
+    // language might not be known yet when this class is loaded.
     ACTIONS: {
       create: { label: qx.locale.Manager.tr('Add'), icon: 'add' },
       edit: { label: qx.locale.Manager.tr('Edit'), icon: 'edit' },
@@ -66,7 +67,23 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       paste: { label: qx.locale.Manager.tr('Paste'), icon: 'paste' }
     },
     TOOLBAR: ['create', 'edit', 'duplicate', 'delete'],
-    MENU: ['edit', 'duplicate', 'delete', '-', 'cut', 'copy', 'paste', '-', 'create']
+    MENU: ['edit', 'duplicate', 'delete', '-', 'cut', 'copy', 'paste', '-', 'create'],
+
+    /**
+     * Calculate the CRC-32 checksum that is needed to save a file, it has to be the same as in resource/manager/crc32.js
+     * @param content {String}
+     * @return {Number}
+     */
+    getHash(content) {
+      let crc = 0xffffffff;
+      for (const byte of new window.TextEncoder().encode(content)) {
+        crc ^= byte;
+        for (let i = 0; i < 8; i++) {
+          crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+        }
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
   },
 
   /*
@@ -190,7 +207,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       }
       const canvas = this.getChildControl('canvas');
       // the iframe is not loaded as long as it is excluded
-      canvas.show();
+      this.getChildControl('body').show();
       canvas.load(this._getPreviewUrl());
     },
 
@@ -250,8 +267,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     _onModified() {
       const file = this.getFile();
       const content = this.getCurrentContent();
-      // the worker calculates the hash that is needed to save the file
       this._workerWrapper.contentChanged(file, content);
+      // the worker needs some time to calculate the hash, but the content might be saved right now
+      file.setHash(cv.ui.manager.editor.Visual.getHash(content));
       file.setModified(content !== this._savedContent);
     },
 
@@ -375,6 +393,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (visible) {
         this.getChildControl('canvas').reveal(visible);
       }
+      this.getChildControl('properties').refresh();
       this._updateActions();
     },
 
@@ -418,7 +437,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
     // overridden
     _onReverted(elementChange) {
-      if (elementChange.getChangeType() === 'content') {
+      if (['content', 'group'].includes(elementChange.getChangeType())) {
         const element = elementChange.getElement();
         this._afterChange(element, element.getParent(), true);
       } else {
@@ -525,7 +544,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     // overridden
-    _prepareNewNode(node) {
+    _prepareNewNode(node, schemaElement) {
+      cv.ui.manager.editor.visual.ElementFields.initRequiredAttributes(node, schemaElement);
       if (node.nodeName === 'cv-page') {
         node.setAttribute('id', this._getUniqueId('page'));
       }
@@ -545,7 +565,68 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     _onCreated(element) {
       this.clearReDos();
       this._afterChange(element, element.getParent());
-      this.getChildControl('canvas').focusLayer();
+      if (this._hasProperties(element)) {
+        this.showProperties();
+      } else {
+        this.getChildControl('canvas').focusLayer();
+      }
+    },
+
+    // overridden
+    _editNewElement(element) {
+      return this._hasProperties(element) ? Promise.resolve(true) : super._editNewElement(element);
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {Boolean} false if the content of the element is edited as text
+     */
+    _hasProperties(element) {
+      return !element.getSchemaElement().isChildElementAllowed('*');
+    },
+
+    /**
+     * Let the user edit the selected element
+     */
+    showProperties() {
+      const properties = this.getChildControl('properties');
+      properties.show();
+      properties.focusFirst();
+    },
+
+    /**
+     * Change something in the config with the form next to the preview
+     * @param element {cv.ui.manager.model.XmlElement} page, group or widget that is edited
+     * @param callback {Function} does the changes
+     */
+    _changeProperties(element, callback) {
+      if (!this._isWriteable() || !this._root.getNode().contains(element.getNode())) {
+        return;
+      }
+      if (this._groupChanges(element, callback)) {
+        // the selection is not changed here, because the user might be selecting something else right now
+        this._onModified();
+        if (!this._updatePreview(element.getNode(), element.getParent().getNode(), true)) {
+          this._reloadPreview();
+        }
+        this._updateActions();
+      }
+      this.getChildControl('properties').refresh();
+    },
+
+    /**
+     * @param field {Map} see {@link cv.ui.manager.editor.visual.ElementFields}
+     * @param value {String|Map}
+     * @return {String|null} error message
+     */
+    _validateProperty(field, value) {
+      if (!cv.ui.manager.editor.visual.ElementFields.isValid(field, value)) {
+        return this.tr('This is not a valid value.');
+      }
+      if (field.name === 'id' && value && value !== field.value && this._getUniqueId(value) !== value) {
+        return this.tr('This ID is already used.');
+      }
+      return null;
     },
 
     // overridden
@@ -620,6 +701,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     */
 
     handleAction(actionName) {
+      // e.g. when the user saves the file while typing
+      this.getChildControl('properties').flush();
       if (this._editing) {
         // the form is responsible as long as it is open
         super.handleAction(actionName);
@@ -631,7 +714,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           break;
 
         case 'edit':
-          this._onEdit();
+          if (this.getSelected() && this._hasProperties(this.getSelected())) {
+            this.showProperties();
+          } else {
+            this._onEdit();
+          }
           break;
 
         case 'duplicate':
@@ -711,6 +798,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         }
       }
       this.getChildControl('canvas').setSelected(element ? element.getNode() : null);
+      this.getChildControl('properties').setElement(element);
       this._updateActions();
     },
 
@@ -772,7 +860,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
     _showMessage(message) {
       this.getChildControl('message').set({ value: message, visibility: 'visible' });
-      this.getChildControl('canvas').exclude();
+      this.getChildControl('body').exclude();
     },
 
     _onCanvasReady() {
@@ -801,7 +889,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const [action, type] = id.split('-');
       if (type === 'button' && ACTIONS[action]) {
         const { label, icon } = ACTIONS[action];
-        control = new qx.ui.toolbar.Button(label, cv.theme.dark.Images.getIcon(icon, 18));
+        control = new qx.ui.toolbar.Button(label.translate(), cv.theme.dark.Images.getIcon(icon, 18));
         control.setEnabled(false);
         control.addListener('execute', () => this.handleAction(action));
         return control;
@@ -838,7 +926,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
               control.addSeparator();
             } else {
               const { label, icon } = ACTIONS[name];
-              const button = new qx.ui.menu.Button(label, cv.theme.dark.Images.getIcon(icon, 18));
+              const button = new qx.ui.menu.Button(label.translate(), cv.theme.dark.Images.getIcon(icon, 18));
               button.setUserData('action', name);
               button.addListener('execute', () => this.handleAction(name));
               control.add(button);
@@ -863,8 +951,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             this._showMessage(this.tr('The preview of this configuration could not be loaded.'))
           );
           control.addListener('select', ev => {
-            // clicks inside of the iframe do not close it
-            this.getChildControl('menu').exclude();
+            // clicks inside of the iframe do not close them
+            qx.ui.menu.Manager.getInstance().hideAll();
+            qx.ui.popup.Manager.getInstance().hideAll();
             this.setSelected(this._getXmlElement(ev.getData()));
           });
           control.addListener('menu', ev => this._openMenu(ev.getData()));
@@ -873,8 +962,41 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             this.move(node, target, position);
           });
           control.addListener('action', ev => this.handleAction(ev.getData()));
+          break;
+
+        case 'body':
+          control = new qx.ui.container.Composite(new qx.ui.layout.HBox());
+          control.add(this.getChildControl('canvas'), { flex: 1 });
+          control.add(this.getChildControl('properties'));
           this._add(control, { flex: 1 });
           break;
+
+        case 'properties': {
+          const { ElementFields, PropertyPanel } = cv.ui.manager.editor.visual;
+          control = new PropertyPanel();
+          control.set({
+            attributeDefinition: this._getAttributeFormDefinition.bind(this),
+            validator: this._validateProperty.bind(this)
+          });
+          control.addListener('change', ev => {
+            const { field, value } = ev.getData();
+            this._changeProperties(field.element, () => ElementFields.setValue(field, value));
+          });
+          control.addListener('remove', ev => {
+            const field = ev.getData();
+            this._changeProperties(field.element, () => ElementFields.remove(field));
+          });
+          control.addListener('addAddress', ev => {
+            const element = control.getElement();
+            this._changeProperties(element, () => ElementFields.addAddress(element, ev.getData()));
+          });
+          control.addListener('edit', ev => this._onEdit(null, ev.getData().child));
+          control.addListener('close', () => {
+            control.exclude();
+            this.getChildControl('canvas').focusLayer();
+          });
+          break;
+        }
       }
 
       return control || super._createChildControlImpl(id);

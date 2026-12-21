@@ -1,0 +1,614 @@
+/* ElementFields.js
+ *
+ * copyright (c) 2026, Christian Mayer and the CometVisu contributors.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 3 of the License, or (at your option)
+ * any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation, Inc.,
+ * 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA
+ */
+
+/**
+ * Describes everything that can be changed in a page, group or widget as a simple list of fields. That includes the
+ * child elements a widget is filled with (texts, icon and addresses), so that the user does not have to know them.
+ *
+ * The fields are derived from the XML schema. All of them are maps with the keys:
+ * <ul>
+ *   <li>id {String} unique and still the same after other fields have been changed</li>
+ *   <li>type {String} one of 'attribute', 'text', 'icon', 'address' or 'element'</li>
+ *   <li>section {String} one of 'general', 'addresses' or 'advanced'</li>
+ *   <li>label {String} and help {String}</li>
+ *   <li>value {String|Map} what is currently configured, empty if there is nothing</li>
+ *   <li>element {cv.ui.manager.model.XmlElement} the page, group or widget</li>
+ *   <li>child {cv.ui.manager.model.XmlElement|null} the child element, null if it does not exist yet</li>
+ *   <li>removable {Boolean} true if the child element can be removed</li>
+ * </ul>
+ *
+ * @since 0.13.0
+ */
+qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
+  type: 'static',
+
+  /*
+  ***********************************************
+    STATICS
+  ***********************************************
+  */
+  statics: {
+    // content of an address, that is not configured yet. It must not be empty.
+    NO_ADDRESS: '-',
+
+    TRANSLATION: /^tr\('([^']+)'\)$/,
+
+    TEXT_ELEMENTS: ['span', 'label'],
+
+    // everything else is shown as advanced setting
+    GENERAL_ATTRIBUTES: ['name', 'title', 'icon', 'href', 'src', 'open', 'size'],
+
+    // slots that are not listed in the schema
+    SLOTS: {
+      'cv-link': { span: ['label'] }
+    },
+
+    // slots that most users do not need
+    ADVANCED_SLOTS: ['tileAddress', 'popup-title'],
+
+    // attributes a new address needs to work as expected
+    ADDRESS_DEFAULTS: {
+      downAddress: { mode: 'write', value: '1' },
+      stopAddress: { mode: 'write', value: '1' },
+      upAddress: { mode: 'write', value: '0' },
+      positionAddress: { mode: 'read' },
+      titleAddress: { mode: 'read' },
+      subtitleAddress: { mode: 'read' },
+      previousAddress: { mode: 'write', value: '0' },
+      nextAddress: { mode: 'write', value: '1' },
+      playTimeAddress: { mode: 'read', target: 'progress' },
+      durationAddress: { mode: 'read', target: 'store:duration' },
+      measuredTemperatureAddress: { mode: 'read' },
+      liveUpdateAddress: { mode: 'read' },
+      tileAddress: { mode: 'read' }
+    },
+
+    // widgets that only show the value of their address
+    READ_ONLY_WIDGETS: ['cv-info', 'cv-status', 'cv-small-status', 'cv-status-chart', 'cv-energy'],
+
+    LABELS: {
+      // slots
+      primaryLabel: qx.locale.Manager.tr('Title'),
+      secondaryLabel: qx.locale.Manager.tr('Subtitle'),
+      label: qx.locale.Manager.tr('Title'),
+      title: qx.locale.Manager.tr('Title'),
+      'popup-title': qx.locale.Manager.tr('Title of the popup'),
+      unit: qx.locale.Manager.tr('Unit'),
+      value: qx.locale.Manager.tr('Icon for the value'),
+      icon: qx.locale.Manager.tr('Icon'),
+      'value-component': qx.locale.Manager.tr('Icon'),
+      address: qx.locale.Manager.tr('Address'),
+      tileAddress: qx.locale.Manager.tr('Address for the whole tile'),
+      switchAddress: qx.locale.Manager.tr('On/Off'),
+      brightnessAddress: qx.locale.Manager.tr('Brightness'),
+      downAddress: qx.locale.Manager.tr('Down'),
+      stopAddress: qx.locale.Manager.tr('Stop'),
+      upAddress: qx.locale.Manager.tr('Up'),
+      positionAddress: qx.locale.Manager.tr('Position'),
+      hvacAddress: qx.locale.Manager.tr('Operating mode'),
+      temperatureAddress: qx.locale.Manager.tr('Target temperature'),
+      measuredTemperatureAddress: qx.locale.Manager.tr('Measured temperature'),
+      liveUpdateAddress: qx.locale.Manager.tr('Live update of the chart'),
+      titleAddress: qx.locale.Manager.tr('Title of the song'),
+      subtitleAddress: qx.locale.Manager.tr('Album / Artist'),
+      previousAddress: qx.locale.Manager.tr('Previous'),
+      playPauseAddress: qx.locale.Manager.tr('Play / Pause'),
+      playTimeAddress: qx.locale.Manager.tr('Play time'),
+      durationAddress: qx.locale.Manager.tr('Duration'),
+      nextAddress: qx.locale.Manager.tr('Next'),
+      volumeAddress: qx.locale.Manager.tr('Volume'),
+      'pv-power': qx.locale.Manager.tr('Power of the PV system'),
+      'grid-power': qx.locale.Manager.tr('Power of the grid'),
+      'battery-power': qx.locale.Manager.tr('Power of the battery'),
+      'battery-other': qx.locale.Manager.tr('Other value of the battery'),
+      'charger-power': qx.locale.Manager.tr('Power of the charger'),
+      'heatpump-power': qx.locale.Manager.tr('Power of the heat pump'),
+      'consumer-power': qx.locale.Manager.tr('Power of other consumers'),
+      'house-power': qx.locale.Manager.tr('Power of the house')
+    },
+
+    ATTRIBUTE_LABELS: {
+      name: qx.locale.Manager.tr('Name'),
+      title: qx.locale.Manager.tr('Title'),
+      icon: qx.locale.Manager.tr('Icon'),
+      href: qx.locale.Manager.tr('Link'),
+      src: qx.locale.Manager.tr('Source'),
+      open: qx.locale.Manager.tr('Show content'),
+      size: qx.locale.Manager.tr('Size')
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement} page, group or widget
+     * @return {Map[]} the fields in the order they should be shown
+     */
+    getFields(element) {
+      element.load();
+      const fields = [];
+      const isContainer = cv.ui.manager.editor.visual.SourceMap.isContainer(element.getNode());
+      const children = element
+        .getChildren()
+        .toArray()
+        .filter(child => child.isElement());
+      const handled = new Set();
+
+      if (!isContainer) {
+        fields.push(...this.__getOwnText(element, children));
+        for (const name of this.TEXT_ELEMENTS) {
+          fields.push(...this.__getSlotFields('text', element, name, children, handled));
+        }
+        fields.push(...this.__getSlotFields('icon', element, 'cv-icon', children, handled));
+        fields.push(...this.__getAddressFields(element, children, handled));
+      }
+      fields.push(...this.__getAttributeFields(element));
+      if (!isContainer) {
+        // e.g. the content of a popup, or everything inside of a chart
+        children
+          .filter(child => !handled.has(child))
+          .forEach((child, index) => {
+            fields.push({
+              id: 'element:' + index,
+              type: 'element',
+              section: 'advanced',
+              label: child.getName(),
+              help: child.getSchemaElement().getDocumentation().join('<br/>'),
+              value: child.getDisplayName().replace(/ \*$/, ''),
+              element,
+              child,
+              removable: child.isDeletable()
+            });
+          });
+      }
+      return fields;
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement} widget
+     * @return {String[]} slots another address can be added to
+     */
+    getAddableAddresses(element) {
+      if (
+        cv.ui.manager.editor.visual.SourceMap.isContainer(element.getNode()) ||
+        !element.isEditable() ||
+        !this.__isAddable(element, 'cv-address')
+      ) {
+        return [];
+      }
+      return this.__getSlots(element, 'cv-address');
+    },
+
+    /**
+     * @param slot {String}
+     * @return {String} name that can be shown to the user
+     */
+    getSlotLabel(slot) {
+      return this.LABELS[slot] ? this.__translate(this.LABELS[slot]) : slot;
+    },
+
+    __getTranslationHelp() {
+      return qx.locale.Manager.tr(
+        'The visu shows the translation of this text. If you enter a text without a translation, it is shown as it is.'
+      ).toString();
+    },
+
+    // the language might not have been known yet when this class was loaded
+    __translate(text) {
+      return text.translate().toString();
+    },
+
+    /**
+     * Apply the value of a field to the config
+     * @param field {Map}
+     * @param value {String|Map} addresses have a map with some of the keys address, transform and mode
+     */
+    setValue(field, value) {
+      if (field.attribute) {
+        const translate = field.translated && this.__isTranslationKey(field.element, value);
+        field.element.setAttributes({ [field.name]: translate ? `tr('${value}')` : value });
+        return;
+      }
+      switch (field.type) {
+        case 'text':
+          this.__setText(field, value);
+          break;
+        case 'icon':
+          this.__setIcon(field, value);
+          break;
+        case 'address':
+          this.__setAddress(field, value);
+          break;
+      }
+    },
+
+    /**
+     * @param field {Map}
+     * @param value {String|Map} see {@link #setValue}
+     * @return {Boolean} true if the schema allows this value
+     */
+    isValid(field, value) {
+      if (field.attribute) {
+        return field.attribute.isValueValid(value);
+      }
+      if (field.type === 'address') {
+        const schemaElement = field.child
+          ? field.child.getSchemaElement()
+          : field.element.getSchemaElement().getSchemaElementForElementName('cv-address');
+        return !value.address || schemaElement.isValueValid(value.address);
+      }
+      return field.type !== 'icon' || !/\s/.test(value);
+    },
+
+    /**
+     * Remove the child element of a field
+     * @param field {Map}
+     */
+    remove(field) {
+      if (field.child && field.child.isDeletable()) {
+        field.child.remove();
+      }
+    },
+
+    /**
+     * Add another address that is not configured yet
+     * @param element {cv.ui.manager.model.XmlElement} widget
+     * @param slot {String|null}
+     * @return {cv.ui.manager.model.XmlElement|null}
+     */
+    addAddress(element, slot) {
+      return this.__createChild(
+        element,
+        'cv-address',
+        Object.assign({ slot }, this.getAddressDefaults(element, slot)),
+        this.NO_ADDRESS
+      );
+    },
+
+    getAddressDefaults(element, slot) {
+      const defaults = this.ADDRESS_DEFAULTS[slot];
+      if (defaults) {
+        return defaults;
+      }
+      return this.READ_ONLY_WIDGETS.includes(element.getName()) ? { mode: 'read' } : {};
+    },
+
+    /**
+     * Set all required attributes that have a fixed list of values, e.g. the slot of an address. New elements would be
+     * invalid without them.
+     * @param node {Element} new element
+     * @param schemaElement {cv.ui.manager.model.schema.Element}
+     */
+    initRequiredAttributes(node, schemaElement) {
+      for (const [name, attribute] of Object.entries(schemaElement.getAllowedAttributes())) {
+        if (!attribute.isOptional() && !node.hasAttribute(name)) {
+          const [first] = attribute.getEnumeration();
+          if (first) {
+            node.setAttribute(name, first);
+          }
+        }
+      }
+      for (const child of node.children) {
+        const childSchema = schemaElement.getSchemaElementForElementName(child.nodeName);
+        if (childSchema) {
+          this.initRequiredAttributes(child, childSchema);
+        }
+      }
+    },
+
+    /*
+    ***********************************************
+      READ
+    ***********************************************
+    */
+
+    // Texts, headings and icons have their content directly inside of the element
+    __getOwnText(element, children) {
+      if (element.getName() === 'cv-address') {
+        return [this.__getAddressField(element, element, null, this.getSlotLabel('address'), 0)];
+      }
+      const isIcon = element.getName() === 'cv-icon';
+      if (!isIcon && (!element.getSchemaElement().isTextContentAllowed() || children.length > 0)) {
+        return [];
+      }
+      return [
+        {
+          id: isIcon ? 'icon' : 'text',
+          type: isIcon ? 'icon' : 'text',
+          section: 'general',
+          label: isIcon ? this.getSlotLabel('icon') : '' + qx.locale.Manager.tr('Text'),
+          help: '',
+          value: isIcon ? this.__getIcon(element) : element.getNode().textContent.trim(),
+          translated: element.getAttribute('tr') === 'true',
+          element,
+          child: element,
+          removable: false
+        }
+      ];
+    },
+
+    // One field for every slot, no matter if it is filled
+    __getSlotFields(type, element, name, children, handled) {
+      const fields = [];
+      const existing = children.filter(child => child.getName() === name);
+      const slots = this.__getSlots(element, name);
+      for (const slot of slots) {
+        if (type === 'text' && slot === 'value') {
+          // it is filled with the value of the address
+          continue;
+        }
+        const child = existing.find(child => (child.getAttribute('slot') || slots[0]) === slot);
+        if (!child) {
+          if (!this.__isAddable(element, name) || this.__isSlotUsed(children, slot)) {
+            continue;
+          }
+        } else if (type === 'text' && child.getNode().firstElementChild) {
+          // contains more than a simple text
+          continue;
+        }
+        handled.add(child);
+        const translated = !!child && child.getAttribute('tr') === 'true';
+        fields.push({
+          id: name + ':' + slot,
+          type,
+          section: this.ADVANCED_SLOTS.includes(slot) ? 'advanced' : 'general',
+          label: this.getSlotLabel(slot),
+          help: translated ? this.__getTranslationHelp() : '',
+          value: child ? (type === 'icon' ? this.__getIcon(child) : child.getNode().textContent.trim()) : '',
+          translated,
+          element,
+          child: child || null,
+          name,
+          slot,
+          removable: !!child && child.isDeletable()
+        });
+      }
+      return fields;
+    },
+
+    __getAddressFields(element, children, handled) {
+      const fields = [];
+      const existing = children.filter(child => child.getName() === 'cv-address');
+      const slots = this.__getSlots(element, 'cv-address');
+      if (slots.length === 0) {
+        if (existing.length === 0 && !this.__isAddable(element, 'cv-address')) {
+          return fields;
+        }
+        // the address is not used for a slot
+        slots.push(null);
+      }
+      for (const slot of slots) {
+        const addresses = existing.filter(child => !handled.has(child) && (!slot || child.getAttribute('slot') === slot));
+        if (addresses.length === 0) {
+          if (this.ADVANCED_SLOTS.includes(slot) || !this.__isAddable(element, 'cv-address')) {
+            // it still can be added, but most users do not need it
+            continue;
+          }
+          addresses.push(null);
+        }
+        addresses.forEach((child, index) => {
+          handled.add(child);
+          let label = this.getSlotLabel(slot || 'address');
+          if (addresses.length > 1) {
+            label += ' ' + (index + 1);
+          }
+          fields.push(this.__getAddressField(element, child, slot, label, index));
+        });
+      }
+      return fields;
+    },
+
+    __getAddressField(element, child, slot, label, index) {
+      const address = child ? child.getNode().textContent.trim() : '';
+      return {
+        id: 'cv-address:' + (slot || '') + ':' + index,
+        type: 'address',
+        section: 'addresses',
+        label,
+        help: '',
+        value: {
+          address: address === this.NO_ADDRESS ? '' : address,
+          transform: (child && child.getAttribute('transform')) || '',
+          mode: (child && child.getAttribute('mode')) || 'readwrite'
+        },
+        element,
+        child,
+        slot,
+        removable: !!child && child !== element && child.isDeletable()
+      };
+    },
+
+    __getAttributeFields(element) {
+      const attributes = element.getSchemaElement().getAllowedAttributes();
+      const names = Object.keys(attributes).filter(name => name !== 'slot');
+      const general = this.GENERAL_ATTRIBUTES.filter(name => names.includes(name));
+      return general.concat(names.filter(name => !general.includes(name))).map(name => {
+        let value = element.getAttribute(name) || '';
+        const translation = general.includes(name) && value.match(this.TRANSLATION);
+        if (translation) {
+          value = translation[1];
+        } else if (name === 'open') {
+          // a group is also open with the value "false"
+          value = element.getNode().hasAttribute(name) ? 'true' : '';
+        }
+        return {
+          id: '@' + name,
+          type: name === 'icon' ? 'icon' : 'attribute',
+          section: general.includes(name) ? 'general' : 'advanced',
+          label: this.ATTRIBUTE_LABELS[name] ? this.__translate(this.ATTRIBUTE_LABELS[name]) : name,
+          help: (translation ? [this.__getTranslationHelp()] : attributes[name].getDocumentation()).join('<br/>'),
+          value,
+          translated: !!translation,
+          element,
+          name,
+          attribute: attributes[name]
+        };
+      });
+    },
+
+    __getSlots(element, name) {
+      const schemaElement = element.getSchemaElement();
+      const child = schemaElement.isChildElementAllowed(name) && schemaElement.getSchemaElementForElementName(name);
+      if (!child) {
+        return [];
+      }
+      const { slot } = child.getAllowedAttributes();
+      const slots = slot ? slot.getEnumeration() : [];
+      return slots.length > 0 ? slots.slice() : ((this.SLOTS[element.getName()] || {})[name] || []).slice();
+    },
+
+    __isSlotUsed(children, slot) {
+      return children.some(child => child.getAttribute('slot') === slot);
+    },
+
+    // returns true if another child with this name can be added
+    __isAddable(element, name) {
+      if (!element.getAddableChildren().includes(name)) {
+        return false;
+      }
+      // it might be an alternative to another element that already exists
+      const alternatives = element.getSchemaElement().getAlternatives(name);
+      return !Array.from(element.getNode().children).some(node => alternatives.includes(node.nodeName));
+    },
+
+    __getIcon(element) {
+      const node = element.getNode();
+      return (
+        node.textContent.trim() ||
+        Array.from(node.classList).find(name => /^(ri|knxuf)-/.test(name)) ||
+        ''
+      );
+    },
+
+    /*
+    ***********************************************
+      WRITE
+    ***********************************************
+    */
+
+    // returns the new child element, null if it is not allowed
+    __createChild(element, name, attributes, text) {
+      const document = element.getNode().ownerDocument;
+      const schemaElement = element.getSchemaElement().getSchemaElementForElementName(name);
+      const node = document.createElement(name);
+      for (const [key, value] of Object.entries(attributes)) {
+        if (value) {
+          node.setAttribute(key, value);
+        }
+      }
+      node.appendChild(document.createTextNode(text));
+      const child = new cv.ui.manager.model.XmlElement(node, schemaElement, element.getEditor(), element);
+      child.load();
+      return element.insertChild(child, -1, false, 'added') ? child : null;
+    },
+
+    __setText(field, value) {
+      const { element, child } = field;
+      if (!child) {
+        if (value) {
+          this.__createChild(element, field.name, { slot: field.slot }, value);
+        }
+      } else if (!value && field.removable) {
+        child.remove();
+      } else {
+        this.__setContent(child, value);
+        if (field.translated && !this.__isTranslationKey(element, value)) {
+          child.setAttributes({ tr: '' });
+        }
+      }
+    },
+
+    __setIcon(field, value) {
+      const { element, child } = field;
+      if (!child) {
+        if (value) {
+          this.__createChild(element, 'cv-icon', { slot: field.slot }, value);
+        }
+      } else if (!value && field.removable) {
+        child.remove();
+      } else {
+        const classes = Array.from(child.getNode().classList);
+        const others = classes.filter(name => !/^(ri|knxuf)-/.test(name));
+        if (others.length !== classes.length) {
+          // the content is used from now on
+          child.setAttributes({ class: others.join(' ') });
+        }
+        this.__setContent(child, value);
+      }
+    },
+
+    __setAddress(field, value) {
+      let child = field.child;
+      const { address, transform, mode } = value;
+      if (!child) {
+        if (!address) {
+          return;
+        }
+        child = this.addAddress(field.element, field.slot);
+        if (!child) {
+          return;
+        }
+      }
+      const attributes = {};
+      if (transform !== undefined) {
+        attributes.transform = transform;
+      }
+      if (mode !== undefined) {
+        attributes.mode = mode;
+      }
+      if (Object.keys(attributes).length > 0) {
+        child.setAttributes(attributes);
+      }
+      if (address !== undefined) {
+        this.__setContent(child, address || this.NO_ADDRESS);
+      }
+    },
+
+    // Replace the text of an element that has no other child elements
+    __setContent(element, value) {
+      element.load();
+      const texts = element
+        .getChildren()
+        .toArray()
+        .filter(child => child.isTextNode());
+      const [first] = texts.splice(0, 1);
+      texts.forEach(text => text.remove());
+      if (first) {
+        if (value) {
+          first.load();
+          first.setAttributes({ [first.getName()]: value });
+        } else {
+          first.remove();
+        }
+      } else if (value) {
+        const text = new cv.ui.manager.model.XmlElement(
+          element.getNode().ownerDocument.createTextNode(value),
+          element.getSchemaElement(),
+          element.getEditor(),
+          element
+        );
+        text.load();
+        element.insertChild(text, element.getChildren().length, false, 'added');
+      }
+    },
+
+    // returns true if this config contains a translation for that key
+    __isTranslationKey(element, key) {
+      const translations = element.getNode().ownerDocument.querySelectorAll('cv-translations tr');
+      return Array.from(translations).some(node => node.getAttribute('key') === key);
+    }
+  }
+});

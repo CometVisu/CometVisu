@@ -1,0 +1,255 @@
+/*
+ * Copyright (c) 2026, Christian Mayer and the CometVisu contributors.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 3 of the License, or (at your option)
+ * any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation, Inc.,
+ * 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA
+ */
+
+describe('testing the fields of the visual editor', () => {
+  const CONFIG = `<config>
+  <cv-meta>
+    <cv-translations><language name="de"><tr key="Kitchen">Küche</tr><tr key="Light">Licht</tr></language></cv-translations>
+  </cv-meta>
+  <main>
+    <cv-page id="start" name="tr('Kitchen')">
+      <cv-group name="One" open="false"/>
+      <cv-switch mapping="OnOff">
+        <cv-address slot="address" transform="DPT:1.001">1/4/0</cv-address>
+        <cv-address slot="address" mode="read">1/4/1</cv-address>
+        <cv-icon slot="icon" class="ri-home-line big"/>
+        <span slot="primaryLabel" tr="true">Light</span>
+      </cv-switch>
+      <cv-shutter><cv-address slot="upAddress">-</cv-address><span slot="primaryLabel">Shutter</span></cv-shutter>
+      <cv-small-status><label slot="label">Text</label><cv-address slot="address">1/4/0</cv-address></cv-small-status>
+      <cv-info><cv-address slot="address">1/4/0</cv-address><cv-round-progress slot="value-component"/></cv-info>
+      <cv-link href="#"><cv-icon slot="icon">ri-link</cv-icon><span slot="label">Link</span></cv-link>
+      <h1>Heading</h1>
+    </cv-page>
+  </main>
+</config>`;
+  let schema;
+  let root;
+  let Fields;
+
+  beforeAll(async () => {
+    await cv.TemplateEngine.getInstance().loadParts(['manager']);
+    // still running after the tests, when its elements are already removed
+    spyOn(qx.bom.webfonts.Validator.prototype, 'validate');
+    qx.theme.manager.Meta.getInstance().setTheme(cv.theme.Dark);
+    Fields = cv.ui.manager.editor.visual.ElementFields;
+    schema = new cv.ui.manager.model.Schema('/source/resource/visu_config_tile.xsd');
+    const loadXml = schema.loadXml;
+    schema.loadXml = path => loadXml.call(schema, '/source/' + path);
+    await new Promise(resolve => {
+      schema.onLoaded(resolve);
+    });
+  });
+
+  beforeEach(() => {
+    const node = qx.xml.Document.fromString(CONFIG).documentElement;
+    root = new cv.ui.manager.model.XmlElement(node, schema.getElementNode('config'));
+  });
+
+  const get = name => {
+    const find = element => {
+      element.load();
+      for (const child of element.getChildren().toArray()) {
+        const found = child.getName() === name ? child : find(child);
+        if (found) {
+          return found;
+        }
+      }
+      return null;
+    };
+    return find(root);
+  };
+  const fields = element => {
+    const map = {};
+    Fields.getFields(element).forEach(field => {
+      map[field.id] = field;
+    });
+    return map;
+  };
+  const xml = element => element.getNode().outerHTML.replace(/>\s+</g, '><');
+
+  it('should list the content of a widget', () => {
+    const list = Fields.getFields(get('cv-switch'));
+
+    expect(list.filter(field => field.section !== 'advanced').map(field => field.id)).toEqual([
+      'span:primaryLabel',
+      'span:secondaryLabel',
+      'cv-icon:icon',
+      'cv-address:address:0',
+      'cv-address:address:1',
+      '@size'
+    ]);
+    const map = fields(get('cv-switch'));
+
+    expect(map['span:primaryLabel'].value).toBe('Light');
+    expect(map['span:secondaryLabel'].value).toBe('');
+    expect(map['cv-icon:icon'].value).toBe('ri-home-line');
+    expect(map['cv-address:address:0'].value).toEqual({
+      address: '1/4/0',
+      transform: 'DPT:1.001',
+      mode: 'readwrite'
+    });
+
+    expect(map['cv-address:address:1'].value.mode).toBe('read');
+    expect(map['@mapping'].section).toBe('advanced');
+  });
+
+  it('should only offer what is allowed', () => {
+    // either icons or labels
+    expect(fields(get('cv-small-status'))['cv-icon:icon']).toBeUndefined();
+    // the slot is already used by something else, that is still listed
+    const info = fields(get('cv-info'));
+
+    expect(info['cv-icon:value-component']).toBeUndefined();
+    expect(info['element:0'].child.getName()).toBe('cv-round-progress');
+
+    // there is only one slot, but the schema does not know its name
+    expect(fields(get('cv-link'))['span:label'].value).toBe('Link');
+    // elements inside of a page are not part of the page
+    expect(Fields.getFields(get('cv-page')).every(field => field.id.startsWith('@'))).toBeTrue();
+    expect(Fields.getAddableAddresses(get('cv-page'))).toEqual([]);
+    expect(Fields.getAddableAddresses(get('cv-shutter'))).toContain('tileAddress');
+  });
+
+  it('should add and remove child elements', () => {
+    const element = get('cv-shutter');
+    Fields.setValue(fields(element)['span:secondaryLabel'], 'Kitchen');
+    Fields.setValue(fields(element)['cv-address:downAddress:0'], { address: '1/2/3', transform: 'DPT:1.008' });
+
+    expect(xml(element)).toBe(
+      '<cv-shutter><cv-address slot="upAddress">-</cv-address>' +
+        '<cv-address slot="downAddress" mode="write" value="1" transform="DPT:1.008">1/2/3</cv-address>' +
+        '<span slot="primaryLabel">Shutter</span><span slot="secondaryLabel">Kitchen</span></cv-shutter>'
+    );
+    // not configured yet
+    expect(fields(element)['cv-address:upAddress:0'].value.address).toBe('');
+
+    Fields.setValue(fields(element)['span:secondaryLabel'], '');
+    Fields.remove(fields(element)['cv-address:downAddress:0']);
+
+    expect(xml(element)).toBe(
+      '<cv-shutter><cv-address slot="upAddress">-</cv-address><span slot="primaryLabel">Shutter</span></cv-shutter>'
+    );
+    // at least one is required
+    expect(fields(element)['cv-address:upAddress:0'].removable).toBeFalse();
+    Fields.setValue(fields(element)['cv-address:upAddress:0'], { address: '' });
+
+    expect(element.getNode().querySelector('cv-address').textContent).toBe('-');
+  });
+
+  it('should change icons that are configured in different ways', () => {
+    const element = get('cv-switch');
+    Fields.setValue(fields(element)['cv-icon:icon'], 'ri-star-line');
+
+    expect(element.getNode().querySelector('cv-icon').outerHTML).toBe(
+      '<cv-icon slot="icon" class="big">ri-star-line</cv-icon>'
+    );
+    Fields.setValue(fields(element)['cv-icon:icon'], 'knxuf-light_light');
+
+    expect(fields(element)['cv-icon:icon'].value).toBe('knxuf-light_light');
+    Fields.setValue(fields(element)['cv-icon:icon'], '');
+
+    expect(element.getNode().querySelector('cv-icon')).toBeNull();
+  });
+
+  it('should keep translations as long as there is one', () => {
+    const element = get('cv-switch');
+    const label = element.getNode().querySelector('span');
+    Fields.setValue(fields(element)['span:primaryLabel'], 'Kitchen');
+
+    expect(label.getAttribute('tr')).toBe('true');
+    Fields.setValue(fields(element)['span:primaryLabel'], 'Something else');
+
+    expect(label.hasAttribute('tr')).toBeFalse();
+
+    const page = get('cv-page');
+
+    expect(fields(page)['@name'].value).toBe('Kitchen');
+    Fields.setValue(fields(page)['@name'], 'Light');
+
+    expect(page.getAttribute('name')).toBe('tr(\'Light\')');
+    Fields.setValue(fields(page)['@name'], 'Something else');
+
+    expect(page.getAttribute('name')).toBe('Something else');
+  });
+
+  it('should close groups by removing the attribute', () => {
+    const group = get('cv-group');
+
+    // the value is not relevant for the visu
+    expect(fields(group)['@open'].value).toBe('true');
+    Fields.setValue(fields(group)['@open'], '');
+
+    expect(group.getNode().hasAttribute('open')).toBeFalse();
+  });
+
+  it('should edit texts directly', () => {
+    const heading = get('h1');
+    Fields.setValue(fields(heading).text, 'New');
+
+    expect(xml(heading)).toBe('<h1>New</h1>');
+    Fields.setValue(fields(heading).text, '');
+    Fields.setValue(fields(heading).text, 'Again');
+
+    expect(xml(heading)).toBe('<h1>Again</h1>');
+  });
+
+  it('should validate addresses inside of widgets', () => {
+    const field = fields(get('cv-switch'))['cv-address:address:0'];
+
+    for (const address of ['1/2/3', 'Item_Name', 'topic/sub-topic/value', '{{ address }}', '']) {
+      expect(Fields.isValid(field, { address })).withContext(address).toBeTrue();
+    }
+
+    expect(Fields.isValid(field, { address: '1/2/3 ?' })).toBeFalse();
+    expect(Fields.isValid(fields(get('cv-switch'))['@size'], '1x1')).toBeTrue();
+    expect(Fields.isValid(fields(get('cv-switch'))['@size'], '9x9')).toBeFalse();
+  });
+
+  it('should validate numbers', () => {
+    const { delay } = fields(get('cv-switch'))['cv-address:address:0'].child.getSchemaElement().getAllowedAttributes();
+
+    expect(['1', '20', '+5'].every(value => delay.isValueValid(value))).toBeTrue();
+    expect(['0', '-1', '1.5', 'x'].some(value => delay.isValueValid(value))).toBeFalse();
+  });
+
+  it('should inherit everything from the type an element extends', () => {
+    const address = fields(get('cv-switch'))['cv-address:address:0'].child;
+
+    expect(Object.keys(address.getSchemaElement().getAllowedAttributes())).toEqual(
+      jasmine.arrayContaining(['slot', 'transform', 'mode', 'value', 'on', 'target'])
+    );
+    address.load();
+    address.validate();
+
+    expect(address.getInvalidMessage()).toBe('');
+    expect(address.isValid()).toBeTrue();
+    const icon = get('cv-icon');
+    icon.load();
+    icon.validate();
+
+    // this icon has no text, that is also allowed
+    expect(icon.getInvalidMessage()).toBe('');
+    const { child } = fields(get('cv-link'))['cv-icon:icon'];
+    child.load();
+    const text = child.getChildren().getItem(0);
+    text.load();
+
+    expect(text.getText()).toBe('ri-link');
+  });
+});
