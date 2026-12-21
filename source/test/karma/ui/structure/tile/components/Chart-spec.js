@@ -3114,6 +3114,49 @@ describe('testing the <cv-chart> component of the tile structure', () => {
     });
   });
 
+  describe('testing re-connecting the element', () => {
+    it('should keep its content and not create it again', async function() {
+      const element = this.createTileWidgetWithComponent('cv-chart', {}, '<dataset src="demo://test" title="Test"></dataset>');
+      await wait();
+      const instance = element._instance;
+      instance._renderChart([{key: 'demo://test', src: 'demo://test', time: 1000, value: 1}, {key: 'demo://test', src: 'demo://test', time: 2000, value: 2}]);
+      instance._loaded = Date.now();
+      const data = instance.data;
+      const parent = element.parentElement;
+
+      for (let i = 0; i < 2; i++) {
+        element.remove();
+        parent.appendChild(element);
+        await wait();
+      }
+
+      expect(element.querySelectorAll(':scope > svg').length).toBe(1);
+      expect(element.querySelectorAll(':scope > .tooltip').length).toBe(1);
+      expect(instance.data).toBe(data);
+
+      // the tooltip is shown after a delay of 500ms
+      element.querySelector(':scope > svg').dispatchEvent(new PointerEvent('pointerenter'));
+      await wait(600);
+
+      expect(element.querySelector(':scope > .tooltip').textContent).not.toBe('');
+    });
+
+    it('should load the data when that was cancelled by removing the element', async function() {
+      const element = this.createTileWidgetWithComponent('cv-chart', {}, '');
+      await wait();
+      const instance = element._instance;
+      const parent = element.parentElement;
+      instance._loaded = false;
+      instance.setVisible(true);
+      const refresh = spyOn(instance, 'refresh');
+      element.remove();
+      parent.appendChild(element);
+      await wait(20);
+
+      expect(refresh).toHaveBeenCalled();
+    });
+  });
+
   describe('testing multiTimeFormat variations', () => {
     it('should format seconds correctly', async function() {
       const element = this.createTileWidgetWithComponent('cv-chart', {}, '');

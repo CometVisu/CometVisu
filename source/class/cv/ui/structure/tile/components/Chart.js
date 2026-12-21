@@ -186,6 +186,8 @@ qx.Class.define('cv.ui.structure.tile.components.Chart', {
     _loaded: null,
     _datasets: null,
     _initializing: null,
+    // true when the content of the chart (svg, datasets, axes...) has been created
+    __contentCreated: false,
     _navigationEnabled: null,
     __toolTipTimer: null,
     __showTooltip: false,
@@ -223,13 +225,20 @@ qx.Class.define('cv.ui.structure.tile.components.Chart', {
     async _init() {
       this._checkEnvironment();
 
-      this._initializing = true;
+      if (!this.__contentCreated) {
+        this._initializing = true;
+      }
 
       const element = this._element;
       await cv.ui.structure.tile.components.Chart.JS_LOADED;
       if (this.isDisposed()) {
         return;
       }
+      if (this.__contentCreated) {
+        this.__onReconnected();
+        return;
+      }
+      this.__contentCreated = true;
       this._id = cv.ui.structure.tile.components.Chart.ChartCounter++;
       
       this.setXAxis(new cv.ui.structure.tile.components.chart.XAxis(this));
@@ -484,6 +493,29 @@ qx.Class.define('cv.ui.structure.tile.components.Chart', {
           // cancel event here
           ev.stopPropagation();
         });
+      }
+    },
+
+    /**
+     * The element has been removed from the document and added again (e.g. moved to another parent).
+     * The content still exists and must not be created a second time.
+     */
+    __onReconnected() {
+      if (!this.isConnected()) {
+        return;
+      }
+      this.__updateTitle();
+      const localeManager = qx.locale.Manager.getInstance();
+      localeManager.removeListener('changeLocale', this._onLocaleChanged, this);
+      localeManager.addListener('changeLocale', this._onLocaleChanged, this);
+      if (!this._loaded) {
+        // loading might have been cancelled when the element was removed
+        if (this.isVisible()) {
+          this.refresh();
+        } else {
+          // refresh as soon as it becomes visible
+          this._lastRefresh = null;
+        }
       }
     },
 
