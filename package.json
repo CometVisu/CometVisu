@@ -48,7 +48,7 @@
     "libraryVersionTile": 1
   },
   "devDependencies": {
-    "@openapitools/openapi-generator-cli": "^2.42.2",
+    "@openapitools/openapi-generator-cli": "^2.44.1",
     "@rollup/plugin-terser": "^1.0.0",
     "@playwright/test": "^1.60.0",
     "@prettier/plugin-php": "^0.26.0",
