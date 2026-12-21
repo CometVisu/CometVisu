@@ -117,4 +117,34 @@ describe('testing the <cv-address-group> element of the tile structure', () => {
     expect(group.getValue()).toEqual(3);
     expect(group.fireStateUpdate).toHaveBeenCalledWith('address-group_0', 3);
   });
+
+  it('should not keep the old value when there is no valid result', () => {
+    const group = createAddressGroup('/', 6, 3);
+
+    expect(group.getValue()).toEqual(2);
+
+    cv.data.Model.getInstance().onUpdate('val2', 0);
+
+    expect(group.getValue()).toBeNull();
+    expect(group.fireStateUpdate.calls.mostRecent().args).toEqual(['address-group_0', null, true]);
+
+    cv.data.Model.getInstance().onUpdate('val2', 2);
+
+    expect(group.getValue()).toEqual(3);
+  });
+
+  it('should show a placeholder when already the first result is invalid', function() {
+    const element = this.createTileWidgetWithComponent('cv-value', { format: '%d%%' },
+      '<label class="value"></label><cv-address-group operator="/">' +
+      '<cv-address transform="OH:number">first1</cv-address><cv-address transform="OH:number">first2</cv-address></cv-address-group>');
+    const model = cv.data.Model.getInstance();
+    model.onUpdate('first1', '0');
+    model.onUpdate('first2', '0');
+
+    expect(element.querySelector('label').textContent).toBe('\u2013');
+
+    model.onUpdate('first2', '4');
+
+    expect(element.querySelector('label').textContent).toBe('0%');
+  });
 });

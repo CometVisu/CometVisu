@@ -355,9 +355,7 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
         }
       }
       if (target === 'default') {
-        this._stateUndefined =
-          ev.detail.source instanceof cv.ui.structure.tile.elements.Address &&
-          cv.transforms.OpenHab.isUndefined(ev.detail.raw);
+        this._stateUndefined = !!ev.detail.missing;
         if (typeof this.confirmCommand === 'function') {
           this.confirmCommand();
         }

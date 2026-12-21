@@ -160,6 +160,8 @@ describe('testing the <cv-address> element of the tile structure', () => {
       address: 'Test',
       state: 1,
       raw: 'ON',
+      missing: false,
+      numeric: false,
       mapping: '',
       target: '',
       targetConfig: [],
@@ -195,6 +197,8 @@ describe('testing the <cv-address> element of the tile structure', () => {
       address: 'Test',
       state: 'MappedOn',
       raw: 'ON',
+      missing: false,
+      numeric: false,
       mapping: 'testMapping',
       target: '',
       targetConfig: [],
@@ -289,6 +293,8 @@ describe('testing the <cv-address> element of the tile structure', () => {
       address: 'Test',
       state: 'ON fmt',
       raw: 'ON',
+      missing: false,
+      numeric: false,
       mapping: '',
       target: '',
       targetConfig: [],
@@ -409,6 +415,8 @@ describe('testing the <cv-address> element of the tile structure', () => {
       address: 'Test',
       state: 'ON',
       raw: 'ON',
+      missing: false,
+      numeric: false,
       mapping: '',
       target: '',
       targetConfig: [],
@@ -520,6 +528,8 @@ describe('testing the <cv-address> element of the tile structure', () => {
       address: 'Test',
       state: '-',
       raw: '-',
+      missing: false,
+      numeric: false,
       mapping: '',
       target: 'last-update',
       targetConfig: [],
@@ -558,5 +568,20 @@ describe('testing the <cv-address> element of the tile structure', () => {
     expect(listener).toHaveBeenCalledTimes(1);
 
     address.remove();
+  });
+
+  it('should tell if the backend has no value and if it is a number', function() {
+    ['OH:number', 'OH:switch'].forEach(transform => {
+      const details = [];
+      const parent = document.createElement('div');
+      parent.innerHTML = `<cv-address transform="${transform}" mode="read">missingAddress</cv-address>`;
+      parent.addEventListener('stateUpdate', ev => details.push(ev.detail));
+      document.body.appendChild(parent);
+      ['1', 'NULL', '0'].forEach(state => cv.data.Model.getInstance().onUpdate('missingAddress', state));
+      parent.remove();
+
+      expect(details.slice(-3).map(detail => detail.missing)).toEqual([false, true, false]);
+      expect(details.every(detail => detail.numeric === (transform === 'OH:number'))).toBe(true);
+    });
   });
 });
