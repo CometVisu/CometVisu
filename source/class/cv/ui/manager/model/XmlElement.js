@@ -227,7 +227,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
     _schema: null,
     _schemaElement: null,
     _initialAttributes: null,
-    _initialChildNames: null,
+    _initialChildNodes: null,
     _initialTextContent: null,
     __initializing: false,
     __addableChildren: null,
@@ -450,6 +450,9 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
           changes[0].index = targetChildren.indexOf(target) + (position === 'after' ? 1 : 0);
         }
         targetParent.insertChild(this, changes[0].index, true, 'moved');
+        if (targetParent !== parent) {
+          parent.updateModified();
+        }
         // the position is not known before when the element is moved inside the target
         changes[0].index = targetChildren.indexOf(this);
         if (!skipUndo) {
@@ -498,6 +501,9 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
         children.remove(this);
         this.getNode().remove();
         newParent.insertChild(this, index, true, 'moved');
+        if (newParent !== parent) {
+          parent.updateModified();
+        }
         if (!skipUndo) {
           const editor = this.getEditor();
           if (editor) {
@@ -998,6 +1004,8 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
     },
 
     setAttributes(data) {
+      // the current state is needed to recognize the modification
+      this.load();
       const changes = [];
       let change;
       const parentChanges = [];
@@ -1154,7 +1162,6 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
           if (this._node.nodeType === Node.ELEMENT_NODE) {
             // read children
             const schemaElement = this.getSchemaElement();
-            this._initialChildNames = [];
             for (let i = 0; i < this._node.childNodes.length; i++) {
               const childNode = this._node.childNodes.item(i);
               const childSchemaElement = schemaElement.getSchemaElementForElementName(childNode.nodeName);
@@ -1169,7 +1176,6 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
                   );
 
                   children.push(child);
-                  this._initialChildNames.push(childNode.nodeName);
                 } else if (childNode.nodeType === Node.TEXT_NODE || childNode.nodeType === Node.CDATA_SECTION_NODE) {
                   if (childNode.nodeValue.trim()) {
                     // do not use childSchemaElement here, because our schemeElement already knows how to validate text
@@ -1180,9 +1186,6 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
                       child.setSortable(true);
                     }
                     children.push(child);
-                    if (childNode.nodeValue.trim()) {
-                      this._initialChildNames.push(childNode.nodeName);
-                    }
                   }
                 } else if (childNode.nodeType === Node.COMMENT_NODE) {
                   if (childNode.nodeValue) {
@@ -1197,9 +1200,6 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
                     // because comments might contains template conditions, which will get invalid when moved and we cannot validate that
                     child.setSortable(false);
                     children.push(child);
-                    if (childNode.nodeValue.trim()) {
-                      this._initialChildNames.push(childNode.nodeName);
-                    }
                   }
                 }
               } else if (childNode.nodeType === Node.ELEMENT_NODE) {
@@ -1212,7 +1212,6 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
                     child.setSortable(true);
                   }
                   children.push(child);
-                  this._initialChildNames.push(childNode.nodeName);
                 } else {
                   // only complain for real childs (no comments, textNodes)
                   this.setValid(false);
@@ -1227,11 +1226,9 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
               }
             }
 
-            // read attributes
-            this._initialAttributes.clear();
-            for (let i = 0; i < this._node.attributes.length; i++) {
-              const attr = this._node.attributes.item(i);
-              this._initialAttributes.set(attr.name, attr.value);
+            if (!this.isLoaded()) {
+              // otherwise the content has been replaced, that has to be recognized as modification
+              this._storeInitialState();
             }
           } else if (
             this._node.nodeType === Node.TEXT_NODE ||
@@ -1265,13 +1262,10 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
         this.setModified(true);
       } else if (this._node.nodeType === Node.ELEMENT_NODE) {
         const initial = this._initialAttributes;
-        const currentChildNames = this._currentChildNames();
-        if (this._node.attributes.length !== initial.size) {
-          this.setModified(true);
-        } else if (
-          currentChildNames.length !== this._initialChildNames.length ||
-          currentChildNames.join('') !== this._initialChildNames.join('')
-        ) {
+        if (!this.isLoaded()) {
+          // nothing can be changed before
+          this.setModified(false);
+        } else if (this._node.attributes.length !== initial.size || this._haveChildNodesChanged()) {
           this.setModified(true);
         } else {
           let modified = false;
@@ -1303,25 +1297,14 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
      */
     hasChildrenModified() {
       if (this._node.nodeType === Node.ELEMENT_NODE && this.isLoaded()) {
-        const currentChildNames = this._currentChildNames();
-        return (
-          this.isModified() &&
-          (currentChildNames.length !== this._initialChildNames.length ||
-            currentChildNames.join('') !== this._initialChildNames.join(''))
-        );
+        return this.isModified() && this._haveChildNodesChanged();
       }
       return false;
     },
 
     onSaved() {
       if (this._node.nodeType === Node.ELEMENT_NODE) {
-        // read attributes
-        this._initialAttributes.clear();
-        for (let i = 0; i < this._node.attributes.length; i++) {
-          const attr = this._node.attributes.item(i);
-          this._initialAttributes.set(attr.name, attr.value);
-        }
-        this._initialChildNames = this._currentChildNames();
+        this._storeInitialState();
       } else if (
         this._node.nodeType === Node.TEXT_NODE ||
         this._node.nodeType === Node.COMMENT_NODE ||
@@ -1339,26 +1322,35 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       return this._node.nodeType === Node.ELEMENT_NODE;
     },
 
-    _currentChildNames() {
-      const names = [];
-      let name;
-      let widget;
-      for (let i = 0; i < this._node.childNodes.length; i++) {
-        const childNode = this._node.childNodes.item(i);
-        if (childNode.nodeType === Node.ELEMENT_NODE) {
-          widget = this._node.$$widget;
-          name = widget ? widget.getDisplayName() : childNode.nodeName;
-          names.push(name);
-        } else if (
-          (childNode.nodeType === Node.TEXT_NODE ||
-            childNode.nodeType === Node.COMMENT_NODE ||
-            this._node.nodeType === Node.CDATA_SECTION_NODE) &&
-          childNode.nodeValue.trim()
-        ) {
-          names.push(childNode.nodeName);
-        }
+    /**
+     * Remember the current state of this element, modifications are recognized by comparing with it.
+     */
+    _storeInitialState() {
+      this._initialAttributes.clear();
+      for (const attr of this._node.attributes) {
+        this._initialAttributes.set(attr.name, attr.value);
       }
-      return names;
+      this._initialChildNodes = this._getRelevantChildNodes();
+    },
+
+    /**
+     * @return {Array<Node>} all child nodes, except those that only contain whitespaces
+     */
+    _getRelevantChildNodes() {
+      return Array.from(this._node.childNodes).filter(
+        node => node.nodeType === Node.ELEMENT_NODE || (node.nodeValue && node.nodeValue.trim())
+      );
+    },
+
+    /**
+     * @return {Boolean} true if children have been added, removed, replaced or moved
+     */
+    _haveChildNodesChanged() {
+      const nodes = this._getRelevantChildNodes();
+      return (
+        nodes.length !== this._initialChildNodes.length ||
+        nodes.some((node, index) => node !== this._initialChildNodes[index])
+      );
     },
 
     _syncChildNodes(ev) {
@@ -1454,6 +1446,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
     this._node = null;
     this._schema = null;
     this._initialAttributes = null;
+    this._initialChildNodes = null;
     this.__addableChildren = null;
     this._disposeObjects('_schemaElement');
   }

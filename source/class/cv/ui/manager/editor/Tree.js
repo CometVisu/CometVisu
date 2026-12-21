@@ -1543,6 +1543,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
           typeChooserForm = Promise.resolve({ type: addable[0] });
         }
         typeChooserForm.then(result => {
+          this.__editing = false;
           if (result) {
             const type = result.type;
             // create new element, open the edit dialog and insert it
