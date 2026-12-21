@@ -532,4 +532,31 @@ describe('testing the <cv-address> element of the tile structure', () => {
 
     expect(addr.getConnected()).toBeFalsy();
   });
+
+  it('should not listen to updates anymore after it has been removed', () => {
+    const model = cv.data.Model.getInstance();
+    const address = document.createElement('cv-address');
+    address.textContent = 'RemovedAddress';
+    document.body.appendChild(address);
+    const listener = jasmine.createSpy();
+    address.addEventListener('stateUpdate', listener);
+    model.onUpdate('RemovedAddress', '1');
+
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    address.remove();
+    model.onUpdate('RemovedAddress', '2');
+
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    // is updated again when it has been re-added, but only once
+    document.body.appendChild(address);
+    listener.calls.reset();
+    address.setAttribute('send-mode', 'always');
+    model.onUpdate('RemovedAddress', '3');
+
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    address.remove();
+  });
 });

@@ -37,6 +37,7 @@ $tileColumns: 3;
     --overlayColor: rgba(0, 0, 0, 0.75);
 
     --primaryText: #e2e8f0;
+    --groupIconColor: #d7e7ee;
     --secondaryText: #7e7d7d;
     --disabledText: #5b5b5b;
 
@@ -64,6 +65,7 @@ $tileColumns: 3;
     --buttonBackground: #f8f8f8;
     --secondaryColor: #666666;
     --primaryText: #1f1f1f;
+    --groupIconColor: #45606b;
     --chart-grid-color: #d8d4d4;
     --tileTitleBackground: #dedede;
 
@@ -660,7 +662,7 @@ body {
                 padding: 0.38rem;
                 border-radius: 999px;
                 background: rgba(138, 173, 186, 0.08);
-                color: #d7e7ee;
+                color: var(--groupIconColor);
                 font-size: 1rem;
             }
 
@@ -702,7 +704,7 @@ body {
                 height: 1.7rem;
                 border-radius: 999px;
                 background: rgba(138, 173, 186, 0.12);
-                color: #d7e7ee;
+                color: var(--groupIconColor);
                 flex-shrink: 0;
             }
 
@@ -2496,9 +2498,6 @@ body {
             bottom: 0;
             right: 0;
             z-index: 1000000;
-            > iframe {
-                height: calc(100% - 32px);
-            }
         }
 
         > header {
@@ -2514,8 +2513,10 @@ body {
             right: 0;
         }
 
+        /* leave space for the header with the fullscreen button */
         &[allow-fullscreen="true"] > iframe {
             top: 32px;
+            height: calc(100% - 32px);
         }
     }
 

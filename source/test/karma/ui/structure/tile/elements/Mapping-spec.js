@@ -130,4 +130,30 @@ describe('testing the <cv-mapping> element of the tile structure', () => {
 
     expect(map.getConnected()).toBeFalsy();
   });
+
+  it('should not handle 0 and false as missing values', function() {
+    const mapping = document.createElement('cv-mapping');
+    mapping.setAttribute('name', 'test');
+    mapping.innerHTML = '<entry range-min="1">open</entry><entry value="NULL">missing</entry>';
+    document.body.appendChild(mapping);
+    const map = mapping._instance;
+
+    expect(map.mapValue(0)).toBe('0');
+    expect(map.mapValue(false)).toBe('false');
+    expect(map.mapValue(2)).toBe('open');
+    [null, undefined, '', 'NULL'].forEach(value => expect(map.mapValue(value)).toBe('missing'));
+
+    mapping.remove();
+  });
+
+  it('should map values with special characters', function() {
+    const mapping = document.createElement('cv-mapping');
+    mapping.setAttribute('name', 'test');
+    mapping.innerHTML = '<entry value="a">A</entry>';
+    document.body.appendChild(mapping);
+
+    expect(mapping._instance.mapValue('12" \\ Mix')).toBe('12" \\ Mix');
+
+    mapping.remove();
+  });
 });

@@ -79,7 +79,9 @@ qx.Class.define('cv.ui.structure.tile.elements.Mapping', {
         return this.__cache[val];
       }
       let mappedValue = emptyWhenNoMatch ? '' : '' + val;
-      const exactMatch = this._element.querySelector(':scope > entry[value="' + val + '"]');
+      const exactMatch = Array.from(this._element.querySelectorAll(':scope > entry')).find(
+        entry => entry.getAttribute('value') === '' + val
+      );
 
       let type = this._element.hasAttribute('type') ? this._element.getAttribute('type') : 'string';
       if (exactMatch) {
@@ -104,7 +106,8 @@ qx.Class.define('cv.ui.structure.tile.elements.Mapping', {
         let isDefaultValue = entry.hasAttribute('default') && entry.getAttribute('default') === 'true';
         if (entry.hasAttribute('value')) {
           const value = entry.getAttribute('value');
-          if (value === (val ? val : 'NULL') || value === '*') {
+          // 0 and false are regular values and not missing ones
+          if (value === (val || val === 0 || val === false ? '' + val : 'NULL') || value === '*') {
             mappedValue = this._convert(entry.innerHTML.trim(), type);
             matches = true;
           }

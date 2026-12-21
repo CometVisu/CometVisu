@@ -154,6 +154,8 @@ qx.Class.define('cv.ui.structure.tile.elements.Address', {
     },
 
     _disconnected() {
+      // will be added again by _init() when the element gets re-connected
+      cv.data.Model.getInstance().removeUpdateListener(this.getAddress(), this.fireStateUpdate, this, this._element.getAttribute('backend'));
       if (this.__sendStateHandler) {
         this._element.removeEventListener('sendState', this.__sendStateHandler);
         this.__sendStateHandler = null;
