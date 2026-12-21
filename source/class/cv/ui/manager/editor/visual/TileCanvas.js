@@ -25,7 +25,6 @@
  * and updates the rendered elements afterwards. All elements in its public methods and events are config elements.
  *
  * @since 0.13.0
- * @ignore(ResizeObserver)
  */
 qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
   extend: qx.ui.embed.Iframe,
@@ -280,7 +279,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       const repaint = () => this._schedulePaint();
       doc.addEventListener('scroll', repaint, { capture: true, passive: true });
       doc.defaultView.addEventListener('resize', repaint);
-      this.__resizeObserver = new ResizeObserver(repaint);
+      // an observer of this window reports errors ("ResizeObserver loop completed...") for elements inside of the iframe
+      this.__resizeObserver = new doc.defaultView.ResizeObserver(repaint);
       for (const page of doc.querySelectorAll('cv-page')) {
         this.__resizeObserver.observe(page);
       }
