@@ -35,7 +35,8 @@ Vorschau
 
 Eigenschaften
     Hier werden Titel, Icon, Größe und Adressen des ausgewählten Elements eingestellt. Seltener benötigte Einstellungen
-    stehen unter „Erweitert“. Jede Änderung wird sofort in der Vorschau angezeigt.
+    stehen unter „Erweitert“. Jede Änderung wird sofort in der Vorschau angezeigt. Über den Reiter „Quelltext“ wird
+    stattdessen das XML des Elements bearbeitet, siehe :ref:`visual-editor-source`.
 
 Änderungen werden erst mit „Speichern“ (:kbd:`Strg+S`) in die Datei geschrieben. Bis dahin können sie mit
 :kbd:`Strg+Z` rückgängig gemacht und mit :kbd:`Strg+Y` wiederholt werden.
@@ -94,6 +95,20 @@ Löschen (:kbd:`Entf`)
 
 Ausschneiden, Kopieren, Einfügen (:kbd:`Strg+X`, :kbd:`Strg+C`, :kbd:`Strg+V`)
     Ein kopiertes Element kann mehrfach an der ausgewählten Stelle eingefügt werden.
+
+.. _visual-editor-source:
+
+Quelltext eines Elements
+------------------------
+
+Mit dem Reiter „Quelltext“ in den Eigenschaften wird das XML des ausgewählten Elements direkt bearbeitet, z.B. für
+Einstellungen, die das Formular nicht anbietet. Sobald einen Moment lang nichts getippt wird, wird das XML gegen das
+Schema der Konfiguration geprüft und, wenn es gültig ist, übernommen und in der Vorschau angezeigt. Jede übernommene
+Änderung kann mit „Rückgängig“ zurückgenommen werden.
+
+Ungültiges XML wird nicht übernommen. Die Fehler werden im Quelltext markiert und unter dem Editor beschrieben.
+Solange sie nicht behoben sind, kann weder zum Formular gewechselt noch ein anderes Element ausgewählt werden. Der Name
+des Elements kann im Quelltext nicht geändert werden.
 
 Seiten
 ------

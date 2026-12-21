@@ -975,4 +975,147 @@ describe('testing the visual editor', () => {
       expect(editor.getUnDos().length).toBe(0);
     });
   });
+
+  describe('editing the source of an element', () => {
+    const source = () => properties().getChildControl('source');
+    const type = text => {
+      source().setValue(text);
+      source().fireDataEvent('input', text);
+    };
+
+    beforeEach(() => {
+      select('a');
+      properties().setMode('source');
+    });
+
+    it('should show the XML of the selected element', () => {
+      expect(source().getValue()).toBe(
+        '<cv-switch id="a">\n  <cv-address slot="address">1/4/0</cv-address>\n</cv-switch>'
+      );
+
+      expect(properties().isSourceApplied()).toBeTrue();
+      select('b');
+
+      expect(source().getValue()).toContain('1/4/1');
+    });
+
+    it('should apply valid XML as one step that can be undone', async () => {
+      // a change from the form before, it must still be possible to undo it later
+      properties().setMode('form');
+      enter('span:primaryLabel', 'Light');
+      properties().setMode('source');
+      const original = editor.getElementSource(element('a'));
+      updates.length = 0;
+      type(original.replace('1/4/0', '2/0/0'));
+
+      expect(properties().isSourceApplied()).toBeFalse();
+      expect(await properties().applySource()).toBeTrue();
+      expect(node('a').querySelector('cv-address').textContent).toBe('2/0/0');
+      expect(updates).toEqual(['refresh a']);
+      expect(editor.getUnDos().length).toBe(2);
+      // the element is the same, so it stays selected
+      expect(editor.getSelected()).toBe(element('a'));
+
+      editor.undo();
+
+      expect(editor.getElementSource(element('a'))).toBe(original);
+      expect(source().getValue()).toBe(original);
+      editor.undo();
+
+      expect(node('a').textContent).not.toContain('Light');
+      expect(file.isModified()).toBeFalse();
+      editor.redo();
+      editor.redo();
+
+      expect(node('a').querySelector('cv-address').textContent).toBe('2/0/0');
+      expect(node('a').textContent).toContain('Light');
+    });
+
+    it('should not apply XML that cannot be read, and keep the user in the source', async () => {
+      type('<cv-switch id="a">\n  <cv-address slot="address">1/4/0</cv-address\n</cv-switch>');
+
+      expect(await properties().applySource()).toBeFalse();
+      const message = properties().getChildControl('source-message');
+
+      expect(message.isVisible()).toBeTrue();
+      expect(message.getValue()).toContain('Line 3');
+      expect(await properties().showForm()).toBeFalse();
+      expect(properties().getMode()).toBe('source');
+      properties().getChildControl('form-tab').execute();
+      await properties().applySource();
+
+      expect(properties().getMode()).toBe('source');
+      expect(properties().getChildControl('source-tab').getValue()).toBeTrue();
+
+      // nothing else can be selected
+      spyOn(cv.ui.manager.snackbar.Controller, 'error');
+      editor.getChildControl('canvas').fireDataEvent('select', node('b'));
+      await properties().applySource();
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      expect(editor.getSelected()).toBe(element('a'));
+      expect(cv.ui.manager.snackbar.Controller.error).toHaveBeenCalled();
+      expect(order('g1')).toBe('abc');
+      expect(editor.getUnDos().length).toBe(0);
+
+      type(editor.getElementSource(element('a')).replace('1/4/0', '1/4/9'));
+
+      expect(await properties().showForm()).toBeTrue();
+      expect(properties().getMode()).toBe('form');
+      expect(node('a').querySelector('cv-address').textContent).toBe('1/4/9');
+    });
+
+    it('should not change the name of the element', async () => {
+      type('<cv-info id="a"/>');
+
+      expect(await properties().applySource()).toBeFalse();
+      expect(node('a').nodeName).toBe('cv-switch');
+    });
+
+    it('should show the errors of the schema in the source', async () => {
+      editor._workerWrapper.validateXmlConfig.and.callFake(content => {
+        const lines = content.split('\n');
+        const line = lines.findIndex(text => text.includes('bad="1"')) + 1;
+        if (line === 0) {
+          return Promise.resolve(true);
+        }
+        const column = lines[line - 1].indexOf('bad') + 1;
+        return Promise.resolve(
+          line > 0 ? [{ line, startColumn: column, endColumn: column + 7, message: 'not allowed' }] : true
+        );
+      });
+      spyOn(source(), 'setErrors').and.callThrough();
+      type('<cv-switch id="a">\n  <cv-address slot="address" bad="1">1/4/0</cv-address>\n</cv-switch>');
+
+      expect(await properties().applySource()).toBeFalse();
+      expect(source().setErrors).toHaveBeenCalledWith([
+        { line: 2, startColumn: 30, endColumn: 37, message: 'not allowed' }
+      ]);
+
+      expect(node('a').querySelector('cv-address').hasAttribute('bad')).toBeFalse();
+    });
+
+    it('should reject changes that make other elements invalid', async () => {
+      let count = 0;
+      editor._workerWrapper.validateXmlConfig.and.callFake(() =>
+        Promise.resolve(count++ === 0 ? true : [{ line: 1, message: 'other' }])
+      );
+      // first the content as it is, then the changed one
+      editor._getErrorCount();
+      type(editor.getElementSource(element('a')).replace('1/4/0', '1/4/8'));
+
+      expect(await properties().applySource()).toBeFalse();
+      expect(properties().getChildControl('source-message').getValue()).toContain('other');
+    });
+
+    it('should save what has just been typed', async () => {
+      spyOn(editor, 'save');
+      type(editor.getElementSource(element('a')).replace('1/4/0', '1/4/7'));
+      const saved = new Promise(resolve => editor.save.and.callFake(resolve));
+      editor.handleAction('save');
+      await saved;
+
+      expect(node('a').querySelector('cv-address').textContent).toBe('1/4/7');
+    });
+  });
 });

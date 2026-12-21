@@ -24,6 +24,9 @@
  * The fields are described by {@link cv.ui.manager.editor.visual.ElementFields}. This panel does not change the config,
  * that is done by the editor when it receives one of the events.
  *
+ * Experts can also edit the XML of the element. That text is applied by {@link #sourceApplier} as soon as the user
+ * stops typing for a moment, and the form cannot be shown again as long as the text is not valid.
+ *
  * @since 0.13.0
  */
 qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
@@ -37,10 +40,12 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
   construct() {
     super();
     this._setLayout(new qx.ui.layout.VBox());
-    this.set({ width: 330, backgroundColor: 'surface' });
+    this.set({ width: cv.ui.manager.editor.visual.PropertyPanel.WIDTH, backgroundColor: 'surface' });
     this.__inputs = new Map();
     this._createChildControl('header');
+    this._createChildControl('tabs');
     this._createChildControl('scroll');
+    this._createChildControl('source-box');
     this.protectTextFields(this);
     this.refresh();
   },
@@ -108,7 +113,49 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       check: 'Boolean',
       init: false,
       apply: 'refresh'
+    },
+
+    /**
+     * Show the form or the XML of the element
+     */
+    mode: {
+      check: ['form', 'source'],
+      init: 'form',
+      apply: '_applyMode',
+      event: 'changeMode'
+    },
+
+    /**
+     * Function that returns the XML of an element
+     */
+    sourceProvider: {
+      check: 'Function',
+      nullable: true,
+      init: null
+    },
+
+    /**
+     * Function that gets the element and its new XML, checks it and applies it if it is valid.
+     * Returns a promise with the errors (maps with the keys message, line, startColumn and endColumn), or with null
+     * when the result is not needed anymore.
+     */
+    sourceApplier: {
+      check: 'Function',
+      nullable: true,
+      init: null
     }
+  },
+
+  /*
+  ***********************************************
+    STATICS
+  ***********************************************
+  */
+  statics: {
+    // time in ms without typing until the XML is applied
+    SOURCE_DELAY: 500,
+    WIDTH: 330,
+    SOURCE_WIDTH: 520
   },
 
   /*
@@ -125,6 +172,13 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     __flushing: false,
     // menus and tool tips are not children of this panel
     __popups: null,
+    // element whose XML is shown
+    __sourceElement: null,
+    // errors of the text that is shown, null while it is checked
+    __sourceErrors: null,
+    __sourceTimer: null,
+    __sourcePromise: null,
+    __switching: false,
 
     _applyElement() {
       this.flush();
@@ -166,12 +220,200 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         }
       }
       this.__updating = false;
+      this._refreshSource();
+    },
+
+    /*
+    ***********************************************
+      SOURCE
+    ***********************************************
+    */
+
+    /**
+     * @return {Boolean} false if the XML that is shown has not been applied yet, or if it is not valid
+     */
+    isSourceApplied() {
+      return (
+        this.getMode() !== 'source' ||
+        (!this.__sourceTimer && Array.isArray(this.__sourceErrors) && this.__sourceErrors.length === 0)
+      );
+    },
+
+    /**
+     * Apply the XML that has been typed, without waiting for the user to stop typing
+     * @return {Promise<Boolean>} true if the XML is valid and has been applied
+     */
+    async applySource() {
+      if (this.getMode() !== 'source' || !this.__sourceElement) {
+        return true;
+      }
+      if (this.__sourceTimer) {
+        this._applySource();
+      }
+      // the text might be changed while it is checked
+      while (this.__sourcePromise) {
+        const promise = this.__sourcePromise;
+        await promise;
+        if (promise === this.__sourcePromise) {
+          break;
+        }
+      }
+      return this.isSourceApplied();
+    },
+
+    /**
+     * Show the form again, which is only possible when the XML is valid
+     * @return {Promise<Boolean>} true if the form is shown
+     */
+    async showForm() {
+      if (this.getMode() === 'form') {
+        return true;
+      }
+      if (await this.applySource()) {
+        this.setMode('form');
+        return true;
+      }
+      this.getChildControl('source').focus();
+      return false;
+    },
+
+    _applyMode(mode) {
+      const source = mode === 'source';
+      // the XML needs more space than the form
+      const { WIDTH, SOURCE_WIDTH } = cv.ui.manager.editor.visual.PropertyPanel;
+      this.setWidth(source ? SOURCE_WIDTH : WIDTH);
+      this.getChildControl('scroll').setVisibility(source ? 'excluded' : 'visible');
+      this.getChildControl('source-box').setVisibility(source ? 'visible' : 'excluded');
+      this.__switching = true;
+      this.getChildControl(source ? 'source-tab' : 'form-tab').setValue(true);
+      this.__switching = false;
+      this.__sourceElement = null;
+      if (source) {
+        this.flush();
+        this._refreshSource();
+      } else {
+        this._cancelSource();
+        this.refresh();
+      }
+    },
+
+    _onTabChange(mode) {
+      if (this.__switching || mode === this.getMode()) {
+        return;
+      }
+      if (mode === 'source') {
+        this.setMode('source');
+        this.getChildControl('source').focus();
+        return;
+      }
+      // stays in the source until it is clear that the XML is valid
+      this.__switching = true;
+      this.getChildControl('source-tab').setValue(true);
+      this.__switching = false;
+      this.showForm();
+    },
+
+    /**
+     * Show the XML of the element, unless the user is changing it
+     */
+    _refreshSource() {
+      if (this.getMode() !== 'source') {
+        return;
+      }
+      const element = this.getElement();
+      const editor = this.getChildControl('source');
+      const provider = this.getSourceProvider();
+      const isOther = element !== this.__sourceElement;
+      if (isOther) {
+        this._cancelSource();
+        this.__sourceElement = element;
+      }
+      // changes from somewhere else, e.g. undo, are shown as long as the user is not typing
+      if (isOther || (this.isSourceApplied() && !editor.hasFocus())) {
+        editor.set({ readOnly: !element || !element.isEditable() });
+        editor.setValue(element && provider ? provider(element) : '');
+        this._showSourceErrors([]);
+      }
+    },
+
+    _cancelSource() {
+      if (this.__sourceTimer) {
+        clearTimeout(this.__sourceTimer);
+        this.__sourceTimer = null;
+      }
+      this.__sourcePromise = null;
+      this.__sourceErrors = [];
+    },
+
+    _onSourceInput() {
+      this.__sourceErrors = null;
+      if (this.__sourceTimer) {
+        clearTimeout(this.__sourceTimer);
+      }
+      this.__sourceTimer = setTimeout(
+        () => this._applySource(),
+        cv.ui.manager.editor.visual.PropertyPanel.SOURCE_DELAY
+      );
+      this.getChildControl('source-message').set({ value: this.tr('Checking...'), textColor: null, visibility: 'visible' });
+    },
+
+    _applySource() {
+      if (this.__sourceTimer) {
+        clearTimeout(this.__sourceTimer);
+        this.__sourceTimer = null;
+      }
+      const element = this.__sourceElement;
+      const applier = this.getSourceApplier();
+      const text = this.getChildControl('source').getValue();
+      if (!element || !applier) {
+        return;
+      }
+      const promise = Promise.resolve(applier(element, text))
+        .catch(e => {
+          this.error(e);
+          return [{ message: '' + e }];
+        })
+        .then(errors => {
+          const isCurrent =
+            promise === this.__sourcePromise &&
+            !this.isDisposed() &&
+            element === this.__sourceElement &&
+            text === this.getChildControl('source').getValue();
+          if (isCurrent) {
+            this.__sourcePromise = null;
+            if (errors) {
+              this._showSourceErrors(errors);
+            }
+          }
+        });
+      this.__sourcePromise = promise;
+    },
+
+    _showSourceErrors(errors) {
+      this.__sourceErrors = errors;
+      this.getChildControl('source').setErrors(errors);
+      let message = '';
+      if (errors.length > 0) {
+        const [first] = errors;
+        message =
+          this.tr('The XML is not valid, so it is not applied.') +
+          '<br/>' +
+          qx.bom.String.escape((first.line ? this.tr('Line %1', first.line) + ': ' : '') + first.message);
+      }
+      this.getChildControl('source-message').set({
+        value: message,
+        textColor: 'invalid-color',
+        visibility: message ? 'visible' : 'excluded'
+      });
     },
 
     /**
      * Apply everything the user has typed, normally that happens when the input field loses the focus
      */
     flush() {
+      if (this.__sourceTimer) {
+        this._applySource();
+      }
       this.__flushing = true;
       for (const { textField, commitText } of this.__inputs.values()) {
         if (textField && textField.isEnabled()) {
@@ -631,8 +873,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         if (
           ev.isCtrlOrCommandPressed() &&
           ['Z', 'Y', 'X', 'C', 'V'].includes(ev.getKeyIdentifier()) &&
-          target.nodeName === 'INPUT' &&
-          target.type === 'text'
+          ((target.nodeName === 'INPUT' && target.type === 'text') || (target.closest && target.closest('.monaco-editor')))
         ) {
           ev.stopPropagation();
         }
@@ -655,6 +896,54 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           this._add(control);
           break;
         }
+
+        case 'tabs': {
+          control = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+          control.setPadding([0, 12, 8, 12]);
+          const group = new qx.ui.form.RadioGroup();
+          for (const name of ['form', 'source']) {
+            const button = this.getChildControl(name + '-tab');
+            button.setModel(name);
+            control.add(button, { flex: 1 });
+            group.add(button);
+          }
+          group.addListener('changeSelection', ev => {
+            const [button] = ev.getData();
+            if (button) {
+              this._onTabChange(button.getModel());
+            }
+          });
+          this._add(control);
+          break;
+        }
+
+        case 'form-tab':
+          control = new qx.ui.toolbar.RadioButton(this.tr('Form'), cv.theme.dark.Images.getIcon('edit', 18));
+          control.setValue(true);
+          break;
+
+        case 'source-tab':
+          control = new qx.ui.toolbar.RadioButton(this.tr('Source code'), cv.theme.dark.Images.getIcon('code', 18));
+          control.setToolTipText(this.tr('Edit the XML of the element, for experts'));
+          break;
+
+        case 'source-box':
+          control = new qx.ui.container.Composite(new qx.ui.layout.VBox(8));
+          control.set({ padding: [0, 12, 12, 12], visibility: 'excluded' });
+          control.add(this.getChildControl('source'), { flex: 1 });
+          control.add(this.getChildControl('source-message'));
+          this._add(control, { flex: 1 });
+          break;
+
+        case 'source':
+          control = new cv.ui.manager.editor.visual.SourceEditor();
+          control.addListener('input', this._onSourceInput, this);
+          break;
+
+        case 'source-message':
+          control = new qx.ui.basic.Label();
+          control.set({ rich: true, textColor: 'invalid-color', visibility: 'excluded', allowGrowX: true });
+          break;
 
         case 'title':
           control = new qx.ui.basic.Label();
@@ -690,6 +979,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
   ***********************************************
   */
   destruct() {
+    this._cancelSource();
     this._destroyPopups();
     this.__inputs = null;
   }

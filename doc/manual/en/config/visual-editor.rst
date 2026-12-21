@@ -33,7 +33,8 @@ Preview
 
 Properties
     The title, icon, size and addresses of the selected element are set here. Settings that are needed less often are
-    found under "Advanced". Every change is shown in the preview immediately.
+    found under "Advanced". Every change is shown in the preview immediately. The tab "Source code" shows the XML of
+    the element instead, see :ref:`visual-editor-source`.
 
 Changes are written to the file with "Save" (:kbd:`Ctrl+S`). Until then they can be undone with :kbd:`Ctrl+Z` and
 redone with :kbd:`Ctrl+Y`.
@@ -91,6 +92,19 @@ Delete (:kbd:`Del`)
 
 Cut, Copy, Paste (:kbd:`Ctrl+X`, :kbd:`Ctrl+C`, :kbd:`Ctrl+V`)
     A copied element can be pasted several times at the selected place.
+
+.. _visual-editor-source:
+
+Source code of an element
+-------------------------
+
+The tab "Source code" in the properties edits the XML of the selected element directly, e.g. for settings the form
+does not offer. As soon as nothing is typed for a moment, the XML is checked against the schema of the configuration
+and, if it is valid, applied and shown in the preview. Every applied change can be undone.
+
+Invalid XML is not applied. The errors are marked in the source code and described below the editor. As long as they
+are not fixed, neither the form can be shown nor another element can be selected. The name of the element cannot be
+changed in the source code.
 
 Pages
 -----
