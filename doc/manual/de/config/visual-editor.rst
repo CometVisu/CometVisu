@@ -35,8 +35,8 @@ Vorschau
 
 Eigenschaften
     Hier werden Titel, Icon und Adressen des ausgewählten Elements eingestellt. Seltener benötigte Einstellungen
-    stehen unter „Erweitert“, z.B. die Größe und das Backend einer Adresse. Die Liste der Datentypen enthält nur die
-    des Backends, zu dem die Adresse gehört. Jede Änderung wird sofort in der Vorschau angezeigt. Über den Reiter „Quelltext“ wird
+    stehen unter „Erweitert“, z.B. die Größe. Sind in der Config Backends definiert, wird bei jeder Adresse
+    ihr Backend ausgewählt. Die Liste der Datentypen enthält nur die des Backends, zu dem die Adresse gehört. Jede Änderung wird sofort in der Vorschau angezeigt. Über den Reiter „Quelltext“ wird
     stattdessen das XML des Elements bearbeitet, siehe :ref:`visual-editor-source`.
 
 Änderungen werden erst mit „Speichern“ (:kbd:`Strg+S`) in die Datei geschrieben. Bis dahin können sie mit
