@@ -25,7 +25,7 @@
  * @since 0.13.0
  */
 qx.Class.define('cv.ui.manager.editor.Visual', {
-  extend: cv.ui.manager.editor.AbstractEditor,
+  extend: cv.ui.manager.editor.AbstractXmlEditor,
 
   /*
   ***********************************************
@@ -36,10 +36,6 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     super();
     this._setLayout(new qx.ui.layout.VBox());
     this._handledActions = ['save', 'undo', 'redo'];
-    this._workerWrapper = cv.ui.manager.editor.Worker.getInstance();
-    this._undos = [];
-    this._redos = [];
-    this._buttons = {};
     this._createChildControl('toolbar');
     this._createChildControl('message');
     this._createChildControl('canvas');
@@ -62,30 +58,12 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
   /*
   ***********************************************
-    PROPERTIES
-  ***********************************************
-  */
-  properties: {
-    selected: {
-      check: 'cv.ui.manager.model.XmlElement',
-      nullable: true,
-      apply: '_applySelected',
-      event: 'changeSelected'
-    }
-  },
-
-  /*
-  ***********************************************
     MEMBERS
   ***********************************************
   */
   members: {
-    _workerWrapper: null,
     _sourceMap: null,
     _root: null,
-    _undos: null,
-    _redos: null,
-    _buttons: null,
     _savedContent: null,
     __loadCounter: 0,
     __updatingPages: false,
@@ -121,8 +99,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       this.getChildControl('canvas').unload();
       this.getChildControl('pages').setEnabled(false);
       this._root = null;
+      this._structure = null;
       this._savedContent = null;
-      this._clearHistory();
+      this.clearUnDosReDos();
       if (this._sourceMap) {
         this._sourceMap.dispose();
         this._sourceMap = null;
@@ -159,15 +138,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         }
       });
       try {
-        const schema = await cv.ui.manager.model.Schema.getInstance(
-          rootElement
-            .getAttributeNS('http://www.w3.org/2001/XMLSchema-instance', 'noNamespaceSchemaLocation')
-            .replace(/^\.\.\//, '')
+        const schema = await this.getSchema(
+          rootElement.getAttributeNS('http://www.w3.org/2001/XMLSchema-instance', 'noNamespaceSchemaLocation')
         );
-        // a schema that is already requested by another editor is returned before it is loaded
-        await new Promise(resolve => {
-          schema.onLoaded(resolve);
-        });
         if (isOutdated()) {
           return;
         }
@@ -175,6 +148,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         root.setEditable(file.getWriteable());
         root.load();
         this._root = root;
+        this._structure = schema.getStructure();
         this._sourceMap = new cv.ui.manager.editor.visual.SourceMap();
         this._savedContent = this.getCurrentContent();
         this._fillPages();
@@ -220,6 +194,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         });
       // the file does not exist when this editor is used for the first time
       return request('updateSync').catch(() => request('createSync', { type: 'file' }));
+    },
+
+    // overridden
+    _getRootElement() {
+      return this._root;
     },
 
     getCurrentContent() {
@@ -321,110 +300,27 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       }
       const element = this._getXmlElement(node);
       const targetElement = this._getXmlElement(target);
-      const from = this._getPlace(element);
       const methods = { before: 'moveBefore', after: 'moveAfter', inside: 'moveInside' };
-      if (!element[methods[position]](targetElement, true)) {
+      if (!element[methods[position]](targetElement)) {
         return false;
       }
-      this._undos.push({ element, from, to: this._getPlace(element) });
-      this._redos = [];
+      this.clearReDos();
       this._afterMove(element);
       return true;
     },
 
-    /**
-     * @param element {cv.ui.manager.model.XmlElement}
-     * @return {Map} current position of the element: its parent and the element that comes next
-     */
-    _getPlace(element) {
-      const parent = element.getParent();
-      const siblings = parent.getChildren();
-      const index = siblings.indexOf(element);
-      return { parent, next: index + 1 < siblings.length ? siblings.getItem(index + 1) : null };
-    },
-
-    _moveToPlace(element, place) {
-      return place.next
-        ? element.moveBefore(place.next, true)
-        : element.moveTo(place.parent, place.parent.getChildren().length, true);
-    },
-
     _afterMove(element) {
       this._onModified();
-      this._updateButtons();
       this.setSelected(element);
       if (!this.getChildControl('canvas').syncPosition(element.getNode())) {
         this.error('could not update the preview of', element.getDisplayName());
       }
     },
 
-    undo() {
-      this._revert(this._undos, this._redos, 'from');
-    },
-
-    redo() {
-      this._revert(this._redos, this._undos, 'to');
-    },
-
-    _revert(source, target, place) {
-      const change = source.pop();
-      if (change) {
-        if (this._moveToPlace(change.element, change[place])) {
-          target.push(change);
-          this._afterMove(change.element);
-        } else {
-          source.push(change);
-          this.error('could not move', change.element.getDisplayName());
-        }
-      }
-    },
-
-    _clearHistory() {
-      this._undos = [];
-      this._redos = [];
-      this._updateButtons();
-    },
-
-    /*
-    ***********************************************
-      ACTIONS
-    ***********************************************
-    */
-
-    handleAction(actionName) {
-      switch (actionName) {
-        case 'undo':
-        case 'redo':
-          this[actionName]();
-          break;
-
-        default:
-          super.handleAction(actionName);
-          break;
-      }
-    },
-
-    configureButton(actionId, button) {
-      if (actionId === 'undo' || actionId === 'redo') {
-        this._buttons[actionId] = button;
-        this._updateButtons();
-      }
-    },
-
-    unConfigureButton(actionId, button) {
-      if (this._buttons[actionId]) {
-        delete this._buttons[actionId];
-        button.setEnabled(false);
-      }
-    },
-
-    _updateButtons() {
-      if (this._buttons.undo) {
-        this._buttons.undo.setEnabled(this._undos.length > 0);
-      }
-      if (this._buttons.redo) {
-        this._buttons.redo.setEnabled(this._redos.length > 0);
-      }
+    // overridden
+    _onReverted(elementChange) {
+      // nothing else can be changed here yet
+      this._afterMove(elementChange.getElement());
     },
 
     /*
@@ -433,6 +329,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     ***********************************************
     */
 
+    // overridden
     _applySelected(element) {
       this.getChildControl('selection').setValue(element ? element.getDisplayName() : '');
       if (element) {
@@ -559,10 +456,6 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
   */
   destruct() {
     this._disposeObjects('_sourceMap');
-    this._workerWrapper = null;
     this._root = null;
-    this._undos = null;
-    this._redos = null;
-    this._buttons = null;
   }
 });
