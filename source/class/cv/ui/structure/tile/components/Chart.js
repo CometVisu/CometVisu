@@ -1465,7 +1465,7 @@ qx.Class.define('cv.ui.structure.tile.components.Chart', {
       switch (series) {
         case 'hour':
           date.setHours(date.getHours() - currentPeriod, 0, 0);
-          format = new qx.util.format.DateFormat(qx.locale.Date.getDateTimeFormat('hmm', 'h:mm'));
+          format = new qx.util.format.DateFormat(qx.locale.Date.getTimeFormat('short'));
           return format.format(date);
 
         case 'day':

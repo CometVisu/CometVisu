@@ -207,12 +207,24 @@ qx.Class.define('cv.ui.structure.tile.components.Slider', {
 
     onDecrease() {
       const value = this.getValue() - this.getStepWidth();
-      this.__sendValue(value, 'decrease');
+      this.__sendValue(this.__limitValue(value), 'decrease');
     },
 
     onIncrease() {
       const value = this.getValue() + this.getStepWidth();
-      this.__sendValue(value, 'increase');
+      this.__sendValue(this.__limitValue(value), 'increase');
+    },
+
+    /**
+     * Limit the value to the range of the slider
+     * @param value {Number}
+     * @return {Number}
+     */
+    __limitValue(value) {
+      // 0-100 is the default range of the input element
+      const min = parseFloat(this.__input.min || 0);
+      const max = parseFloat(this.__input.max || 100);
+      return Math.min(max, Math.max(min, value));
     },
 
     __sendValue(value, on) {

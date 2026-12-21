@@ -390,4 +390,23 @@ describe('testing the <cv-button> component of the tile structure', () => {
       expect(element).toHaveClass('red');
     });
   });
+
+  // [on-value, value of the address, expected state when not clicked]
+  [['1', 'restart', false], ['1', '1', false], ['1', '0', true]].forEach(([onValue, value, expected]) => {
+    it(`should show a trigger with the value "${value}" and on-value "${onValue}" as ${expected ? 'on' : 'off'}`, function() {
+      const callbacks = [];
+      spyOn(qx.event.Timer, 'once').and.callFake(callback => {
+        callbacks.push(callback);
+        return { stop: () => {} };
+      });
+      const element = this.createTileWidgetWithComponent('cv-button',
+        { mapping: 'test', 'on-value': onValue, 'off-value': '0' },
+        `<cv-address mode="write" value="${value}">a1</cv-address>`
+      );
+      callbacks.forEach(callback => callback());
+
+      expect(element._instance.getType()).toBe('trigger');
+      expect(element._instance.isOn()).toBe(expected);
+    });
+  });
 });

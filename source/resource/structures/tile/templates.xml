@@ -11,7 +11,7 @@
         </cv-mapping>
         <cv-mapping name="tile-play-progress">
             <formula><![CDATA[
-                d = store.get(params[0] || 'duration');
+                const d = store.get(params[0] || 'duration');
                 y = d > 0 && x <= d ? Math.round(100/d*x) : 0;
             ]]></formula>
         </cv-mapping>
