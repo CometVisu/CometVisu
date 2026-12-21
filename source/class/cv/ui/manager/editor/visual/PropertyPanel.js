@@ -711,6 +711,14 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       });
       return {
         widget: select,
+        // the current value is still shown, see update
+        setOptions: newOptions => {
+          const old = model.toArray().map(option => option.getValue());
+          if (old.length !== newOptions.length || newOptions.some(({ value }, index) => value !== old[index])) {
+            model.removeAll().forEach(option => option.dispose());
+            model.append(newOptions.map(createOption));
+          }
+        },
         update: value => {
           let option = model.toArray().find(option => option.getValue() === value);
           if (!option) {
@@ -800,10 +808,11 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       first.add(remove);
 
       const transforms = cv.ui.manager.editor.data.Provider.get('cv-address@transform').data;
-      const transform = this._createSelect(
-        [{ label: this.tr('No data type'), value: '' }].concat(transforms.filter(({ value }) => value)),
-        value => this._commit(id, { transform: value })
-      );
+      const getTransforms = prefix =>
+        [{ label: this.tr('No data type'), value: '' }].concat(
+          transforms.filter(({ value }) => value && (!prefix || value.startsWith(prefix + ':')))
+        );
+      const transform = this._createSelect(getTransforms(null), value => this._commit(id, { transform: value }));
       transform.widget.setToolTipText(this.tr('Data type'));
       const mode = this._createSelect(
         [
@@ -823,12 +832,33 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       second.add(transform.widget, { flex: 1 });
       second.add(mode.widget, { flex: 1 });
       second.add(edit);
+
+      // for experts, most configs have only one backend
+      const backend = this._createSelect([], value => this._commit(id, { backend: value }));
+      backend.widget.set({ minWidth: 0, toolTipText: this.tr('Backend') });
+      container.add(backend.widget);
       return {
         widget: container,
         textField,
         commitText,
-        update: ({ value, child, removable }) => {
+        update: ({ value, child, removable, backends, transformPrefix }) => {
           this._setText(textField, value.address);
+          const defaultBackend = backends.find(entry => entry.isDefault);
+          backend.setOptions(
+            [
+              {
+                label: defaultBackend
+                  ? this.tr('Default backend (%1)', defaultBackend.name)
+                  : this.tr('Default backend'),
+                value: ''
+              }
+            ].concat(backends.map(({ name, type }) => ({ label: `${name} (${type})`, value: name })))
+          );
+          backend.update(value.backend);
+          backend.widget.setVisibility(
+            child && (value.backend || (this.isAdvanced() && backends.length > 0)) ? 'visible' : 'excluded'
+          );
+          transform.setOptions(getTransforms(transformPrefix));
           transform.update(value.transform);
           mode.update(value.mode);
           second.setVisibility(child ? 'visible' : 'excluded');

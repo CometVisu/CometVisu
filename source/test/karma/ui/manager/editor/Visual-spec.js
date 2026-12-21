@@ -461,6 +461,38 @@ describe('testing the visual editor', () => {
     expect(cv.ui.manager.editor.Visual.getHash('')).toBe(0);
   });
 
+  it('should only offer the data types of the backend', () => {
+    const doc = editor._root.getNode().ownerDocument;
+    doc.documentElement.insertAdjacentHTML(
+      'afterbegin',
+      '<cv-meta><cv-backend type="knxd"/><cv-backend type="openhab" name="oh"/></cv-meta>'
+    );
+    select('a');
+    const input = properties().getInput('cv-address:address:0');
+    const [, second, backend] = input.widget.getChildren()[1].getChildren();
+    const values = box => box.getModel().toArray().map(option => option.getValue());
+    const prefixes = () => [...new Set(values(second.getChildren()[0]).filter(value => value).map(value => value.split(':')[0]))];
+
+    expect(prefixes()).toEqual(['DPT']);
+    // for experts
+    expect(backend.isVisible()).toBeFalse();
+    properties().setAdvanced(true);
+
+    expect(properties().getInput('cv-address:address:0').widget.getChildren()[1].getChildren()[2].isVisible()).toBeTrue();
+    expect(values(properties().getInput('cv-address:address:0').widget.getChildren()[1].getChildren()[2])).toEqual(['', 'main', 'oh']);
+
+    properties().fireDataEvent('change', { field: properties().getInput('cv-address:address:0').field, value: { backend: 'oh' } });
+
+    expect(node('a').querySelector('cv-address').getAttribute('backend')).toBe('oh');
+    const transforms = properties().getInput('cv-address:address:0').widget.getChildren()[1].getChildren()[1].getChildren()[0];
+
+    expect([...new Set(values(transforms).filter(value => value).map(value => value.split(':')[0]))]).toEqual(['OH']);
+    // an address with a backend shows it
+    properties().setAdvanced(false);
+
+    expect(properties().getInput('cv-address:address:0').widget.getChildren()[1].getChildren()[2].isVisible()).toBeTrue();
+  });
+
   it('should add and remove addresses', () => {
     select('a');
     properties().fireDataEvent('addAddress', 'tileAddress');
@@ -860,6 +892,8 @@ describe('testing the visual editor', () => {
       expect(editor.getSizes(node('top'))).toEqual(['0.5x0.5', '1x0.5', '1x1', '2x1']);
       expect(editor.getSizes(node('a'))).toContain('1x2');
       select('top');
+      // the size is a setting for experts
+      properties().setAdvanced(true);
       const options = () =>
         properties()
           .getInput('@size')
