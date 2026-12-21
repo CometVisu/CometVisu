@@ -69,4 +69,44 @@ describe('cv.io.openhab.Rest thing status', () => {
 
     expect(requests.things).toBeUndefined();
   });
+
+  it('should count the active members of groups', () => {
+    const item = (name, type, state) => ({ name, type, state });
+    const response = [{
+      name: 'Group',
+      type: 'Group',
+      state: 'NULL',
+      members: [
+        item('C1', 'Contact', 'OPEN'),
+        item('C2', 'Contact', 'CLOSED'),
+        item('C3', 'Contact', 'NULL'),
+        item('Color1', 'Color', '120,100,50'),
+        item('Color2', 'Color', '120,100,0'),
+        item('Color3', 'Color', 'NULL'),
+        item('P1', 'Number:Power', '12 W')
+      ]
+    }];
+    client.subscribe(['number:Group', 'members:Group']);
+    requests.items.respond(response);
+
+    const update = client.update.calls.mostRecent().args[0];
+
+    expect(update['number:Group']).toBe(3);
+    expect(update['members:Group'].filter(m => m.active).map(m => m.name)).toEqual(['C1', 'Color1', 'P1']);
+
+    // reading all states again must not register the group members twice
+    client.restart(true);
+    requests.items.respond(response);
+    client.update.calls.reset();
+    client.handleMessage({
+      type: 'message',
+      data: JSON.stringify({
+        type: 'ItemStateChangedEvent',
+        topic: 'openhab/items/C2/statechanged',
+        payload: JSON.stringify({ type: 'OpenClosed', value: 'OPEN' })
+      })
+    });
+
+    expect(client.update.calls.mostRecent().args[0]['number:Group']).toBe(4);
+  });
 });
