@@ -255,7 +255,7 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
         case 'cut':
           this.bind('selected', button, 'enabled', {
             converter(value) {
-              return value ? !value.isDeletable() : false;
+              return value ? value.isDeletable() : false;
             }
           });
 
@@ -884,15 +884,16 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
     */
 
     _applyClipboard(value) {
+      const content = value ? value.getNode().outerHTML : '';
+      const useFallback = () => {
+        cv.ui.manager.editor.AbstractEditor.CLIPBOARD = content;
+      };
       try {
-        if (value) {
-          navigator.clipboard.writeText(value.getNode().outerHTML);
-        } else {
-          navigator.clipboard.writeText('');
-        }
+        // rejected without permission or when an iframe (e.g. the preview) has the focus
+        navigator.clipboard.writeText(content).catch(useFallback);
       } catch (e) {
         // clipboard api is only available in secure environment, otherwise we have to do it ourself
-        cv.ui.manager.editor.AbstractEditor.CLIPBOARD = value ? value.getNode().outerHTML : '';
+        useFallback();
       }
     },
 
