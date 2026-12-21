@@ -3157,6 +3157,34 @@ describe('testing the <cv-chart> component of the tile structure', () => {
     });
   });
 
+  it('should load the data again when it was hidden before the data could be rendered', async function() {
+    const element = this.createTileWidgetWithComponent('cv-chart', { refresh: '0' }, '');
+    await wait();
+    const instance = element._instance;
+    // only the visibility changes of this test are of interest
+    instance._unobserveVisibility();
+    instance.setVisible(false);
+    instance._lastRefresh = null;
+    const refresh = spyOn(instance, 'refresh');
+
+    instance.setVisible(true);
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    // closed before the data arrives
+    instance.setVisible(false);
+    instance._onRendered([]);
+    instance.setVisible(true);
+
+    expect(refresh).toHaveBeenCalledTimes(2);
+
+    // no further loading without lost data
+    instance.setVisible(false);
+    instance.setVisible(true);
+
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
   describe('testing multiTimeFormat variations', () => {
     it('should format seconds correctly', async function() {
       const element = this.createTileWidgetWithComponent('cv-chart', {}, '');
