@@ -450,6 +450,8 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
           changes[0].index = targetChildren.indexOf(target) + (position === 'after' ? 1 : 0);
         }
         targetParent.insertChild(this, changes[0].index, true, 'moved');
+        // the position is not known before when the element is moved inside the target
+        changes[0].index = targetChildren.indexOf(this);
         if (!skipUndo) {
           const editor = this.getEditor();
           if (editor) {
@@ -468,6 +470,13 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       return false;
     },
 
+    /**
+     * Move this node to a position in the given parent
+     * @param newParent {cv.ui.manager.model.XmlElement} new parent, can also be the current one
+     * @param index {Number} the index this element has in the parent after it has been moved
+     * @param skipUndo {Boolean} do not add an undo operation for this
+     * @return {Boolean} true if the element has been moved
+     */
     moveTo(newParent, index, skipUndo) {
       if (this.isAncestor(newParent)) {
         // we cannot move into ourselves descendants
@@ -485,16 +494,9 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
         }
       ];
 
-      // save old target index because we are moving inside the same parent, and the target index might change after removing
-      const target = newParent === parent && index < children.length ? children.getItem(index) : null;
       if (newParent.isChildAllowedAtPosition(this, index)) {
         children.remove(this);
         this.getNode().remove();
-
-        if (target) {
-          index = children.indexOf(target);
-          changes[0].index = index;
-        }
         newParent.insertChild(this, index, true, 'moved');
         if (!skipUndo) {
           const editor = this.getEditor();
