@@ -74,7 +74,7 @@ qx.Class.define('cv.util.Prettifier', {
           }
         }
         let value = attr.value
-          .replace(/&(?!amp;)/g, '&amp;')
+          .replaceAll('&', '&amp;')
           .replaceAll('"', '&quot;')
           .replaceAll('<', '&lt;');
         attributesOutput += ` ${prefix}${attr.name}="${value}"`;
