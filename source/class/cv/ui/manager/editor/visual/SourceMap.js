@@ -1,0 +1,134 @@
+/* SourceMap.js
+ *
+ * copyright (c) 2010-2026, Christian Mayer and the CometVisu contributors.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 3 of the License, or (at your option)
+ * any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation, Inc.,
+ * 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA
+ */
+
+/**
+ * Connects the elements of a config file with the elements that are rendered from it.
+ *
+ * The preview gets a copy of the config, in which all elements that can be edited have a marker attribute.
+ * The original document is never changed, so the markers cannot end up in the saved file.
+ *
+ * Only pages, groups and the widgets they contain are marked, but not the content of the widgets.
+ *
+ * @since 0.13.0
+ */
+qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
+  extend: qx.core.Object,
+
+  /*
+  ***********************************************
+    CONSTRUCTOR
+  ***********************************************
+  */
+  construct() {
+    super();
+    this.__ids = new WeakMap();
+    this.__nodes = new Map();
+  },
+
+  /*
+  ***********************************************
+    STATICS
+  ***********************************************
+  */
+  statics: {
+    ATTRIBUTE: 'data-cv-src',
+
+    /**
+     * Elements whose children can be edited
+     */
+    CONTAINERS: ['cv-page', 'cv-group'],
+
+    /**
+     * @param node {Element} element from the config or the rendered document
+     * @return {Boolean}
+     */
+    isContainer(node) {
+      return this.CONTAINERS.includes(node.nodeName.toLowerCase());
+    }
+  },
+
+  /*
+  ***********************************************
+    MEMBERS
+  ***********************************************
+  */
+  members: {
+    __ids: null,
+    __nodes: null,
+    __counter: 0,
+
+    /**
+     * Returns the marker of a config element, it stays the same when the element is moved.
+     * @param node {Element} config element
+     * @return {String}
+     */
+    getId(node) {
+      let id = this.__ids.get(node);
+      if (!id) {
+        id = '' + ++this.__counter;
+        this.__ids.set(node, id);
+        this.__nodes.set(id, node);
+      }
+      return id;
+    },
+
+    /**
+     * @param id {String} marker
+     * @return {Element|null} config element with this marker
+     */
+    getNode(id) {
+      return this.__nodes.get(id) || null;
+    },
+
+    /**
+     * Returns the content for the preview: a copy of the config with markers.
+     * @param doc {XMLDocument} config
+     * @return {String}
+     */
+    getMarkedContent(doc) {
+      const copy = doc.cloneNode(true);
+      const main = Array.from(doc.documentElement.children).findIndex(child => child.nodeName === 'main');
+      if (main >= 0) {
+        this.__markChildren(doc.documentElement.children[main], copy.documentElement.children[main]);
+      }
+      return new XMLSerializer().serializeToString(copy);
+    },
+
+    __markChildren(source, target) {
+      const SourceMap = cv.ui.manager.editor.visual.SourceMap;
+      const targets = target.children;
+      Array.from(source.children).forEach((child, i) => {
+        targets[i].setAttribute(SourceMap.ATTRIBUTE, this.getId(child));
+        if (SourceMap.isContainer(child)) {
+          this.__markChildren(child, targets[i]);
+        }
+      });
+    }
+  },
+
+  /*
+  ***********************************************
+    DESTRUCTOR
+  ***********************************************
+  */
+  destruct() {
+    this.__ids = null;
+    this.__nodes = null;
+  }
+});

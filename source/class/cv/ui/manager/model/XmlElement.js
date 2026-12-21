@@ -82,7 +82,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
   properties: {
     // the current editor this element os shown in
     editor: {
-      check: 'cv.ui.manager.editor.Tree',
+      check: 'cv.ui.manager.editor.AbstractEditor',
       nullable: true,
       event: 'changeEditor'
     },

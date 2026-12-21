@@ -64,6 +64,10 @@ qx.Class.define('cv.ui.manager.control.FileHandlerRegistry', {
       type: 'edit'
     });
 
+    this.registerFileHandler(cv.ui.manager.editor.Visual.SUPPORTED_FILES, cv.ui.manager.editor.Visual, {
+      type: 'edit'
+    });
+
     this.registerFileHandler(cv.ui.manager.model.CompareFiles, cv.ui.manager.editor.Diff, { type: 'view' });
 
     this.registerFileHandler('hidden.php', cv.ui.manager.editor.Config, {

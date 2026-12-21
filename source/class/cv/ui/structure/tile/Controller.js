@@ -734,13 +734,13 @@ class QxConnector extends HTMLElement {
   }
 
   connectedCallback() {
-    if (this._instance && this.templateElement === false) {
+    if (this._instance && this.templateElement === false && !QxConnector.moving) {
       this._instance.setConnected(true);
     }
   }
 
   disconnectedCallback() {
-    if (this._instance && this.templateElement === false) {
+    if (this._instance && this.templateElement === false && !QxConnector.moving) {
       this._instance.setConnected(false);
     }
   }
@@ -752,6 +752,9 @@ class QxConnector extends HTMLElement {
     }
   }
 }
+
+// true while connected elements are moved inside the document (they keep their state then)
+QxConnector.moving = false;
 
 window.QxConnector = QxConnector;
 
