@@ -868,6 +868,45 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {String} XML in front of the element that the suggestions need: the root element with the schema
+     *   location, the names of the mappings and stylings, and the opening tags of its ancestors
+     */
+    getElementContext(element) {
+      const node = element.getNode();
+      const root = node.ownerDocument.documentElement;
+      if (node === root) {
+        return '';
+      }
+      const escape = value => qx.xml.String.escape(value);
+      const ancestors = [];
+      for (let parent = node.parentNode; parent && parent !== root; parent = parent.parentNode) {
+        ancestors.unshift(parent);
+      }
+      // the schema is found by its location at the start
+      let context = `<${root.nodeName}`;
+      for (const attr of root.attributes) {
+        if (attr.name === 'xmlns:xsi' || attr.localName === 'noNamespaceSchemaLocation') {
+          context += ` ${attr.name}="${escape(attr.value)}"`;
+        }
+      }
+      context += '>\n';
+      if (!ancestors.some(ancestor => ancestor.nodeName === 'cv-meta')) {
+        context += '<cv-meta>\n';
+        for (const name of ['cv-mapping', 'cv-styling']) {
+          for (const definition of root.querySelectorAll(`:scope > cv-meta > ${name}[name]`)) {
+            context += `<${name} name="${escape(definition.getAttribute('name'))}"/>\n`;
+          }
+        }
+        context += '</cv-meta>\n';
+      }
+      for (const ancestor of ancestors) {
+        context += `<${ancestor.nodeName}>\n`;
+      }
+      return context;
+    },
+
+    /**
      * Find the errors an element already has, without changing anything
      * @param element {cv.ui.manager.model.XmlElement}
      * @param source {String} XML of the element
@@ -1763,7 +1802,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             validator: this._validateProperty.bind(this),
             sourceProvider: this.getElementSource.bind(this),
             sourceApplier: this.applyElementSource.bind(this),
-            sourceChecker: this.checkElementSource.bind(this)
+            sourceChecker: this.checkElementSource.bind(this),
+            sourceContext: this.getElementContext.bind(this)
           });
           control.addListener('change', ev => {
             const { field, value } = ev.getData();
