@@ -69,6 +69,14 @@ qx.Class.define('cv.ui.manager.editor.visual.TemplateChooser', {
       check: 'Function',
       nullable: true,
       init: null
+    },
+
+    /**
+     * Show the entry that lets experts choose from all elements, see {@link #OTHER}
+     */
+    showOther: {
+      check: 'Boolean',
+      init: true
     }
   },
 
@@ -115,10 +123,11 @@ qx.Class.define('cv.ui.manager.editor.visual.TemplateChooser', {
         IconChooser.getIcons().catch(e => this.error(e))
       ]);
       const validator = this.getValidator();
-      return templates
+      const items = templates
         .filter(template => !validator || validator(template))
-        .map(template => ({ value: template.id, template }))
-        .concat({
+        .map(template => ({ value: template.id, template }));
+      if (this.getShowOther()) {
+        items.push({
           value: cv.ui.manager.editor.visual.TemplateChooser.OTHER,
           template: {
             category: this.tr('For experts').toString(),
@@ -126,8 +135,9 @@ qx.Class.define('cv.ui.manager.editor.visual.TemplateChooser', {
             name: this.tr('Other element').toString(),
             description: this.tr('Choose from all elements that are allowed here').toString()
           }
-        })
-        .map(item => {
+        });
+      }
+      return items.map(item => {
           const { name, description, category, element } = item.template;
           item.text = [name, description, category, element || ''].join(' ').toLowerCase();
           return item;

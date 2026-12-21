@@ -66,7 +66,8 @@ that place is not allowed, the mouse pointer shows it.
 
 In a widget pair (``cv-widget-pair``) the first click selects the pair, a second click one of the two widgets in it.
 :kbd:`Esc` selects the pair again. The two widgets can only be swapped with each other, but not deleted or copied on
-their own, because a widget pair always contains exactly two widgets.
+their own, because a widget pair always contains exactly two widgets. "Replace..." exchanges a widget for another kind
+of widget, e.g. a switch for a status display.
 
 The size of a widget is changed with the handle at its lower right corner. While dragging, the widget snaps to the next
 allowed size, e.g. ``2x1``. The same sizes can also be chosen in the properties.
@@ -75,6 +76,11 @@ The toolbar, the context menu (right mouse button) and the keyboard offer these 
 
 Edit (:kbd:`Enter`)
     Shows the settings of the element.
+
+Replace...
+    Only for the widgets in a widget pair. Opens the list of the templates that are allowed at this place. The new
+    widget gets the title of the old one, all other settings like addresses come from the template. The button is also
+    shown next to each of the two widgets in the properties of the widget pair.
 
 Duplicate (:kbd:`Ctrl+D`)
     Adds a copy after the element. IDs are made unique.

@@ -811,59 +811,149 @@ describe('testing the visual editor', () => {
     expect(editor.getCurrentContent()).toBeNull();
   });
 
-  it('should edit the widgets of a widget pair on their own', async () => {
-    const other = new cv.ui.manager.model.FileItem('visu_config_pair.xml', '/', null);
-    other.set({
-      type: 'file',
-      readable: true,
-      writeable: true,
-      content: CONFIG.replace(
-        '<cv-group id="g2" name="Two" open="true"/>',
-        `<cv-group id="g2" name="Two" open="true"><cv-widget-pair id="pair">
-          <cv-switch id="top"><cv-address slot="address">1/4/3</cv-address><span slot="primaryLabel">Top</span></cv-switch>
-          <cv-info id="bottom"><cv-address slot="address">1/4/4</cv-address></cv-info>
-        </cv-widget-pair></cv-group>`
-      )
+  describe('with a widget pair', () => {
+    let other;
+
+    beforeEach(async () => {
+      other = new cv.ui.manager.model.FileItem('visu_config_pair.xml', '/', null);
+      other.set({
+        type: 'file',
+        readable: true,
+        writeable: true,
+        content: CONFIG.replace(
+          '<cv-group id="g2" name="Two" open="true"/>',
+          `<cv-group id="g2" name="Two" open="true"><cv-widget-pair id="pair">
+            <cv-switch id="top"><cv-address slot="address">1/4/3</cv-address><span slot="primaryLabel">Top</span></cv-switch>
+            <cv-info id="bottom"><cv-address slot="address">1/4/4</cv-address></cv-info>
+          </cv-widget-pair></cv-group>`
+        )
+      });
+      const loaded = new Promise(resolve => {
+        editor.getChildControl('canvas').load.and.callFake(resolve);
+      });
+      editor.setFile(other);
+      await loaded;
+      editor._onCanvasReady();
     });
-    const loaded = new Promise(resolve => {
-      editor.getChildControl('canvas').load.and.callFake(resolve);
+
+    afterEach(() => {
+      other.dispose();
     });
-    editor.setFile(other);
-    await loaded;
-    editor._onCanvasReady();
 
-    expect(previewContent).toContain('data-cv-src');
-    expect(new DOMParser().parseFromString(previewContent, 'text/xml').querySelector('#top').hasAttribute('data-cv-src')).toBeTrue();
+    it('should edit the widgets of a widget pair on their own', async () => {
+      expect(previewContent).toContain('data-cv-src');
+      expect(new DOMParser().parseFromString(previewContent, 'text/xml').querySelector('#top').hasAttribute('data-cv-src')).toBeTrue();
 
-    // the pair lists its widgets
-    select('pair');
-    const field = properties().getInput('element:0').field;
+      // the pair lists its widgets
+      select('pair');
+      const field = properties().getInput('element:0').field;
 
-    expect(field.section).toBe('general');
-    expect(field.value).toBe('Top');
-    spyOn(editor.getChildControl('canvas'), 'reveal');
-    properties().fireDataEvent('edit', field);
+      expect(field.section).toBe('general');
+      expect(field.value).toBe('Top');
+      spyOn(editor.getChildControl('canvas'), 'reveal');
+      properties().fireDataEvent('edit', field);
 
-    expect(editor.getSelected().getNode()).toBe(node('top'));
-    expect(editor.getChildControl('canvas').reveal).toHaveBeenCalledWith(node('top'));
+      expect(editor.getSelected().getNode()).toBe(node('top'));
+      expect(editor.getChildControl('canvas').reveal).toHaveBeenCalledWith(node('top'));
 
-    // the schema needs exactly two widgets
-    for (const name of ['delete', 'cut', 'duplicate', 'paste']) {
-      expect(editor._isActionEnabled(name)).withContext(name).toBeFalse();
-    }
+      // the schema needs exactly two widgets
+      for (const name of ['delete', 'cut', 'duplicate', 'paste']) {
+        expect(editor._isActionEnabled(name)).withContext(name).toBeFalse();
+      }
 
-    expect(editor.canDrop(node('top'), node('bottom'), 'after')).toBeTrue();
-    expect(editor.canDrop(node('top'), node('a'), 'after')).toBeFalse();
-    expect(editor.canDrop(node('a'), node('top'), 'after')).toBeFalse();
-    expect(editor.canDrop(node('a'), node('pair'), 'after')).toBeTrue();
-    expect(editor._canInsert('cv-switch', { target: node('top') && element('top'), position: 'after' })).toBeFalse();
+      expect(editor.canDrop(node('top'), node('bottom'), 'after')).toBeTrue();
+      expect(editor.canDrop(node('top'), node('a'), 'after')).toBeFalse();
+      expect(editor.canDrop(node('a'), node('top'), 'after')).toBeFalse();
+      expect(editor.canDrop(node('a'), node('pair'), 'after')).toBeTrue();
+      expect(editor._canInsert('cv-switch', { target: element('top'), position: 'after' })).toBeFalse();
 
-    // changes inside the pair render the widget
-    updates.length = 0;
-    enter('span:primaryLabel', 'Changed');
+      // changes inside the pair render the widget
+      updates.length = 0;
+      enter('span:primaryLabel', 'Changed');
 
-    expect(node('top').textContent).toContain('Changed');
-    expect(updates).toEqual(['refresh top']);
-    other.dispose();
+      expect(node('top').textContent).toContain('Changed');
+      expect(updates).toEqual(['refresh top']);
+    });
+
+    const names = () => Array.from(node('pair').children).map(child => child.nodeName).join();
+
+    it('should replace the widgets of a widget pair', async () => {
+      const button = editor.getChildControl('replace-button');
+
+      expect(editor._isActionEnabled('replace')).toBeFalse();
+      expect(button.isVisible()).toBeFalse();
+      select('a');
+
+      expect(editor._isActionEnabled('replace')).toBeFalse();
+      select('pair');
+
+      expect(editor._isActionEnabled('replace')).toBeFalse();
+      select('top');
+
+      expect(editor._isActionEnabled('replace')).toBeTrue();
+      expect(button.isVisible()).toBeTrue();
+
+      // only the widgets that are allowed in a pair can be chosen
+      const chooser = editor.getChildControl('replace-chooser');
+      const ids = (await chooser._loadItems()).map(item => item.value);
+
+      expect(ids).toContain('status');
+      expect(ids).toContain('switch');
+      expect(ids).not.toContain('group');
+      expect(ids).not.toContain('pair');
+      expect(ids).not.toContain(cv.ui.manager.editor.visual.TemplateChooser.OTHER);
+
+      updates.length = 0;
+      chooser.fireDataEvent('select', { value: 'status', template: await template('status') });
+      const replaced = node('pair').firstElementChild;
+
+      expect(names()).toBe('cv-status,cv-info');
+      // the title is kept
+      expect(replaced.querySelector('[slot="label"]').textContent).toBe('Top');
+      expect(editor.getSelected().getNode()).toBe(replaced);
+      expect(updates).toEqual(['refresh pair']);
+      expect(editor.getUnDos().length).toBe(1);
+      expect(editor.getUnDos().getItem(0).getTitle().toString()).toBe('Replace Switch "Top"');
+
+      editor.undo();
+
+      expect(names()).toBe('cv-switch,cv-info');
+      expect(node('top').textContent).toContain('Top');
+      expect(other.isModified()).toBeFalse();
+
+      editor.redo();
+
+      expect(names()).toBe('cv-status,cv-info');
+    });
+
+    it('should replace the widgets from the properties of the pair', async () => {
+      select('pair');
+      const field = properties().getInput('element:1').field;
+
+      expect(field.replaceable).toBeTrue();
+      const chooser = editor.getChildControl('replace-chooser');
+      spyOn(chooser, 'open');
+      properties().fireDataEvent('replace', field);
+
+      expect(editor.getSelected().getNode()).toBe(node('bottom'));
+      expect(chooser.open).toHaveBeenCalledWith(editor.getChildControl('replace-button'));
+
+      // the widget without title gets the name of the template
+      editor.replace(editor.getSelected(), await template('switch'));
+
+      expect(names()).toBe('cv-switch,cv-switch');
+      expect(node('pair').lastElementChild.textContent).toContain((await template('switch')).name);
+    });
+
+    it('should not replace widgets that are not part of another one', async () => {
+      expect(editor.replace(element('a'), await template('status'))).toBeNull();
+      expect(editor.replace(element('top'), await template('group'))).toBeNull();
+      file.setWriteable(false);
+      other.setWriteable(false);
+
+      expect(editor.replace(element('top'), await template('status'))).toBeNull();
+      expect(names()).toBe('cv-switch,cv-info');
+      expect(editor.getUnDos().length).toBe(0);
+    });
   });
 });

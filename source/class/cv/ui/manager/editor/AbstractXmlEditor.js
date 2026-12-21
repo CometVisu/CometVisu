@@ -356,10 +356,11 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
      * Combine several changes to one, that is undone at once
      * @param element {cv.ui.manager.model.XmlElement} element that is changed, or that contains the changed elements
      * @param callback {Function} changes the elements
+     * @param title {String?} what has been done, default is 'Change' with the title of the element
      * @return {Boolean} true if something has been changed
      */
-    _groupChanges(element, callback) {
-      const title = this.tr('Change %1', element.getTitle());
+    _groupChanges(element, callback, title) {
+      title = title || this.tr('Change %1', element.getTitle());
       const changes = (this.__groupedChanges = []);
       try {
         callback();

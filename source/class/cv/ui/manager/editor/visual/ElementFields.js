@@ -183,7 +183,8 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
                   'This widget is edited on its own. It can also be selected with a second click in the preview.'
                 ).toString(),
                 value: ElementNames.getOwnTitle(child.getNode()),
-                removable: false
+                removable: false,
+                replaceable: true
               });
             }
             fields.push(field);
