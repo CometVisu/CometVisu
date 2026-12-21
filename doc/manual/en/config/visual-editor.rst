@@ -64,6 +64,10 @@ Editing elements
 Selected elements are dragged with the mouse to another place. A green line shows where the element is dropped. If
 that place is not allowed, the mouse pointer shows it.
 
+In a widget pair (``cv-widget-pair``) the first click selects the pair, a second click one of the two widgets in it.
+:kbd:`Esc` selects the pair again. The two widgets can only be swapped with each other, but not deleted or copied on
+their own, because a widget pair always contains exactly two widgets.
+
 The size of a widget is changed with the handle at its lower right corner. While dragging, the widget snaps to the next
 allowed size, e.g. ``2x1``. The same sizes can also be chosen in the properties.
 

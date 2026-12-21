@@ -33,8 +33,8 @@ describe('testing the canvas of the visual editor', () => {
     await cv.TemplateEngine.getInstance().loadParts(['manager']);
   });
 
-  beforeEach(() => {
-    config = new DOMParser().parseFromString(CONFIG, 'text/xml');
+  const setup = source => {
+    config = new DOMParser().parseFromString(source, 'text/xml');
     sourceMap = new cv.ui.manager.editor.visual.SourceMap();
     const marked = new DOMParser().parseFromString(sourceMap.getMarkedContent(config), 'text/xml');
 
@@ -58,13 +58,17 @@ describe('testing the canvas of the visual editor', () => {
     spyOn(canvas, 'getWindow').and.returnValue(frame.contentWindow);
     canvas.setSourceMap(sourceMap);
     canvas._createLayer(doc);
-  });
+  };
 
-  afterEach(() => {
+  const cleanup = () => {
     canvas.destroy();
     sourceMap.dispose();
     frame.remove();
-  });
+  };
+
+  beforeEach(() => setup(CONFIG));
+
+  afterEach(() => cleanup());
 
   const node = id => config.querySelector('#' + id);
   const rendered = id => frame.contentDocument.getElementById(id);
@@ -432,5 +436,55 @@ describe('testing the canvas of the visual editor', () => {
     canvas._layer.dispatchEvent(new frame.contentWindow.MouseEvent('contextmenu', { clientX: 50, clientY: 50 }));
 
     expect(events).toEqual(['a', { left: 80, top: 90 }]);
+  });
+
+  describe('with a widget pair', () => {
+    beforeEach(() => {
+      cleanup();
+      setup(`<config><main><cv-page id="p">
+        <cv-group id="g1" open="true">
+          <cv-widget-pair id="pair"><cv-switch id="top"/><cv-switch id="bottom"/></cv-widget-pair>
+          <cv-switch id="a"/>
+        </cv-group>
+      </cv-page></main></config>`);
+      const style = frame.contentDocument.createElement('style');
+      style.textContent = `cv-widget-pair { display: flex; flex-direction: column; width: 100px; height: 100px; margin: 0 }
+        cv-widget-pair > cv-switch { width: 100px; height: 40px; margin: 5px 0 }`;
+      frame.contentDocument.head.appendChild(style);
+    });
+
+    it('should mark the widgets of the pair', () => {
+      expect(rendered('top')).not.toBeNull();
+      expect(canvas._isOpenContainer(rendered('pair'))).toBeTrue();
+    });
+
+    it('should select the pair first and then the widget in it', () => {
+      const selected = [];
+      canvas.addListener('select', ev => selected.push(ev.getData() && ev.getData().getAttribute('id')));
+      const click = (x, y) => {
+        fire('pointerdown', x, y);
+        fire('pointerup', x, y);
+      };
+      click(50, 25);
+      click(50, 25);
+      click(50, 75);
+      canvas._layer.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      canvas._layer.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+      expect(selected).toEqual(['pair', 'top', 'bottom', 'pair', null]);
+    });
+
+    it('should only swap the widgets of the pair', () => {
+      const target = (x, y, dragged) => {
+        const res = canvas._findDropTarget(x, y, dragged);
+        return res && `${res.position} ${res.element.id}`;
+      };
+
+      expect(target(50, 10, rendered('bottom'))).toBe('before top');
+      expect(target(50, 85, rendered('top'))).toBe('after bottom');
+      // other widgets are placed next to the pair
+      expect(target(30, 25, rendered('a'))).toBe('before pair');
+      expect(target(30, 25, null)).toBe('before pair');
+    });
   });
 });

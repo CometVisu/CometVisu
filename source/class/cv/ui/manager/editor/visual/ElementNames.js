@@ -77,7 +77,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementNames', {
      * @return {String} what the user sees in the visu, e.g. Switch "Ceiling light"
      */
     getTitle(node) {
-      const title = this.__getOwnTitle(node);
+      const title = this.getOwnTitle(node);
       return this.getTypeName(node.nodeName) + (title ? ` "${title}"` : '');
     },
 
@@ -89,7 +89,11 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementNames', {
       return text.replace(/tr\('([^']+)'\)/, '$1');
     },
 
-    __getOwnTitle(node) {
+    /**
+     * @param node {Element} page, group or widget
+     * @return {String} the name or title the user has given to it, empty if there is none
+     */
+    getOwnTitle(node) {
       const candidates = [node.getAttribute('name')];
       if (node.children.length === 0) {
         candidates.push(node.textContent);

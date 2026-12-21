@@ -384,7 +384,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       }
       const parent = position === 'inside' ? targetElement : targetElement.getParent();
       if (parent !== element.getParent()) {
-        return element.isDeletable() && parent.getAddableChildren().includes(element.getName());
+        return (
+          this._canRemove(element) &&
+          !cv.ui.manager.editor.visual.SourceMap.isComposed(parent.getNode()) &&
+          parent.getAddableChildren().includes(element.getName())
+        );
       }
       if (position === 'inside') {
         return false;
@@ -480,7 +484,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         return false;
       }
       const canvas = this.getChildControl('canvas');
-      if (cv.ui.manager.editor.visual.SourceMap.isContainer(parentNode)) {
+      if (cv.ui.manager.editor.visual.SourceMap.hasEditableChildren(parentNode)) {
         return contentChanged ? canvas.refresh(node) : canvas.sync(node);
       }
       // something inside of a widget
@@ -497,7 +501,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       while (node && node.nodeType !== Node.DOCUMENT_NODE) {
         const parent = node.parentNode;
         if (node.nodeType === Node.ELEMENT_NODE && parent) {
-          if (SourceMap.isContainer(parent) || (parent.nodeName === 'main' && SourceMap.isContainer(node))) {
+          if (SourceMap.hasEditableChildren(parent) || (parent.nodeName === 'main' && SourceMap.isContainer(node))) {
             return node;
           }
         }
@@ -531,7 +535,12 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     _canInsert(name, place) {
       const { target, position } = place;
       const parent = position === 'inside' ? target : target.getParent();
-      if (!this._isWriteable() || !parent || !parent.getAddableChildren().includes(name)) {
+      if (
+        !this._isWriteable() ||
+        !parent ||
+        cv.ui.manager.editor.visual.SourceMap.isComposed(parent.getNode()) ||
+        !parent.getAddableChildren().includes(name)
+      ) {
         return false;
       }
       const index = parent.getChildren().indexOf(target) + (position === 'after' ? 1 : 0);
@@ -565,9 +574,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         return this._findPagePlace();
       }
       const isAllowed = parent =>
-        name
+        !cv.ui.manager.editor.visual.SourceMap.isComposed(parent.getNode()) &&
+        (name
           ? parent.getAddableChildren().includes(name)
-          : this._filterCreatable(parent.getAddableChildren()).length > 0;
+          : this._filterCreatable(parent.getAddableChildren()).length > 0);
       let element = this.getSelected() || this._getXmlElement(this._getCurrentPage());
       if (!element) {
         return null;
@@ -879,7 +889,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      */
     delete(element) {
       element = element || this.getSelected();
-      if (!element || !this._isWriteable() || !element.isDeletable() || this._containsAllPages(element)) {
+      if (!this._canRemove(element)) {
         return;
       }
       if (element.getName() !== 'cv-page' || element.getNode().children.length === 0) {
@@ -992,10 +1002,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     // overridden
     _onDelete(ev, element) {
       element = element || this.getSelected();
-      if (!element || !this._isWriteable()) {
-        return null;
-      }
-      if (this._containsAllPages(element)) {
+      if (!this._canRemove(element)) {
         return null;
       }
       const parent = element.getParent();
@@ -1044,7 +1051,39 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
     _canDuplicate(element) {
       return (
-        !!element && this._isWriteable() && element.getParent().getAddableChildren().includes(element.getName())
+        !!element &&
+        this._isWriteable() &&
+        !this._isPartOfWidget(element) &&
+        element.getParent().getAddableChildren().includes(element.getName())
+      );
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {Boolean} true if the element can be deleted or cut
+     */
+    _canRemove(element) {
+      return (
+        !!element &&
+        this._isWriteable() &&
+        element.isDeletable() &&
+        !this._isPartOfWidget(element) &&
+        !this._containsAllPages(element)
+      );
+    },
+
+    /**
+     * The schema model does not know that e.g. a widget pair needs exactly two widgets, so they can only be changed
+     * with each other.
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {Boolean} true if the element is one of the widgets that make up another widget
+     */
+    _isPartOfWidget(element) {
+      const parent = element.getParent();
+      return (
+        !!parent &&
+        element.getName() !== 'cv-address' &&
+        cv.ui.manager.editor.visual.SourceMap.isComposed(parent.getNode())
       );
     },
 
@@ -1104,7 +1143,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           return this._canDuplicate(element);
         case 'cut':
         case 'delete':
-          return !!element && this._isWriteable() && element.isDeletable() && !this._containsAllPages(element);
+          return this._canRemove(element);
         case 'copy':
           return !!element;
         case 'paste':
@@ -1433,7 +1472,16 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             const element = control.getElement();
             this._changeProperties(element, () => ElementFields.addAddress(element, ev.getData()));
           });
-          control.addListener('edit', ev => this._onEdit(null, ev.getData().child));
+          control.addListener('edit', ev => {
+            const { child } = ev.getData();
+            if (cv.ui.manager.editor.visual.SourceMap.isComposed(child.getParent().getNode())) {
+              // e.g. the widgets of a widget pair are edited like all others
+              this.setSelected(child);
+              this.getChildControl('canvas').reveal(child.getNode());
+            } else {
+              this._onEdit(null, child);
+            }
+          });
           control.addListener('close', () => {
             control.exclude();
             this.getChildControl('canvas').focusLayer();
