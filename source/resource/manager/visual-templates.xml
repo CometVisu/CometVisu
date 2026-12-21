@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Templates of the visual editor, everything the user can add with one click.
+
+  category      headline in the list of templates
+  template
+    icon        icon that is shown in the list
+    name        shown in the list, English is used if there is no text for the current language
+    description short explanation what this template is good for
+    content     the element that is added to the config, {name} is replaced with the translated name
+
+  openhab       transform of an address in configs that use openHAB items, openhab-value is the matching value
+
+  Addresses that have to be configured by the user are set to "-". The IDs of pages are created by the editor.
+-->
+<templates>
+    <category>
+        <name lang="en">Control</name>
+        <name lang="de">Steuern</name>
+        <template id="switch" icon="knxuf-control_on_off">
+            <name lang="en">Switch</name>
+            <name lang="de">Schalter</name>
+            <description lang="en">Switches something on and off, e.g. a lamp</description>
+            <description lang="de">Schaltet etwas ein und aus, z.B. eine Lampe</description>
+            <content>
+                <cv-switch>
+                    <cv-address slot="address" transform="DPT:1.001" openhab="switch">-</cv-address>
+                    <cv-icon slot="icon">ri-lightbulb-line</cv-icon>
+                    <span slot="primaryLabel">{name}</span>
+                </cv-switch>
+            </content>
+        </template>
+        <template id="trigger" icon="ri-play-circle-line">
+            <name lang="en">Trigger</name>
+            <name lang="de">Auslöser</name>
+            <description lang="en">Always sends the same value, e.g. for a scene</description>
+            <description lang="de">Sendet immer denselben Wert, z.B. für eine Szene</description>
+            <content>
+                <cv-switch>
+                    <cv-address slot="address" transform="DPT:1.001" mode="write" value="1" openhab="switch">-</cv-address>
+                    <cv-icon slot="icon">ri-play-line</cv-icon>
+                    <span slot="primaryLabel">{name}</span>
+                </cv-switch>
+            </content>
+        </template>
+        <template id="push-button" icon="ri-fingerprint-line">
+            <name lang="en">Push button</name>
+            <name lang="de">Taster</name>
+            <description lang="en">Is on as long as it is pressed, e.g. a door opener</description>
+            <description lang="de">Ist an, solange gedrückt wird, z.B. ein Türöffner</description>
+            <content>
+                <cv-switch>
+                    <cv-address slot="address" transform="DPT:1.001" mode="write" value="1" on="down" openhab="switch">-</cv-address>
+                    <cv-address slot="address" transform="DPT:1.001" mode="write" value="0" on="up" openhab="switch">-</cv-address>
+                    <cv-address slot="address" transform="DPT:1.001" mode="read" openhab="switch">-</cv-address>
+                    <cv-icon slot="icon">ri-door-open-line</cv-icon>
+                    <span slot="primaryLabel">{name}</span>
+                </cv-switch>
+            </content>
+        </template>
+        <template id="dimmer" icon="knxuf-light_light_dim_50">
+            <name lang="en">Dimmer</name>
+            <name lang="de">Dimmer</name>
+            <description lang="en">Lamp with adjustable brightness</description>
+            <description lang="de">Lampe mit einstellbarer Helligkeit</description>
+            <content>
+                <cv-dimmer>
+                    <cv-address slot="switchAddress" transform="DPT:1.001" openhab="switch">-</cv-address>
+                    <cv-address slot="brightnessAddress" transform="DPT:5.001" openhab="dimmer">-</cv-address>
+                    <span slot="primaryLabel">{name}</span>
+                </cv-dimmer>
+            </content>
+        </template>
+        <template id="shutter" icon="knxuf-fts_shutter_50">
+            <name lang="en">Shutter</name>
+            <name lang="de">Rollladen</name>
+            <description lang="en">Moves shutters and blinds and shows their position</description>
+            <description lang="de">Fährt Rollläden und Jalousien und zeigt ihre Position</description>
+            <content>
+                <cv-shutter>
+                    <cv-address slot="downAddress" transform="DPT:1.008" mode="write" value="1" openhab="rollershutter">-</cv-address>
+                    <cv-address slot="stopAddress" transform="DPT:1.010" mode="write" value="1" openhab="rollershutter" openhab-value="-1">-</cv-address>
+                    <cv-address slot="upAddress" transform="DPT:1.008" mode="write" value="0" openhab="rollershutter">-</cv-address>
+                    <cv-address slot="positionAddress" transform="DPT:5.001" mode="read" openhab="rollershutter">-</cv-address>
+                    <span slot="primaryLabel">{name}</span>
+                </cv-shutter>
+            </content>
+        </template>
+        <template id="thermostat" icon="ri-temp-cold-line">
+            <name lang="en">Thermostat</name>
+            <name lang="de">Thermostat</name>
+            <description lang="en">Target temperature and operating mode of a room</description>
+            <description lang="de">Solltemperatur und Betriebsart eines Raums</description>
+            <content>
+                <cv-rtc>
+                    <cv-address slot="hvacAddress" transform="DPT:20.102" openhab="string">-</cv-address>
+                    <cv-address slot="temperatureAddress" transform="DPT:9.001" openhab="number">-</cv-address>
+                    <span slot="label">{name}</span>
+                </cv-rtc>
+            </content>
+        </template>
+        <template id="media-player" icon="ri-music-2-line">
+            <name lang="en">Media player</name>
+            <name lang="de">Mediaplayer</name>
+            <description lang="en">Shows the current song and controls the playback</description>
+            <description lang="de">Zeigt den aktuellen Titel und steuert die Wiedergabe</description>
+            <content>
+                <cv-media-player>
+                    <cv-address slot="titleAddress" transform="DPT:24.001" mode="read" openhab="string">-</cv-address>
+                    <cv-address slot="previousAddress" transform="DPT:1.001" mode="write" value="0" openhab="string" openhab-value="PREVIOUS">-</cv-address>
+                    <cv-address slot="playPauseAddress" transform="DPT:1.001" openhab="playPause">-</cv-address>
+                    <cv-address slot="nextAddress" transform="DPT:1.001" mode="write" value="1" openhab="string" openhab-value="NEXT">-</cv-address>
+                    <cv-address slot="volumeAddress" transform="DPT:5.001" openhab="dimmer">-</cv-address>
+                </cv-media-player>
+            </content>
+        </template>
+    </category>
+    <category>
+        <name lang="en">Display</name>
+        <name lang="de">Anzeigen</name>
+        <template id="value" icon="ri-hashtag">
+            <name lang="en">Value</name>
+            <name lang="de">Wert</name>
+            <description lang="en">Shows a number or a text, e.g. a temperature</description>
+            <description lang="de">Zeigt eine Zahl oder einen Text, z.B. eine Temperatur</description>
+            <content>
+                <cv-info format="%.1f">
+                    <cv-address slot="address" transform="DPT:9.001" mode="read" openhab="number">-</cv-address>
+                    <span slot="label">{name}</span>
+                    <span slot="unit">°C</span>
+                </cv-info>
+            </content>
+        </template>
+        <template id="gauge" icon="ri-dashboard-3-line">
+            <name lang="en">Gauge</name>
+            <name lang="de">Rundanzeige</name>
+            <description lang="en">Shows a value between a minimum and a maximum</description>
+            <description lang="de">Zeigt einen Wert zwischen Minimum und Maximum</description>
+            <content>
+                <cv-info format="%d%%">
+                    <cv-address slot="address" transform="DPT:5.001" mode="read" openhab="number">-</cv-address>
+                    <cv-round-progress slot="value-component" type="semiCircle" min="0" max="100"/>
+                    <span slot="label">{name}</span>
+                </cv-info>
+            </content>
+        </template>
+        <template id="status" icon="ri-information-line">
+            <name lang="en">Status</name>
+            <name lang="de">Status</name>
+            <description lang="en">Shows a state with an icon, e.g. an open window</description>
+            <description lang="de">Zeigt einen Zustand mit einem Icon, z.B. ein offenes Fenster</description>
+            <content>
+                <cv-status>
+                    <cv-icon slot="icon" size="x-large">knxuf-fts_window_1w</cv-icon>
+                    <cv-address slot="address" transform="DPT:1.001" mode="read" openhab="contact">-</cv-address>
+                    <span slot="label">{name}</span>
+                </cv-status>
+            </content>
+        </template>
+        <template id="value-chart" icon="ri-line-chart-line">
+            <name lang="en">Value with chart</name>
+            <name lang="de">Wert mit Diagramm</name>
+            <description lang="en">Shows a value and its history, needs a data source</description>
+            <description lang="de">Zeigt einen Wert und seinen Verlauf, benötigt eine Datenquelle</description>
+            <content>
+                <cv-status-chart format="%d" series="day">
+                    <cv-address slot="address" transform="DPT:14.001" mode="read" openhab="number">-</cv-address>
+                    <span slot="title">{name}</span>
+                    <span slot="unit">W</span>
+                    <dataset slot="dataset" show-area="true"/>
+                </cv-status-chart>
+            </content>
+        </template>
+        <template id="energy" icon="ri-flashlight-line">
+            <name lang="en">Energy flow</name>
+            <name lang="de">Energiefluss</name>
+            <description lang="en">Shows where the electricity comes from and where it is used</description>
+            <description lang="de">Zeigt, woher der Strom kommt und wo er verbraucht wird</description>
+            <content>
+                <cv-energy>
+                    <cv-address slot="pv-power" transform="DPT:14.001" mode="read" openhab="number">-</cv-address>
+                    <cv-address slot="grid-power" transform="DPT:14.001" mode="read" openhab="number">-</cv-address>
+                </cv-energy>
+            </content>
+        </template>
+    </category>
+    <category>
+        <name lang="en">Layout</name>
+        <name lang="de">Aufbau</name>
+        <template id="page" icon="ri-pages-line">
+            <name lang="en">Page</name>
+            <name lang="de">Seite</name>
+            <description lang="en">New page that is shown in the menu</description>
+            <description lang="de">Neue Seite, die im Menü erscheint</description>
+            <content>
+                <cv-page name="{name}" icon="ri-file-line"/>
+            </content>
+        </template>
+        <template id="group" icon="ri-folder-line">
+            <name lang="en">Group</name>
+            <name lang="de">Gruppe</name>
+            <description lang="en">Holds widgets together, e.g. those of a room</description>
+            <description lang="de">Fasst Widgets zusammen, z.B. die eines Raums</description>
+            <content>
+                <cv-group name="{name}" open="true"/>
+            </content>
+        </template>
+        <template id="pair" icon="ri-layout-row-line">
+            <name lang="en">Two small switches</name>
+            <name lang="de">Zwei kleine Schalter</name>
+            <description lang="en">Two widgets that share the space of one</description>
+            <description lang="de">Zwei Widgets, die sich den Platz von einem teilen</description>
+            <content>
+                <cv-widget-pair>
+                    <cv-switch button-size="normal">
+                        <cv-address slot="address" transform="DPT:1.001" openhab="switch">-</cv-address>
+                        <cv-icon slot="icon">ri-lightbulb-line</cv-icon>
+                        <span slot="secondaryLabel">1</span>
+                    </cv-switch>
+                    <cv-switch button-size="normal">
+                        <cv-address slot="address" transform="DPT:1.001" openhab="switch">-</cv-address>
+                        <cv-icon slot="icon">ri-lightbulb-line</cv-icon>
+                        <span slot="secondaryLabel">2</span>
+                    </cv-switch>
+                </cv-widget-pair>
+            </content>
+        </template>
+        <template id="heading" icon="ri-heading">
+            <name lang="en">Heading</name>
+            <name lang="de">Überschrift</name>
+            <description lang="en">Title of a section</description>
+            <description lang="de">Titel eines Abschnitts</description>
+            <content>
+                <h2>{name}</h2>
+            </content>
+        </template>
+        <template id="text" icon="ri-text">
+            <name lang="en">Text</name>
+            <name lang="de">Text</name>
+            <description lang="en">Explanation or hint</description>
+            <description lang="de">Erklärung oder Hinweis</description>
+            <content>
+                <p>{name}</p>
+            </content>
+        </template>
+    </category>
+    <category>
+        <name lang="en">Web</name>
+        <name lang="de">Web</name>
+        <template id="link" icon="ri-external-link-line">
+            <name lang="en">Link</name>
+            <name lang="de">Link</name>
+            <description lang="en">Opens another web page</description>
+            <description lang="de">Öffnet eine andere Webseite</description>
+            <content>
+                <cv-link href="https://">
+                    <cv-icon slot="icon" size="xxx-large">ri-external-link-line</cv-icon>
+                    <span slot="label">{name}</span>
+                </cv-link>
+            </content>
+        </template>
+        <template id="web" icon="ri-global-line">
+            <name lang="en">Web page</name>
+            <name lang="de">Webseite</name>
+            <description lang="en">Shows another web page inside of the visu</description>
+            <description lang="de">Zeigt eine andere Webseite innerhalb der Visu</description>
+            <content>
+                <cv-web src="about:blank" style="width: 100%; min-height: 300px"/>
+            </content>
+        </template>
+    </category>
+</templates>

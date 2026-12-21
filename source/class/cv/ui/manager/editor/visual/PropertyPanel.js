@@ -41,7 +41,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     this.__inputs = new Map();
     this._createChildControl('header');
     this._createChildControl('scroll');
-    this._protectTextFields(this);
+    this.protectTextFields(this);
     this.refresh();
   },
 
@@ -150,6 +150,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       this.__updating = true;
       if (signature !== this.__signature) {
         this.__signature = signature;
+        this.getChildControl('title').setValue(
+          element ? cv.ui.manager.editor.visual.ElementNames.getTypeName(element.getName()) : this.tr('Properties')
+        );
         this._rebuild(element, fields, addable);
       }
       for (const field of fields) {
@@ -614,7 +617,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
      * The clipboard and the history of the browser are used as long as the user is typing, not those of the editor
      * @param widget {qx.ui.core.Widget} contains the text fields
      */
-    _protectTextFields(widget) {
+    protectTextFields(widget) {
       const onKey = ev => {
         const target = ev.getOriginalTarget();
         if (
@@ -639,13 +642,16 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         case 'header': {
           control = new qx.ui.container.Composite(new qx.ui.layout.HBox());
           control.setPadding(8);
-          const title = new qx.ui.basic.Label(this.tr('Properties'));
-          title.set({ font: 'bold', alignY: 'middle', allowGrowX: true });
-          control.add(title, { flex: 1 });
+          control.add(this.getChildControl('title'), { flex: 1 });
           control.add(this._createSmallButton('close', this.tr('Close'), () => this.fireEvent('close')));
           this._add(control);
           break;
         }
+
+        case 'title':
+          control = new qx.ui.basic.Label();
+          control.set({ font: 'bold', alignY: 'middle', allowGrowX: true });
+          break;
 
         case 'scroll':
           control = new qx.ui.container.Scroll();
@@ -663,7 +669,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         case 'address-chooser':
           control = id === 'icon-chooser' ? new IconChooser() : new AddressChooser();
           control.addListener('select', this._onChosen, this);
-          this._protectTextFields(control);
+          this.protectTextFields(control);
           break;
       }
       return control || super._createChildControlImpl(id);

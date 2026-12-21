@@ -61,6 +61,9 @@ describe('testing the visual editor', () => {
     appRoot = new qx.ui.container.Composite(new qx.ui.layout.Canvas());
     spyOn(qx.core.Init.getApplication(), 'getRoot').and.returnValue(appRoot);
     spyOn(cv.ui.manager.editor.visual.IconChooser, 'getIcons').and.resolveTo([]);
+    spyOn(cv.ui.manager.editor.visual.Templates, 'getUrl').and.returnValue(
+      '/source/resource/manager/visual-templates.xml'
+    );
     editor = new cv.ui.manager.editor.Visual();
     spyOn(editor._workerWrapper, 'open');
     spyOn(editor._workerWrapper, 'close');
@@ -291,15 +294,15 @@ describe('testing the visual editor', () => {
 
     // not allowed in groups
     expect(order('g1')).toBe('abc');
-    expect(node('sub-2').parentNode).toBe(node('start'));
+    expect(node('sub-2').previousElementSibling).toBe(node('start'));
     expect(editor._reloadPreview).toHaveBeenCalledTimes(1);
     expect(updates).toEqual([]);
   });
 
-  it('should add new elements', async () => {
+  it('should let experts choose from all elements', async () => {
     const forms = answer([{ type: 'cv-switch' }]);
     select('a');
-    editor.handleAction('create');
+    editor.createOther();
     await wait();
     await wait();
     const names = forms[0].formData.type.options.map(option => option.value);
@@ -326,7 +329,7 @@ describe('testing the visual editor', () => {
   it('should suggest an ID for new pages', async () => {
     answer([{ type: 'cv-page' }]);
     spyOn(editor, '_reloadPreview');
-    editor.handleAction('create');
+    editor.createOther();
     await wait();
     await wait();
 
@@ -547,6 +550,197 @@ describe('testing the visual editor', () => {
     }
 
     expect(order('g1')).toBe('abc');
+  });
+
+  const pages = () => {
+    const list = parent =>
+      Array.from(parent.children)
+        .filter(child => child.nodeName === 'cv-page')
+        .map(page => page.id + (page.querySelector('cv-page') ? `(${list(page)})` : ''))
+        .join(' ');
+    return list(editor._root.getNode().querySelector('main'));
+  };
+  const template = async id =>
+    (await cv.ui.manager.editor.visual.Templates.getTemplates()).find(item => item.id === id);
+  const choose = async id =>
+    editor.getChildControl('template-chooser').fireDataEvent('select', { value: id, template: await template(id) });
+
+  it('should add templates at the selected place', async () => {
+    select('a');
+    await choose('shutter');
+    const added = editor.getSelected().getNode();
+
+    expect(added.nodeName).toBe('cv-shutter');
+    expect(added.previousElementSibling).toBe(node('a'));
+    expect(updates).toEqual(['sync cv-shutter']);
+    expect(editor.getChildControl('selection').getValue()).toBe('Shutter "Shutter"');
+    expect(properties().getElement()).toBe(editor.getSelected());
+    // texts can be changed right away
+    enter('span:primaryLabel', 'Window');
+
+    expect(editor.getChildControl('selection').getValue()).toBe('Shutter "Window"');
+
+    // into groups
+    select('g2');
+    await choose('switch');
+
+    expect(node('g2').children.length).toBe(1);
+
+    editor.undo();
+    editor.undo();
+    editor.undo();
+
+    expect(order('g1')).toBe('abc');
+    expect(order('g2')).toBe('');
+    expect(file.isModified()).toBeFalse();
+  });
+
+  it('should only offer other elements in the dialog for experts', async () => {
+    spyOn(editor, '_onCreate');
+    select('a');
+    editor.getChildControl('template-chooser').fireDataEvent('select', { value: '#other', template: {} });
+
+    expect(editor._onCreate).toHaveBeenCalledOnceWith(element('a'), 'after');
+  });
+
+  it('should add dropped templates', async () => {
+    const canvas = editor.getChildControl('canvas');
+    const drop = async (id, target, position) => {
+      const newNode = editor._createNode(await template(id));
+      const allowed = editor.canDrop(newNode, node(target), position);
+      canvas.fireDataEvent('insertElement', { node: newNode, target: node(target), position });
+      return [allowed, newNode.parentNode && newNode.parentNode.id];
+    };
+
+    expect(await drop('switch', 'a', 'before')).toEqual([true, 'g1']);
+    expect(node('a').previousElementSibling.nodeName).toBe('cv-switch');
+    expect(await drop('switch', 'g2', 'inside')).toEqual([true, 'g2']);
+    // no pages in groups
+    expect(await drop('page', 'a', 'after')).toEqual([false, null]);
+
+    file.setWriteable(false);
+
+    expect(await drop('switch', 'a', 'before')).toEqual([false, null]);
+  });
+
+  it('should not mix up its own events with those of the widgets', () => {
+    // fired by qooxdoo when the position of the widget changes
+    expect(() => editor.getChildControl('canvas').fireDataEvent('move', { left: 0, top: 0 })).not.toThrow();
+  });
+
+  it('should add pages next to the current one', async () => {
+    spyOn(editor, '_reloadPreview').and.callFake(() => editor._fillPages());
+    select('a');
+    await choose('page');
+
+    expect(pages()).toBe('start(sub) page');
+    expect(editor._getCurrentPage()).toBe(node('page'));
+    expect(properties().getElement().getNode()).toBe(node('page'));
+
+    await editor.createPage(true);
+
+    expect(pages()).toBe('start(sub) page(page-2)');
+
+    editor.undo();
+    editor.undo();
+
+    expect(pages()).toBe('start(sub)');
+    expect(file.isModified()).toBeFalse();
+  });
+
+  it('should move pages', async () => {
+    spyOn(editor, '_reloadPreview').and.callFake(() => editor._fillPages());
+    await editor.createPage();
+    for (const [action, expected] of [
+      ['page-down', 'start(sub) page'],
+      ['page-up', 'page start(sub)'],
+      ['page-indent', 'page start(sub)'],
+      ['page-down', 'start(sub) page'],
+      ['page-indent', 'start(sub page)'],
+      ['page-up', 'start(page sub)'],
+      ['page-outdent', 'start(sub) page'],
+      ['page-outdent', 'start(sub) page'],
+      ['page-duplicate', 'start(sub) page page-2']
+    ]) {
+      editor.handleAction(action);
+
+      expect(pages()).withContext(action).toBe(expected);
+    }
+
+    expect(editor._getCurrentPage()).toBe(node('page-2'));
+  });
+
+  it('should only delete pages with content after a confirmation', async () => {
+    spyOn(editor, '_reloadPreview').and.callFake(() => editor._fillPages());
+    let answerDialog;
+    const confirm = spyOn(qxl.dialog.Dialog, 'confirm').and.callFake((message, callback) => {
+      answerDialog = callback;
+    });
+
+    // at least one page is needed
+    select('start');
+
+    expect(editor._isActionEnabled('delete')).toBeFalse();
+    expect(editor._isActionEnabled('cut')).toBeFalse();
+    expect(editor._isActionEnabled('page-delete')).toBeFalse();
+    editor.handleAction('delete');
+
+    expect(confirm).not.toHaveBeenCalled();
+
+    // empty pages do not have to be confirmed
+    await editor.createPage();
+    editor.handleAction('delete');
+
+    expect(pages()).toBe('start(sub)');
+    expect(editor._getCurrentPage()).toBe(node('start'));
+    expect(confirm).not.toHaveBeenCalled();
+
+    await editor.createPage();
+    select('start');
+    editor.handleAction('page-delete');
+    answerDialog(false);
+
+    expect(pages()).toBe('start(sub) page');
+
+    editor.handleAction('page-delete');
+    answerDialog(true);
+
+    expect(pages()).toBe('page');
+    expect(editor._getCurrentPage()).toBe(node('page'));
+
+    editor.undo();
+
+    expect(pages()).toBe('start(sub) page');
+  });
+
+  it('should not write several previews at the same time', async () => {
+    const finish = [];
+    editor._writePreview.calls.reset();
+    editor._writePreview.and.callFake(content => {
+      previewContent = content;
+      return new Promise(resolve => {
+        finish.push(resolve);
+      });
+    });
+    for (const name of ['1', '2', '3']) {
+      node('sub').setAttribute('name', name);
+      editor._reloadPreview();
+      await wait();
+    }
+
+    expect(editor._writePreview).toHaveBeenCalledTimes(1);
+
+    finish[0]();
+    await wait();
+
+    // only the latest one is still needed
+    expect(editor._writePreview).toHaveBeenCalledTimes(2);
+    expect(previewContent).toContain('name="3"');
+    editor.getChildControl('canvas').load.calls.reset();
+    finish[1]();
+    await wait();
+
+    expect(editor.getChildControl('canvas').load).toHaveBeenCalledTimes(1);
   });
 
   it('should reject configs of the pure structure', () => {
