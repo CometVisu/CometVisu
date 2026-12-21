@@ -873,10 +873,8 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
               })
               .catch(() => {}); // ignore error here, will be handled somewhere else
           } else {
-            formData.options.unshift({
-              label: ' - ' + this.tr('not set') + ' - ',
-              value: ''
-            });
+            // do not change the options of the provider, they are used again for the next form
+            formData.options = [{ label: ' - ' + this.tr('not set') + ' - ', value: '' }].concat(formData.options);
           }
         }
       }
