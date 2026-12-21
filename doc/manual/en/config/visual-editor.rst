@@ -33,8 +33,8 @@ Preview
 
 Properties
     The title, icon and addresses of the selected element are set here. Settings that are needed less often are
-    found under "Advanced", e.g. the size and the backend of an address. The list of data types only contains those of
-    the backend the address belongs to. Every change is shown in the preview immediately. The tab "Source code" shows the XML of
+    found under "Advanced", e.g. the size. If the config defines backends, the backend of each address is chosen next
+    to it. The list of data types only contains those of the backend the address belongs to. Every change is shown in the preview immediately. The tab "Source code" shows the XML of
     the element instead, see :ref:`visual-editor-source`.
 
 Changes are written to the file with "Save" (:kbd:`Ctrl+S`). Until then they can be undone with :kbd:`Ctrl+Z` and

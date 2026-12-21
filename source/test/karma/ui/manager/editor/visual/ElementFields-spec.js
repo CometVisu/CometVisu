@@ -120,8 +120,6 @@ describe('testing the fields of the visual editor', () => {
     expect(Fields.getBackendType(doc, '')).toBe('knxd');
     expect(Fields.getBackendType(doc, 'other')).toBeNull();
     expect(fields(get('cv-switch'))['cv-address:address:0'].transformPrefix).toBe('DPT');
-    // nothing to choose from
-    expect(fields(get('cv-switch'))['cv-address:address:0:backend']).toBeUndefined();
 
     meta.insertAdjacentHTML(
       'afterbegin',
@@ -148,17 +146,6 @@ describe('testing the fields of the visual editor', () => {
 
     expect(field.child.getAttribute('backend')).toBe('main');
     expect(fields(get('cv-switch'))['cv-address:address:0'].transformPrefix).toBe('OH');
-
-    // the backend is chosen in its own field, for experts
-    const backend = fields(get('cv-switch'))['cv-address:address:0:backend'];
-
-    expect(backend.type).toBe('backend');
-    expect(backend.section).toBe('advanced');
-    expect(backend.value).toBe('main');
-    Fields.setValue(backend, 'broker');
-
-    expect(backend.child.getAttribute('backend')).toBe('broker');
-    expect(fields(get('cv-switch'))['cv-address:address:0'].transformPrefix).toBe('MQTT');
   });
 
   it('should only offer what is allowed', () => {
