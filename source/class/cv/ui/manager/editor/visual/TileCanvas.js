@@ -37,6 +37,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
   construct() {
     super();
     this.setNativeContextMenu(true);
+    this.__toggled = new Map();
     this.addListener('load', this._onFrameLoad, this);
   },
 
@@ -59,7 +60,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     move: 'qx.event.type.Data',
 
     /** The user pressed the shortcut of an action, data is the name of the action */
-    action: 'qx.event.type.Data'
+    action: 'qx.event.type.Data',
+
+    /** The user wants to open the context menu, data is the position in the window of the manager (left and top) */
+    menu: 'qx.event.type.Data'
   },
 
   /*
@@ -70,7 +74,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
   properties: {
     sourceMap: {
       check: 'cv.ui.manager.editor.visual.SourceMap',
-      nullable: true
+      nullable: true,
+      apply: '_applySourceMap'
     },
 
     /**
@@ -101,6 +106,24 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     // the pointer must be moved that far (in px) to start dragging
     DRAG_THRESHOLD: 5,
 
+    // keys that trigger an action of the editor
+    KEYS: {
+      Delete: 'delete',
+      Backspace: 'delete',
+      Enter: 'edit'
+    },
+
+    // the same together with the Ctrl or Cmd key
+    CTRL_KEYS: {
+      z: 'undo',
+      y: 'redo',
+      s: 'save',
+      x: 'cut',
+      c: 'copy',
+      v: 'paste',
+      d: 'duplicate'
+    },
+
     // distance (in px) to the border of a group, where elements are dropped next to that group and not inside
     GROUP_EDGE: 10,
 
@@ -130,6 +153,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _selected: null,
     _hovered: null,
     _drag: null,
+    // groups that have been opened or closed in the preview only
+    __toggled: null,
     __readyTimer: null,
     __paintRequested: false,
     __resizeObserver: null,
@@ -157,6 +182,11 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this.setSource('about:blank');
     },
 
+    _applySourceMap() {
+      // another config has been loaded
+      this.__toggled.clear();
+    },
+
     /**
      * Show the page with this ID
      * @param pageId {String}
@@ -179,39 +209,202 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
-     * Move the rendered element to the position that the element has in the config.
+     * Make an element visible: opens all closed groups that contain it and scrolls to it.
      * @param node {Element}
+     */
+    reveal(node) {
+      const element = this._findRendered(node);
+      if (element) {
+        for (let parent = node.parentNode; parent && parent.nodeName === 'cv-group'; parent = parent.parentNode) {
+          this._toggleGroup(parent, true);
+        }
+        element.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        this._schedulePaint();
+      }
+    },
+
+    /**
+     * Listen to the keyboard again, e.g. after a dialog has been closed
+     */
+    focusLayer() {
+      if (this._layer) {
+        this.getWindow().focus();
+        this._layer.focus();
+      }
+    },
+
+    /**
+     * @return {Number} vertical scroll position of the visu
+     */
+    getScrollPosition() {
+      const main = this._layer && this.getDocument().querySelector('main');
+      return main ? main.scrollTop : 0;
+    },
+
+    /**
+     * @param value {Number}
+     */
+    setScrollPosition(value) {
+      const main = this._layer && this.getDocument().querySelector('main');
+      if (main) {
+        main.scrollTo({ top: value, behavior: 'instant' });
+      }
+    },
+
+    /**
+     * Update the rendered element after the position of the element in the config has changed.
+     * Elements that are not rendered yet are created, those that do not exist in the config anymore are removed.
+     * @param node {Element} page, group or direct child of them
      * @return {Boolean} false if that is not possible
      */
-    syncPosition(node) {
-      const element = this._findRendered(node);
-      const parent = this._findRendered(node.parentNode);
-      if (!element || !parent) {
+    sync(node) {
+      if (!this._layer) {
         return false;
       }
-      const oldParent = element.parentElement;
-      let before = null;
-      for (let next = node.nextElementSibling; next && !before; next = next.nextElementSibling) {
-        const rendered = this._findRendered(next);
-        if (rendered && rendered.parentElement === parent) {
-          before = rendered;
+      let element = this._findRendered(node);
+      const oldParent = element ? element.parentElement : null;
+      const parent = node.parentNode ? this._findRendered(node.parentNode) : null;
+      if (!node.parentNode) {
+        if (element) {
+          element.remove();
+        }
+      } else if (!parent) {
+        return false;
+      } else {
+        const before = this._findNextRendered(node, parent);
+        if (element) {
+          this._withoutReconnect(() => parent.insertBefore(element, before));
+        } else {
+          element = this._render(node);
+          parent.insertBefore(element, before);
+          this._afterRender(node, element);
         }
       }
+      this._updateEmptyState(oldParent);
+      this._updateEmptyState(parent);
+      this._hovered = null;
+      this._schedulePaint();
+      return true;
+    },
+
+    /**
+     * Render an element again, because its content has been changed
+     * @param node {Element} page, group or direct child of them
+     * @return {Boolean} false if that is not possible
+     */
+    refresh(node) {
+      const element = this._findRendered(node);
+      if (!element) {
+        return false;
+      }
+      const newElement = this._render(node);
+      element.replaceWith(newElement);
+      this._afterRender(node, newElement);
+      this._hovered = null;
+      this._schedulePaint();
+      return true;
+    },
+
+    _findNextRendered(node, parent) {
+      for (let next = node.nextElementSibling; next; next = next.nextElementSibling) {
+        const element = this._findRendered(next);
+        if (element && element.parentElement === parent) {
+          return element;
+        }
+      }
+      return null;
+    },
+
+    /**
+     * Elements keep their state when they are moved in this callback
+     * @param callback {Function}
+     */
+    _withoutReconnect(callback) {
       const QxConnector = this.getWindow().QxConnector;
       QxConnector.moving = true;
       try {
-        parent.insertBefore(element, before);
+        callback();
       } finally {
         QxConnector.moving = false;
       }
-      // cv-group only checks this once
-      for (const group of [oldParent, parent]) {
-        if (group.localName === 'cv-group') {
-          group.classList.toggle('empty', !group.querySelector(':scope > *:not(summary)'));
+    },
+
+    /**
+     * Creates the HTML element for a config element, in the same way as the tile structure does it for the whole config.
+     * @param node {Element}
+     * @return {HTMLElement} element that is not part of the document yet
+     */
+    _render(node) {
+      const win = this.getWindow();
+      const serializer = new XMLSerializer();
+      // needed to translate the names
+      const translations = node.ownerDocument.querySelector('cv-meta > cv-translations');
+      const content =
+        '<config xmlns="http://www.w3.org/1999/xhtml">' +
+        (translations ? serializer.serializeToString(translations) : '') +
+        serializer.serializeToString(this.getSourceMap().getMarkedCopy(node)) +
+        '</config>';
+      const doc = new win.DOMParser().parseFromString(content, 'text/xml');
+      win.cv.Application.structureController.translate(doc);
+      return doc.documentElement.lastElementChild;
+    },
+
+    _afterRender(node, element) {
+      this._applyToggled(node);
+      if (element.matches('[data-src]') || element.querySelector('[data-src]')) {
+        // these are loaded when they get visible
+        this.getWindow().cv.Application.structureController.observeVisibility();
+      }
+    },
+
+    /**
+     * The group itself only checks this once
+     * @param element {HTMLElement|null}
+     */
+    _updateEmptyState(element) {
+      if (element && element.localName === 'cv-group') {
+        element.classList.toggle('empty', !element.querySelector(':scope > *:not(summary)'));
+      }
+    },
+
+    /**
+     * Open or close a group in the preview, this does not change the config.
+     * @param node {Element} group in the config
+     * @param open {Boolean}
+     */
+    _toggleGroup(node, open) {
+      const element = this._findRendered(node);
+      if (element && element.hasAttribute('open') !== open && element.querySelector(':scope > summary')) {
+        this.__toggled.set(node, { open, config: node.getAttribute('open') });
+        this._setOpen(element, open);
+        this._schedulePaint();
+      }
+    },
+
+    _setOpen(element, open) {
+      if (open) {
+        element.setAttribute('open', 'true');
+      } else {
+        element.removeAttribute('open');
+      }
+    },
+
+    /**
+     * Restore the state of groups that have been opened or closed in the preview
+     * @param container {Element|null} only check this element and its content
+     */
+    _applyToggled(container) {
+      for (const [node, state] of this.__toggled) {
+        if (!container || container.contains(node)) {
+          const element = this._findRendered(node);
+          if (node.getAttribute('open') !== state.config) {
+            // the user has changed it in the config
+            this.__toggled.delete(node);
+          } else if (element) {
+            this._setOpen(element, state.open);
+          }
         }
       }
-      this._schedulePaint();
-      return true;
     },
 
     /*
@@ -231,7 +424,12 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this.__readyTimer = setInterval(() => {
         if (this._isRendered()) {
           clearInterval(this.__readyTimer);
+          if (!this._isOwnContent()) {
+            this.fireEvent('failed');
+            return;
+          }
           this._createLayer(this.getDocument());
+          this._applyToggled();
           this.fireEvent('ready');
         } else if (Date.now() - start > cv.ui.manager.editor.visual.TileCanvas.READY_TIMEOUT) {
           clearInterval(this.__readyTimer);
@@ -245,6 +443,15 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       // do not create the instance of the TemplateEngine here, that has to be done by the visu
       const TemplateEngine = win && win.cv && win.cv.TemplateEngine;
       return !!(TemplateEngine && TemplateEngine.$$instance && TemplateEngine.$$instance.isDomFinished());
+    },
+
+    /**
+     * @return {Boolean} false if another editor has replaced the preview in the meantime
+     */
+    _isOwnContent() {
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      const element = this.getDocument().querySelector(`[${SourceMap.ATTRIBUTE}]`);
+      return !element || !!this._getNode(element);
     },
 
     _createLayer(doc) {
@@ -275,6 +482,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       layer.addEventListener('dblclick', ev => this._onDoubleClick(ev));
       layer.addEventListener('wheel', ev => this._onWheel(ev), { passive: false });
       layer.addEventListener('keydown', ev => this._onKeyDown(ev));
+      layer.addEventListener('contextmenu', ev => this._onContextMenu(ev));
 
       const repaint = () => this._schedulePaint();
       doc.addEventListener('scroll', repaint, { capture: true, passive: true });
@@ -584,22 +792,32 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
-     * Open or close a group in the preview, this does not change the config.
+     * Opens and closes groups, everything else is edited
      * @param ev {MouseEvent}
      */
     _onDoubleClick(ev) {
       const element = this._hitTest(ev.clientX, ev.clientY);
       if (element && element.localName === 'cv-group' && element.querySelector(':scope > summary')) {
-        if (element.hasAttribute('open')) {
-          element.removeAttribute('open');
-        } else {
-          element.setAttribute('open', 'true');
-        }
-        this._schedulePaint();
+        this._toggleGroup(this._getNode(element), !element.hasAttribute('open'));
+      } else if (element && element.localName !== 'cv-page') {
+        this.fireDataEvent('action', 'edit');
       }
     },
 
+    _onContextMenu(ev) {
+      ev.preventDefault();
+      this._cancelDrag();
+      const node = this._getNode(this._hitTest(ev.clientX, ev.clientY));
+      this.setSelected(node);
+      this.fireDataEvent('select', node);
+      const rect = this.getContentElement().getDomElement().getBoundingClientRect();
+      this.fireDataEvent('menu', { left: Math.round(rect.left + ev.clientX), top: Math.round(rect.top + ev.clientY) });
+    },
+
     _onKeyDown(ev) {
+      // the visu has its own shortcuts
+      ev.stopPropagation();
+      const { KEYS, CTRL_KEYS } = cv.ui.manager.editor.visual.TileCanvas;
       if (ev.key === 'Escape') {
         if (this._drag) {
           this._cancelDrag();
@@ -610,9 +828,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         return;
       }
       // the shortcuts of the manager do not work when the iframe has the focus
-      const action = (ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey
-        ? { z: 'undo', y: 'redo', s: 'save' }[ev.key.toLowerCase()]
-        : null;
+      let action = null;
+      if (!ev.shiftKey && !ev.altKey) {
+        action = ev.ctrlKey || ev.metaKey ? CTRL_KEYS[ev.key.toLowerCase()] : KEYS[ev.key];
+      }
       if (action) {
         ev.preventDefault();
         this._cancelDrag();
@@ -706,5 +925,6 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     this._selected = null;
     this._hovered = null;
     this._drag = null;
+    this.__toggled = null;
   }
 });

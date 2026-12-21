@@ -39,6 +39,8 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
     super();
     this.__ids = new WeakMap();
     this.__nodes = new Map();
+    // all open editors use the same file for the preview, the content of the others must not be mixed up with ours
+    this.__prefix = Math.random().toString(36).substring(2, 10) + '-';
   },
 
   /*
@@ -71,6 +73,7 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
   members: {
     __ids: null,
     __nodes: null,
+    __prefix: null,
     __counter: 0,
 
     /**
@@ -81,7 +84,7 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
     getId(node) {
       let id = this.__ids.get(node);
       if (!id) {
-        id = '' + ++this.__counter;
+        id = this.__prefix + ++this.__counter;
         this.__ids.set(node, id);
         this.__nodes.set(id, node);
       }
@@ -108,6 +111,20 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
         this.__markChildren(doc.documentElement.children[main], copy.documentElement.children[main]);
       }
       return new XMLSerializer().serializeToString(copy);
+    },
+
+    /**
+     * @param node {Element} config element
+     * @return {Element} copy of this element with markers
+     */
+    getMarkedCopy(node) {
+      const SourceMap = cv.ui.manager.editor.visual.SourceMap;
+      const copy = node.cloneNode(true);
+      copy.setAttribute(SourceMap.ATTRIBUTE, this.getId(node));
+      if (SourceMap.isContainer(node)) {
+        this.__markChildren(node, copy);
+      }
+      return copy;
     },
 
     __markChildren(source, target) {

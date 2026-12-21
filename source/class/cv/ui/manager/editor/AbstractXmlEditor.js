@@ -119,6 +119,21 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
     _applySelected(value, old) {},
 
     /**
+     * Restrict the elements the user can choose from, when a new one is created
+     * @param names {String[]} names of all elements that are allowed at that position
+     * @return {String[]}
+     */
+    _filterCreatable(names) {
+      return names;
+    },
+
+    /**
+     * Called with a new element before its attributes are edited
+     * @param node {Element}
+     */
+    _prepareNewNode(node) {},
+
+    /**
      * Called after a new element has been added
      * @param element {cv.ui.manager.model.XmlElement}
      */
@@ -443,6 +458,7 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
           );
         }
       }
+      addable = this._filterCreatable(addable);
       if (addable.length > 0) {
         this._editing = true;
         let typeChooserForm;
@@ -533,6 +549,7 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
             };
             if (isElement) {
               initChildren(element, schemaElement);
+              this._prepareNewNode(element);
             }
 
             const xmlElement = new cv.ui.manager.model.XmlElement(element, schemaElement, target.getEditor(), parent);
