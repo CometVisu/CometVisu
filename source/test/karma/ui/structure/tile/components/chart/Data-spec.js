@@ -541,6 +541,22 @@ describe('testing cv.ui.structure.tile.components.chart.Data', function () {
 
       expect(timesOf('import')).toEqual([at(2026, 1, 31), at(2026, 2, 28), at(2026, 3, 31), at(2026, 4, 30)]);
     });
+
+    it('should not hang on invalid times', function() {
+      const days = [at(2026, 12, 10), NaN, at(2026, 12, 12), at(2026, 12, 14)];
+      dataObject.setData(entries('import', days));
+      dataObject.interpolate('month');
+
+      expect(timesOf('import')).toEqual([days[0], NaN, days[2], at(2026, 12, 13), days[3]]);
+    });
+
+    it('should not fill implausibly large gaps', function() {
+      const times = [1000, at(2026, 12, 10)];
+      dataObject.setData(entries('import', times));
+      dataObject.interpolate('hour');
+
+      expect(timesOf('import')).toEqual(times);
+    });
   });
 
   describe('getLineIndicesForKey method', () => {
