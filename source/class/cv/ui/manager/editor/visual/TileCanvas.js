@@ -62,6 +62,9 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     /** The user dropped something that is not part of the config yet, data is the same as for moveElement */
     insertElement: 'qx.event.type.Data',
 
+    /** The user changed the size of an element, data is a map with the keys node and size (null for the default) */
+    resizeElement: 'qx.event.type.Data',
+
     /** The user pressed the shortcut of an action, data is the name of the action */
     action: 'qx.event.type.Data',
 
@@ -94,6 +97,22 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      */
     dropValidator: {
       check: 'Function',
+      nullable: true
+    },
+
+    /**
+     * Returns all values that are allowed for the size of an element, gets the element as parameter
+     */
+    sizeProvider: {
+      check: 'Function',
+      nullable: true
+    },
+
+    /**
+     * Shown on pages without content
+     */
+    emptyHint: {
+      check: 'String',
       nullable: true
     }
   },
@@ -137,9 +156,15 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       :host { position: fixed; inset: 0; z-index: 2147483647; outline: none; touch-action: none; user-select: none; }
       :host(.dragging) { cursor: grabbing; }
       :host(.dragging.forbidden) { cursor: not-allowed; }
+      :host(.resizing) { cursor: nwse-resize; }
       .box { position: fixed; display: none; box-sizing: border-box; pointer-events: none; border-radius: 6px; }
       .hover { border: 1px dashed #4ea1ff; }
       .selection { border: 2px solid #4ea1ff; }
+      .handle { width: 32px; height: 32px; pointer-events: auto; cursor: nwse-resize; touch-action: none; }
+      .handle::after { content: ''; position: absolute; left: 9px; top: 9px; width: 14px; height: 14px; box-sizing: border-box;
+        border-radius: 50%; background: #4ea1ff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+      .size { padding: 4px 8px; border-radius: 4px; background: #4ea1ff; color: #000; font: 14px sans-serif; }
+      .hint { padding: 20px; text-align: center; color: #888; font: 16px sans-serif; }
       .indicator { background: #37c871; border-radius: 2px; }
       .indicator.inside { background: rgba(55, 200, 113, 0.25); border: 2px solid #37c871; border-radius: 6px; }
     `
@@ -156,6 +181,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _selected: null,
     _hovered: null,
     _drag: null,
+    // the element whose size is currently changed
+    _resize: null,
+    // the last element that has been checked, and if its size can be changed
+    __resizable: null,
     // groups that have been opened or closed in the preview only
     __toggled: null,
     __readyTimer: null,
@@ -469,7 +498,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       style.textContent = cv.ui.manager.editor.visual.TileCanvas.LAYER_STYLE;
       root.appendChild(style);
       this._boxes = {};
-      for (const name of ['hover', 'selection', 'indicator']) {
+      for (const name of ['hover', 'selection', 'indicator', 'hint', 'size', 'handle']) {
         const box = doc.createElement('div');
         box.className = 'box ' + name;
         root.appendChild(box);
@@ -676,7 +705,12 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       if (ev.button !== 0) {
         return;
       }
+      // the user might have changed something in another input field, that is applied now
       this._layer.focus();
+      if (ev.composedPath()[0] === this._boxes.handle) {
+        this._startResize(ev);
+        return;
+      }
       const element = this._hitTest(ev.clientX, ev.clientY);
       const node = this._getNode(element);
       this.setSelected(node);
@@ -689,6 +723,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     _onPointerMove(ev) {
+      if (this._resize) {
+        this._updateResize(ev);
+        return;
+      }
       const drag = this._drag;
       if (!drag) {
         this._setHovered(this._hitTest(ev.clientX, ev.clientY));
@@ -723,6 +761,14 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     _onPointerUp() {
+      if (this._resize) {
+        const { node, original, size } = this._resize;
+        this._cancelDrag();
+        if (size !== original) {
+          this.fireDataEvent('resizeElement', { node, size });
+        }
+        return;
+      }
       const drag = this._drag;
       if (drag && drag.active && drag.target) {
         const data = {
@@ -738,6 +784,15 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     _cancelDrag() {
+      if (this._resize) {
+        // the element is changed by the editor
+        this._setSize(this._resize.element, this._resize.original);
+        this._resize = null;
+        if (this._layer) {
+          this._layer.classList.remove('resizing');
+          this._schedulePaint();
+        }
+      }
       const drag = this._drag;
       this._drag = null;
       if (drag && drag.active) {
@@ -751,6 +806,104 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
           this._layer.classList.remove('dragging', 'forbidden');
           this._schedulePaint();
         }
+      }
+    },
+
+    /**
+     * @param element {HTMLElement} rendered element
+     * @param size {String|null} null for the default size
+     */
+    _setSize(element, size) {
+      size = size || this._getDefaultSize(element);
+      if (size) {
+        element.setAttribute('size', size);
+      } else {
+        element.removeAttribute('size');
+      }
+    },
+
+    /**
+     * @param element {HTMLElement} rendered element
+     * @return {String|null} size that is set by the template of the widget, when there is nothing in the config
+     */
+    _getDefaultSize(element) {
+      const template = this.getDocument().getElementById(element.localName.replace(/^cv-/, ''));
+      return template && template.localName === 'template' ? template.getAttribute('size') : null;
+    },
+
+    /**
+     * Find out how big an element is with all of its sizes. That depends on the design and the screen.
+     * @param node {Element} config element
+     * @param element {HTMLElement} rendered element
+     * @return {Map[]} maps with the keys size (null for the default), width and height
+     */
+    _getSizes(node, element) {
+      const provider = this.getSizeProvider();
+      const names = (provider && provider(node)) || [];
+      if (names.length === 0) {
+        return [];
+      }
+      const original = element.getAttribute('size');
+      const sizes = [];
+      // the first one is used if several sizes look the same
+      for (const size of new Set([node.getAttribute('size'), null, ...names])) {
+        this._setSize(element, size);
+        const { width, height } = element.getBoundingClientRect();
+        if (!sizes.some(other => Math.abs(other.width - width) < 2 && Math.abs(other.height - height) < 2)) {
+          sizes.push({ size, width, height });
+        }
+      }
+      this._setSize(element, original);
+      return sizes;
+    },
+
+    _isResizable(element) {
+      if (!element) {
+        return false;
+      }
+      if (!this.__resizable || this.__resizable.element !== element) {
+        this.__resizable = { element, value: this._getSizes(this._selected, element).length > 1 };
+      }
+      return this.__resizable.value;
+    },
+
+    _startResize(ev) {
+      const node = this._selected;
+      const element = this._findRendered(node);
+      const sizes = element ? this._getSizes(node, element) : [];
+      if (sizes.length > 1) {
+        this._resize = {
+          node,
+          element,
+          sizes,
+          original: node.getAttribute('size'),
+          size: node.getAttribute('size'),
+          width: sizes[0].width,
+          height: sizes[0].height,
+          x: ev.clientX,
+          y: ev.clientY
+        };
+        this._layer.setPointerCapture(ev.pointerId);
+        this._layer.classList.add('resizing');
+        this._setHovered(null);
+        this._schedulePaint();
+      }
+    },
+
+    /**
+     * Show the element with the size that fits best to the position of the pointer
+     * @param ev {PointerEvent}
+     */
+    _updateResize(ev) {
+      const resize = this._resize;
+      const width = resize.width + ev.clientX - resize.x;
+      const height = resize.height + ev.clientY - resize.y;
+      const distance = size => Math.hypot(size.width - width, size.height - height);
+      const best = resize.sizes.reduce((a, b) => (distance(b) < distance(a) ? b : a));
+      if (best.size !== resize.size) {
+        resize.size = best.size;
+        this._setSize(resize.element, best.size);
+        this._schedulePaint();
       }
     },
 
@@ -890,7 +1043,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       ev.stopPropagation();
       const { KEYS, CTRL_KEYS } = cv.ui.manager.editor.visual.TileCanvas;
       if (ev.key === 'Escape') {
-        if (this._drag) {
+        if (this._drag || this._resize) {
           this._cancelDrag();
         } else {
           this.setSelected(null);
@@ -941,6 +1094,43 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this._paintBox('selection', selected);
       this._paintBox('hover', this._hovered === selected ? null : this._hovered);
       this._paintIndicator();
+      this._paintHandle(selected);
+      this._paintHint();
+    },
+
+    _paintHandle(selected) {
+      const { handle, size } = this._boxes;
+      const rect = !this._drag && this._isResizable(selected) && selected.getBoundingClientRect();
+      if (rect && rect.width > 0 && rect.height > 0) {
+        this._place(handle.style, rect.right - 17, rect.bottom - 17, 32, 32);
+      } else {
+        handle.style.display = 'none';
+      }
+      if (rect && this._resize) {
+        size.textContent = this._resize.size || this._getDefaultSize(selected) || '1x1';
+        size.style.display = 'block';
+        size.style.left = rect.left + 8 + 'px';
+        size.style.top = rect.top + 8 + 'px';
+      } else {
+        size.style.display = 'none';
+      }
+    },
+
+    _paintHint() {
+      const { hint } = this._boxes;
+      const { ATTRIBUTE } = cv.ui.manager.editor.visual.SourceMap;
+      const page = this._getActivePage();
+      const text = this.getEmptyHint();
+      if (page && text && !page.querySelector(`:scope > [${ATTRIBUTE}]:not(cv-page)`)) {
+        const rect = page.getBoundingClientRect();
+        hint.textContent = text;
+        hint.style.display = 'block';
+        hint.style.left = rect.left + 'px';
+        hint.style.top = rect.top + 40 + 'px';
+        hint.style.width = rect.width + 'px';
+      } else {
+        hint.style.display = 'none';
+      }
     },
 
     _paintBox(name, element) {
@@ -997,6 +1187,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     this._selected = null;
     this._hovered = null;
     this._drag = null;
+    this._resize = null;
+    this.__resizable = null;
     this.__toggled = null;
   }
 });

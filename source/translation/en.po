@@ -1932,3 +1932,23 @@ msgstr ""
 #: cv/ui/manager/editor/visual/TemplateChooser.js
 msgid "Click to add it after the selection, or drag it to the wanted place."
 msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Full width"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Tablet"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Mobile phone"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This page is still empty. Click on \"Add\" to choose something for it."
+msgstr ""
+
+#: cv/ui/manager/editor/AbstractXmlEditor.js
+msgid "Redo: %1"
+msgstr ""

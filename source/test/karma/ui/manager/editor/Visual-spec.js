@@ -743,6 +743,65 @@ describe('testing the visual editor', () => {
     expect(editor.getChildControl('canvas').load).toHaveBeenCalledTimes(1);
   });
 
+  it('should change the size of widgets', () => {
+    expect(editor.getSizes(node('a'))).toContain('2x1');
+    expect(editor.getSizes(node('a'))).not.toContain('button');
+    expect(editor.getSizes(node('g1'))).toEqual([]);
+
+    editor.resize(node('a'), 'huge');
+
+    expect(file.isModified()).toBeFalse();
+
+    editor.getChildControl('canvas').fireDataEvent('resizeElement', { node: node('a'), size: '2x1' });
+
+    expect(node('a').getAttribute('size')).toBe('2x1');
+    expect(updates).toEqual(['refresh a']);
+    editor.resize(node('a'), null);
+
+    expect(node('a').hasAttribute('size')).toBeFalse();
+
+    editor.undo();
+
+    expect(node('a').getAttribute('size')).toBe('2x1');
+
+    editor.undo();
+
+    expect(file.isModified()).toBeFalse();
+    file.setWriteable(false);
+
+    expect(editor.getSizes(node('a'))).toEqual([]);
+  });
+
+  it('should show the preview like on other devices', () => {
+    const canvas = editor.getChildControl('canvas');
+    const devices = editor.getChildControl('devices').getChildren();
+    const choose = name => devices.find(button => button.getModel() === name).execute();
+
+    expect(canvas.getMaxWidth()).toBeNull();
+    choose('mobile');
+
+    expect(canvas.getMaxWidth()).toBeGreaterThanOrEqual(412);
+    expect(canvas.getMaxWidth()).toBeLessThan(420);
+    choose('full');
+
+    expect(canvas.getMaxWidth()).toBeNull();
+    expect(file.isModified()).toBeFalse();
+  });
+
+  it('should describe the changes with understandable names', () => {
+    const title = () => editor.getUnDos().getItem(editor.getUnDos().length - 1).getTitle().toString();
+    select('a');
+    enter('span:primaryLabel', 'Lamp');
+
+    expect(title()).toBe('Change Switch');
+    editor.handleAction('duplicate');
+
+    expect(title()).toBe('Add Switch "Lamp"');
+    editor.move(node('g2'), node('g1'), 'before');
+
+    expect(title()).toBe('Move Group "Two"');
+  });
+
   it('should reject configs of the pure structure', () => {
     editor.setContent('<pages><page name="Start"/></pages>');
 

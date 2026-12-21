@@ -367,7 +367,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
         if (!skipUndo) {
           if (editor) {
             const change = new cv.ui.manager.model.ElementChange(
-              qx.locale.Manager.tr('Remove %1', this.getDisplayName()),
+              qx.locale.Manager.tr('Remove %1', this.getTitle()),
               this,
               changes,
               'deleted'
@@ -445,7 +445,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
           const editor = this.getEditor();
           if (editor) {
             const change = new cv.ui.manager.model.ElementChange(
-              qx.locale.Manager.tr('Move %1', this.getDisplayName()),
+              qx.locale.Manager.tr('Move %1', this.getTitle()),
               this,
               changes,
               'moved'
@@ -494,7 +494,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
           const editor = this.getEditor();
           if (editor) {
             const change = new cv.ui.manager.model.ElementChange(
-              qx.locale.Manager.tr('Move %1', this.getDisplayName()),
+              qx.locale.Manager.tr('Move %1', this.getTitle()),
               this,
               changes,
               'moved'
@@ -766,7 +766,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
             ];
 
             const change = new cv.ui.manager.model.ElementChange(
-              qx.locale.Manager.tr('Add %1', this.getDisplayName()),
+              qx.locale.Manager.tr('Add %1', xmlElement.getTitle()),
               this,
               changes,
               'created'
@@ -1049,7 +1049,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       if (editor && changes.length > 0) {
         if (parentChanges.length > 0) {
           const parentChange = new cv.ui.manager.model.ElementChange(
-            qx.locale.Manager.tr('Change %1', parent.getDisplayName()),
+            qx.locale.Manager.tr('Change %1', parent.getTitle()),
             parent,
             parentChanges
           );
@@ -1058,7 +1058,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
           parent.updateModified();
         }
         editor.addUndo(
-          new cv.ui.manager.model.ElementChange(qx.locale.Manager.tr('Change %1', this.getDisplayName()), this, changes)
+          new cv.ui.manager.model.ElementChange(qx.locale.Manager.tr('Change %1', this.getTitle()), this, changes)
         );
       }
       this.updateModified();
@@ -1086,6 +1086,14 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
 
     _applyModified() {
       this.updateDisplayName();
+    },
+
+    /**
+     * @return {String} name that is used to describe changes of this element to the user
+     */
+    getTitle() {
+      const editor = this.getEditor();
+      return editor && editor.getElementTitle ? editor.getElementTitle(this) : this.getDisplayName();
     },
 
     updateDisplayName() {

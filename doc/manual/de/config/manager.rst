@@ -47,7 +47,8 @@ Duplizieren
   unter Einstellungen angepasst werden).
 
 Öffnen mit
-  Konfigurationsdateien können normal geöffnet oder in 2 verschiedenen Editoren bearbeitet werden.
+  Konfigurationsdateien können normal geöffnet oder in 3 verschiedenen Editoren bearbeitet werden: im Texteditor,
+  im :ref:`grafischen Editor <editor>` und für die Tile-Struktur im :ref:`visuellen Editor <visual-editor>`.
 
 Vergleichen mit
   Steht nur zur Verfügung, wenn die Konfigurationsdatei bereits geändert worden ist. Dann kann die aktuelle Version
