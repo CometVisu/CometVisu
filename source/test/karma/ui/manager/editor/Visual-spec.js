@@ -856,6 +856,25 @@ describe('testing the visual editor', () => {
       expect(editor.getSelected().getNode()).toBe(node('top'));
       expect(editor.getChildControl('canvas').reveal).toHaveBeenCalledWith(node('top'));
 
+      // they are shown below each other, so they cannot be higher
+      expect(editor.getSizes(node('top'))).toEqual(['0.5x0.5', '1x0.5', '1x1', '2x1']);
+      expect(editor.getSizes(node('a'))).toContain('1x2');
+      select('top');
+      const options = () =>
+        properties()
+          .getInput('@size')
+          // the label and the select box
+          .widget.getChildren()[1]
+          .getModel()
+          .toArray()
+          .map(option => option.getValue());
+
+      expect(options()).not.toContain('1x2');
+      expect(options()).toContain('2x1');
+      editor.resize(node('top'), '2x2');
+
+      expect(node('top').hasAttribute('size')).toBeFalse();
+
       // the schema needs exactly two widgets
       for (const name of ['delete', 'cut', 'duplicate', 'paste']) {
         expect(editor._isActionEnabled(name)).withContext(name).toBeFalse();

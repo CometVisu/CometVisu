@@ -431,7 +431,21 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const element = this._isWriteable() ? this._getXmlElement(node) : null;
       const attribute = element && element.getSchemaElement().getAllowedAttributes().size;
       // this one is only made for the header and footer
-      return attribute ? attribute.getEnumeration().filter(size => size !== 'button') : [];
+      const sizes = attribute ? attribute.getEnumeration().filter(size => size !== 'button') : [];
+      // a widget pair shows its widgets below each other, so they must not be higher than half a tile (1x1 is
+      // shown like 1x0.5 there), but they can be narrower or wider
+      return element && this._isPartOfWidget(element) ? sizes.filter(size => Number(size.split('x')[1]) <= 1) : sizes;
+    },
+
+    // overridden
+    _getAttributeFormDefinition(element, attribute) {
+      const def = super._getAttributeFormDefinition(element, attribute);
+      if (attribute.getName() === 'size' && def.options && this._isPartOfWidget(element)) {
+        // the panel still shows a current value that is not in the list
+        const sizes = this.getSizes(element.getNode());
+        def.options = def.options.filter(({ value }) => !value || sizes.includes(value));
+      }
+      return def;
     },
 
     /**

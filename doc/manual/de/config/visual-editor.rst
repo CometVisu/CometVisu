@@ -73,7 +73,8 @@ aber nicht einzeln gelöscht oder kopiert werden, da ein Widget-Paar immer genau
 wird ein Widget gegen eine andere Art von Widget ausgetauscht, z.B. ein Schalter gegen eine Statusanzeige.
 
 Die Größe eines Widgets wird mit dem Anfasser an seiner rechten unteren Ecke geändert. Beim Ziehen springt das Widget
-auf die nächste erlaubte Größe, z.B. ``2x1``. Dieselben Größen stehen auch in den Eigenschaften zur Auswahl.
+auf die nächste erlaubte Größe, z.B. ``2x1``. Dieselben Größen stehen auch in den Eigenschaften zur Auswahl. In einem
+Widget-Paar sind nur Größen bis zu einer Zeile Höhe erlaubt, da die beiden Widgets untereinander stehen.
 
 Über die Werkzeugleiste, das Kontextmenü (rechte Maustaste) und die Tastatur stehen folgende Aktionen bereit:
 

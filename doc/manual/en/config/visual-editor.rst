@@ -70,7 +70,8 @@ their own, because a widget pair always contains exactly two widgets. "Replace..
 of widget, e.g. a switch for a status display.
 
 The size of a widget is changed with the handle at its lower right corner. While dragging, the widget snaps to the next
-allowed size, e.g. ``2x1``. The same sizes can also be chosen in the properties.
+allowed size, e.g. ``2x1``. The same sizes can also be chosen in the properties. In a widget pair only sizes up to one
+row high are allowed, because the two widgets are shown below each other.
 
 The toolbar, the context menu (right mouse button) and the keyboard offer these actions:
 
