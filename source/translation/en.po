@@ -2004,3 +2004,7 @@ msgstr ""
 #: cv/ui/manager/editor/Visual.js
 msgid "Please fix the errors in the XML first."
 msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "This element already has errors. Changes are only applied when they are fixed."
+msgstr ""

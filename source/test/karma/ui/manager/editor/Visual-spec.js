@@ -1065,6 +1065,25 @@ describe('testing the visual editor', () => {
       expect(node('a').querySelector('cv-address').textContent).toBe('1/4/9');
     });
 
+    it('should mark the errors the element already has', async () => {
+      editor._workerWrapper.validateXmlConfig.and.callFake(content => {
+        const line = content.split('\n').findIndex(text => text.includes('1/4/1')) + 1;
+        return Promise.resolve([{ line, startColumn: 1, endColumn: 5, message: 'old error' }]);
+      });
+      spyOn(source(), 'setErrors').and.callThrough();
+      select('b');
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      expect(source().setErrors).toHaveBeenCalledWith([{ line: 2, startColumn: 1, endColumn: 1, message: 'old error' }]);
+      const message = properties().getChildControl('source-message');
+
+      expect(message.isVisible()).toBeTrue();
+      expect(message.getValue()).toContain('already has errors');
+      // the user has not changed anything, so it is possible to leave
+      expect(properties().isSourceApplied()).toBeTrue();
+      expect(await properties().showForm()).toBeTrue();
+    });
+
     it('should not change the name of the element', async () => {
       type('<cv-info id="a"/>');
 
@@ -1096,12 +1115,10 @@ describe('testing the visual editor', () => {
     });
 
     it('should reject changes that make other elements invalid', async () => {
-      let count = 0;
-      editor._workerWrapper.validateXmlConfig.and.callFake(() =>
-        Promise.resolve(count++ === 0 ? true : [{ line: 1, message: 'other' }])
+      // the error is not inside of the changed element
+      editor._workerWrapper.validateXmlConfig.and.callFake(content =>
+        Promise.resolve(content.includes('1/4/8') ? [{ line: 1, message: 'other' }] : true)
       );
-      // first the content as it is, then the changed one
-      editor._getErrorCount();
       type(editor.getElementSource(element('a')).replace('1/4/0', '1/4/8'));
 
       expect(await properties().applySource()).toBeFalse();

@@ -110,6 +110,9 @@ Ungültiges XML wird nicht übernommen. Die Fehler werden im Quelltext markiert 
 Solange sie nicht behoben sind, kann weder zum Formular gewechselt noch ein anderes Element ausgewählt werden. Der Name
 des Elements kann im Quelltext nicht geändert werden.
 
+Fehler, die das Element bereits enthält, werden schon beim Öffnen des Quelltexts markiert. Sie verhindern nicht das
+Verlassen des Quelltexts, Änderungen werden aber erst übernommen, wenn sie behoben sind.
+
 Seiten
 ------
 

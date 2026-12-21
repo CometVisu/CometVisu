@@ -106,6 +106,9 @@ Invalid XML is not applied. The errors are marked in the source code and describ
 are not fixed, neither the form can be shown nor another element can be selected. The name of the element cannot be
 changed in the source code.
 
+Errors the element already has are marked as soon as the source code is shown. They do not prevent leaving the source
+code, but changes are only applied when they are fixed.
+
 Pages
 -----
 
