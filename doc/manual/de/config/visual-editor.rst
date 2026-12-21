@@ -67,6 +67,10 @@ Elemente bearbeiten
 Ausgewählte Elemente werden mit der Maus an eine andere Stelle gezogen. Eine grüne Linie zeigt, wo das Element
 abgelegt wird. Wenn das an dieser Stelle nicht erlaubt ist, wird das durch den Mauszeiger angezeigt.
 
+In einem Widget-Paar (``cv-widget-pair``) wählt der erste Klick das Paar aus, ein zweiter Klick eines der beiden
+Widgets darin. Mit :kbd:`Esc` wird wieder das Paar ausgewählt. Die beiden Widgets können nur miteinander getauscht,
+aber nicht einzeln gelöscht oder kopiert werden, da ein Widget-Paar immer genau zwei Widgets enthält.
+
 Die Größe eines Widgets wird mit dem Anfasser an seiner rechten unteren Ecke geändert. Beim Ziehen springt das Widget
 auf die nächste erlaubte Größe, z.B. ``2x1``. Dieselben Größen stehen auch in den Eigenschaften zur Auswahl.
 

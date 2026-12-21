@@ -809,4 +809,60 @@ describe('testing the visual editor', () => {
     expect(editor.getChildControl('message').isVisible()).toBeTrue();
     expect(editor.getCurrentContent()).toBeNull();
   });
+
+  it('should edit the widgets of a widget pair on their own', async () => {
+    const other = new cv.ui.manager.model.FileItem('visu_config_pair.xml', '/', null);
+    other.set({
+      type: 'file',
+      readable: true,
+      writeable: true,
+      content: CONFIG.replace(
+        '<cv-group id="g2" name="Two" open="true"/>',
+        `<cv-group id="g2" name="Two" open="true"><cv-widget-pair id="pair">
+          <cv-switch id="top"><cv-address slot="address">1/4/3</cv-address><span slot="primaryLabel">Top</span></cv-switch>
+          <cv-info id="bottom"><cv-address slot="address">1/4/4</cv-address></cv-info>
+        </cv-widget-pair></cv-group>`
+      )
+    });
+    const loaded = new Promise(resolve => {
+      editor.getChildControl('canvas').load.and.callFake(resolve);
+    });
+    editor.setFile(other);
+    await loaded;
+    editor._onCanvasReady();
+
+    expect(previewContent).toContain('data-cv-src');
+    expect(new DOMParser().parseFromString(previewContent, 'text/xml').querySelector('#top').hasAttribute('data-cv-src')).toBeTrue();
+
+    // the pair lists its widgets
+    select('pair');
+    const field = properties().getInput('element:0').field;
+
+    expect(field.section).toBe('general');
+    expect(field.value).toBe('Top');
+    spyOn(editor.getChildControl('canvas'), 'reveal');
+    properties().fireDataEvent('edit', field);
+
+    expect(editor.getSelected().getNode()).toBe(node('top'));
+    expect(editor.getChildControl('canvas').reveal).toHaveBeenCalledWith(node('top'));
+
+    // the schema needs exactly two widgets
+    for (const name of ['delete', 'cut', 'duplicate', 'paste']) {
+      expect(editor._isActionEnabled(name)).withContext(name).toBeFalse();
+    }
+
+    expect(editor.canDrop(node('top'), node('bottom'), 'after')).toBeTrue();
+    expect(editor.canDrop(node('top'), node('a'), 'after')).toBeFalse();
+    expect(editor.canDrop(node('a'), node('top'), 'after')).toBeFalse();
+    expect(editor.canDrop(node('a'), node('pair'), 'after')).toBeTrue();
+    expect(editor._canInsert('cv-switch', { target: node('top') && element('top'), position: 'after' })).toBeFalse();
+
+    // changes inside the pair render the widget
+    updates.length = 0;
+    enter('span:primaryLabel', 'Changed');
+
+    expect(node('top').textContent).toContain('Changed');
+    expect(updates).toEqual(['refresh top']);
+    other.dispose();
+  });
 });

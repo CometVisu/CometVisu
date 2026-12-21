@@ -247,8 +247,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     reveal(node) {
       const element = this._findRendered(node);
       if (element) {
-        for (let parent = node.parentNode; parent && parent.nodeName === 'cv-group'; parent = parent.parentNode) {
-          this._toggleGroup(parent, true);
+        for (let parent = node.parentNode; parent && parent.nodeName !== 'main'; parent = parent.parentNode) {
+          if (parent.nodeName === 'cv-group') {
+            this._toggleGroup(parent, true);
+          }
         }
         element.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         this._schedulePaint();
@@ -594,7 +596,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      */
     _isOpenContainer(element) {
       return (
-        cv.ui.manager.editor.visual.SourceMap.isContainer(element) &&
+        cv.ui.manager.editor.visual.SourceMap.hasEditableChildren(element) &&
         (element.localName !== 'cv-group' || element.hasAttribute('open'))
       );
     },
@@ -623,6 +625,25 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
+     * Find the element that is selected by a click at this position. The widgets inside of a widget pair are selected
+     * with a second click, the first one selects the whole pair.
+     * @param x {Number}
+     * @param y {Number}
+     * @return {HTMLElement|null}
+     */
+    _findSelectable(x, y) {
+      const element = this._hitTest(x, y);
+      const parent = element && element.parentElement;
+      if (parent && cv.ui.manager.editor.visual.SourceMap.isComposed(parent)) {
+        const selected = this._findRendered(this._selected);
+        if (!selected || !parent.contains(selected)) {
+          return parent;
+        }
+      }
+      return element;
+    },
+
+    /**
      * Find the position where an element would be dropped
      * @param x {Number}
      * @param y {Number}
@@ -642,8 +663,14 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
           return this._findNearest(container, children.filter(child => child !== dragged), x, y);
         }
         const rect = child.getBoundingClientRect();
-        if (!this._isOpenContainer(child)) {
+        // the widgets of a widget pair can only change their places with each other
+        const isComposed = cv.ui.manager.editor.visual.SourceMap.isComposed(child);
+        if (!this._isOpenContainer(child) || (isComposed && !(dragged && child.contains(dragged)))) {
           return this._getSide(container, child, x, y);
+        }
+        if (isComposed) {
+          container = child;
+          continue;
         }
         if (y < rect.top + edge) {
           return { element: child, position: 'before', horizontal: false };
@@ -711,7 +738,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         this._startResize(ev);
         return;
       }
-      const element = this._hitTest(ev.clientX, ev.clientY);
+      const element = this._findSelectable(ev.clientX, ev.clientY);
       const node = this._getNode(element);
       this.setSelected(node);
       this.fireDataEvent('select', node);
@@ -729,7 +756,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       }
       const drag = this._drag;
       if (!drag) {
-        this._setHovered(this._hitTest(ev.clientX, ev.clientY));
+        this._setHovered(this._findSelectable(ev.clientX, ev.clientY));
         return;
       }
       drag.x = ev.clientX;
@@ -1031,7 +1058,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _onContextMenu(ev) {
       ev.preventDefault();
       this._cancelDrag();
-      const node = this._getNode(this._hitTest(ev.clientX, ev.clientY));
+      const node = this._getNode(this._findSelectable(ev.clientX, ev.clientY));
       this.setSelected(node);
       this.fireDataEvent('select', node);
       const rect = this._getFrameRect();
@@ -1046,8 +1073,11 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         if (this._drag || this._resize) {
           this._cancelDrag();
         } else {
-          this.setSelected(null);
-          this.fireDataEvent('select', null);
+          // from a widget in a widget pair to the pair
+          const parent = this._selected && this._selected.parentNode;
+          const node = parent && cv.ui.manager.editor.visual.SourceMap.isComposed(parent) ? parent : null;
+          this.setSelected(node);
+          this.fireDataEvent('select', node);
         }
         return;
       }

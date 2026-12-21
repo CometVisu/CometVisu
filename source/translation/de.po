@@ -1832,3 +1832,7 @@ msgstr "Diese Seite ist noch leer. Über „Hinzufügen“ kann etwas dafür aus
 #: cv/ui/manager/editor/AbstractXmlEditor.js
 msgid "Redo: %1"
 msgstr "Wiederholen: %1"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "This widget is edited on its own. It can also be selected with a second click in the preview."
+msgstr "Dieses Widget wird für sich bearbeitet. Es kann auch mit einem zweiten Klick in der Vorschau ausgewählt werden."

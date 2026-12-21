@@ -23,7 +23,8 @@
  * The preview gets a copy of the config, in which all elements that can be edited have a marker attribute.
  * The original document is never changed, so the markers cannot end up in the saved file.
  *
- * Only pages, groups and the widgets they contain are marked, but not the content of the widgets.
+ * Only pages, groups and the widgets they contain are marked, but not the content of the widgets. Widgets that
+ * consist of other widgets (e.g. a widget pair) also have their widgets marked.
  *
  * @since 0.13.0
  */
@@ -57,11 +58,32 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
     CONTAINERS: ['cv-page', 'cv-group'],
 
     /**
+     * Widgets that consist of other widgets, which can be edited one by one
+     */
+    COMPOSED: ['cv-widget-pair'],
+
+    /**
      * @param node {Element} element from the config or the rendered document
-     * @return {Boolean}
+     * @return {Boolean} true for pages and groups, new elements can be added to them
      */
     isContainer(node) {
       return this.CONTAINERS.includes(node.nodeName.toLowerCase());
+    },
+
+    /**
+     * @param node {Element} element from the config or the rendered document
+     * @return {Boolean} true for widgets that consist of other widgets
+     */
+    isComposed(node) {
+      return this.COMPOSED.includes(node.nodeName.toLowerCase());
+    },
+
+    /**
+     * @param node {Element} element from the config or the rendered document
+     * @return {Boolean} true if the children of this element can be selected
+     */
+    hasEditableChildren(node) {
+      return this.isContainer(node) || this.isComposed(node);
     }
   },
 
@@ -121,7 +143,7 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
       const SourceMap = cv.ui.manager.editor.visual.SourceMap;
       const copy = node.cloneNode(true);
       copy.setAttribute(SourceMap.ATTRIBUTE, this.getId(node));
-      if (SourceMap.isContainer(node)) {
+      if (SourceMap.hasEditableChildren(node)) {
         this.__markChildren(node, copy);
       }
       return copy;
@@ -132,7 +154,7 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
       const targets = target.children;
       Array.from(source.children).forEach((child, i) => {
         targets[i].setAttribute(SourceMap.ATTRIBUTE, this.getId(child));
-        if (SourceMap.isContainer(child)) {
+        if (SourceMap.hasEditableChildren(child)) {
           this.__markChildren(child, targets[i]);
         }
       });

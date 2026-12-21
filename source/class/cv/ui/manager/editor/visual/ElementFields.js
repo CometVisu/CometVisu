@@ -141,6 +141,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       element.load();
       const fields = [];
       const isContainer = cv.ui.manager.editor.visual.SourceMap.isContainer(element.getNode());
+      const isComposed = cv.ui.manager.editor.visual.SourceMap.isComposed(element.getNode());
       const children = element
         .getChildren()
         .toArray()
@@ -161,7 +162,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         children
           .filter(child => !handled.has(child))
           .forEach((child, index) => {
-            fields.push({
+            const field = {
               id: 'element:' + index,
               type: 'element',
               section: 'advanced',
@@ -171,7 +172,21 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
               element,
               child,
               removable: child.isDeletable()
-            });
+            };
+            if (isComposed && child.getName() !== 'cv-address') {
+              // the widgets of a widget pair, they are selected to edit them
+              const { ElementNames } = cv.ui.manager.editor.visual;
+              Object.assign(field, {
+                section: 'general',
+                label: ElementNames.getTypeName(child.getName()),
+                help: qx.locale.Manager.tr(
+                  'This widget is edited on its own. It can also be selected with a second click in the preview.'
+                ).toString(),
+                value: ElementNames.getOwnTitle(child.getNode()),
+                removable: false
+              });
+            }
+            fields.push(field);
           });
       }
       return fields;
