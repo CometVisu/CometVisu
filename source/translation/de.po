@@ -1889,9 +1889,9 @@ msgstr "Bitte zuerst die Fehler im XML beheben."
 msgid "This element already has errors. Changes are only applied when they are fixed."
 msgstr "Dieses Element enthält bereits Fehler. Änderungen werden erst übernommen, wenn sie behoben sind."
 
-#: cv/ui/manager/editor/visual/PropertyPanel.js
-msgid "Backend"
-msgstr "Backend"
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Backend of %1"
+msgstr "Backend von %1"
 
 #: cv/ui/manager/editor/visual/PropertyPanel.js
 msgid "Default backend"

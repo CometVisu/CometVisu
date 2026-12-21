@@ -468,29 +468,28 @@ describe('testing the visual editor', () => {
       '<cv-meta><cv-backend type="knxd"/><cv-backend type="openhab" name="oh"/></cv-meta>'
     );
     select('a');
-    const input = properties().getInput('cv-address:address:0');
-    const [, second, backend] = input.widget.getChildren()[1].getChildren();
     const values = box => box.getModel().toArray().map(option => option.getValue());
-    const prefixes = () => [...new Set(values(second.getChildren()[0]).filter(value => value).map(value => value.split(':')[0]))];
+    const prefixes = () => {
+      const second = properties().getInput('cv-address:address:0').widget.getChildren()[1].getChildren()[1];
+      return [...new Set(values(second.getChildren()[0]).filter(value => value).map(value => value.split(':')[0]))];
+    };
+    const form = () => properties().getChildControl('form').getChildren();
+    const backend = () => properties().getInput('cv-address:address:0:backend');
 
     expect(prefixes()).toEqual(['DPT']);
     // for experts
-    expect(backend.isVisible()).toBeFalse();
+    expect(backend()).toBeUndefined();
     properties().setAdvanced(true);
+    const advancedButton = form().find(child => child instanceof qx.ui.form.Button && String(child.getLabel()) === 'Advanced');
 
-    expect(properties().getInput('cv-address:address:0').widget.getChildren()[1].getChildren()[2].isVisible()).toBeTrue();
-    expect(values(properties().getInput('cv-address:address:0').widget.getChildren()[1].getChildren()[2])).toEqual(['', 'main', 'oh']);
+    expect(values(backend().widget.getChildren()[1])).toEqual(['', 'main', 'oh']);
+    // below the button that shows it
+    expect(form().indexOf(backend().widget)).toBeGreaterThan(form().indexOf(advancedButton));
 
-    properties().fireDataEvent('change', { field: properties().getInput('cv-address:address:0').field, value: { backend: 'oh' } });
+    properties().fireDataEvent('change', { field: backend().field, value: 'oh' });
 
     expect(node('a').querySelector('cv-address').getAttribute('backend')).toBe('oh');
-    const transforms = properties().getInput('cv-address:address:0').widget.getChildren()[1].getChildren()[1].getChildren()[0];
-
-    expect([...new Set(values(transforms).filter(value => value).map(value => value.split(':')[0]))]).toEqual(['OH']);
-    // an address with a backend shows it
-    properties().setAdvanced(false);
-
-    expect(properties().getInput('cv-address:address:0').widget.getChildren()[1].getChildren()[2].isVisible()).toBeTrue();
+    expect(prefixes()).toEqual(['OH']);
   });
 
   it('should add and remove addresses', () => {
