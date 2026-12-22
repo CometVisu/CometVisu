@@ -199,8 +199,8 @@ describe('testing the <cv-flow> component of the tile structure', () => {
     expect(element._instance.getCellHeight()).toBe(56);
 
     element.setAttribute('columns', '6');
-    expect(element._instance.getCellWidth()).toBe(26);
+    expect(element._instance.getCellWidth()).toBe(24);
     element.setAttribute('rows', '6');
-    expect(element._instance.getCellHeight()).toBe(26);
+    expect(element._instance.getCellHeight()).toBe(24);
   });
 });

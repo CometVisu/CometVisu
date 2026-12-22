@@ -49,6 +49,22 @@ qx.Class.define('cv.ui.structure.tile.widgets.Dynamic', {
   */
   members: {
 
+    /**
+     * Only handle updates from the addresses of this widget. The cloned content inside the cv-ref elements contains
+     * addresses too, and their events bubble up to this widget when the cloned component they belong to
+     * is not initialized yet.
+     *
+     * @param ev {CustomEvent} stateUpdate event fired from a cv-address component
+     * @return {Boolean} true of the update has been handled
+     */
+    onStateUpdate(ev) {
+      const ref = ev.target.closest('cv-ref');
+      if (ref && ref.parentElement === this._element) {
+        return false;
+      }
+      return super.onStateUpdate(ev);
+    },
+
     _updateValue(mappedValue, value) {
       this.setRef(this._element.querySelector(':scope > cv-ref[when="' + mappedValue + '"]'));
     },

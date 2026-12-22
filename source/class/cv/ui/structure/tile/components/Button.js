@@ -88,6 +88,8 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
     __circumference: null,
     _triggerOnValue: null,
     __pendingTimers: null,
+    // true when the backend has no value for the state of this button
+    _stateUndefined: false,
 
     getConfirmedValue() {
       return this.isOn() ? this.getOnValue() : this.getOffValue();
@@ -171,14 +173,17 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
         // only one write address with a fixed value and no special event => simple trigger
         this.setType('trigger');
 
-        if (!element.hasAttribute('on-value')) {
-          // we consider the trigger address value as on-value when no one is given
-          this._triggerOnValue = triggerAddresses[0].getAttribute('value');
-        } else {
+        const value = triggerAddresses[0].getAttribute('value');
+        // using == comparisons to make sure that e.g. 1 equals "1"
+        // noinspection EqualityComparisonWithCoercionJS
+        if (element.hasAttribute('on-value') && (value == this.getOnValue() || value == this.getOffValue())) {
           this._triggerOnValue = this.getOnValue();
+        } else {
+          // we consider the trigger address value as on-value when no one is given, or when it is
+          // neither the on- nor the off-value (e.g. the defaults of the <cv-switch> template)
+          this._triggerOnValue = value;
         }
 
-        const value = triggerAddresses[0].getAttribute('value');
         this.__scheduleOnce(() => {
           // set it to the opposite of what is being sent when clicked to make the feedback simulation work
           // e.g. value="1", trigger is off and when clicked for a short amount of time in on state,
@@ -266,12 +271,20 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
       if (this.isConnected()) {
         let value = this.isOn() ? this.getOnValue() : this.getOffValue();
         this._element.setAttribute('value', value || '');
-        let mappedValue = this._mapValue(value);
+        // Only the appearance reflects a missing backend value (and only if the mapping/styling has a NULL entry),
+        // the on/off state and therefore the value that is sent on click is not affected.
+        const controller = cv.Application.structureController;
+        const mapping = this._element.getAttribute('mapping');
+        const styling = this._element.getAttribute('styling');
+        const showUndefinedIcon = this._stateUndefined && !!mapping && controller.hasMappingEntry(mapping, 'NULL');
+        const showUndefinedStyle = this._stateUndefined && !!styling && controller.hasStylingEntry(styling, 'NULL');
+
+        let mappedValue = this._mapValue(showUndefinedIcon ? 'NULL' : value);
         this._updateValue(mappedValue, value);
 
         let styleClass = this.isOn() ? this.getOnClass() : this.getOffClass();
         if (this._element.hasAttribute('styling')) {
-          styleClass = this._getStyleClass(value);
+          styleClass = this._getStyleClass(showUndefinedStyle ? 'NULL' : value);
         }
         this.setStyleClass(styleClass);
       }
@@ -342,6 +355,7 @@ qx.Class.define('cv.ui.structure.tile.components.Button', {
         }
       }
       if (target === 'default') {
+        this._stateUndefined = !!ev.detail.missing;
         if (typeof this.confirmCommand === 'function') {
           this.confirmCommand();
         }

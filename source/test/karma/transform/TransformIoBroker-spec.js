@@ -84,4 +84,12 @@ describe('checking ioBroker transforms', function () {
     expect(cv.Transform.decode({ transform: 'IOB:switch' }, undefined)).toEqual(0);
     expect(cv.Transform.decode({ transform: 'IOB:switch' }, 'NULL')).toEqual(0);
   });
+
+  it('should report missing values and numeric transforms', function () {
+    expect(cv.Transform.isMissing({ transform: 'IOB:number' }, null)).toBe(true);
+    expect(cv.Transform.isMissing({ transform: 'IOB:number' }, 0)).toBe(false);
+    expect(cv.Transform.isMissing({ transform: 'IOB:switch' }, 'NULL')).toBe(true);
+    expect(cv.Transform.isNumeric({ transform: 'IOB:number' })).toBe(true);
+    expect(cv.Transform.isNumeric({ transform: 'IOB:switch' })).toBe(false);
+  });
 });

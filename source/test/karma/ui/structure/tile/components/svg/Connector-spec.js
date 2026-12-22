@@ -315,6 +315,61 @@ describe('testing the cv.ui.structure.tile.components.svg.Connector class', () =
     });
   });
 
+  describe('flow animation', () => {
+    let connector;
+    let svg;
+
+    beforeEach(() => {
+      const ns = 'http://www.w3.org/2000/svg';
+      svg = document.createElementNS(ns, 'svg');
+      document.body.appendChild(svg);
+      connector = new cv.ui.structure.tile.components.svg.Connector(null, null);
+      connector.setRoot(svg);
+      connector._path = document.createElementNS(ns, 'path');
+      connector._flowPath = document.createElementNS(ns, 'path');
+      svg.append(connector._path, connector._flowPath);
+    });
+
+    afterEach(() => {
+      connector.dispose();
+      svg.remove();
+    });
+
+    const getDirections = () => ['forward', 'backward'].filter(name => connector._flowPath.classList.contains(name));
+
+    it('should animate in the direction of the energy flow', () => {
+      connector.setShowDirection('target');
+      expect(getDirections()).toEqual(['forward']);
+      connector.setShowDirection('source');
+      expect(getDirections()).toEqual(['backward']);
+      connector.setShowDirection('none');
+      expect(getDirections()).toEqual([]);
+    });
+
+    it('should flip the animation when the path is drawn inverted', () => {
+      connector.setShowDirection('target');
+      connector.setInverted(true);
+      expect(getDirections()).toEqual(['backward']);
+      connector.setShowDirection('source');
+      expect(getDirections()).toEqual(['forward']);
+    });
+
+    it('should animate faster with more power', () => {
+      const getDuration = () => parseFloat(connector._flowPath.style.getPropertyValue('--flow-duration'));
+      connector.setPower(5);
+      expect(getDuration()).toBe(1.7);
+      connector.setPower(10000);
+      expect(getDuration()).toBe(0.4);
+    });
+
+    it('should use the same line and style as the connection', () => {
+      connector.setStyleClass('grid-consume');
+      connector.drawPath(connector._path, 1, 2, 3, 4);
+      expect(connector._flowPath.getAttribute('d')).toBe('M1 2 L 3 4');
+      expect(connector._flowPath.classList.contains('grid-consume')).toBeTrue();
+    });
+  });
+
   describe('_applyRoot method', () => {
     it('should set up resize listener when root is set', () => {
       const connector = new cv.ui.structure.tile.components.svg.Connector(null, null);

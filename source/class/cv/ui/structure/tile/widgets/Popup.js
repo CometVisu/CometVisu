@@ -69,7 +69,23 @@ qx.Class.define('cv.ui.structure.tile.widgets.Popup', {
       this.__portalNextSibling = this._element.nextSibling;
       this.__portalPlaceholder = document.createComment('cv-popup-placeholder');
       this.__portalParent.insertBefore(this.__portalPlaceholder, this._element);
-      document.body.appendChild(this._element);
+      this.__move(() => document.body.appendChild(this._element));
+    },
+
+    /**
+     * Moves the popup inside the document. The popup and its content stay connected, without that every
+     * element in it would be initialized again (additional event listeners, re-sent states etc.).
+     * @param callback {Function} does the DOM operation
+     */
+    __move(callback) {
+      const QxConnector = window.QxConnector;
+      const wasMoving = QxConnector.moving;
+      QxConnector.moving = this._element.isConnected;
+      try {
+        callback();
+      } finally {
+        QxConnector.moving = wasMoving;
+      }
     },
 
     __restoreFromBody() {
@@ -78,7 +94,12 @@ qx.Class.define('cv.ui.structure.tile.widgets.Popup', {
       }
 
       if (this.__portalPlaceholder.parentNode === this.__portalParent) {
-        this.__portalParent.insertBefore(this._element, this.__portalPlaceholder);
+        const restore = () => this.__portalParent.insertBefore(this._element, this.__portalPlaceholder);
+        if (this.__portalParent.isConnected) {
+          this.__move(restore);
+        } else {
+          restore();
+        }
         this.__portalPlaceholder.remove();
       }
 
