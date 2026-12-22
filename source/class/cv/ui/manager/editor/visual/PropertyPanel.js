@@ -1053,7 +1053,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
      * @param hint {Map} see {@link #hintProvider}
      * @return {qx.ui.container.Composite} box that tells the user what is still missing, with a button to add it
      */
-    _createHint({ message, label, action }) {
+    _createHint({ message, label, action, icon = 'add' }) {
       const box = new qx.ui.container.Composite(new qx.ui.layout.VBox(8));
       box.set({ decorator: 'cv-visual-address', padding: [6, 8, 8, 10], marginTop: 4 });
       box.setUserData('hint', true);
@@ -1061,7 +1061,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       text.set({ rich: true, allowGrowX: true });
       box.add(text);
       if (action) {
-        const button = new qx.ui.form.Button(label, cv.theme.dark.Images.getIcon('add', 18));
+        const button = new qx.ui.form.Button(label, cv.theme.dark.Images.getIcon(icon, 18));
         button.setAlignX('left');
         button.addListener('execute', () => this.fireDataEvent('hintAction', action));
         box.add(button);

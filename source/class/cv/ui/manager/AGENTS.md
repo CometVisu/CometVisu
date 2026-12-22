@@ -105,6 +105,10 @@ Elements that are not marked themselves (addresses, datasets, options) refresh t
   `data-row` and `$$model.index`. This is the position in the config, it differs from the shown one in sorted lists.
   Entries from a script, a file or the backend cannot be selected.
 - A list with `sort-by` ignores the order of its entries, so they cannot be moved until the sorting is switched off.
+- `cv-dynamic` has no box (`display: contents`). Use `TileCanvas._getRect` instead of `getBoundingClientRect` for elements
+  that can be selected. The copies in it also have the marker of the original, `_findRendered` ignores them.
+- Elements that are hidden by an address are shown half transparent (`TileCanvas._interceptVisibility`). Pages use the same
+  property for something else.
 - Elements that cannot be selected in the preview are opened from the form of their parent (`element:<n>` fields).
 
 ### Operating widgets

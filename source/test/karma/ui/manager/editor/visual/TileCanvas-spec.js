@@ -89,6 +89,91 @@ describe('testing the canvas of the visual editor', () => {
     other.dispose();
   });
 
+  describe('elements that are not visible in the visu', () => {
+    beforeAll(() => {
+      source = `<config><main><cv-page id="p">
+        <cv-group id="g1" open="true"><cv-switch id="a"/></cv-group>
+        <cv-dynamic id="d"><cv-ref id="r" selector="#g1" when="1"/><cv-address>1/1/1</cv-address></cv-dynamic>
+        <h1 id="h"/>
+      </cv-page></main></config>`;
+    });
+
+    afterAll(() => {
+      source = CONFIG;
+    });
+
+    const show = () => {
+      const copy = rendered('g1').cloneNode(true);
+      copy.id = 'copy';
+      rendered('r').append(copy);
+      rendered('r').setAttribute('active', 'true');
+      rendered('d').style.display = 'contents';
+      rendered('r').style.display = 'contents';
+    };
+
+    it('should select dynamic content that is empty', () => {
+      const rect = rendered('d').getBoundingClientRect();
+
+      expect(rect.height).toBeGreaterThan(40);
+      expect(canvas._hitTest(300, rect.top + 20)).toBe(rendered('d'));
+    });
+
+    it('should select dynamic content by the copies it shows', () => {
+      show();
+      const copy = rendered('copy').getBoundingClientRect();
+
+      expect(rendered('d').getBoundingClientRect().height).toBe(0);
+      const rect = canvas._getRect(rendered('d'));
+
+      expect([rect.left, rect.top, rect.width, rect.height]).toEqual([copy.left, copy.top, copy.width, copy.height]);
+      // also by the widgets in it
+      expect(canvas._findSelectable(copy.left + 50, copy.top + 40)).toBe(rendered('d'));
+      canvas.setSelected(node('d'));
+      canvas._paint();
+
+      expect(canvas._boxes.selection.style.height).toBe(copy.height + 'px');
+      expect(canvas._isOperable(rendered('d'))).toBeFalse();
+    });
+
+    it('should select an empty heading', () => {
+      expect(rendered('h').getBoundingClientRect().height).toBeGreaterThan(20);
+    });
+
+    it('should show elements that are hidden by an address', () => {
+      const win = frame.contentWindow;
+      const hide = jasmine.createSpy('applyVisibility');
+      const AbstractComponent = function (element, visibility, widget) {
+        this._element = element;
+        element._instance = this;
+        this.isWidget = () => !!widget;
+        this.getVisibility = () => visibility;
+      };
+      AbstractComponent.prototype._applyVisibility = hide;
+      win.cv.ui = { structure: { tile: { components: { AbstractComponent } } } };
+      const hidden = new AbstractComponent(rendered('d'), 'excluded');
+      rendered('d').style.display = 'none';
+      const tile = frame.contentDocument.createElement('cv-tile');
+      rendered('a').append(tile);
+      const widget = new AbstractComponent(tile, 'visible', true);
+      canvas._interceptVisibility(win);
+
+      expect(rendered('d').style.display).toBe('');
+      expect(rendered('d').hasAttribute('data-cv-hidden')).toBeTrue();
+      hidden._applyVisibility('visible', 'excluded');
+
+      expect(rendered('d').hasAttribute('data-cv-hidden')).toBeFalse();
+      widget._applyVisibility('hidden', 'visible');
+
+      expect(rendered('a').hasAttribute('data-cv-hidden')).toBeTrue();
+      expect(hide).not.toHaveBeenCalled();
+
+      // parts of a widget that cannot be selected
+      new AbstractComponent(frame.contentDocument.createElement('div'), 'visible')._applyVisibility('hidden', 'visible');
+
+      expect(hide).toHaveBeenCalledOnceWith('hidden', 'visible');
+    });
+  });
+
   it('should drag new elements from outside', () => {
     spyOn(HTMLElement.prototype, 'setPointerCapture');
     spyOn(canvas, '_getFrameRect').and.callFake(() => frame.getBoundingClientRect());

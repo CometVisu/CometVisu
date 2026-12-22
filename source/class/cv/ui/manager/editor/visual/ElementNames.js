@@ -50,6 +50,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementNames', {
       'cv-widget-pair': qx.locale.Manager.tr('Two small widgets'),
       'cv-widget': qx.locale.Manager.tr('Custom widget'),
       'cv-dynamic': qx.locale.Manager.tr('Dynamic content'),
+      'cv-ref': qx.locale.Manager.tr('Shown content'),
       'cv-link': qx.locale.Manager.tr('Link'),
       'cv-web': qx.locale.Manager.tr('Web page'),
       'cv-popup': qx.locale.Manager.tr('Popup'),
@@ -135,6 +136,12 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementNames', {
       const { MetaFields } = cv.ui.manager.editor.visual;
       if (MetaFields.isSupported(node.nodeName)) {
         return MetaFields.getTitle(node);
+      }
+      if (node.nodeName === 'cv-ref') {
+        const { ElementFields } = cv.ui.manager.editor.visual;
+        const group = ElementFields.getReferencedGroup(node);
+        const content = group ? ElementFields.getPathTitle(group) : node.getAttribute('selector');
+        return [node.getAttribute('when'), content].filter(text => text).join(' → ');
       }
       const candidates = [node.getAttribute(node.nodeName === 'cv-popup' ? 'title' : 'name')];
       if (node.nodeName === 'cv-data') {

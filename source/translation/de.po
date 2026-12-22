@@ -3393,3 +3393,35 @@ msgstr "Zurück zur Visu"
 #: cv/ui/manager
 msgid "Not all files could be saved."
 msgstr "Es konnten nicht alle Dateien gespeichert werden."
+
+#: cv/ui/manager
+msgid "Dynamic content: nothing is shown for the current value"
+msgstr "Dynamischer Inhalt: für den aktuellen Wert wird nichts angezeigt"
+
+#: cv/ui/manager
+msgid "Shown content"
+msgstr "Angezeigter Inhalt"
+
+#: cv/ui/manager
+msgid "Shown for the value"
+msgstr "Anzeigen beim Wert"
+
+#: cv/ui/manager
+msgid "What is shown"
+msgstr "Was wird angezeigt"
+
+#: cv/ui/manager
+msgid "Change an attribute of the copy"
+msgstr "Attribut der Kopie ändern"
+
+#: cv/ui/manager
+msgid "Element in the copy that is changed"
+msgstr "Element der Kopie, das geändert wird"
+
+#: cv/ui/manager
+msgid "A copy of this group is shown. Its content is edited in the original."
+msgstr "Von dieser Gruppe wird eine Kopie angezeigt. Ihr Inhalt wird im Original bearbeitet."
+
+#: cv/ui/manager
+msgid "Edit the original"
+msgstr "Original bearbeiten"

@@ -216,6 +216,72 @@ describe('testing the fields of the visual editor', () => {
     expect(fields(create('cv-link'))['span:label'].label).toBe('Title');
   });
 
+  describe('the content of a cv-dynamic', () => {
+    let refs;
+
+    beforeEach(() => {
+      const doc = new DOMParser().parseFromString(
+        `<config><main><cv-page id="start" name="Start">
+          <cv-group name="Around"><cv-dynamic>
+            <cv-ref when="living" selector="#rooms > cv-group[name=Living]"/>
+            <cv-ref when="kids" selector="#rooms > cv-group > *:not(summary)"/>
+            <cv-ref when="broken" selector="#rooms > ["/>
+            <cv-ref/>
+          </cv-dynamic></cv-group>
+          <cv-page id="rooms" name="Rooms">
+            <cv-group name="Living"><cv-switch/></cv-group><cv-group name="Bath &quot;1&quot;"><cv-group/></cv-group>
+            <cv-group name="tr('kitchen')"/><cv-group name="Same"/><cv-group name="Same"/><cv-group id="own" name="Own"/>
+          </cv-page>
+        </cv-page></main></config>`,
+        'text/xml'
+      );
+      refs = Array.from(doc.querySelectorAll('cv-ref'));
+    });
+
+    const getOptions = node => Fields._getReferenceOptions(node);
+
+    it('should describe what is shown', () => {
+      const { ElementNames } = cv.ui.manager.editor.visual;
+
+      expect(refs.map(ref => ElementNames.getOwnTitle(ref))).toEqual([
+        'living → Rooms › Living',
+        'kids → #rooms > cv-group > *:not(summary)',
+        'broken → #rooms > [',
+        ''
+      ]);
+    });
+
+    it('should offer all other groups', () => {
+      const options = getOptions(refs[0]);
+
+      expect(options.map(({ label }) => label)).toEqual([
+        'Rooms › Living',
+        'Rooms › Bath "1"',
+        'Rooms › Bath "1" › Group',
+        'Rooms › kitchen',
+        'Rooms › Same',
+        'Rooms › Same',
+        'Rooms › Own'
+      ]);
+      // the way the user has written it is kept
+      expect(options[0].value).toBe('#rooms > cv-group[name=Living]');
+      expect(getOptions(refs[3])[0].value).toBe('');
+      expect(getOptions(refs[3])[1].value).toBe('#rooms > cv-group[name="Living"]');
+    });
+
+    it('should create selectors that only find this group', () => {
+      const doc = refs[0].ownerDocument;
+      const groups = Array.from(doc.querySelectorAll('#rooms cv-group'));
+
+      expect(groups.map(group => Array.from(doc.querySelectorAll(Fields.getSelector(group))))).toEqual(
+        groups.map(group => [group])
+      );
+      // the visu has another name for it
+      expect(Fields.getSelector(groups[3])).toBe('#rooms > cv-group:nth-of-type(3)');
+      expect(Fields.getSelector(groups[6])).toBe('#own');
+    });
+  });
+
   it('should have a name for all values that can be selected', () => {
     // names of formats, classes and sizes, the slots are set by the editor
     const technical = ['slot', 'class', 'variant', 'operator', 'theme', 'auth-type'];
