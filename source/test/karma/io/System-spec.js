@@ -375,7 +375,8 @@ describe('testing cv.io.System', () => {
       expect(systemClient.getProviderData('other', 'json')).toBeNull();
     });
 
-    it('should return promise for addresses name', (done) => {
+    it('should return promise for addresses name', done => {
+      spyOn(cv.io.BackendConnections, 'getClients').and.returnValue({});
       systemClient.implementedAddresses = ['addr1', 'addr2'];
       
       const result = systemClient.getProviderData('addresses', 'json');
@@ -511,5 +512,18 @@ describe('testing cv.io.System', () => {
       systemClient._applyTheme('light');
       expect(mediaQuery.removeEventListener).toHaveBeenCalled();
     });
+  });
+
+  it('should provide its addresses', async () => {
+    const client = cv.io.BackendConnections.getClient('system');
+    spyOn(cv.io.BackendConnections, 'getClients').and.returnValue({ main: {}, system: client });
+
+    expect(client.hasProvider('addresses')).toBeTrue();
+    expect(client.hasProvider('rrd')).toBeFalse();
+    const addresses = (await client.getProviderData('addresses', 'dp')).map(({ value }) => value);
+
+    expect(addresses).toContain('nav:current-page');
+    expect(addresses).toContain('backend:main:connected');
+    expect(addresses).not.toContain('backend:system');
   });
 });

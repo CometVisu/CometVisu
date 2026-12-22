@@ -32,11 +32,12 @@ qx.Class.define('cv.ui.manager.editor.visual.AddressChooser', {
   */
   properties: {
     /**
-     * Client of the backend that is asked for its addresses, the default backend of the manager is used without it.
-     * It might come from the window of the preview, so its class cannot be checked.
+     * Function that returns (a promise for) the client of the backend that is asked for its addresses. The default
+     * backend of the manager is used without it. A property must not contain the promise itself, it would keep its old
+     * value until that is resolved.
      */
-    client: {
-      check: 'Object',
+    clientProvider: {
+      check: 'Function',
       nullable: true,
       init: null
     }
@@ -50,7 +51,9 @@ qx.Class.define('cv.ui.manager.editor.visual.AddressChooser', {
   members: {
     // overridden
     async _loadItems() {
-      const { data } = cv.ui.manager.editor.data.Provider.get('address@#text', this.getClient());
+      const getClient = this.getClientProvider();
+      const client = getClient ? await getClient() : null;
+      const { data } = cv.ui.manager.editor.data.Provider.get('address@#text', client);
       const options = (await data) || [];
       const groups = Array.isArray(options) ? { '': options } : options;
       const items = [];
