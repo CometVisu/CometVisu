@@ -1113,11 +1113,11 @@ describe('testing the visual editor', () => {
       expect(message.getValue()).toContain('Line 3');
       expect(await properties().showForm()).toBeFalse();
       expect(properties().getMode()).toBe('source');
-      properties().getChildControl('form-tab').execute();
+      properties().getTab('form').getChildControl('button').setValue(true);
       await properties().applySource();
 
       expect(properties().getMode()).toBe('source');
-      expect(properties().getChildControl('source-tab').getValue()).toBeTrue();
+      expect(properties().getChildControl('tabs').getSelection()[0]).toBe(properties().getTab('source'));
 
       // nothing else can be selected
       spyOn(cv.ui.manager.snackbar.Controller, 'error');

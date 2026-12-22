@@ -37,6 +37,16 @@ qx.Theme.define('cv.theme.dark.Decoration', {
       }
     },
 
+    // groups the settings of one address in the properties of the visual editor
+    'cv-visual-address': {
+      style: {
+        backgroundColor: '#2a2a2a',
+        radius: 4,
+        width: [0, 0, 0, 3],
+        color: 'secondary'
+      }
+    },
+
     'cv-snackbar-msg': {
       style: {
         backgroundColor: 'primary'
