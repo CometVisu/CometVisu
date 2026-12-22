@@ -137,6 +137,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementNames', {
         return MetaFields.getTitle(node);
       }
       const candidates = [node.getAttribute(node.nodeName === 'cv-popup' ? 'title' : 'name')];
+      if (node.nodeName === 'cv-data') {
+        candidates.push(node.getAttribute('label'), ...Array.from(node.attributes).map(({ value }) => value));
+      }
       if (node.children.length === 0) {
         candidates.push(node.textContent);
       }

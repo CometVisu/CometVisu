@@ -90,6 +90,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /** The user wants to add an element to the current one, data is its name */
     addChild: 'qx.event.type.Data',
 
+    /** The user wants to add a value to an element that can have any, data is its name */
+    addValue: 'qx.event.type.Data',
+
     /** A file that is used by the config has another content now */
     reloadPreview: 'qx.event.type.Event',
 
@@ -657,8 +660,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         }
       }
 
-      if (fields.length === 0 && addable.length === 0 && children.length === 0) {
-        // e.g. the entries of a list can have any attribute
+      if (!this._isSettingsList() && editable && element.getSchemaElement().isAnyAttributeAllowed()) {
+        form.add(this._createAddValue(fields));
+      } else if (fields.length === 0 && addable.length === 0 && children.length === 0) {
         const hint = new qx.ui.basic.Label(this.tr('This element has no settings here. It can be edited in the source code.'));
         hint.set({ rich: true });
         form.add(hint);
@@ -816,6 +820,42 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           menu.add(button);
         });
       return new qx.ui.form.MenuButton(this.tr('Add element'), cv.theme.dark.Images.getIcon('add', 18), menu);
+    },
+
+    /**
+     * @param fields {Map[]} the existing ones
+     * @return {qx.ui.container.Composite} input for the name of a new value
+     */
+    _createAddValue(fields) {
+      const { ElementFields } = cv.ui.manager.editor.visual;
+      const container = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+      const name = new qx.ui.form.TextField();
+      name.set({ placeholder: this.tr('Name of another value'), minWidth: 0 });
+      const add = () => {
+        const value = (name.getValue() || '').trim();
+        if (!value) {
+          name.focus();
+          return;
+        }
+        let error = null;
+        if (!ElementFields.isValidName(value)) {
+          error = this.tr('A name starts with a letter and contains only letters, digits, - and _.');
+        } else if (fields.some(field => field.name === value)) {
+          error = this.tr('This value already exists.');
+        }
+        name.set({ valid: !error, invalidMessage: error || '' });
+        if (!error) {
+          this.fireDataEvent('addValue', value);
+        }
+      };
+      name.addListener('keypress', ev => {
+        if (ev.getKeyIdentifier() === 'Enter') {
+          add();
+        }
+      });
+      container.add(name, { flex: 1 });
+      container.add(this._createSmallButton('add', this.tr('Add value'), add));
+      return container;
     },
 
     /**

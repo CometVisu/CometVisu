@@ -298,6 +298,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       this.setShowEditButton(
         (schemaElement.isTextContentAllowed() && this.getName().startsWith('#')) ||
           Object.keys(schemaElement.getAllowedAttributes()).length > 0 ||
+          schemaElement.isAnyAttributeAllowed() ||
           schemaElement.isChildElementAllowed('*') // any element allowed, this is edited as text (outerHTML)
       );
     },
@@ -838,7 +839,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
                 error: qx.locale.Manager.tr('Invalid value')
               });
             }
-          } else {
+          } else if (!schemaElement.isAnyAttributeAllowed()) {
             errors.push({
               attribute: attr.name,
               error: qx.locale.Manager.tr('Attribute \'%1\' not allowed', attr.name)
@@ -946,16 +947,16 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
         let changed = false;
         let newValue = value;
         let oldValue = this._node.hasAttribute(name) ? this._node.getAttribute(name) : '';
-        if (attribute) {
+        if (attribute || this.getSchemaElement().isAnyAttributeAllowed()) {
           if (value === null || value === undefined) {
             value = '';
           } else {
             value = '' + value;
           }
           newValue = value;
-          if (attribute.isValueValid(value)) {
+          if (!attribute || attribute.isValueValid(value)) {
             if (oldValue !== value) {
-              if (!value || value === attribute.getDefaultValue()) {
+              if (!value || (attribute && value === attribute.getDefaultValue())) {
                 this._node.removeAttribute(name);
                 newValue = '';
               } else {

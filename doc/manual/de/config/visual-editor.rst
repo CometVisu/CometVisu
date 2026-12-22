@@ -235,6 +235,10 @@ Liste, stehen in den Eigenschaften des Elements, zu dem sie gehören, und werden
 hinzufügen“ ergänzt weitere. Der Pfeil neben dem Titel oder :kbd:`Esc` in der Vorschau führt zum umgebenden Element
 zurück.
 
+Für einen Eintrag einer Liste (``cv-data``) zeigt das Formular alle Werte, die in der Vorlage der Liste oder in anderen
+Einträgen vorkommen, z.B. ``label`` für den Platzhalter ``${label}``. Weitere Werte werden mit ihrem Namen ergänzt, ein
+geleertes Feld entfernt den Wert.
+
 Kopfzeile, Fußzeile und Menü
 ----------------------------
 

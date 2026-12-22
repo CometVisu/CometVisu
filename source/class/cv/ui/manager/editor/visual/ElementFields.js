@@ -406,6 +406,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         fields.push(...this.getAddressFields(element, children, handled));
       }
       fields.push(...this.getAttributeFields(element, this.ELEMENT_ATTRIBUTES[element.getName()]));
+      if (element.getSchemaElement().isAnyAttributeAllowed()) {
+        fields.push(...this.__getFreeFields(element));
+      }
       if (isContainer) {
         // everything else can be selected in the preview
         const hidden = children.filter(child => ['cv-popup', 'summary'].includes(child.getName()));
@@ -596,7 +599,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
      * @param value {String|Map} addresses have a map with some of the keys address, transform and mode
      */
     setValue(field, value) {
-      if (field.attribute) {
+      if (field.attribute || field.free) {
         const translate = field.translated && this.__isTranslationKey(field.element, value);
         field.element.setAttributes({ [field.name]: translate ? `tr('${value}')` : value });
         return;
@@ -938,6 +941,77 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           attribute: attributes[name]
         };
       });
+    },
+
+    /**
+     * Fields for the attributes the schema does not know, e.g. the values of an entry in a list. Besides those the
+     * element already has, these are the ones that are used by the template of the list and by the other entries.
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {Map[]}
+     */
+    __getFreeFields(element) {
+      const node = element.getNode();
+      const used = this.getTemplateNames(node.closest('cv-list'));
+      const siblings = Array.from(node.parentNode.children).filter(child => child.nodeName === node.nodeName);
+      const names = new Set([...used, ...siblings.flatMap(child => child.getAttributeNames())]);
+      const known = Object.keys(element.getSchemaElement().getAllowedAttributes());
+      return Array.from(names)
+        .filter(name => !known.includes(name))
+        .map(name => {
+          const value = element.getAttribute(name) || '';
+          const translation = value.match(this.TRANSLATION);
+          return {
+            id: '@' + name,
+            type: 'text',
+            section: 'general',
+            label: name,
+            help: used.includes(name)
+              ? qx.locale.Manager.tr('This value is shown where the template of the list contains %1.', '<code>${' + name + '}</code>').toString()
+              : qx.locale.Manager.tr('The template of the list does not use this value.').toString(),
+            value: translation ? translation[1] : value,
+            translated: !!translation,
+            element,
+            name,
+            free: true
+          };
+        });
+    },
+
+    /**
+     * @param list {Element|null} a cv-list
+     * @return {String[]} names of the values that are used in the template of its entries
+     */
+    getTemplateNames(list) {
+      const names = new Set();
+      const templates = list ? Array.from(list.children).filter(child => child.nodeName === 'template') : [];
+      for (const template of templates.filter(child => child.getAttribute('when') !== 'empty')) {
+        for (const [, content] of new XMLSerializer().serializeToString(template).matchAll(/\${([^}]+)}/g)) {
+          // several names of which the first one with a value is used, or one with a format, an index or a property
+          const parts = content.includes('||') ? content.split('||') : [content.split(/[|.]/, 1)[0]];
+          parts.map(name => name.trim().replace(/\[.*$/, '')).forEach(name => names.add(name));
+        }
+      }
+      // this is the number of the entry
+      names.delete('index');
+      return Array.from(names).filter(name => this.isValidName(name));
+    },
+
+    /**
+     * @param name {String}
+     * @return {Boolean} true if an attribute can have this name, and a template can use it
+     */
+    isValidName(name) {
+      return /^[\p{L}_][\p{L}\p{N}_-]*$/u.test(name) && !/^xml/i.test(name) && name !== 'index';
+    },
+
+    /**
+     * Add a value with any name, e.g. to the entry of a list
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @param name {String}
+     */
+    addValue(element, name) {
+      // the same placeholder that is used for everything that has not been configured yet
+      element.setAttributes({ [name]: '-' });
     },
 
     __getSlots(element, name) {
