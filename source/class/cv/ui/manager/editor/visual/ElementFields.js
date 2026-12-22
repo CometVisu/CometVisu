@@ -296,7 +296,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
     __getSlotHelp(element, name, slot) {
       const child = element.getSchemaElement().getSchemaElementForElementName(name);
       const attribute = child && child.getAllowedAttributes().slot;
-      return attribute ? attribute.getEnumerationDocumentation(slot).join('<br/>') : '';
+      const texts = attribute ? attribute.getEnumerationDocumentation(slot) : [];
+      // the first one is the most specific, the others describe its type
+      return (texts.length > 0 ? texts : child ? child.getDocumentation().slice(0, 1) : []).join('<br/>');
     },
 
     // explains also the inputs for the data type and the mode, they are part of the address
@@ -306,8 +308,8 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           ? element.getSchemaElement()
           : element.getSchemaElement().getSchemaElementForElementName('cv-address');
       const help = [];
-      const text = slot ? this.__getSlotHelp(element, 'cv-address', slot) : this.getDocumentation(schemaElement);
-      if (text && child !== element) {
+      const text = child !== element && this.__getSlotHelp(element, 'cv-address', slot);
+      if (text) {
         help.push(text);
       }
       if (child) {
@@ -501,7 +503,11 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           id: name + ':' + slot,
           type,
           section: this.ADVANCED_SLOTS.includes(slot) ? 'advanced' : 'general',
-          label: this.getSlotLabel(slot),
+          // the label is the title of most widgets, but not when there is another one for it
+          label:
+            slot === 'label' && slots.includes('title')
+              ? '' + qx.locale.Manager.tr('Caption')
+              : this.getSlotLabel(slot),
           help: this.__getSlotHelp(element, name, slot),
           value: child ? (type === 'icon' ? this.__getIcon(child) : child.getNode().textContent.trim()) : '',
           translated,

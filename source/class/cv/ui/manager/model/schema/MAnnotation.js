@@ -142,6 +142,16 @@ qx.Mixin.define('cv.ui.manager.model.schema.MAnnotation', {
         if (node.querySelectorAll(':scope > complexType').length === 0 && this._type !== node) {
           documentation.push(...this.__getDocumentationOfNode(this._type));
         }
+        if (documentation.length === 0) {
+          // an extended type, e.g. an address with a slot, still has the same meaning
+          const extension = node.querySelector(
+            ':scope > complexType > simpleContent > extension, :scope > complexType > complexContent > extension'
+          );
+          const base = extension && extension.getAttribute('base');
+          if (base && !base.startsWith('xsd:')) {
+            documentation.push(...this.__getDocumentationOfNode(this.getSchema().getReferencedNode('complexType', base)));
+          }
+        }
       } else if (type === 'attribute') {
         let definition = node;
         if (node.hasAttribute('ref')) {
