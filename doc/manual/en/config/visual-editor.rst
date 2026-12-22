@@ -25,8 +25,8 @@ Overview
 --------
 
 Toolbar
-    The page that is shown is selected on the left. Next to it are the "Pages" menu and the actions for the selected
-    element. The name of the selected element follows, the width of the preview is chosen on the very right.
+    The page that is shown is selected on the left. Next to it are the "Pages" menu, the
+    :ref:`settings of the visu <visual-editor-settings>` and the actions for the selected element. The name of the selected element follows, the width of the preview is chosen on the very right.
 
 Preview
     The visu is shown as it looks in the browser. A click selects an element, the widgets cannot be operated in the
@@ -119,6 +119,50 @@ changed in the source code.
 Errors the element already has are marked as soon as the source code is shown. They do not prevent leaving the source
 code, but changes are only applied when they are fixed.
 
+.. _visual-editor-settings:
+
+Settings of the visu
+--------------------
+
+"Settings of the visu" in the toolbar shows everything that does not belong to a single widget and is found in the
+section ``cv-meta`` of the config file. A click on an entry opens its settings, the arrow next to the title leads back to
+the list.
+
+.. figure:: _static/visual-editor-settings.webp
+    :alt: List of the settings with a backend, two mappings and a styling
+    :align: center
+
+    The settings of the visu.
+
+Backends
+    Connections to the smart home, see :ref:`tile-element-backend`. The form shows the settings the chosen type needs,
+    all others are found under "Advanced".
+
+Mappings
+    Show a text or an icon instead of a value, see :ref:`tile-element-mapping`.
+
+Stylings
+    Change the color of a widget depending on its value, see :ref:`tile-element-styling`.
+
+More settings
+    :ref:`Notifications <tile-element-state-notification>`, :doc:`screen savers and burn-in protection
+    <screensavers>`, :ref:`CSS rules <tile-element-style>` and :ref:`additional files <tile-element-loader>`.
+
+Mappings and stylings are edited as a table. "Add" extends the table by a single value, a range of values, an entry for
+"No value" or for "All other values". A range without an end applies to all values from its start on. In a mapping there
+is a button next to each text that chooses an icon instead, in a styling there is the list of available colors. With
+"Formula" the result is calculated with JavaScript.
+
+.. figure:: _static/visual-editor-mapping.webp
+    :alt: Mapping with a value, a range of values and an entry for all other values
+    :align: center
+
+    A mapping with a range of values.
+
+Below the table is shown in how many places the entry is used. In a widget the mapping and styling are chosen in the
+properties under "Advanced". When a backend, a mapping or a styling gets another name, it is adapted everywhere it is
+used. Entries that are still used are only deleted after a confirmation.
+
 Pages
 -----
 
@@ -160,5 +204,6 @@ Limitations
 * Only the tile structure is supported.
 * Custom widgets from ``cv-meta`` and custom tiles are shown, moved, copied and deleted, but their content is changed
   as XML with "Edit".
+* Translations (``cv-translations``) are not shown in the settings of the visu.
 * When the ID of a page is changed, references to this page have to be adapted manually.
 * On touch devices new elements are added by tapping, dragging from the list of templates is not possible there.

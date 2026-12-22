@@ -12,7 +12,22 @@ const manual = path.join('doc', 'manual');
 
 const getConfig = german => `<?xml version="1.0" encoding="UTF-8"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../visu_config_tile.xsd" version="1">
-  <cv-meta/>
+  <cv-meta>
+    <cv-backend type="knxd"/>
+    <cv-mapping name="${german ? 'Licht' : 'Light'}">
+      <entry value="0">ri-lightbulb-line</entry>
+      <entry value="1">ri-lightbulb-fill</entry>
+    </cv-mapping>
+    <cv-mapping name="${german ? 'Helligkeit' : 'Brightness'}">
+      <entry value="0">${german ? 'Aus' : 'Off'}</entry>
+      <entry range-min="1" range-max="50">${german ? 'Gedimmt' : 'Dimmed'}</entry>
+      <entry value="*">${german ? 'Hell' : 'Bright'}</entry>
+    </cv-mapping>
+    <cv-styling name="${german ? 'Tür' : 'Door'}">
+      <entry value="0">green</entry>
+      <entry value="1">red</entry>
+    </cv-styling>
+  </cv-meta>
   <main>
     <cv-page id="living" name="${german ? 'Wohnzimmer' : 'Living room'}" icon="knxuf-scene_livingroom">
       <cv-group name="${german ? 'Licht' : 'Light'}" icon="ri-lightbulb-line" open="true">
@@ -67,6 +82,17 @@ const scenes = {
       editor.getChildControl('properties').setMode('source');
     });
     await expect(page.locator('.monaco-editor .view-line').first()).toBeVisible();
+  },
+  'visual-editor-settings': async page => {
+    await page.evaluate(() => {
+      cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget().showSettings();
+    });
+  },
+  'visual-editor-mapping': async page => {
+    await page.evaluate(() => {
+      const editor = cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget();
+      editor._selectSetting(editor._getRootElement().getNode().querySelectorAll('cv-mapping')[1]);
+    });
   },
   'visual-editor-mobile': async page => {
     await page.evaluate(() => {

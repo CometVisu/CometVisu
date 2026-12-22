@@ -34,6 +34,8 @@
  *   <li>required {Boolean} only for addresses, true if the widget does not work without it</li>
  * </ul>
  *
+ * The settings of the visu are described by {@link cv.ui.manager.editor.visual.MetaFields}.
+ *
  * @since 0.13.0
  */
 qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
@@ -89,7 +91,15 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
     },
 
     // widgets that only show the value of their address
-    READ_ONLY_WIDGETS: ['cv-info', 'cv-status', 'cv-small-status', 'cv-status-chart', 'cv-energy'],
+    READ_ONLY_WIDGETS: [
+      'cv-info',
+      'cv-status',
+      'cv-small-status',
+      'cv-status-chart',
+      'cv-energy',
+      'cv-state-notification',
+      'cv-screensaver'
+    ],
 
     LABELS: {
       // slots
@@ -139,7 +149,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       href: qx.locale.Manager.tr('Link'),
       src: qx.locale.Manager.tr('Source'),
       open: qx.locale.Manager.tr('Show content'),
-      size: qx.locale.Manager.tr('Size')
+      size: qx.locale.Manager.tr('Size'),
+      mapping: qx.locale.Manager.tr('Mapping'),
+      styling: qx.locale.Manager.tr('Styling')
     },
 
     /**
@@ -147,6 +159,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
      * @return {Map[]} the fields in the order they should be shown
      */
     getFields(element) {
+      if (this.__isMeta(element)) {
+        return cv.ui.manager.editor.visual.MetaFields.getFields(element);
+      }
       element.load();
       const fields = [];
       const isContainer = cv.ui.manager.editor.visual.SourceMap.isContainer(element.getNode());
@@ -163,9 +178,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           fields.push(...this.__getSlotFields('text', element, name, children, handled));
         }
         fields.push(...this.__getSlotFields('icon', element, 'cv-icon', children, handled));
-        fields.push(...this.__getAddressFields(element, children, handled));
+        fields.push(...this.getAddressFields(element, children, handled));
       }
-      fields.push(...this.__getAttributeFields(element));
+      fields.push(...this.getAttributeFields(element));
       if (!isContainer) {
         // e.g. the content of a popup, or everything inside of a chart
         children
@@ -207,10 +222,22 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
      * @return {String[]} slots another address can be added to
      */
     getAddableAddresses(element) {
+      const { MetaFields } = cv.ui.manager.editor.visual;
+      if (this.__isMeta(element)) {
+        const container = MetaFields.getAddressContainer(element);
+        const hasAddress =
+          !!container &&
+          container
+            .getChildren()
+            .toArray()
+            .some(child => child.getName() === 'cv-address');
+        // the first one already has a field
+        return hasAddress && element.isEditable() && this.isAddable(container, 'cv-address') ? [null] : [];
+      }
       if (
         cv.ui.manager.editor.visual.SourceMap.isContainer(element.getNode()) ||
         !element.isEditable() ||
-        !this.__isAddable(element, 'cv-address')
+        !this.isAddable(element, 'cv-address')
       ) {
         return [];
       }
@@ -222,7 +249,11 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
      * @return {String} name that can be shown to the user
      */
     getSlotLabel(slot) {
-      return this.LABELS[slot] ? this.__translate(this.LABELS[slot]) : slot;
+      return this.LABELS[slot] ? this.translate(this.LABELS[slot]) : slot;
+    },
+
+    __isMeta(element) {
+      return cv.ui.manager.editor.visual.MetaFields.isSupported(element.getName());
     },
 
     __getTranslationHelp() {
@@ -231,8 +262,11 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       ).toString();
     },
 
-    // the language might not have been known yet when this class was loaded
-    __translate(text) {
+    /**
+     * @param text {String} the language might not have been known yet when it was translated for the first time
+     * @return {String}
+     */
+    translate(text) {
       return text.translate().toString();
     },
 
@@ -248,7 +282,11 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         return;
       }
       switch (field.type) {
+        case 'entries':
+          cv.ui.manager.editor.visual.MetaFields.setEntry(field, value);
+          break;
         case 'text':
+        case 'code':
           this.__setText(field, value);
           break;
         case 'icon':
@@ -295,8 +333,11 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
      * @return {cv.ui.manager.model.XmlElement|null}
      */
     addAddress(element, slot) {
-      return this.__createChild(
-        element,
+      const container = this.__isMeta(element)
+        ? cv.ui.manager.editor.visual.MetaFields.getAddressContainer(element, true)
+        : element;
+      return this.createChild(
+        container,
         'cv-address',
         Object.assign({ slot }, this.getAddressDefaults(element, slot)),
         this.NO_ADDRESS
@@ -379,7 +420,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         }
         const child = existing.find(child => (child.getAttribute('slot') || slots[0]) === slot);
         if (!child) {
-          if (!this.__isAddable(element, name) || this.__isSlotUsed(children, slot)) {
+          if (!this.isAddable(element, name) || this.__isSlotUsed(children, slot)) {
             continue;
           }
         } else if (type === 'text' && child.getNode().firstElementChild) {
@@ -465,12 +506,18 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       return type || null;
     },
 
-    __getAddressFields(element, children, handled) {
+    /**
+     * @param element {cv.ui.manager.model.XmlElement} parent of the addresses
+     * @param children {cv.ui.manager.model.XmlElement[]} its child elements
+     * @param handled {Set} the addresses are added to it, those it already contains are ignored
+     * @return {Map[]}
+     */
+    getAddressFields(element, children, handled) {
       const fields = [];
       const existing = children.filter(child => child.getName() === 'cv-address');
       const slots = this.__getSlots(element, 'cv-address');
       if (slots.length === 0) {
-        if (existing.length === 0 && !this.__isAddable(element, 'cv-address')) {
+        if (existing.length === 0 && !this.isAddable(element, 'cv-address')) {
           return fields;
         }
         // the address is not used for a slot
@@ -479,7 +526,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       for (const slot of slots) {
         const addresses = existing.filter(child => !handled.has(child) && (!slot || child.getAttribute('slot') === slot));
         if (addresses.length === 0) {
-          if (this.ADVANCED_SLOTS.includes(slot) || !this.__isAddable(element, 'cv-address')) {
+          if (this.ADVANCED_SLOTS.includes(slot) || !this.isAddable(element, 'cv-address')) {
             // it still can be added, but most users do not need it
             continue;
           }
@@ -525,10 +572,17 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       };
     },
 
-    __getAttributeFields(element) {
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @param generalNames {String[]?} attributes that are not shown as advanced setting, in this order
+     * @param labels {Map?} names of the attributes, in addition to the ones all elements use
+     * @return {Map[]}
+     */
+    getAttributeFields(element, generalNames, labels) {
+      const allLabels = Object.assign({}, this.ATTRIBUTE_LABELS, labels);
       const attributes = element.getSchemaElement().getAllowedAttributes();
       const names = Object.keys(attributes).filter(name => name !== 'slot');
-      const general = this.GENERAL_ATTRIBUTES.filter(name => names.includes(name));
+      const general = (generalNames || this.GENERAL_ATTRIBUTES).filter(name => names.includes(name));
       return general.concat(names.filter(name => !general.includes(name))).map(name => {
         let value = element.getAttribute(name) || '';
         const translation = general.includes(name) && value.match(this.TRANSLATION);
@@ -542,7 +596,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           id: '@' + name,
           type: name === 'icon' ? 'icon' : 'attribute',
           section: general.includes(name) ? 'general' : 'advanced',
-          label: this.ATTRIBUTE_LABELS[name] ? this.__translate(this.ATTRIBUTE_LABELS[name]) : name,
+          label: allLabels[name] ? this.translate(allLabels[name]) : name,
           help: (translation ? [this.__getTranslationHelp()] : attributes[name].getDocumentation()).join('<br/>'),
           value,
           translated: !!translation,
@@ -568,8 +622,12 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       return children.some(child => child.getAttribute('slot') === slot);
     },
 
-    // returns true if another child with this name can be added
-    __isAddable(element, name) {
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @param name {String}
+     * @return {Boolean} true if another child with this name can be added
+     */
+    isAddable(element, name) {
       if (!element.getAddableChildren().includes(name)) {
         return false;
       }
@@ -593,8 +651,15 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
     ***********************************************
     */
 
-    // returns the new child element, null if it is not allowed
-    __createChild(element, name, attributes, text) {
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @param name {String} name of the new child element
+     * @param attributes {Map}
+     * @param text {String?} content of the new element
+     * @param index {Number?} position, default is any that is allowed
+     * @return {cv.ui.manager.model.XmlElement|null} the new child element, null if it is not allowed
+     */
+    createChild(element, name, attributes, text, index = -1) {
       const document = element.getNode().ownerDocument;
       const schemaElement = element.getSchemaElement().getSchemaElementForElementName(name);
       const node = document.createElement(name);
@@ -603,22 +668,24 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           node.setAttribute(key, value);
         }
       }
-      node.appendChild(document.createTextNode(text));
+      if (text) {
+        node.appendChild(document.createTextNode(text));
+      }
       const child = new cv.ui.manager.model.XmlElement(node, schemaElement, element.getEditor(), element);
       child.load();
-      return element.insertChild(child, -1, false, 'added') ? child : null;
+      return element.insertChild(child, index, false, 'added') ? child : null;
     },
 
     __setText(field, value) {
       const { element, child } = field;
       if (!child) {
         if (value) {
-          this.__createChild(element, field.name, { slot: field.slot }, value);
+          this.createChild(element, field.name, { slot: field.slot }, value);
         }
       } else if (!value && field.removable) {
         child.remove();
       } else {
-        this.__setContent(child, value);
+        this.setContent(child, value);
         if (field.translated && !this.__isTranslationKey(element, value)) {
           child.setAttributes({ tr: '' });
         }
@@ -629,7 +696,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       const { element, child } = field;
       if (!child) {
         if (value) {
-          this.__createChild(element, 'cv-icon', { slot: field.slot }, value);
+          this.createChild(element, 'cv-icon', { slot: field.slot }, value);
         }
       } else if (!value && field.removable) {
         child.remove();
@@ -640,7 +707,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           // the content is used from now on
           child.setAttributes({ class: others.join(' ') });
         }
-        this.__setContent(child, value);
+        this.setContent(child, value);
       }
     },
 
@@ -670,12 +737,16 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         child.setAttributes(attributes);
       }
       if (address !== undefined) {
-        this.__setContent(child, address || this.NO_ADDRESS);
+        this.setContent(child, address || this.NO_ADDRESS);
       }
     },
 
-    // Replace the text of an element that has no other child elements
-    __setContent(element, value) {
+    /**
+     * Replace the text of an element that has no other child elements
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @param value {String}
+     */
+    setContent(element, value) {
       element.load();
       const texts = element
         .getChildren()

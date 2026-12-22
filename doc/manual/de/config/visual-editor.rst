@@ -27,8 +27,8 @@ Aufbau
 ------
 
 Werkzeugleiste
-    Links wird die angezeigte Seite ausgewählt. Daneben stehen das Menü „Seiten“ und die Aktionen für das ausgewählte
-    Element. Der Name des ausgewählten Elements steht rechts daneben, ganz rechts wird die Breite der Vorschau gewählt.
+    Links wird die angezeigte Seite ausgewählt. Daneben stehen das Menü „Seiten“, die
+    :ref:`Visu-Einstellungen <visual-editor-settings>` und die Aktionen für das ausgewählte Element. Der Name des ausgewählten Elements steht rechts daneben, ganz rechts wird die Breite der Vorschau gewählt.
 
 Vorschau
     Die Visu wird so angezeigt, wie sie im Browser aussieht. Ein Klick wählt ein Element aus, das Bedienen der Widgets
@@ -124,6 +124,51 @@ des Elements kann im Quelltext nicht geändert werden.
 Fehler, die das Element bereits enthält, werden schon beim Öffnen des Quelltexts markiert. Sie verhindern nicht das
 Verlassen des Quelltexts, Änderungen werden aber erst übernommen, wenn sie behoben sind.
 
+.. _visual-editor-settings:
+
+Visu-Einstellungen
+------------------
+
+„Visu-Einstellungen“ in der Werkzeugleiste zeigt alles, was nicht zu einem einzelnen Widget gehört und in der
+Konfigurationsdatei im Abschnitt ``cv-meta`` steht. Ein Klick auf einen Eintrag öffnet seine Einstellungen, der Pfeil
+neben dem Titel führt zurück zur Liste.
+
+.. figure:: _static/visual-editor-settings.webp
+    :alt: Liste der Visu-Einstellungen mit einem Backend, zwei Mappings und einem Styling
+    :align: center
+
+    Die Visu-Einstellungen.
+
+Backends
+    Verbindungen zum Smart Home, siehe :ref:`tile-element-backend`. Das Formular zeigt die Einstellungen, die der
+    gewählte Typ benötigt, alle anderen stehen unter „Erweitert“.
+
+Mappings
+    Zeigen einen Text oder ein Icon statt eines Werts, siehe :ref:`tile-element-mapping`.
+
+Stylings
+    Ändern die Farbe eines Widgets abhängig von seinem Wert, siehe :ref:`tile-element-styling`.
+
+Weitere Einstellungen
+    :ref:`Benachrichtigungen <tile-element-state-notification>`, :doc:`Bildschirmschoner und Einbrennschutz
+    <screensavers>`, :ref:`CSS-Regeln <tile-element-style>` und :ref:`zusätzliche Dateien <tile-element-loader>`.
+
+Mappings und Stylings werden als Tabelle bearbeitet. Mit „Hinzufügen“ wird die Tabelle um einen einzelnen Wert, einen
+Wertebereich, einen Eintrag für „Kein Wert“ oder für „Alle anderen“ Werte ergänzt. Ein Wertebereich ohne Ende gilt für
+alle Werte ab seinem Anfang. In einem Mapping steht neben jedem Text ein Button, mit dem stattdessen ein Icon ausgewählt
+wird, in einem Styling die Liste der verfügbaren Farben. Mit „Formel“ wird das Ergebnis mit JavaScript berechnet.
+
+.. figure:: _static/visual-editor-mapping.webp
+    :alt: Mapping mit einem Wert, einem Wertebereich und einem Eintrag für alle anderen Werte
+    :align: center
+
+    Ein Mapping mit einem Wertebereich.
+
+Unter der Tabelle steht, an wie vielen Stellen der Eintrag benutzt wird. In einem Widget werden Mapping und Styling in
+den Eigenschaften unter „Erweitert“ ausgewählt. Bekommt ein Backend, ein Mapping oder ein Styling einen anderen Namen,
+wird dieser überall angepasst, wo es benutzt wird. Einträge, die noch benutzt werden, werden erst nach einer Rückfrage
+gelöscht.
+
 Seiten
 ------
 
@@ -165,5 +210,6 @@ Einschränkungen
 * Es wird nur die Tile-Struktur unterstützt.
 * Eigene Widgets aus ``cv-meta`` und Custom-Tiles werden angezeigt, verschoben, kopiert und gelöscht, ihr Inhalt wird
   jedoch über „Bearbeiten“ als XML geändert.
+* Übersetzungen (``cv-translations``) werden in den Visu-Einstellungen nicht angezeigt.
 * Wird die ID einer Seite geändert, müssen Verweise auf diese Seite selbst angepasst werden.
 * Neue Elemente werden auf Touch-Geräten angetippt, Ziehen aus der Liste der Vorlagen ist dort nicht möglich.

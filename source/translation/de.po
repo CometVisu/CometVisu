@@ -1912,3 +1912,327 @@ msgstr "Öffnen mit %1"
 #: cv/ui/manager/editor/visual/PropertyPanel.js
 msgid "Required, not configured yet"
 msgstr "Erforderlich, noch nicht eingerichtet"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Delete setting"
+msgstr "Einstellung löschen"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Settings of the visu"
+msgstr "Visu-Einstellungen"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Backends, mappings, stylings and more"
+msgstr "Backends, Mappings, Stylings und mehr"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This setting is still used in one place. Do you really want to delete it? %2"
+msgid_plural "This setting is still used in %1 places. Do you really want to delete it? %2"
+msgstr[0] "Diese Einstellung wird noch an einer Stelle benutzt. Trotzdem löschen? %2"
+msgstr[1] "Diese Einstellung wird noch an %1 Stellen benutzt. Trotzdem löschen? %2"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "All settings of the visu"
+msgstr "Alle Visu-Einstellungen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Backends"
+msgstr "Backends"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Connections to the smart home, e.g. KNX or openHAB."
+msgstr "Verbindungen zum Smart Home, z.B. KNX oder openHAB."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Add backend"
+msgstr "Backend hinzufügen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Mappings"
+msgstr "Mappings"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Show a text or an icon instead of a value, e.g. \"On\" instead of 1."
+msgstr "Zeigen einen Text oder ein Icon statt eines Werts, z.B. \"An\" statt 1."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Add mapping"
+msgstr "Mapping hinzufügen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Stylings"
+msgstr "Stylings"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Change the color of a widget depending on its value."
+msgstr "Ändern die Farbe eines Widgets abhängig von seinem Wert."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Add styling"
+msgstr "Styling hinzufügen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Add setting"
+msgstr "Einstellung hinzufügen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Type"
+msgstr "Typ"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Address (URL)"
+msgstr "Adresse (URL)"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "User name"
+msgstr "Benutzername"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Password"
+msgstr "Passwort"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Simulation"
+msgstr "Simulation"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Type of the result"
+msgstr "Typ des Ergebnisses"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Templates"
+msgstr "Templates"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Media query"
+msgstr "Media-Query"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Show in"
+msgstr "Anzeigen in"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Severity"
+msgstr "Priorität"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Show only the latest message"
+msgstr "Nur die neueste Nachricht anzeigen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Enabled"
+msgstr "Eingeschaltet"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Can be deleted by the user"
+msgstr "Kann gelöscht werden"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Ignore the first value"
+msgstr "Ersten Wert ignorieren"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Notification center"
+msgstr "Nachrichtenzentrale"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Speech output"
+msgstr "Sprachausgabe"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Urgent"
+msgstr "Dringend"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "High"
+msgstr "Hoch"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Normal"
+msgstr "Normal"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Low"
+msgstr "Niedrig"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Seconds without input"
+msgstr "Sekunden ohne Eingabe"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Message"
+msgstr "Nachricht"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Show a start button"
+msgstr "Start-Button anzeigen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Start of the time window"
+msgstr "Beginn des Zeitraums"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "End of the time window"
+msgstr "Ende des Zeitraums"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Black screen"
+msgstr "Schwarzer Bildschirm"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Clock"
+msgstr "Uhr"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Fireworks"
+msgstr "Feuerwerk"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Scary"
+msgstr "Grusel"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Slide show"
+msgstr "Diashow"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Snowfall"
+msgstr "Schneefall"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Video"
+msgstr "Video"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Seconds between two shifts"
+msgstr "Sekunden zwischen zwei Verschiebungen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Maximum shift in pixels"
+msgstr "Maximale Verschiebung in Pixeln"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Show when the value is"
+msgstr "Anzeigen bei Wert"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "CSS rules"
+msgstr "CSS-Regeln"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "API token"
+msgstr "API-Token"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Not used yet. It is selected in the addresses of a widget."
+msgstr "Wird noch nicht benutzt. Die Auswahl erfolgt bei den Adressen eines Widgets."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Not used yet. It is selected in the advanced settings of a widget."
+msgstr "Wird noch nicht benutzt. Die Auswahl erfolgt in den Einstellungen eines Widgets unter „Erweitert“."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Formula"
+msgstr "Formel"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "JavaScript that calculates the result y from the value x, e.g. y = x * 1000. It is used for all values that are not listed below, ranges are ignored then."
+msgstr "JavaScript, das aus dem Wert x das Ergebnis y berechnet, z.B. y = x * 1000. Die Formel gilt für alle Werte, die nicht in der Liste stehen, Wertebereiche werden dann ignoriert."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Styles"
+msgstr "Farben"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Values"
+msgstr "Werte"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "The formula is not valid: %1"
+msgstr "Die Formel ist nicht gültig: %1"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "A name is required."
+msgstr "Ein Name ist erforderlich."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "This name is already used."
+msgstr "Dieser Name wird bereits benutzt."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "A value is required."
+msgstr "Ein Wert ist erforderlich."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "This value is already used."
+msgstr "Dieser Wert ist bereits vorhanden."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "This is not a valid number, e.g. 1.5"
+msgstr "Das ist keine gültige Zahl, z.B. 1.5"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "The end of the range must not be lower than its start."
+msgstr "Das Ende des Bereichs darf nicht kleiner als der Anfang sein."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Used in one place."
+msgid_plural "Used in %1 places."
+msgstr[0] "Wird an einer Stelle benutzt."
+msgstr[1] "Wird an %1 Stellen benutzt."
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Range of values"
+msgstr "Wertebereich"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "No value"
+msgstr "Kein Wert"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "All other values"
+msgstr "Alle anderen"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Lowest value of the range"
+msgstr "Kleinster Wert des Bereichs"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Highest value of the range"
+msgstr "Größter Wert des Bereichs"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "This content can only be changed in the source code."
+msgstr "Dieser Inhalt kann nur im Quelltext geändert werden."
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Choose a color"
+msgstr "Farbe auswählen"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Color"
+msgstr "Farbe"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Text or icon"
+msgstr "Text oder Icon"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Mapping"
+msgstr "Mapping"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Styling"
+msgstr "Styling"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Notification"
+msgstr "Benachrichtigung"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Burn-in protection"
+msgstr "Einbrennschutz"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Additional file"
+msgstr "Zusätzliche Datei"

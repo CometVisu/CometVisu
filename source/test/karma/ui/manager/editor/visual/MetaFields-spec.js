@@ -1,0 +1,429 @@
+/* MetaFields-spec.js
+ *
+ * copyright (c) 2026, Christian Mayer and the CometVisu contributors.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 3 of the License, or (at your option)
+ * any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation, Inc.,
+ * 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
+ */
+
+describe('testing the settings of the visu in the visual editor', () => {
+  const ALL = `<cv-meta>
+    <cv-backend type="knxd"/>
+    <cv-backend type="mqtt" name="broker" uri="ws://localhost:9001/"/>
+    <cv-mapping name="light"><entry value="0">off</entry><entry value="1">ri-lightbulb-line</entry><entry value="*">?</entry></cv-mapping>
+    <cv-styling name="color"><entry range-min="0" range-max="10">red</entry></cv-styling>
+    <cv-translations><language name="de"><tr key="a">b</tr></language></cv-translations>
+  </cv-meta>`;
+  const getConfig = meta => `<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../visu_config_tile.xsd" version="1">
+  ${meta}
+  <main>
+    <cv-page id="start" name="Start">
+      <cv-switch id="a" mapping="light" styling="color"><cv-address slot="address">1/4/0</cv-address></cv-switch>
+      <cv-widget><cv-tile><cv-button id="b" mapping="light" progress-mapping="light"><cv-address backend="broker">1/4/1</cv-address></cv-button></cv-tile></cv-widget>
+    </cv-page>
+  </main>
+</config>`;
+
+  let MetaFields;
+  let appRoot;
+  let editor;
+  let file;
+  let panel;
+  let schema;
+
+  beforeAll(async () => {
+    await cv.TemplateEngine.getInstance().loadParts(['manager']);
+    qx.theme.manager.Meta.getInstance().setTheme(cv.theme.Dark);
+    MetaFields = cv.ui.manager.editor.visual.MetaFields;
+    schema = new cv.ui.manager.model.Schema('/source/resource/visu_config_tile.xsd');
+    const loadXml = schema.loadXml;
+    schema.loadXml = path => loadXml.call(schema, '/source/' + path);
+    await new Promise(resolve => {
+      schema.onLoaded(resolve);
+    });
+  });
+
+  const open = async meta => {
+    file = new cv.ui.manager.model.FileItem('visu_config_metatest.xml', '/', null);
+    file.set({ type: 'file', readable: true, writeable: true, content: getConfig(meta) });
+    editor = new cv.ui.manager.editor.Visual();
+    spyOn(editor._workerWrapper, 'open');
+    spyOn(editor._workerWrapper, 'close');
+    spyOn(editor._workerWrapper, 'contentChanged');
+    spyOn(editor._workerWrapper, 'validateXmlConfig').and.resolveTo(true);
+    spyOn(editor, '_writePreview').and.resolveTo();
+    const loaded = new Promise(resolve => {
+      spyOn(editor.getChildControl('canvas'), 'load').and.callFake(resolve);
+    });
+    editor.setFile(file);
+    await loaded;
+    spyOn(editor, '_reloadPreview').and.callThrough();
+    panel = editor.getChildControl('properties');
+  };
+
+  beforeEach(() => {
+    spyOn(cv.ui.manager.model.Schema, 'getInstance').and.resolveTo(schema);
+    appRoot = new qx.ui.container.Composite(new qx.ui.layout.Canvas());
+    spyOn(qx.core.Init.getApplication(), 'getRoot').and.returnValue(appRoot);
+    spyOn(cv.ui.manager.editor.visual.IconChooser, 'getIcons').and.resolveTo([]);
+    spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+  });
+
+  afterEach(function () {
+    editor.destroy();
+    this.flushDisposeQueue();
+    appRoot.destroy();
+    file.dispose();
+  });
+
+  const root = () => editor._root.getNode();
+  const query = selector => root().querySelector(selector);
+  const rows = () =>
+    panel
+      .getChildControl('form')
+      .getChildren()
+      .filter(child => child.getUserData('node'));
+  const titles = () => rows().map(row => row.getChildren()[0].getLabel().toString());
+  const openSetting = selector => {
+    editor.showSettings();
+    rows()
+      .find(row => row.getUserData('node') === query(selector))
+      .getChildren()[0]
+      .execute();
+  };
+  const add = name => panel.fireDataEvent('addSetting', name);
+  const list = () => panel.getInput('entries').textField;
+  const labels = () => panel.getInput('usage').field.value;
+
+  it('should list all settings except the translations', async () => {
+    await open(ALL);
+    editor.showSettings();
+
+    expect(panel.isSettings()).toBeTrue();
+    expect(titles()).toEqual(['main (knxd)', 'broker (mqtt)', 'light', 'color']);
+    expect(panel.getChildControl('back').getVisibility()).toBe('excluded');
+    expect(panel.getChildControl('tabs').getChildControl('bar').getVisibility()).toBe('excluded');
+
+    openSetting('cv-mapping');
+
+    expect(editor.getSelected().getNode()).toBe(query('cv-mapping'));
+    expect(panel.getChildControl('back').getVisibility()).toBe('visible');
+    expect(editor.getChildControl('selection').getValue()).toContain('"light"');
+
+    editor.setSelected(editor._getXmlElement(query('#a')));
+
+    expect(panel.isSettings()).toBeFalse();
+  });
+
+  it('should create the section for the settings when it does not exist', async () => {
+    await open('<!-- a comment -->');
+    editor.showSettings();
+
+    expect(titles()).toEqual([]);
+
+    add('cv-backend');
+
+    expect(root().firstElementChild.nodeName).toBe('cv-meta');
+    expect(editor.getSelected().getName()).toBe('cv-backend');
+    expect(query('cv-backend').getAttribute('type')).toBe('knxd');
+    expect(editor._reloadPreview).toHaveBeenCalled();
+
+    editor.handleAction('undo');
+
+    expect(query('cv-meta')).toBeNull();
+    expect(editor.getSelected()).toBeNull();
+    expect(panel.isSettings()).toBeTrue();
+
+    editor.handleAction('redo');
+
+    expect(titles()).toEqual(['main (knxd)']);
+  });
+
+  it('should add every type of setting', async () => {
+    await open(ALL);
+    for (const name of Object.keys(MetaFields.DEFINITIONS)) {
+      const count = MetaFields.getAll(root().ownerDocument, [name]).length;
+      add(name);
+
+      expect(MetaFields.getAll(root().ownerDocument, [name])).toHaveSize(count + 1);
+      expect(editor.getSelected().getName()).toBe(name);
+    }
+    // new ones do not get a name that already exists
+    const names = Array.from(root().querySelectorAll('cv-backend')).map(node => node.getAttribute('name'));
+
+    expect(names).toEqual([null, 'broker', 'knxd']);
+
+    // next to the others of the same type
+    expect(query('cv-mapping').nextElementSibling.nodeName).toBe('cv-mapping');
+
+    // there can only be one
+    add('cv-burn-in');
+
+    expect(root().querySelectorAll('cv-burn-in')).toHaveSize(1);
+  });
+
+  it('should edit a backend', async () => {
+    await open(ALL);
+    openSetting('cv-backend');
+
+    expect(panel.getInput('@name').textField.getPlaceholder()).toBe('main');
+    // not needed for KNX
+    expect(panel.getInput('@password')).toBeUndefined();
+
+    panel._commit('@type', 'mqtt');
+
+    expect(query('cv-backend').getAttribute('type')).toBe('mqtt');
+    expect(panel.getInput('@password').textField).toBeInstanceOf(qx.ui.form.PasswordField);
+
+    panel._commit('@name', 'broker');
+    panel._commit('@name', 'system');
+
+    expect(query('cv-backend').hasAttribute('name')).toBeFalse();
+
+    // all addresses without a backend use this one
+    panel._commit('@name', 'home');
+
+    expect(query('cv-backend').getAttribute('name')).toBe('home');
+    expect(query('cv-backend').getAttribute('default')).toBe('true');
+  });
+
+  it('should change the name everywhere', async () => {
+    await open(ALL);
+    openSetting('cv-mapping');
+
+    expect(labels()).toContain('3');
+
+    panel._commit('@name', '');
+
+    expect(query('cv-mapping').getAttribute('name')).toBe('light');
+
+    panel._commit('@name', 'lamp');
+
+    expect(query('#a').getAttribute('mapping')).toBe('lamp');
+    expect(query('#b').getAttribute('mapping')).toBe('lamp');
+    expect(query('#b').getAttribute('progress-mapping')).toBe('lamp');
+    expect(labels()).toContain('3');
+
+    editor.handleAction('undo');
+
+    expect(query('cv-mapping').getAttribute('name')).toBe('light');
+    expect(query('#b').getAttribute('progress-mapping')).toBe('light');
+    expect(editor.getSelected().getNode()).toBe(query('cv-mapping'));
+
+    openSetting('cv-backend[name]');
+    panel._commit('@name', 'mosquitto');
+
+    expect(query('#b cv-address').getAttribute('backend')).toBe('mosquitto');
+  });
+
+  it('should edit the entries of a mapping', async () => {
+    await open(ALL);
+    openSetting('cv-mapping');
+    const entries = () =>
+      Array.from(query('cv-mapping').children).map(
+        node =>
+          (node.getAttribute('value') || node.getAttribute('range-min') + '..' + (node.getAttribute('range-max') || '')) +
+          '=' +
+          node.textContent
+      );
+
+    list().getRow(0).textFields.content.setValue('dark');
+
+    expect(entries()).toEqual(['0=dark', '1=ri-lightbulb-line', '*=?']);
+
+    // the one for all other values stays the last one
+    list().add('value');
+    list().add('range');
+
+    expect(entries()).toEqual(['0=dark', '1=ri-lightbulb-line', '2=', '0..100=', '*=?']);
+
+    // not a number, or lower than the start
+    const { max } = list().getRow(3).textFields;
+    max.setValue('abc');
+
+    expect(max.isValid()).toBeFalse();
+
+    max.setValue('-1');
+
+    expect(max.isValid()).toBeFalse();
+
+    max.setValue('');
+
+    expect(entries()[3]).toBe('0..=');
+
+    // already used
+    const { value } = list().getRow(2).textFields;
+    value.setValue('1');
+
+    expect(value.isValid()).toBeFalse();
+
+    value.setValue('5');
+    list().fireDataEvent('remove', 0);
+
+    expect(entries()).toEqual(['1=ri-lightbulb-line', '5=', '0..=', '*=?']);
+
+    list().fireDataEvent('chooseIcon', { index: 1, widget: list().getRow(1).iconButton });
+    panel.getInput('entries').select({ value: 'ri-home-line' });
+
+    expect(entries()[1]).toBe('5=ri-home-line');
+  });
+
+  it('should edit the formula of a mapping', async () => {
+    await open(ALL);
+    openSetting('cv-mapping');
+    list().add('formula');
+
+    expect(query('cv-mapping').firstElementChild.nodeName).toBe('formula');
+
+    const { textField } = panel.getInput('formula');
+    textField.setValue('y = x *;');
+
+    expect(textField.isValid()).toBeFalse();
+    expect(query('formula').textContent).toBe('y = x;');
+
+    textField.setValue('y = x * 2;');
+
+    expect(query('formula').textContent).toBe('y = x * 2;');
+
+    panel.fireDataEvent('remove', panel.getInput('formula').field);
+
+    expect(query('formula')).toBeNull();
+  });
+
+  it('should edit a styling', async () => {
+    await open(ALL);
+    openSetting('cv-styling');
+    const row = list().getRow(0);
+
+    expect(row.textFields.min.getValue()).toBe('0');
+
+    const green = row.styleButton
+      .getMenu()
+      .getChildren()
+      .find(item => item.getLabel().toString().endsWith('green'));
+    green.execute();
+
+    expect(query('cv-styling entry').textContent).toBe('green');
+  });
+
+  it('should keep entries that are more than a text', async () => {
+    await open('<cv-meta><cv-mapping name="m"><entry value="1"><cv-icon>ri-home-line</cv-icon></entry></cv-mapping></cv-meta>');
+    openSetting('cv-mapping');
+
+    expect(list().getRow(0).textFields.content).toBeUndefined();
+
+    panel.flush();
+
+    expect(query('entry').children).toHaveSize(1);
+    expect(file.isModified()).toBeFalse();
+  });
+
+  it('should edit a notification and its addresses', async () => {
+    await open('');
+    add('cv-state-notification');
+    panel._commit('cv-title-template', 'Door');
+    panel._commit('cv-message-template', 'is open');
+    panel._commit('cv-address::0', { address: '1/2/3' });
+    panel.fireDataEvent('addAddress', null);
+
+    expect(query('cv-title-template').textContent).toBe('Door');
+    expect(query('cv-message-template').textContent).toBe('is open');
+    expect(query('cv-condition').textContent).toBe('1');
+    expect(Array.from(query('cv-addresses').children).map(node => node.textContent)).toEqual(['1/2/3', '-']);
+
+    panel.fireDataEvent('remove', panel.getInput('cv-address::1').field);
+
+    expect(query('cv-addresses').children).toHaveSize(1);
+    expect(panel.getInput('cv-address::0').field.removable).toBeFalse();
+  });
+
+  it('should edit CSS rules without their indentation in the file', async () => {
+    await open('<cv-meta><style>\n      :root {\n        --a: 1;\n      }\n    </style></cv-meta>');
+    openSetting('style');
+    const { textField } = panel.getInput('text');
+
+    expect(textField.getValue()).toBe(':root {\n  --a: 1;\n}');
+
+    panel.flush();
+
+    expect(file.isModified()).toBeFalse();
+
+    textField.setValue(':root {\n  --a: 2;\n}');
+
+    expect(query('style').textContent).toBe(':root {\n  --a: 2;\n}');
+  });
+
+  it('should only delete settings that are used after a confirmation', async () => {
+    await open(ALL);
+    let answer;
+    const confirm = spyOn(qxl.dialog.Dialog, 'confirm').and.callFake((message, callback, context) => {
+      answer = value => callback.call(context, value);
+    });
+    openSetting('cv-mapping');
+    editor.handleAction('delete');
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+
+    answer(false);
+
+    expect(query('cv-mapping')).not.toBeNull();
+
+    editor.handleAction('delete');
+    answer(true);
+
+    expect(query('cv-mapping')).toBeNull();
+    // the list is shown again
+    expect(editor.getSelected()).toBeNull();
+    expect(titles()).toEqual(['main (knxd)', 'broker (mqtt)', 'color']);
+
+    query('#a').removeAttribute('styling');
+    panel.fireDataEvent('deleteSetting', query('cv-styling'));
+
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(query('cv-styling')).toBeNull();
+  });
+
+  it('should duplicate, copy and paste settings', async () => {
+    await open(ALL);
+    const names = () => Array.from(root().querySelectorAll('cv-mapping')).map(node => node.getAttribute('name'));
+    openSetting('cv-mapping');
+    editor.handleAction('duplicate');
+
+    expect(names()).toEqual(['light', 'light-2']);
+
+    editor.setClipboard(editor.getSelected().clone());
+    editor.setSelected(editor._getXmlElement(query('#a')));
+    editor._onPaste();
+
+    expect(names()).toEqual(['light', 'light-2', 'light-3']);
+    expect(panel.isSettings()).toBeTrue();
+  });
+
+  it('should add widgets to the page while a setting is selected', async () => {
+    await open(ALL);
+    editor.getChildControl('pages').setSelection([editor.getChildControl('pages').getSelectables(true)[0]]);
+    openSetting('cv-mapping');
+
+    expect(editor._findPlace('cv-switch').target.getNode()).toBe(query('cv-page'));
+  });
+
+  it('should not change settings of a file that is not writeable', async () => {
+    await open(ALL);
+    file.setWriteable(false);
+    add('cv-mapping');
+
+    expect(root().querySelectorAll('cv-mapping')).toHaveSize(1);
+  });
+});

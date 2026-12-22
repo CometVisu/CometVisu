@@ -24,6 +24,8 @@
  * The fields are described by {@link cv.ui.manager.editor.visual.ElementFields}. This panel does not change the config,
  * that is done by the editor when it receives one of the events.
  *
+ * Without an element it can also show a list of the settings of the visu, see {@link #settings}.
+ *
  * Experts can also edit the XML of the element. That text is applied by {@link #sourceApplier} as soon as the user
  * stops typing for a moment, and the form cannot be shown again as long as the text is not valid.
  *
@@ -69,6 +71,18 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /** Add another address, data is the name of the slot */
     addAddress: 'qx.event.type.Data',
 
+    /** Edit a setting of the visu, data is its node */
+    openSetting: 'qx.event.type.Data',
+
+    /** Add a setting, data is the name of the element */
+    addSetting: 'qx.event.type.Data',
+
+    /** Delete a setting, data is its node */
+    deleteSetting: 'qx.event.type.Data',
+
+    /** The user wants to see the list of the settings again */
+    showSettings: 'qx.event.type.Event',
+
     /** The user wants to hide this panel */
     close: 'qx.event.type.Event'
   },
@@ -87,12 +101,40 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
+     * True while the settings of the visu (the content of cv-meta) are edited. The list with all of them is shown when
+     * there is no element.
+     */
+    settings: {
+      check: 'Boolean',
+      init: false,
+      apply: '_applySettings'
+    },
+
+    /**
+     * Function that returns the document that contains the settings, or null
+     */
+    documentProvider: {
+      check: 'Function',
+      nullable: true,
+      init: null
+    },
+
+    /**
      * Function that returns the definition of the form field for a schema attribute
      */
     attributeDefinition: {
       check: 'Function',
       nullable: true,
       init: null
+    },
+
+    /**
+     * False if the settings of the visu cannot be changed
+     */
+    editable: {
+      check: 'Boolean',
+      init: true,
+      apply: 'refresh'
     },
 
     /**
@@ -200,7 +242,26 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
 
     _applyElement() {
       this.flush();
+      this._showContent();
+    },
+
+    _applySettings() {
+      this._showContent();
+    },
+
+    _showContent() {
+      const isList = this._isSettingsList();
+      if (isList && this.getMode() === 'source') {
+        // the list has no XML
+        this.setMode('form');
+      }
+      this.getChildControl('tabs').getChildControl('bar').setVisibility(isList ? 'excluded' : 'visible');
+      this.getChildControl('back').setVisibility(this.isSettings() && !isList ? 'visible' : 'excluded');
       this.refresh();
+    },
+
+    _isSettingsList() {
+      return this.isSettings() && !this.getElement();
     },
 
     /**
@@ -214,21 +275,26 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const element = this.getElement();
       const fields = element ? ElementFields.getFields(element) : [];
       const addable = element ? ElementFields.getAddableAddresses(element) : [];
+      const settings = this._isSettingsList() ? this._getSettings() : null;
       // it is not necessary to create everything again if only the values have changed, that would also take the focus
       const signature = JSON.stringify([
         element && element.toHashCode(),
         element && element.isEditable(),
+        this.isEditable(),
         this.isAdvanced(),
-        fields.map(field => [field.id, field.label]),
-        addable
+        fields.map(field => [field.id, field.label, field.section]),
+        addable,
+        settings && settings.map(({ id, title, usage }) => [id, title, usage])
       ]);
       this.__updating = true;
       if (signature !== this.__signature) {
         this.__signature = signature;
-        this.getChildControl('title').setValue(
-          element ? cv.ui.manager.editor.visual.ElementNames.getTypeName(element.getName()) : this.tr('Properties')
-        );
-        this._rebuild(element, fields, addable);
+        let title = settings ? this.tr('Settings of the visu') : this.tr('Properties');
+        if (element) {
+          title = cv.ui.manager.editor.visual.ElementNames.getTypeName(element.getName());
+        }
+        this.getChildControl('title').setValue(title);
+        this._rebuild(element, fields, addable, settings);
       }
       for (const field of fields) {
         const input = this.__inputs.get(field.id);
@@ -512,11 +578,15 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     ***********************************************
     */
 
-    _rebuild(element, fields, addable) {
+    _rebuild(element, fields, addable, settings) {
       const form = this.getChildControl('form');
       this.__inputs.clear();
       this._destroyPopups();
       form.removeAll().forEach(child => child.destroy());
+      if (settings) {
+        this._createSettingsList(settings).forEach(widget => form.add(widget));
+        return;
+      }
       if (!element) {
         const hint = new qx.ui.basic.Label(this.tr('Select an element in the preview to edit it.'));
         hint.set({ rich: true });
@@ -554,6 +624,83 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           advanced.forEach(add);
         }
       }
+    },
+
+    /**
+     * @return {Map[]} all settings of the visu, with the keys node, id, title and usage
+     */
+    _getSettings() {
+      const { MetaFields, ElementNames } = cv.ui.manager.editor.visual;
+      const getDocument = this.getDocumentProvider();
+      const doc = getDocument ? getDocument() : null;
+      if (!doc) {
+        return [];
+      }
+      return MetaFields.getAll(doc).map(node => ({
+        node,
+        // the same node is still used after its content has been changed
+        id: qx.core.ObjectRegistry.toHashCode(node),
+        title: MetaFields.getTitle(node) || ElementNames.getTypeName(node.nodeName),
+        usage: MetaFields.getUsageCount(node)
+      }));
+    },
+
+    /**
+     * @param settings {Map[]} see {@link #_getSettings}
+     * @return {qx.ui.core.Widget[]}
+     */
+    _createSettingsList(settings) {
+      const { MetaFields, ElementNames } = cv.ui.manager.editor.visual;
+      const getDocument = this.getDocumentProvider();
+      const doc = getDocument ? getDocument() : null;
+      const widgets = [];
+      for (const { names, label, help, add } of MetaFields.GROUPS) {
+        widgets.push(this._createTitle(label.translate()));
+        if (help) {
+          const description = new qx.ui.basic.Label(help.translate());
+          description.set({ rich: true, font: 'small' });
+          widgets.push(description);
+        }
+        for (const setting of settings.filter(({ node }) => names.includes(node.nodeName))) {
+          widgets.push(this._createSettingRow(setting, names.length > 1));
+        }
+
+        const icon = cv.theme.dark.Images.getIcon('add', 18);
+        let button;
+        if (names.length === 1) {
+          button = new qx.ui.form.Button(add.translate(), icon);
+          button.addListener('execute', () => this.fireDataEvent('addSetting', names[0]));
+        } else {
+          const menu = new qx.ui.menu.Menu();
+          for (const name of names) {
+            const item = new qx.ui.menu.Button(ElementNames.getTypeName(name));
+            item.setEnabled(!!doc && MetaFields.canAdd(doc, name));
+            item.addListener('execute', () => this.fireDataEvent('addSetting', name));
+            menu.add(item);
+          }
+          button = new qx.ui.form.MenuButton(add.translate(), icon, menu);
+          this.__popups.push(menu);
+        }
+        button.set({ alignX: 'left', enabled: !!doc && this.isEditable() });
+        button.setUserData('add', names[0]);
+        widgets.push(button);
+      }
+      return widgets;
+    },
+
+    _createSettingRow({ node, title }, showType) {
+      const { ElementNames } = cv.ui.manager.editor.visual;
+      const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+      const type = ElementNames.getTypeName(node.nodeName);
+      const button = new qx.ui.form.Button(showType && title !== type ? `${type}: ${title}` : title);
+      button.set({ center: false, minWidth: 0 });
+      button.addListener('execute', () => this.fireDataEvent('openSetting', node));
+      const remove = this._createSmallButton('delete', this.tr('Delete'), () => this.fireDataEvent('deleteSetting', node));
+      remove.setEnabled(this.isEditable());
+      row.add(button, { flex: 1 });
+      row.add(remove);
+      row.setUserData('node', node);
+      return row;
     },
 
     _destroyPopups() {
@@ -612,6 +759,15 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         case 'attribute':
           input = this._createAttributeInput(field);
           break;
+        case 'entries':
+          input = this._createEntriesInput(field);
+          break;
+        case 'code':
+          input = this._createCodeInput(field);
+          break;
+        case 'info':
+          input = this._createInfo();
+          break;
         default:
           input = this._createTextInput(field);
           break;
@@ -624,7 +780,11 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         label.setToolTip(toolTip);
         this.__popups.push(toolTip);
       }
-      container.add(label);
+      if (field.label) {
+        container.add(label);
+      } else {
+        label.destroy();
+      }
       container.add(input.widget);
       if (field.type === 'address') {
         // everything inside belongs to this address
@@ -660,6 +820,10 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     _isChanged(field, value) {
+      if (field.type === 'entries') {
+        const entry = field.value[value.index];
+        return !!entry && entry[value.key] !== value.text;
+      }
       return typeof value === 'object'
         ? Object.keys(value).some(key => value[key] !== field.value[key])
         : value !== field.value;
@@ -667,10 +831,10 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
 
     /**
      * @param commit {Function} called with the text and the text field after the user has entered something
+     * @param textField {qx.ui.form.AbstractField?} default is a new one
      * @return {Map} with the keys textField and commitText, the latter can be used to apply the text earlier
      */
-    _createTextField(commit) {
-      const textField = new qx.ui.form.TextField();
+    _createTextField(commit, textField = new qx.ui.form.TextField()) {
       const commitText = () => commit((textField.getValue() || '').trim(), textField);
       textField.addListener('changeValue', () => {
         if (!this.__updating) {
@@ -684,8 +848,11 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       textField.set({ value, valid: true, invalidMessage: '' });
     },
 
-    _createTextInput({ id, attribute }) {
-      const { textField, commitText } = this._createTextField((value, widget) => this._commit(id, value, widget));
+    _createTextInput({ id, attribute, password }) {
+      const { textField, commitText } = this._createTextField(
+        (value, widget) => this._commit(id, value, widget),
+        password ? new qx.ui.form.PasswordField() : undefined
+      );
       if (attribute && attribute.getDefaultValue()) {
         textField.setPlaceholder('' + attribute.getDefaultValue());
       }
@@ -693,11 +860,78 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         widget: textField,
         textField,
         commitText,
-        update: ({ value }) => this._setText(textField, value),
+        update: ({ value, placeholder }) => {
+          this._setText(textField, value);
+          if (placeholder !== undefined) {
+            textField.setPlaceholder(placeholder);
+          }
+        },
         focus: () => {
           textField.focus();
           textField.selectAllText();
         }
+      };
+    },
+
+    // Text with several lines
+    _createCodeInput({ id, removable }) {
+      const container = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+      const { textField, commitText } = this._createTextField(
+        (value, widget) => this._commit(id, value, widget),
+        new qx.ui.form.TextArea()
+      );
+      textField.set({ height: removable ? 80 : 300, wrap: false, minWidth: 0 });
+      textField.getContentElement().setStyle('fontFamily', 'monospace');
+      container.add(textField, { flex: 1 });
+      if (removable) {
+        const remove = this._createSmallButton('delete', this.tr('Remove'), () =>
+          this.fireDataEvent('remove', this.__inputs.get(id).field)
+        );
+        remove.setAllowGrowY(false);
+        container.add(remove);
+      }
+      return {
+        widget: container,
+        textField,
+        commitText,
+        update: ({ value }) => this._setText(textField, value),
+        focus: () => textField.focus()
+      };
+    },
+
+    _createInfo() {
+      const label = new qx.ui.basic.Label();
+      label.set({ rich: true, font: 'small' });
+      return { widget: label, update: ({ value }) => label.setValue(value), focus: () => {} };
+    },
+
+    // The entries of a mapping or styling
+    _createEntriesInput({ id, isStyling }) {
+      const list = new cv.ui.manager.editor.visual.EntryList(isStyling);
+      const change = value => this.fireDataEvent('change', { field: this.__inputs.get(id).field, value });
+      let chosen = 0;
+      list.addListener('commit', ev => {
+        const { index, key, text, widget } = ev.getData();
+        this._commit(id, { index, key, text }, widget);
+      });
+      list.addListener('add', ev => change({ add: ev.getData() }));
+      list.addListener('remove', ev => change({ remove: ev.getData() }));
+      list.addListener('chooseIcon', ev => {
+        chosen = ev.getData().index;
+        this._openChooser('icon-chooser', id, ev.getData().widget);
+      });
+      if (!isStyling) {
+        // the fonts are not loaded by the manager
+        cv.ui.manager.editor.visual.IconChooser.getIcons().catch(e => this.error(e));
+      }
+      return {
+        widget: list,
+        textField: list,
+        commitText: () => list.flush(),
+        update: ({ value, addable }) => list.update(value, addable),
+        select: ({ value }) => this._commit(id, { index: chosen, key: 'content', text: value }),
+        // after an icon has been chosen
+        focus: () => list.focusRow(chosen)
       };
     },
 
@@ -757,7 +991,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const getDefinition = this.getAttributeDefinition();
       const definition = getDefinition ? getDefinition(field.element, attribute) : { type: 'TextField' };
       let options;
-      if (definition.type === 'CheckBox') {
+      if (field.options) {
+        options = field.options;
+      } else if (definition.type === 'CheckBox') {
         options = [
           { label: this.tr('Default'), value: '' },
           { label: this.tr('Yes'), value: 'true' },
@@ -973,7 +1209,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         if (
           ev.isCtrlOrCommandPressed() &&
           ['Z', 'Y', 'X', 'C', 'V'].includes(ev.getKeyIdentifier()) &&
-          ((target.nodeName === 'INPUT' && target.type === 'text') || (target.closest && target.closest('.monaco-editor')))
+          ((target.nodeName === 'INPUT' && ['text', 'password'].includes(target.type)) ||
+            target.nodeName === 'TEXTAREA' ||
+            (target.closest && target.closest('.monaco-editor')))
         ) {
           ev.stopPropagation();
         }
@@ -1000,11 +1238,19 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         case 'header': {
           control = new qx.ui.container.Composite(new qx.ui.layout.HBox());
           control.setPadding(8);
+          control.add(this.getChildControl('back'));
           control.add(this.getChildControl('title'), { flex: 1 });
           control.add(this._createSmallButton('close', this.tr('Close'), () => this.fireEvent('close')));
           this._add(control);
           break;
         }
+
+        case 'back':
+          control = this._createSmallButton('arrow_back', this.tr('All settings of the visu'), () =>
+            this.fireEvent('showSettings')
+          );
+          control.set({ marginRight: 8, visibility: 'excluded' });
+          break;
 
         case 'tabs': {
           control = new qx.ui.tabview.TabView();
