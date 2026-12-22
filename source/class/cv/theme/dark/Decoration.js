@@ -47,6 +47,13 @@ qx.Theme.define('cv.theme.dark.Decoration', {
       }
     },
 
+    'cv-visual-tab-checked': {
+      include: 'tabview-page-button-top',
+      style: {
+        color: 'visual-selection'
+      }
+    },
+
     'cv-snackbar-msg': {
       style: {
         backgroundColor: 'primary'

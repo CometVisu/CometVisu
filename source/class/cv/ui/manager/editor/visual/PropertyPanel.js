@@ -988,6 +988,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const page = new qx.ui.tabview.Page(label, cv.theme.dark.Images.getIcon(icon, 18));
       page.setLayout(new qx.ui.layout.Grow());
       page.setUserData('mode', mode);
+      page.setAppearance('cv-visual-tab');
       page.add(content);
       return page;
     },
