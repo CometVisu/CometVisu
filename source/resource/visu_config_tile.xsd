@@ -1354,6 +1354,16 @@
   # START: template based type (of templates that the structure has build in)
   #####################################################################################################################
   # -->
+  <!--
+    XSD 1.0 cannot express that a child element with a certain slot is needed, as all child elements with the same name
+    must have the same type. Therefore the slots are marked with an appinfo that is checked by the manager
+    (resource/manager/slot-rules.js and cv.ui.manager.model.schema.Element#getSlotRules):
+
+      use:required      the widget does not work without an element in this slot
+      use:at-least-one  the widget needs an element in at least one of the slots that are marked like this
+
+    All other slots are optional.
+  -->
   <xsd:complexType name="cv-switch">
     <xsd:sequence>
       <xsd:element name="cv-address" maxOccurs="unbounded">
@@ -1363,7 +1373,11 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="address" />
+                    <xsd:enumeration value="address">
+                      <xsd:annotation>
+                        <xsd:appinfo>use:required</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                     <xsd:enumeration value="tileAddress" />
                   </xsd:restriction>
                 </xsd:simpleType>
@@ -1419,10 +1433,26 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="downAddress" />
-                    <xsd:enumeration value="stopAddress" />
-                    <xsd:enumeration value="upAddress" />
-                    <xsd:enumeration value="positionAddress" />
+                    <xsd:enumeration value="downAddress">
+                      <xsd:annotation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="stopAddress">
+                      <xsd:annotation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="upAddress">
+                      <xsd:annotation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="positionAddress">
+                      <xsd:annotation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                     <xsd:enumeration value="tileAddress" />
                   </xsd:restriction>
                 </xsd:simpleType>
@@ -1449,7 +1479,11 @@
                 <xsd:attribute name="slot" use="required">
                   <xsd:simpleType>
                     <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="address" />
+                      <xsd:enumeration value="address">
+                        <xsd:annotation>
+                          <xsd:appinfo>use:required</xsd:appinfo>
+                        </xsd:annotation>
+                      </xsd:enumeration>
                       <xsd:enumeration value="tileAddress" />
                     </xsd:restriction>
                   </xsd:simpleType>
@@ -1465,7 +1499,11 @@
                 <xsd:attribute name="slot" use="required">
                   <xsd:simpleType>
                     <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="address" />
+                      <xsd:enumeration value="address">
+                        <xsd:annotation>
+                          <xsd:appinfo>use:required</xsd:appinfo>
+                        </xsd:annotation>
+                      </xsd:enumeration>
                     </xsd:restriction>
                   </xsd:simpleType>
                 </xsd:attribute>
@@ -1633,7 +1671,11 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="address" />
+                    <xsd:enumeration value="address">
+                      <xsd:annotation>
+                        <xsd:appinfo>use:required</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                     <xsd:enumeration value="tileAddress" />
                   </xsd:restriction>
                 </xsd:simpleType>
@@ -1739,7 +1781,11 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="address" />
+                    <xsd:enumeration value="address">
+                      <xsd:annotation>
+                        <xsd:appinfo>use:required</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                     <xsd:enumeration value="tileAddress" />
                   </xsd:restriction>
                 </xsd:simpleType>
@@ -1790,9 +1836,21 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="hvacAddress" />
-                    <xsd:enumeration value="temperatureAddress" />
-                    <xsd:enumeration value="measuredTemperatureAddress" />
+                    <xsd:enumeration value="hvacAddress">
+                      <xsd:annotation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="temperatureAddress">
+                      <xsd:annotation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="measuredTemperatureAddress">
+                      <xsd:annotation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                     <xsd:enumeration value="tileAddress" />
                   </xsd:restriction>
                 </xsd:simpleType>
@@ -1857,7 +1915,11 @@
                     <xsd:enumeration value="subtitleAddress" />
                     <xsd:enumeration value="titleAddress" />
                     <xsd:enumeration value="previousAddress" />
-                    <xsd:enumeration value="playPauseAddress" />
+                    <xsd:enumeration value="playPauseAddress">
+                      <xsd:annotation>
+                        <xsd:appinfo>use:required</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                     <xsd:enumeration value="playTimeAddress" />
                     <xsd:enumeration value="durationAddress" />
                     <xsd:enumeration value="nextAddress" />
@@ -1901,7 +1963,11 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="switchAddress" />
+                    <xsd:enumeration value="switchAddress">
+                      <xsd:annotation>
+                        <xsd:appinfo>use:required</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                     <xsd:enumeration value="brightnessAddress" />
                     <xsd:enumeration value="tileAddress" />
                   </xsd:restriction>
@@ -1981,7 +2047,11 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="address" />
+                    <xsd:enumeration value="address">
+                      <xsd:annotation>
+                        <xsd:appinfo>use:required</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                     <xsd:enumeration value="tileAddress" />
                     <xsd:enumeration value="liveUpdateAddress" />
                   </xsd:restriction>

@@ -26,8 +26,9 @@ For the target temperature a :ref:`Spinner <tile-component-spinner>` is used and
         <span slot="label">Living room</span>
     </cv-rtc>
 
-The widget requires an address for the target temperature ``slot="temperatureAddress"`` and one for the mode
-``slot="hvacAddress"``. An optional label can be specified by using ``<span slot="label">Living room</span>``.
+The widget uses addresses for the target temperature ``slot="temperatureAddress"``, the mode ``slot="hvacAddress"`` and
+the measured temperature ``slot="measuredTemperatureAddress"``. At least one of them is required, controls without an
+address are not displayed. An optional label can be specified by using ``<span slot="label">Living room</span>``.
 
 If you only want to show the possibility to change the target temperature when the controller is in normal operation,
 you can specify an additional ``temperatureAddress`` with the target ``show-hide`` and a special :ref:`Mapping <tile-element-mapping>`.

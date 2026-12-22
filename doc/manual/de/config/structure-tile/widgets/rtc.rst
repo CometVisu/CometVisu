@@ -29,8 +29,9 @@ Für die Soll-Temperatur kommt ein :ref:`Spinner <tile-component-spinner>` zum E
         <span slot="label">Wohnzimmer</span>
     </cv-rtc>
 
-Das Widget benötigt jeweils eine Adresse für die Soll-Temperatur ``slot="temperatureAddress"`` und eine für den Modus
-``slot="hvacAddress"``. Eine optionale Beschriftung kann durch ``<span slot="label">Wohnzimmer</span>`` angegeben werden.
+Das Widget nutzt Adressen für die Soll-Temperatur ``slot="temperatureAddress"``, den Modus ``slot="hvacAddress"`` und
+die gemessene Temperatur ``slot="measuredTemperatureAddress"``. Mindestens eine davon ist erforderlich, Bedienelemente
+ohne Adresse werden nicht dargestellt. Eine optionale Beschriftung kann durch ``<span slot="label">Wohnzimmer</span>`` angegeben werden.
 
 Wenn man die Einstellungsmöglichkeit der Soll-Temperatur nur anzeigen möchte, wenn der Regler im Normalbetrieb läuft,
 so kann man eine zusätzliche ``temperatureAddress`` mit dem Target ``show-hide`` und einem speziellen :ref:`Mapping <tile-element-mapping>`

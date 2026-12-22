@@ -797,7 +797,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       };
     },
 
-    _createAddressInput({ id }) {
+    _createAddressInput({ id, required }) {
       const container = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
       const first = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
       const second = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
@@ -807,7 +807,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const { textField, commitText } = this._createTextField((address, widget) =>
         this._commit(id, { address }, widget)
       );
-      textField.setPlaceholder(this.tr('Not configured yet'));
+      textField.setPlaceholder(required ? this.tr('Required, not configured yet') : this.tr('Not configured yet'));
       const choose = this._createSmallButton('search', this.tr('Choose an address'), () =>
         this._openChooser('address-chooser', id, textField)
       );

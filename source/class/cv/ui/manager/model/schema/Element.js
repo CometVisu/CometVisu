@@ -189,6 +189,8 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
   ***********************************************
   */
   members: {
+    // cache for getSlotRules
+    __slotRules: null,
     __allowedContentLoaded: false,
     __allowedContent: null,
     __allowedAttributes: null,
@@ -430,6 +432,33 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
 
       // there is no grouping, hence no elements defined as children
       return required;
+    },
+
+    /**
+     * Get the slots this element needs child elements for. The schema marks them with an appinfo, because this cannot be
+     * expressed in XSD 1.0. The worker checks the same rules, see resource/manager/slot-rules.js
+     *
+     * @return {Map} with the keys required {String[]} and atLeastOne {String[]}, the latter are slots of which at least
+     *   one is needed
+     */
+    getSlotRules() {
+      if (!this.__slotRules) {
+        const required = new Set();
+        const atLeastOne = new Set();
+        for (const child of Object.values(this.getAllowedElements(true))) {
+          const { slot } = child.getAllowedAttributes ? child.getAllowedAttributes() : {};
+          for (const value of slot ? slot.getEnumeration() : []) {
+            const appinfo = slot.getEnumerationAppinfo(value);
+            if (appinfo.includes('use:required')) {
+              required.add(value);
+            } else if (appinfo.includes('use:at-least-one')) {
+              atLeastOne.add(value);
+            }
+          }
+        }
+        this.__slotRules = { required: [...required], atLeastOne: [...atLeastOne] };
+      }
+      return this.__slotRules;
     },
 
     /**

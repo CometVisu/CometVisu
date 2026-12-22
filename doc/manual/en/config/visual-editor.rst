@@ -56,6 +56,7 @@ A click adds the template after the selected element, or at the end of a selecte
 template is dragged with the mouse to the wanted place in the preview. The templates already contain titles, icons and
 the required addresses. Addresses that are not configured yet contain the placeholder ``-``. They are entered in the
 properties or chosen from the list of the backend with the magnifier.
+Addresses a widget does not work without are marked as required and cannot be removed.
 
 If the configuration mostly uses openHAB items, new addresses get the data types of openHAB, otherwise those of KNX.
 
