@@ -232,6 +232,20 @@ describe('testing the canvas of the visual editor', () => {
     });
   });
 
+  it('should move the frame when the visu changes the size of the tiles', async () => {
+    const { documentElement } = frame.contentDocument;
+    canvas.setSelected(node('b'));
+    rendered('a').style.width = 'var(--width, 100px)';
+    canvas._paint();
+    const left = canvas._boxes.selection.getBoundingClientRect().left;
+    documentElement.style.setProperty('--width', '150px');
+    await new Promise(resolve => {
+      setTimeout(resolve, 100);
+    });
+
+    expect(canvas._boxes.selection.getBoundingClientRect().left).toBe(left + 50);
+  });
+
   it('should show a hint on empty pages', () => {
     const hint = () => {
       canvas._paint();
