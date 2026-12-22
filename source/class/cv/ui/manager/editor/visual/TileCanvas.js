@@ -91,6 +91,14 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
+     * Decides if an element has settings, the button to open them is only shown then. Gets the element as parameter
+     */
+    editValidator: {
+      check: 'Function',
+      nullable: true
+    },
+
+    /**
      * Decides if an element can be moved, gets the element as parameter
      */
     dragValidator: {
@@ -215,6 +223,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       .move { width: 28px; height: 28px; pointer-events: auto; cursor: grab; touch-action: none; border-radius: 50%;
         border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); background: #4ea1ff center / 18px no-repeat
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l4 4h-3v5h5V8l4 4-4 4v-3h-5v5h3l-4 4-4-4h3v-5H6v3l-4-4 4-4v3h5V6H8z'/%3E%3C/svg%3E"); }
+      .edit { width: 28px; height: 28px; pointer-events: auto; cursor: pointer; border-radius: 50%; border: 2px solid #fff;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); background: #4ea1ff center / 16px no-repeat
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/%3E%3C/svg%3E"); }
+      .edit:hover { background-color: #7dbaff; }
       .sent { padding: 6px 10px; border-radius: 4px; background: #4ea1ff; color: #000; font: 14px sans-serif;
         max-width: calc(100% - 16px); overflow-wrap: anywhere; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
       .sent.live { background: #ff9800; }
@@ -701,7 +713,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       style.textContent = cv.ui.manager.editor.visual.TileCanvas.LAYER_STYLE;
       root.append(style, catcher);
       this._boxes = {};
-      for (const name of ['hover', 'selection', 'indicator', 'hint', 'size', 'handle', 'move', 'edit-popup', 'sent']) {
+      for (const name of ['hover', 'selection', 'indicator', 'hint', 'size', 'handle', 'move', 'edit', 'edit-popup', 'sent']) {
         const box = doc.createElement('div');
         box.className = 'box ' + name;
         root.appendChild(box);
@@ -709,6 +721,11 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       }
       this._boxes.sent.setAttribute('role', 'status');
       this._boxes['edit-popup'].textContent = this.tr('Edit the popup').toString();
+      this._boxes.edit.setAttribute('role', 'button');
+      this._boxes.edit.title = this.tr('Edit').toString();
+      // not before the button is released, the preview would get the focus back otherwise
+      this._boxes.edit.addEventListener('click', () => this.fireDataEvent('action', 'edit'));
+      this._boxes.edit.addEventListener('dblclick', ev => ev.stopPropagation());
       this._editedPopups = [];
       this._boxes.catcher = catcher;
       this._layer = layer;
@@ -1205,6 +1222,9 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
 
     _onPointerDown(ev) {
       if (ev.button !== 0) {
+        return;
+      }
+      if (ev.composedPath()[0] === this._boxes.edit) {
         return;
       }
       if (ev.composedPath()[0] === this._boxes['edit-popup']) {
@@ -2000,6 +2020,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this._paintHandle(popups.length > 0 ? null : selected);
       this._paintHint();
       this._paintOperation(popups);
+      this._paintEdit(popups.length > 0 ? null : selected);
     },
 
     /**
@@ -2083,6 +2104,23 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       const top = below + offsetHeight > innerHeight && !hasPopup ? rect.top - offsetHeight - 8 : below;
       sent.style.left = Math.max(8, Math.min(rect.left, innerWidth - offsetWidth - 8)) + 'px';
       sent.style.top = Math.max(8, Math.min(top, innerHeight - offsetHeight - 8)) + 'px';
+    },
+
+    /**
+     * The button in the upper right corner of the selected element, it stays visible as long as a part of the element is
+     * @param selected {HTMLElement|null}
+     */
+    _paintEdit(selected) {
+      const { style } = this._boxes.edit;
+      const isEditable = this.getEditValidator();
+      const rect = selected && !this._drag && !this._resize && isEditable && isEditable(this._selected) && this._getRect(selected);
+      const { innerWidth, innerHeight } = this.getWindow();
+      const isVisible = rect && rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight;
+      if (isVisible) {
+        this._place(style, Math.min(rect.right - 14, innerWidth - 32), Math.max(rect.top - 14, 0), 28, 28);
+      } else {
+        style.display = 'none';
+      }
     },
 
     _paintHandle(selected) {

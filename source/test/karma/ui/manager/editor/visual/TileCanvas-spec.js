@@ -89,6 +89,37 @@ describe('testing the canvas of the visual editor', () => {
     other.dispose();
   });
 
+  it('should have a button to edit the selected element', () => {
+    const events = [];
+    const { edit } = canvas._boxes;
+    canvas.addListener('action', ev => events.push(ev.getData()));
+    canvas.addListener('select', () => events.push('select'));
+    canvas.setSelected(node('a'));
+    canvas._paint();
+
+    expect(edit.style.display).toBe('none');
+    canvas.setEditValidator(elem => elem === node('a'));
+    canvas._paint();
+    const { right, top } = rendered('a').getBoundingClientRect();
+
+    expect([edit.style.left, edit.style.top]).toEqual([right - 14 + 'px', top - 14 + 'px']);
+    const { PointerEvent, MouseEvent } = frame.contentWindow;
+    edit.dispatchEvent(
+      new PointerEvent('pointerdown', { clientX: right, clientY: top, button: 0, pointerId: 1, bubbles: true, composed: true })
+    );
+
+    // neither selects nor drags what is below it
+    expect(canvas._drag).toBeFalsy();
+    edit.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    edit.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, composed: true }));
+
+    expect(events).toEqual(['edit']);
+    canvas.setSelected(node('b'));
+    canvas._paint();
+
+    expect(edit.style.display).toBe('none');
+  });
+
   describe('elements that are not visible in the visu', () => {
     beforeAll(() => {
       source = `<config><main><cv-page id="p">

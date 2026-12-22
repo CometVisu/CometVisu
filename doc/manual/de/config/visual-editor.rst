@@ -121,7 +121,8 @@ Widget-Paar sind nur Größen bis zu einer Zeile Höhe erlaubt, da die beiden Wi
 Über die Werkzeugleiste, das Kontextmenü (rechte Maustaste) und die Tastatur stehen folgende Aktionen bereit:
 
 Bearbeiten (:kbd:`Enter`)
-    Zeigt die Einstellungen des Elements.
+    Zeigt die Einstellungen des Elements und setzt den Cursor in das erste Feld. Am schnellsten geht das mit dem runden
+    Button mit dem Stift, der an der rechten oberen Ecke des ausgewählten Elements steht.
 
 Ersetzen…
     Nur für die Widgets in einem Widget-Paar. Öffnet die Liste der Vorlagen, die an dieser Stelle erlaubt sind. Das

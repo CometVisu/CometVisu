@@ -113,7 +113,8 @@ row high are allowed, because the two widgets are shown below each other.
 The toolbar, the context menu (right mouse button) and the keyboard offer these actions:
 
 Edit (:kbd:`Enter`)
-    Shows the settings of the element.
+    Shows the settings of the element and puts the cursor in the first field. The fastest way is the round button with the
+    pencil at the upper right corner of the selected element.
 
 Replace...
     Only for the widgets in a widget pair. Opens the list of the templates that are allowed at this place. The new
