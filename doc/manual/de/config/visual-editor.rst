@@ -59,6 +59,7 @@ Mit einem Klick wird die Vorlage nach dem ausgewählten Element eingefügt, in e
 deren Ende. Alternativ wird die Vorlage mit der Maus an die gewünschte Stelle in der Vorschau gezogen. Die Vorlagen
 enthalten bereits Titel, Icons und die benötigten Adressen. Nicht eingerichtete Adressen enthalten den Platzhalter
 ``-`` und werden in den Eigenschaften eingetragen oder über die Lupe aus der Liste des Backends ausgewählt.
+Adressen, ohne die ein Widget nicht funktioniert, sind als erforderlich gekennzeichnet und können nicht entfernt werden.
 
 Werden in der Konfiguration überwiegend openHAB-Items verwendet, bekommen neue Adressen die Datentypen von openHAB,
 sonst die von KNX.

@@ -25,9 +25,13 @@
  */
 importScripts('xmllint.js');
 importScripts('crc32.js');
+importScripts('slot-rules.js');
+/* global getSlotRules, checkSlots */
 
 let configSchemas = {};
 let currentSchema;
+// content of a schema => rules for the slots
+const slotRules = new Map();
 
 const schemaRegex = /\w+:noNamespaceSchemaLocation="([^"]+)"/;
 
@@ -48,6 +52,28 @@ function getFileContent (path) {
     console.error('XHR Error for ', path, e.toString());
     return null;
   }
+}
+
+/**
+ * Validate against the current schema, including the rules that cannot be expressed in XSD
+ * @param xml {String}
+ * @return {Map} with the key errors, null if there are none
+ */
+function validateXML(xml) {
+  const errors = xmllint.validateXML({ xml, schema: currentSchema }).errors || [];
+  if (currentSchema && !errors.some(error => error.includes('parser error'))) {
+    if (!slotRules.has(currentSchema)) {
+      slotRules.set(currentSchema, getSlotRules(currentSchema));
+    }
+    const slotErrors = checkSlots(xml, slotRules.get(currentSchema));
+    if (slotErrors.length > 0) {
+      // keep the order of the document, the last entry of xmllint is a summary without a line
+      const getLine = error => parseInt((/^[^:]*\.xml:(\d+):/.exec(error) || [])[1]) || Infinity;
+      errors.push(...slotErrors);
+      errors.sort((a, b) => (getLine(a) === getLine(b) ? 0 : getLine(a) - getLine(b)));
+    }
+  }
+  return { errors: errors.length > 0 ? errors : null };
 }
 
 class SourceFile {
@@ -142,10 +168,7 @@ class SourceFile {
 
   validateConfig(code, force) {
     if ((this.features.validate || force) && this.isConfigFile) {
-      const lint = xmllint.validateXML({
-        xml: code,
-        schema: currentSchema
-      });
+      const lint = validateXML(code);
       postMessage(['errors', parseErrors(code, lint.errors), this.path]);
     }
   }
@@ -479,10 +502,7 @@ function validateConfig (data) {
   const content = getFileContent(url);
   if (content) {
     loadContentSchema(content);
-    const lint = xmllint.validateXML({
-      xml: content,
-      schema: currentSchema
-    });
+    const lint = validateXML(content);
     if (lint.errors) {
       postMessage(['validationResult', parseErrors(content, lint.errors), data.path]);
     } else {
@@ -499,10 +519,7 @@ function validateConfig (data) {
 // eslint-disable-next-line no-unused-vars
 function validateXmlConfig(id, content, includePaths) {
   loadContentSchema(content);
-  const lint = xmllint.validateXML({
-    xml: content,
-    schema: currentSchema
-  });
+  const lint = validateXML(content);
   if (!includePaths || !lint.errors) {
     postMessage(['validationResult', lint.errors || true, id]);
   } else if (lint.errors) {

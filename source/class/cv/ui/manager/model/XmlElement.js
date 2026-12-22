@@ -332,12 +332,33 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
             } else {
               deletable = true;
             }
+            deletable = deletable && !this._isLastInRequiredSlot();
           } else {
             deletable = true;
           }
           this.setDeletable(deletable);
         }
       }
+    },
+
+    /**
+     * @return {Boolean} true if the parent needs an element in the slot of this one, and there is no other
+     */
+    _isLastInRequiredSlot() {
+      const slot = this.isElement() && this.getAttribute('slot');
+      if (!slot) {
+        return false;
+      }
+      const parent = this.getParent();
+      const { required, atLeastOne } = parent.getSchemaElement().getSlotRules();
+      const slots = required.includes(slot) ? [slot] : atLeastOne.includes(slot) ? atLeastOne : [];
+      return (
+        slots.length > 0 &&
+        !parent
+          .getChildren()
+          .toArray()
+          .some(child => child !== this && child.isElement() && slots.includes(child.getAttribute('slot')))
+      );
     },
 
     getNode() {
@@ -936,6 +957,9 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
                 newValue = '';
               } else {
                 this._node.setAttribute(name, value);
+              }
+              if (name === 'slot' && this.getParent()) {
+                this.getParent()._updateChildrenDeletableFlags();
               }
               if (name === 'name') {
                 this.updateDisplayName();

@@ -165,6 +165,57 @@ describe('testing the fields of the visual editor', () => {
     expect(Fields.getAddableAddresses(get('cv-shutter'))).toContain('tileAddress');
   });
 
+  it('should know the addresses a widget needs', () => {
+    const rules = name => get(name).getSchemaElement().getSlotRules();
+
+    expect(rules('cv-switch')).toEqual({ required: ['address'], atLeastOne: [] });
+    expect(rules('cv-info')).toEqual({ required: ['address'], atLeastOne: [] });
+    expect(rules('cv-shutter')).toEqual({
+      required: [],
+      atLeastOne: ['downAddress', 'stopAddress', 'upAddress', 'positionAddress']
+    });
+
+    expect(rules('cv-link')).toEqual({ required: [], atLeastOne: [] });
+  });
+
+  it('should not remove the last address of a required slot', () => {
+    const element = get('cv-switch');
+    const tile = Fields.addAddress(element, 'tileAddress');
+    const field = name => fields(element)[name];
+
+    expect(field('cv-address:address:0').required).toBeTrue();
+    expect(field('cv-address:tileAddress:0').required).toBeFalse();
+    // there is another one
+    expect(field('cv-address:address:0').removable).toBeTrue();
+    Fields.remove(field('cv-address:address:1'));
+
+    expect(field('cv-address:address:0').removable).toBeFalse();
+    expect(field('cv-address:tileAddress:0').removable).toBeTrue();
+    // another element takes over the slot
+    tile.setAttributes({ slot: 'address' });
+
+    expect(field('cv-address:address:0').removable).toBeTrue();
+  });
+
+  it('should keep at least one of the addresses if none of them is required', () => {
+    const element = get('cv-shutter');
+    Fields.addAddress(element, 'tileAddress');
+
+    expect(fields(element)['cv-address:upAddress:0'].required).toBeFalse();
+    expect(fields(element)['cv-address:upAddress:0'].removable).toBeFalse();
+    Fields.addAddress(element, 'positionAddress');
+
+    expect(fields(element)['cv-address:upAddress:0'].removable).toBeTrue();
+  });
+
+  it('should use the required slot for new elements', () => {
+    const node = qx.xml.Document.fromString('<cv-media-player><cv-address/></cv-media-player>').documentElement;
+    const page = get('cv-page').getSchemaElement();
+    Fields.initRequiredAttributes(node, page.getSchemaElementForElementName('cv-media-player'));
+
+    expect(node.firstElementChild.getAttribute('slot')).toBe('playPauseAddress');
+  });
+
   it('should add and remove child elements', () => {
     const element = get('cv-shutter');
     Fields.setValue(fields(element)['span:secondaryLabel'], 'Kitchen');

@@ -2028,3 +2028,7 @@ msgstr ""
 #: cv/ui/manager/editor/Visual.js
 msgid "Open with %1"
 msgstr ""
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Required, not configured yet"
+msgstr ""

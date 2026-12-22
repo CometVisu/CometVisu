@@ -33,6 +33,7 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
   construct(node, schema) {
     super(node, schema);
     this.__enumerations = [];
+    this.__enumerationAppinfo = {};
     this.__pattern = [];
     this.__regexCache = {};
     this.__bases = [];
@@ -74,6 +75,8 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
     // list of patterns for every restriction
     __pattern: null,
     __enumerations: null,
+    // value => appinfo texts
+    __enumerationAppinfo: null,
     __bases: null,
     __regexCache: null,
 
@@ -142,7 +145,11 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
         }
 
         Array.from(subNode.querySelectorAll(':scope > enumeration')).forEach(enumerationNode => {
-          this.__enumerations.push(enumerationNode.getAttribute('value'));
+          const value = enumerationNode.getAttribute('value');
+          this.__enumerations.push(value);
+          this.__enumerationAppinfo[value] = Array.from(
+            enumerationNode.querySelectorAll(':scope > annotation > appinfo')
+          ).map(node => node.textContent.trim());
         });
       });
 
@@ -269,6 +276,14 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
       }
 
       return this.__enumerations;
+    },
+
+    /**
+     * @param value {String} one of the enumeration
+     * @return {String[]} the appinfo texts of this value
+     */
+    getEnumerationAppinfo(value) {
+      return this.__enumerationAppinfo[value] || [];
     }
   },
 

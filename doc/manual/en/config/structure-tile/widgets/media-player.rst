@@ -67,6 +67,8 @@ volume                    ``slot="volumeAddress"``
 widget                    ``slot="tileAddress"``
 ========================= ================================
 
+The address for start / stop ``slot="playPauseAddress"`` is required, all others are optional.
+
 The addresses for the widget itself ``slot="tileAddress"`` are optional and allow some special features using the
 :ref:`target <tile-element-address-target>` attribute.
 

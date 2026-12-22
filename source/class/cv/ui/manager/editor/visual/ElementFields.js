@@ -31,6 +31,7 @@
  *   <li>element {cv.ui.manager.model.XmlElement} the page, group or widget</li>
  *   <li>child {cv.ui.manager.model.XmlElement|null} the child element, null if it does not exist yet</li>
  *   <li>removable {Boolean} true if the child element can be removed</li>
+ *   <li>required {Boolean} only for addresses, true if the widget does not work without it</li>
  * </ul>
  *
  * @since 0.13.0
@@ -319,9 +320,11 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
     initRequiredAttributes(node, schemaElement) {
       for (const [name, attribute] of Object.entries(schemaElement.getAllowedAttributes())) {
         if (!attribute.isOptional() && !node.hasAttribute(name)) {
-          const [first] = attribute.getEnumeration();
-          if (first) {
-            node.setAttribute(name, first);
+          const values = attribute.getEnumeration();
+          const isRequired = value => attribute.getEnumerationAppinfo(value).includes('use:required');
+          const value = values.find(isRequired) || values[0];
+          if (value) {
+            node.setAttribute(name, value);
           }
         }
       }
@@ -517,7 +520,8 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         element,
         child,
         slot,
-        removable: !!child && child !== element && child.isDeletable()
+        removable: !!child && child !== element && child.isDeletable(),
+        required: !!slot && element.getSchemaElement().getSlotRules().required.includes(slot)
       };
     },
 

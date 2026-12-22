@@ -160,6 +160,14 @@ qx.Class.define('cv.ui.manager.model.schema.Attribute', {
      */
     getEnumeration() {
       return this._type.getEnumeration();
+    },
+
+    /**
+     * @param value {String} one of the enumeration
+     * @return {String[]} the appinfo texts of this value
+     */
+    getEnumerationAppinfo(value) {
+      return this._type.getEnumerationAppinfo(value);
     }
   },
 
