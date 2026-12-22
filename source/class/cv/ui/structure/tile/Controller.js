@@ -368,6 +368,7 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
      */
     async preParse(xml) {
       this.__detachThemeChangeListener();
+      cv.Config.configSettings.theme = xml.documentElement.getAttribute('theme') || null;
       if (xml.documentElement.hasAttribute('theme')) {
         let theme = xml.documentElement.getAttribute('theme');
         const data = {};

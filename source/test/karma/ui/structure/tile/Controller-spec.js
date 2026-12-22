@@ -82,6 +82,27 @@ describe('testing the tile structure controller', () => {
     }
   });
 
+  it('should remember the theme of the config', async () => {
+    const { theme } = cv.Config.configSettings;
+    const dataTheme = document.documentElement.getAttribute('data-theme');
+    const parse = async xml => {
+      await controller.preParse(new DOMParser().parseFromString(xml, 'text/xml'));
+      return cv.Config.configSettings.theme;
+    };
+    try {
+      expect(await parse('<config theme="dark"/>')).toBe('dark');
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+      expect(await parse('<config/>')).toBeNull();
+    } finally {
+      cv.Config.configSettings.theme = theme;
+      if (dataTheme === null) {
+        document.documentElement.removeAttribute('data-theme');
+      } else {
+        document.documentElement.setAttribute('data-theme', dataTheme);
+      }
+    }
+  });
+
   it('should remove the previous system-theme listener before re-registering it', async () => {
     const mediaQueryOne = {
       matches: false,
