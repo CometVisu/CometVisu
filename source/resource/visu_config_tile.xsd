@@ -302,6 +302,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-icon">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows an icon.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt ein Icon.</xsd:documentation>
+    </xsd:annotation>
     <xsd:simpleContent>
       <xsd:extension base="xsd:string">
         <xsd:attributeGroup ref="appearance-attributes" />
@@ -486,6 +490,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-menu">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a menu, either with the pages of the visu or with entries of its own.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt ein Menü, entweder mit den Seiten der Visu oder mit eigenen Einträgen.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="cv-menu-item" type="cv-menu-item" />
@@ -871,6 +879,10 @@
   </xsd:group>
 
   <xsd:complexType name="cv-value">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a value as text, icon or progress bar. The value cannot be changed with it.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt einen Wert als Text, Icon oder Fortschrittsbalken. Der Wert kann damit nicht geändert werden.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
@@ -890,6 +902,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-button">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">A button that shows a state and sends a value when it is clicked, e.g. to switch a lamp on and off. With several addresses it can also send different values when it is pressed and released.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Ein Button, der einen Zustand anzeigt und beim Klicken einen Wert sendet, z.B. um eine Lampe ein- und auszuschalten. Mit mehreren Adressen kann er auch beim Drücken und Loslassen verschiedene Werte senden.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
@@ -939,6 +955,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-slider">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Changes a number by moving a slider, e.g. a brightness or a volume.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Ändert eine Zahl durch Verschieben eines Reglers, z.B. eine Helligkeit oder eine Lautstärke.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
@@ -961,6 +981,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-spinner">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a number between two buttons that decrease or increase it step by step, e.g. a target temperature.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt eine Zahl zwischen zwei Buttons, die sie schrittweise verringern oder erhöhen, z.B. eine Solltemperatur.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
@@ -977,13 +1001,27 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-image">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows an image, e.g. of a camera. It can be loaded again at regular intervals, a click also reloads it.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt ein Bild, z.B. das einer Kamera. Es kann in regelmäßigen Abständen neu geladen werden, ein Klick lädt es ebenfalls neu.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
-        <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
+        <xsd:element name="cv-address" type="address" maxOccurs="unbounded">
+          <xsd:annotation>
+            <xsd:documentation xml:lang="en">Address that reloads the image. This requires ``refresh`` as ``target``.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Adresse, die das Bild neu lädt. Dafür muss ``target`` den Wert ``refresh`` haben.</xsd:documentation>
+          </xsd:annotation>
+        </xsd:element>
       </xsd:choice>
     </xsd:sequence>
     <xsd:attributeGroup ref="appearance-attributes" />
-    <xsd:attribute name="src" type="xsd:string"/>
+    <xsd:attribute name="src" type="xsd:string">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Address (URL) of the image, or its path on the server of the visu.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Adresse (URL) des Bildes oder sein Pfad auf dem Server der Visu.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
     <xsd:attribute ref="refresh" />
     <xsd:attributeGroup ref="proxy-attributes"/>
   </xsd:complexType>
@@ -1007,6 +1045,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-chart">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows the history of one or more values as a chart. Every value needs its own data source (``dataset``).</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt den Verlauf eines oder mehrerer Werte als Diagramm. Jeder Wert benötigt eine eigene Datenquelle (``dataset``).</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="dataset" type="dataset"/>
@@ -1068,6 +1110,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-list">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a list of similar entries, e.g. messages. A model supplies the data and a template defines how an entry looks like. Both are edited as source code.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt eine Liste gleichartiger Einträge, z.B. Meldungen. Ein Modell liefert die Daten und eine Vorlage legt fest, wie ein Eintrag aussieht. Beides wird als Quelltext bearbeitet.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="header" minOccurs="0" type="custom"/>
@@ -1141,7 +1187,12 @@
             </xsd:attribute>
           </xsd:complexType>
         </xsd:element>
-        <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
+        <xsd:element name="cv-address" type="address" maxOccurs="unbounded">
+          <xsd:annotation>
+            <xsd:documentation xml:lang="en">Address that reloads the list. This requires ``refresh`` as ``target``.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Adresse, die die Liste neu lädt. Dafür muss ``target`` den Wert ``refresh`` haben.</xsd:documentation>
+          </xsd:annotation>
+        </xsd:element>
       </xsd:choice>
     </xsd:sequence>
     <xsd:attributeGroup ref="appearance-attributes" />
@@ -1157,6 +1208,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-select">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows the current value and opens a list with a click, in which another one can be chosen, e.g. the operation mode of a heating. The entries of the list (``cv-option``) are edited as source code.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt den aktuellen Wert und öffnet mit einem Klick eine Liste, aus der ein anderer gewählt werden kann, z.B. die Betriebsart einer Heizung. Die Einträge der Liste (``cv-option``) werden als Quelltext bearbeitet.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
@@ -1178,7 +1233,7 @@
     <xsd:attribute name="show">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Defines which content of the selection option should be shown ("both": icon and label, "icon": only the icon, "label": only the label).</xsd:documentation>
-        <xsd:documentation xml:lang="de">Gibt an was von der selektierten Option angezeigt werden soll ("both": Icon und Text, "icon": nur das Icon, "text" nur der Text.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Gibt an was von der selektierten Option angezeigt werden soll ("both": Icon und Text, "icon": nur das Icon, "label": nur der Text).</xsd:documentation>
       </xsd:annotation>
       <xsd:simpleType>
       <xsd:restriction base="xsd:string">
@@ -1191,6 +1246,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-color">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows the color of a lamp. A click opens a window in which the color can be changed.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt die Farbe einer Lampe. Ein Klick öffnet ein Fenster, in dem die Farbe geändert werden kann.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-address" maxOccurs="unbounded">
@@ -1393,10 +1452,19 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-plugin">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows the content of a plugin, e.g. the weather forecast of OpenWeatherMap. The settings of the plugin are edited as source code.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt den Inhalt eines Plugins, z.B. die Wettervorhersage von OpenWeatherMap. Die Einstellungen des Plugins werden als Quelltext bearbeitet.</xsd:documentation>
+    </xsd:annotation>
     <xsd:choice>
       <xsd:element name="openweathermap" type="plugin-openweathermap"/>
     </xsd:choice>
-    <xsd:attribute name="name"  type="xsd:string"/>
+    <xsd:attribute name="name" type="xsd:string">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Name of the plugin. Without it, the plugin is chosen by the element it contains.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Name des Plugins. Ohne Angabe bestimmt das enthaltene Element das Plugin.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attributeGroup ref="layout-attributes" />
   </xsd:complexType>
@@ -2941,6 +3009,10 @@
   </xsd:simpleType>
 
   <xsd:complexType name="cv-flow">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows several values as connected circles, e.g. the flow of energy between devices. Its content is edited as source code.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt mehrere Werte als verbundene Kreise, z.B. den Energiefluss zwischen Geräten. Sein Inhalt wird als Quelltext bearbeitet.</xsd:documentation>
+    </xsd:annotation>
     <xsd:choice minOccurs="0" maxOccurs="unbounded">
       <xsd:group ref="cv-flow-elements"/>
     </xsd:choice>
@@ -2995,6 +3067,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-svg-round-value">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a value with an icon in a circle. The circle can also show a progress.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt einen Wert mit einem Icon in einem Kreis. Der Kreis kann auch einen Fortschritt anzeigen.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="1" maxOccurs="unbounded">
         <xsd:element name="cv-address" type="address" minOccurs="0" maxOccurs="unbounded"/>
@@ -3798,7 +3874,7 @@
     <xsd:attribute name="self-signed" type="xsd:boolean">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Disable certificate validation to allow loading pages with self-signed certificates.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Zertifikatsprüfung deaktivieren, um Seiten mit selbst-signierten Zertifikaten laden zu können..</xsd:documentation>
+        <xsd:documentation xml:lang="de">Zertifikatsprüfung deaktivieren, um Seiten mit selbst-signierten Zertifikaten laden zu können.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:attributeGroup>
@@ -3860,13 +3936,13 @@
     <xsd:attribute name="x" type="xsd:integer">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Position of this element on the x-axis.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Position dieses Elements auch der x-Achse.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Position dieses Elements auf der x-Achse.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="y" type="xsd:integer">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Position of this element on the y-axis.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Position dieses Elements auch der y-Achse.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Position dieses Elements auf der y-Achse.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="row" type="xsd:decimal">
