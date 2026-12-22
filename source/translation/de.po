@@ -2296,3 +2296,55 @@ msgstr "An das Backend gesendet:"
 #: cv/ui/manager/editor/visual/TileCanvas.js
 msgid "The backend is not connected:"
 msgstr "Das Backend ist nicht verbunden:"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Header"
+msgstr "Kopfzeile"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Footer"
+msgstr "Fußzeile"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Sidebar"
+msgstr "Seitenleiste"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Navigation"
+msgstr "Navigation"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Menu"
+msgstr "Menü"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Menu entry"
+msgstr "Menüeintrag"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Path to the current page"
+msgstr "Pfad zur aktuellen Seite"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Content"
+msgstr "Inhalt"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Appearance"
+msgstr "Aussehen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Show the names"
+msgstr "Namen anzeigen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Levels"
+msgstr "Ebenen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Action"
+msgstr "Aktion"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Hide while scrolling"
+msgstr "Beim Scrollen ausblenden"

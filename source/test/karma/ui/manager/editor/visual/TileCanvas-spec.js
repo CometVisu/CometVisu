@@ -44,7 +44,7 @@ describe('testing the canvas of the visual editor', () => {
     frame.style.cssText = 'position: fixed; left: 0; top: 0; width: 600px; height: 500px; border: 0';
     document.body.appendChild(frame);
     const doc = frame.contentDocument;
-    doc.body.innerHTML = marked.querySelector('main').outerHTML.replace(/<([\w-]+)([^>]*)\/>/g, '<$1$2></$1>');
+    doc.body.innerHTML = marked.documentElement.innerHTML.replace(/<([\w-]+)([^>]*)\/>/g, '<$1$2></$1>');
     doc.querySelector('cv-page').classList.add('active');
     const style = doc.createElement('style');
     style.textContent = `body { margin: 0 } cv-page { display: block; width: 600px; height: 500px }
@@ -663,6 +663,89 @@ describe('testing the canvas of the visual editor', () => {
     canvas._layer.dispatchEvent(new frame.contentWindow.MouseEvent('contextmenu', { clientX: 50, clientY: 50 }));
 
     expect(events).toEqual(['a', { left: 80, top: 90 }]);
+  });
+
+  it('should load the visu again when the browser only opened the empty page', () => {
+    canvas.load('/visu');
+    spyOn(canvas, 'getSource').and.returnValue('about:blank');
+    spyOn(canvas, 'setSource');
+    canvas._onFrameLoad();
+
+    expect(canvas.setSource).toHaveBeenCalledOnceWith('/visu');
+    canvas.unload();
+    canvas.setSource.calls.reset();
+    canvas._onFrameLoad();
+
+    expect(canvas.setSource).not.toHaveBeenCalled();
+  });
+
+  describe('with a header, a footer and a menu', () => {
+    beforeAll(() => {
+      source = `<config><header id="h"><cv-group id="hg" open="true"><cv-switch id="s"/><cv-switch id="t"/></cv-group></header>
+        <main><cv-page id="p"><cv-group id="g1" open="true"><cv-switch id="a"/></cv-group></cv-page>
+        <cv-page id="q"><cv-page id="r"/></cv-page></main>
+        <footer id="f"><nav id="n"><cv-menu id="m"/></nav></footer></config>`;
+    });
+
+    afterAll(() => {
+      source = CONFIG;
+    });
+
+    beforeEach(() => {
+      const doc = frame.contentDocument;
+      const style = doc.createElement('style');
+      // the menu floats above the page, so the elements around it have no height
+      style.textContent = `cv-page:not(.active) { display: none } header { padding-top: 20px } cv-group { margin: 0 }
+        cv-menu { position: fixed; left: 100px; top: 400px; width: 300px; height: 50px }
+        .link, p { position: absolute; top: 0; width: 100px; height: 50px; margin: 0 } p { left: 100px }`;
+      doc.head.appendChild(style);
+      rendered('m').innerHTML = `<ul><li><div class="link" data-page-id="p">P</div></li><li><div class="details">
+        <div class="summary"><p>Q</p></div><ul style="display: none"><li><div class="link" data-page-id="r">R</div></li></ul>
+        </div></li></ul>`;
+    });
+
+    const select = (x, y) => {
+      const selected = [];
+      const id = canvas.addListener('select', ev => selected.push(ev.getData()));
+      fire('pointerdown', x, y);
+      fire('pointerup', x, y);
+      canvas.removeListenerById(id);
+      return selected.map(elem => elem && elem.id).join();
+    };
+
+    it('should select everything in them', () => {
+      expect(select(70, 60)).toBe('s');
+      expect(select(500, 60)).toBe('hg');
+      expect(select(500, 10)).toBe('h');
+      // the page starts below of the header
+      expect(select(70, 180)).toBe('a');
+      expect(select(350, 420)).toBe('m');
+    });
+
+    it('should select the pages with the entries of the menu', () => {
+      expect(select(150, 420)).toBe('p');
+      expect(select(150, 420)).toBe('m');
+      // has no link, because it has no content
+      expect(select(250, 420)).toBe('q');
+      expect(select(150, 420)).toBe('p');
+    });
+
+    it('should not switch to the menu when the context menu is opened', () => {
+      spyOn(canvas, '_getFrameRect').and.returnValue(frame.getBoundingClientRect());
+      canvas.setSelected(node('p'));
+      canvas._layer.dispatchEvent(new frame.contentWindow.MouseEvent('contextmenu', { clientX: 150, clientY: 420 }));
+
+      expect(canvas._selected).toBe(node('p'));
+    });
+
+    it('should drop elements in them', () => {
+      expect(canvas._findDropTarget(240, 60, rendered('a'))).toEqual({
+        element: rendered('t'),
+        position: 'after',
+        horizontal: true
+      });
+      expect(canvas._findDropTarget(70, 180, rendered('s')).element).toBe(rendered('a'));
+    });
   });
 
   describe('with a widget pair', () => {

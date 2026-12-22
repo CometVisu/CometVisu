@@ -23,7 +23,8 @@
  * The preview gets a copy of the config, in which all elements that can be edited have a marker attribute.
  * The original document is never changed, so the markers cannot end up in the saved file.
  *
- * Only pages, groups and the widgets they contain are marked, but not the content of the widgets. Widgets that
+ * Only pages, groups and the widgets they contain are marked, but not the content of the widgets. The same applies to
+ * the areas around the pages (header, footer and sidebars) and the navigation in them. Widgets that
  * consist of other widgets (e.g. a widget pair) also have their widgets marked.
  *
  * @since 0.13.0
@@ -64,10 +65,36 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
 
     /**
      * @param node {Element} element from the config or the rendered document
-     * @return {Boolean} true for pages and groups, new elements can be added to them
+     * @return {Boolean} true for the header, the footer and the sidebars of the visu. Some widgets also have a header
+     *   or footer, that is not meant here.
+     */
+    isArea(node) {
+      const parent = node.parentNode ? node.parentNode.nodeName.toLowerCase() : '';
+      switch (node.nodeName.toLowerCase()) {
+        case 'header':
+        case 'footer':
+          // the content of the config is attached to the body
+          return parent === 'config' || parent === 'body';
+        case 'aside':
+          return parent === 'main';
+      }
+      return false;
+    },
+
+    /**
+     * @param node {Element} element from the config or the rendered document
+     * @return {Boolean} true if it contains the menu in one of the areas
+     */
+    isNavigation(node) {
+      return node.nodeName.toLowerCase() === 'nav' && !!node.parentNode && this.isArea(node.parentNode);
+    },
+
+    /**
+     * @param node {Element} element from the config or the rendered document
+     * @return {Boolean} true for pages, groups and the areas around the pages, new elements can be added to them
      */
     isContainer(node) {
-      return this.CONTAINERS.includes(node.nodeName.toLowerCase());
+      return this.CONTAINERS.includes(node.nodeName.toLowerCase()) || this.isArea(node) || this.isNavigation(node);
     },
 
     /**
@@ -127,11 +154,18 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
      * @return {String}
      */
     getMarkedContent(doc) {
+      const { SourceMap } = cv.ui.manager.editor.visual;
       const copy = doc.cloneNode(true);
-      const main = Array.from(doc.documentElement.children).findIndex(child => child.nodeName === 'main');
-      if (main >= 0) {
-        this.__markChildren(doc.documentElement.children[main], copy.documentElement.children[main]);
-      }
+      const targets = copy.documentElement.children;
+      Array.from(doc.documentElement.children).forEach((child, i) => {
+        const isArea = SourceMap.isArea(child);
+        if (isArea) {
+          targets[i].setAttribute(SourceMap.ATTRIBUTE, this.getId(child));
+        }
+        if (isArea || child.nodeName === 'main') {
+          this.__markChildren(child, targets[i]);
+        }
+      });
       return new XMLSerializer().serializeToString(copy);
     },
 

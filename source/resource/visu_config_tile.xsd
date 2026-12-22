@@ -453,6 +453,10 @@
 
   <!-- basic structure -->
   <xsd:complexType name="header-element">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Area above the pages, it is always visible. It is used for a menu and for groups with small status displays.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Bereich über den Seiten, der immer sichtbar ist. Er wird für ein Menü und für Gruppen mit kleinen Statusanzeigen benutzt.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="nav" type="nav" />
@@ -466,6 +470,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="footer">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Area below the pages, it is always visible. It is mostly used for a menu.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Bereich unter den Seiten, der immer sichtbar ist. Er wird meistens für ein Menü benutzt.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="nav" type="nav" />
@@ -479,6 +487,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="nav">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Holds the menu of the visu.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Enthält das Menü der Visu.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="cv-menu" type="cv-menu" />
@@ -539,6 +551,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-menu-item">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">An entry in a menu. It opens a popup or switches something on and off.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Ein Eintrag in einem Menü. Er öffnet ein Popup oder schaltet etwas ein und aus.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-popup" type="cv-popup" />
@@ -588,6 +604,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="aside">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Area next to the pages. It is used for a menu, texts and groups.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Bereich neben den Seiten. Er wird für ein Menü, Texte und Gruppen benutzt.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="nav" type="nav" />
@@ -707,8 +727,8 @@
 
   <xsd:complexType name="cv-breadcrumbs">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Breadcrumb menu.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Breadcrumb Menü.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Shows the path from the start page to the current page, a click on a page in it opens this page.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt den Pfad von der Startseite zur aktuellen Seite, ein Klick auf eine Seite darin öffnet sie.</xsd:documentation>
     </xsd:annotation>
     <xsd:attribute ref="hide-on-scroll"/>
   </xsd:complexType>

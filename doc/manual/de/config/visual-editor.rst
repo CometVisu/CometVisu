@@ -208,6 +208,22 @@ den Eigenschaften unter „Erweitert“ ausgewählt. Bekommt ein Backend, ein Ma
 wird dieser überall angepasst, wo es benutzt wird. Einträge, die noch benutzt werden, werden erst nach einer Rückfrage
 gelöscht.
 
+Kopfzeile, Fußzeile und Menü
+----------------------------
+
+Alles, was die Visu rund um die Seiten anzeigt, wird genauso bearbeitet wie der Inhalt einer Seite: Kopfzeile
+(``header``), Fußzeile (``footer``), Seitenleisten (``aside``) und die Widgets, Gruppen und Menüs darin. Ein Klick auf
+eine freie Stelle wählt den ganzen Bereich aus.
+
+Fehlt ein Bereich noch, wird er über „Hinzufügen“ → „Rund um die Seiten“ ergänzt, z.B. mit „Kopfzeile“, „Kopfzeile mit
+Menü“ oder „Fußzeile mit Menü“. „Menü“ und „Pfad zur aktuellen Seite“ werden in der Kopf- oder Fußzeile eingefügt, auch
+wenn gerade etwas anderes ausgewählt ist. Widgets stehen in der Kopf- und Fußzeile immer in einer Gruppe.
+
+Ein Klick auf einen Eintrag im Menü zeigt die Seite an und wählt sie aus, damit Name und Icon geändert werden können. Ein
+weiterer Klick auf denselben Eintrag wählt das Menü selbst aus. In dessen Eigenschaften wird z.B. das Aussehen
+eingestellt und ob die Namen der Seiten angezeigt werden. Enthält ein Menü eigene Einträge statt der Seiten, stehen
+diese ebenfalls in den Eigenschaften des Menüs.
+
 Seiten
 ------
 

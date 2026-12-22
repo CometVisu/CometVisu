@@ -201,6 +201,21 @@ Below the table is shown in how many places the entry is used. In a widget the m
 properties under "Advanced". When a backend, a mapping or a styling gets another name, it is adapted everywhere it is
 used. Entries that are still used are only deleted after a confirmation.
 
+Header, footer and menu
+-----------------------
+
+Everything the visu shows around the pages is edited like the content of a page: the header (``header``), the footer
+(``footer``), sidebars (``aside``) and the widgets, groups and menus in them. A click on a free spot selects the whole
+area.
+
+An area that does not exist yet is added with "Add" → "Around the pages", e.g. with "Header", "Header with menu" or
+"Footer with menu". "Menu" and "Path to the current page" are added to the header or footer, even if something else is
+selected at that moment. Widgets in the header and footer are always part of a group.
+
+A click on an entry of the menu shows the page and selects it, so that its name and icon can be changed. Another click on
+the same entry selects the menu itself. Its properties contain e.g. the appearance and whether the names of the pages are
+shown. If a menu has entries of its own instead of the pages, they are also listed in the properties of the menu.
+
 Pages
 -----
 

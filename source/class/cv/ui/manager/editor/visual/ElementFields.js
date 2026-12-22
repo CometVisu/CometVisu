@@ -58,6 +58,12 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
     // everything else is shown as advanced setting
     GENERAL_ATTRIBUTES: ['name', 'title', 'icon', 'href', 'src', 'open'],
 
+    // the same for elements whose most important attributes are not in that list
+    ELEMENT_ATTRIBUTES: {
+      'cv-menu': ['model', 'appearance', 'show-labels', 'depth'],
+      'cv-menu-item': ['name', 'icon', 'action']
+    },
+
     // the slot is set by the editor, and translations are only used by the demo config
     HIDDEN_ATTRIBUTES: ['slot', 'tr'],
 
@@ -158,7 +164,13 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       open: qx.locale.Manager.tr('Show content'),
       size: qx.locale.Manager.tr('Size'),
       mapping: qx.locale.Manager.tr('Mapping'),
-      styling: qx.locale.Manager.tr('Styling')
+      styling: qx.locale.Manager.tr('Styling'),
+      model: qx.locale.Manager.tr('Content'),
+      appearance: qx.locale.Manager.tr('Appearance'),
+      'show-labels': qx.locale.Manager.tr('Show the names'),
+      depth: qx.locale.Manager.tr('Levels'),
+      action: qx.locale.Manager.tr('Action'),
+      'hide-on-scroll': qx.locale.Manager.tr('Hide while scrolling')
     },
 
     /**
@@ -187,7 +199,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         fields.push(...this.__getSlotFields('icon', element, 'cv-icon', children, handled));
         fields.push(...this.getAddressFields(element, children, handled));
       }
-      fields.push(...this.getAttributeFields(element));
+      fields.push(...this.getAttributeFields(element, this.ELEMENT_ATTRIBUTES[element.getName()]));
       if (!isContainer) {
         // e.g. the content of a popup, or everything inside of a chart
         children
@@ -216,6 +228,14 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
                 value: ElementNames.getOwnTitle(child.getNode()),
                 removable: false,
                 replaceable: true
+              });
+            }
+            if (child.getName() === 'cv-menu-item') {
+              const { ElementNames } = cv.ui.manager.editor.visual;
+              Object.assign(field, {
+                section: 'general',
+                label: ElementNames.getTypeName(child.getName()),
+                value: ElementNames.getOwnTitle(child.getNode())
               });
             }
             fields.push(field);
