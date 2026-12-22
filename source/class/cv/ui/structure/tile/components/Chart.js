@@ -1135,11 +1135,18 @@ qx.Class.define('cv.ui.structure.tile.components.Chart', {
 
       this._tooltipIndicator = svg.select('g.tooltip-indicator');
 
-      const defaultTransition = d3.transition()
-        .duration(500)
-        .ease(d3.easeLinear);
+      let defaultTransition;
+      if (!single) {
+        // like d3.transition(), but drops the pending ones: they pile up on the root element while the browser
+        // does not paint (e.g. display turned off)
+        defaultTransition = d3.select(document.documentElement)
+          .interrupt()
+          .transition()
+          .duration(500)
+          .ease(d3.easeLinear);
+      }
       for (const series of this._chartElements) {
-        series.render(single ? undefined : defaultTransition);
+        series.render(defaultTransition);
       }
 
        // show zero line in grid for non-zero based charts
