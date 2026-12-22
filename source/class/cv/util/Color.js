@@ -276,6 +276,10 @@ qx.Class.define('cv.util.Color', {
       if (color.startsWith('rgb(')) {
         return 'rgba(' + color.substring(4, color.length-1) + ', ' + (opacity / 100).toFixed(2) + ')';
       } else if (color.startsWith('#')) {
+        if (color.length < 7) {
+          // short form: #rgb or #rgba
+          color = color.replace(/[\da-f]/gi, '$&$&');
+        }
         return color.substring(0, 7) + Math.round(255/100 *opacity).toString(16).padStart(2, '0');
       }
       return color;

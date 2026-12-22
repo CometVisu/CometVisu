@@ -178,6 +178,29 @@ describe('testing the fields of the visual editor', () => {
     expect(rules('cv-link')).toEqual({ required: [], atLeastOne: [] });
   });
 
+  it('should allow to remove the label of links', () => {
+    const element = get('cv-link');
+
+    expect(fields(element)['span:label'].removable).toBeTrue();
+    Fields.setValue(fields(element)['span:label'], '');
+
+    expect(xml(element)).toBe('<cv-link href="#"><cv-icon slot="icon">ri-link</cv-icon></cv-link>');
+    Fields.setValue(fields(element)['span:label'], 'Link');
+
+    expect(element.isValid()).toBeTrue();
+  });
+
+  it('should know the real defaults, as they are not written to the config', () => {
+    const getDefault = (name, attribute) => {
+      const type = schema.getReferencedNode('complexType', name);
+      return type.querySelector(`attribute[name="${attribute}"]`).getAttribute('default');
+    };
+
+    expect(getDefault('axis', 'show-line')).toBe('false');
+    expect(getDefault('cv-energy', 'pagination')).toBe('horizontal');
+    expect(getDefault('cv-flow', 'pagination')).toBe('none');
+  });
+
   it('should not remove the last address of a required slot', () => {
     const element = get('cv-switch');
     const tile = Fields.addAddress(element, 'tileAddress');

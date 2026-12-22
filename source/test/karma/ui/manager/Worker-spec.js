@@ -79,6 +79,49 @@ ${content}
     expect(errors.map(error => error.line)).toEqual([4, 5, 6]);
   });
 
+  it('should accept everything the widgets support', async () => {
+    const plain = '<cv-address>1/4/0</cv-address>';
+    const menu = `<cv-menu-item slot="menu" name="Menu">${plain}</cv-menu-item>`;
+
+    expect(
+      await validate(
+        config(`<cv-switch>${address('address')}${menu}${menu}</cv-switch>
+<cv-shutter>${address('upAddress')}${menu}</cv-shutter>
+<cv-status>${address('address')}</cv-status>
+<cv-rtc>${address('temperatureAddress')}${menu}</cv-rtc>
+<cv-link href="#"/>
+<cv-info>${address('tileAddress')}<cv-address-group slot="address">${plain}</cv-address-group>${menu}</cv-info>
+<cv-status-chart>${address('address')}<cv-round-progress slot="value-component" no-background="true"/>
+  <span slot="label">Label</span><dataset slot="dataset" src="rrd://test"/>${menu}</cv-status-chart>
+<cv-energy pagination="none"><cv-power-entity type="pv">${plain}</cv-power-entity>${menu}</cv-energy>
+<cv-widget><cv-tile><cv-flow><cv-power-entity type="pv">${plain}</cv-power-entity>
+  <cv-svg-text-value>${plain}</cv-svg-text-value><cv-energy-entity type="grid">${plain}</cv-energy-entity></cv-flow>
+  <cv-popup closeable="false"/></cv-tile></cv-widget>
+<cv-switch><cv-address slot="address" backend="system">https://somewhere/delete?this</cv-address></cv-switch>
+<cv-switch><cv-address slot="address" backend="mqtt" ignore-error="true">a/b</cv-address></cv-switch>`)
+      )
+    ).toBeTrue();
+  });
+
+  it('should validate colors', async () => {
+    const lines = colors =>
+      config(
+        `<cv-widget><cv-tile><cv-chart>\n${colors.map(color => `<h-line color="${color}" value="1"/>`).join('\n')}
+</cv-chart></cv-tile></cv-widget>`
+      );
+
+    expect(
+      await validate(
+        lines(['red', 'var(--red)', '#fff', '#FFF8', '#ffffff', '#ffffff80', 'rgb(207, 249,255)', 'rgba(1, 2, 3, 0.5)'])
+      )
+    ).toBeTrue();
+
+    const wrong = ['#ff', '#fffff', 'rgb(256, 1, 1)', 'rgb(1, 2, 3', 'rgba(1, 2, 3, 2)'];
+    const errors = await validate(lines(wrong));
+
+    expect([...new Set(errors.map(error => error.line))]).toEqual(wrong.map((color, i) => i + 5));
+  });
+
   it('should not check the slots of XML that cannot be read', async () => {
     const errors = await validate(config(`<cv-switch>${address('tileAddress')}`));
 

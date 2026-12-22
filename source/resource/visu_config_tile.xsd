@@ -329,6 +329,12 @@
         <xsd:documentation xml:lang="de">Farbe des Hintergrundbalkens.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
+    <xsd:attribute name="no-background" type="flag">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Hides the background bar.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Blendet den Hintergrundbalken aus.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="cv-backend">
@@ -619,6 +625,12 @@
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attributeGroup ref="appearance-attributes" />
+    <xsd:attribute name="closeable" type="xsd:boolean" default="true">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Shows a button to close the popup.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Zeigt einen Button zum Schließen des Popups an.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
     <xsd:attribute name="auto-close-timeout" type="xsd:integer">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Time in seconds when the popup is automatically closed.</xsd:documentation>
@@ -1402,6 +1414,7 @@
         </xsd:complexType>
       </xsd:element>
       <xsd:element name="span" type="label-span" minOccurs="0" maxOccurs="unbounded" />
+      <xsd:element name="cv-menu-item" type="slot-menu-item" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:sequence>
     <xsd:attribute ref="styling" />
     <xsd:attribute ref="mapping" />
@@ -1462,6 +1475,7 @@
         </xsd:complexType>
       </xsd:element>
       <xsd:element name="span" type="label-span" minOccurs="0" maxOccurs="unbounded" />
+      <xsd:element name="cv-menu-item" type="slot-menu-item" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:sequence>
     <xsd:attribute ref="styling" />
     <xsd:attribute ref="format" />
@@ -1469,10 +1483,60 @@
     <xsd:attributeGroup ref="appearance-attributes" />
   </xsd:complexType>
 
+  <xsd:group name="value-components">
+    <xsd:choice>
+      <xsd:element name="cv-round-progress" minOccurs="0">
+        <xsd:complexType>
+          <xsd:complexContent>
+            <xsd:extension base="cv-round-progress">
+              <xsd:attribute name="slot" use="required">
+                <xsd:simpleType>
+                  <xsd:restriction base="xsd:string">
+                    <xsd:enumeration value="value-component" />
+                  </xsd:restriction>
+                </xsd:simpleType>
+              </xsd:attribute>
+            </xsd:extension>
+          </xsd:complexContent>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="cv-icon" minOccurs="0">
+        <xsd:complexType>
+          <xsd:complexContent>
+            <xsd:extension base="cv-icon">
+              <xsd:attribute name="slot" use="required">
+                <xsd:simpleType>
+                  <xsd:restriction base="xsd:string">
+                    <xsd:enumeration value="value-component" />
+                  </xsd:restriction>
+                </xsd:simpleType>
+              </xsd:attribute>
+            </xsd:extension>
+          </xsd:complexContent>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="meter" minOccurs="0">
+        <xsd:complexType>
+          <xsd:complexContent>
+            <xsd:extension base="meter">
+              <xsd:attribute name="slot" use="required">
+                <xsd:simpleType>
+                  <xsd:restriction base="xsd:string">
+                    <xsd:enumeration value="value-component" />
+                  </xsd:restriction>
+                </xsd:simpleType>
+              </xsd:attribute>
+            </xsd:extension>
+          </xsd:complexContent>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:choice>
+  </xsd:group>
+
   <xsd:complexType name="cv-info">
     <xsd:sequence>
-      <xsd:choice>
-        <xsd:element name="cv-address" maxOccurs="unbounded">
+      <xsd:choice maxOccurs="unbounded">
+        <xsd:element name="cv-address">
           <xsd:complexType>
             <xsd:simpleContent>
               <xsd:extension base="address">
@@ -1492,7 +1556,7 @@
             </xsd:simpleContent>
           </xsd:complexType>
         </xsd:element>
-        <xsd:element name="cv-address-group" maxOccurs="unbounded">
+        <xsd:element name="cv-address-group">
           <xsd:complexType>
             <xsd:complexContent>
               <xsd:extension base="cv-address-group">
@@ -1512,53 +1576,7 @@
           </xsd:complexType>
         </xsd:element>
       </xsd:choice>
-      <xsd:choice>
-        <xsd:element name="cv-round-progress" minOccurs="0">
-          <xsd:complexType>
-            <xsd:complexContent>
-              <xsd:extension base="cv-round-progress">
-                <xsd:attribute name="slot" use="required">
-                  <xsd:simpleType>
-                    <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="value-component" />
-                    </xsd:restriction>
-                  </xsd:simpleType>
-                </xsd:attribute>
-              </xsd:extension>
-            </xsd:complexContent>
-          </xsd:complexType>
-        </xsd:element>
-        <xsd:element name="cv-icon" minOccurs="0">
-          <xsd:complexType>
-            <xsd:complexContent>
-              <xsd:extension base="cv-icon">
-                <xsd:attribute name="slot" use="required">
-                  <xsd:simpleType>
-                    <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="value-component" />
-                    </xsd:restriction>
-                  </xsd:simpleType>
-                </xsd:attribute>
-              </xsd:extension>
-            </xsd:complexContent>
-          </xsd:complexType>
-        </xsd:element>
-        <xsd:element name="meter" minOccurs="0">
-          <xsd:complexType>
-            <xsd:complexContent>
-              <xsd:extension base="meter">
-                <xsd:attribute name="slot" use="required">
-                  <xsd:simpleType>
-                    <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="value-component" />
-                    </xsd:restriction>
-                  </xsd:simpleType>
-                </xsd:attribute>
-              </xsd:extension>
-            </xsd:complexContent>
-          </xsd:complexType>
-        </xsd:element>
-      </xsd:choice>
+      <xsd:group ref="value-components"/>
       <xsd:element name="span" maxOccurs="unbounded" minOccurs="0">
         <xsd:complexType>
           <xsd:simpleContent>
@@ -1609,6 +1627,7 @@
           </xsd:complexType>
         </xsd:element>
       </xsd:choice>
+      <xsd:element name="cv-menu-item" type="slot-menu-item" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:sequence>
     <xsd:attribute ref="styling" />
     <xsd:attribute ref="mapping" />
@@ -1632,7 +1651,7 @@
 
   <xsd:complexType name="cv-status">
     <xsd:sequence>
-      <xsd:choice>
+      <xsd:choice minOccurs="0">
         <xsd:element name="cv-icon" maxOccurs="unbounded">
           <xsd:complexType>
             <xsd:simpleContent>
@@ -1684,7 +1703,7 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
-      <xsd:element name="span" maxOccurs="unbounded">
+      <xsd:element name="span" minOccurs="0" maxOccurs="unbounded">
         <xsd:complexType>
           <xsd:simpleContent>
             <xsd:extension base="xsd:string">
@@ -1859,7 +1878,7 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
-      <xsd:element name="span" maxOccurs="unbounded">
+      <xsd:element name="span" minOccurs="0" maxOccurs="unbounded">
         <xsd:complexType>
           <xsd:simpleContent>
             <xsd:extension base="xsd:string">
@@ -1876,6 +1895,7 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
+      <xsd:element name="cv-menu-item" type="slot-menu-item" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:sequence>
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attribute ref="mapping" />
@@ -2061,7 +2081,8 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
-      <xsd:element name="span" maxOccurs="unbounded">
+      <xsd:group ref="value-components"/>
+      <xsd:element name="span" minOccurs="0" maxOccurs="unbounded">
         <xsd:complexType>
           <xsd:simpleContent>
             <xsd:extension base="xsd:string">
@@ -2069,6 +2090,7 @@
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
                     <xsd:enumeration value="title" />
+                    <xsd:enumeration value="label" />
                     <xsd:enumeration value="popup-title" />
                     <xsd:enumeration value="unit" />
                   </xsd:restriction>
@@ -2124,6 +2146,7 @@
           </xsd:complexContent>
         </xsd:complexType>
       </xsd:element>
+      <xsd:element name="cv-menu-item" type="slot-menu-item" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:sequence>
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attribute ref="mapping" />
@@ -2171,11 +2194,15 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
-      <xsd:element name="cv-power-entity" type="cv-power-entity" minOccurs="0" maxOccurs="unbounded" />
-      <xsd:element name="cv-energy-entity" type="cv-energy-entity" minOccurs="0"
-        maxOccurs="unbounded" />
+      <xsd:element name="cv-menu-item" type="slot-menu-item" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:choice>
     <xsd:attributeGroup ref="cv-flow-attributes" />
+    <xsd:attribute name="pagination" type="flow-pagination" default="horizontal">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Activates pagination navigation by clicking on the edges of the element.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Aktiviert Seitennavigation per Klick an den Rand des Elements.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
     <xsd:attribute name="house-row" type="xsd:decimal">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Row of the position of the house (default=1).</xsd:documentation>
@@ -2231,7 +2258,7 @@
 
   <xsd:complexType name="cv-link">
     <xsd:sequence>
-      <xsd:choice>
+      <xsd:choice minOccurs="0">
         <xsd:element name="cv-image">
           <xsd:complexType>
             <xsd:complexContent>
@@ -2263,7 +2290,7 @@
           </xsd:complexType>
         </xsd:element>
       </xsd:choice>
-      <xsd:element name="span" type="slot-span"/>
+      <xsd:element name="span" type="slot-span" minOccurs="0"/>
     </xsd:sequence>
     <xsd:attributeGroup ref="link-attributes" />
     <xsd:attribute name="size" type="tile-size" />
@@ -2371,6 +2398,8 @@
     <xsd:choice>
       <xsd:element name="cv-svg-round-value" type="cv-svg-round-value" minOccurs="0" maxOccurs="unbounded" />
       <xsd:element name="cv-svg-text-value" type="cv-svg-text-value" minOccurs="0" maxOccurs="unbounded" />
+      <xsd:element name="cv-power-entity" type="cv-power-entity" minOccurs="0" maxOccurs="unbounded"/>
+      <xsd:element name="cv-energy-entity" type="cv-energy-entity" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:choice>
   </xsd:group>
 
@@ -2442,27 +2471,28 @@
         <xsd:documentation xml:lang="de">Abstand zwischen den Zellen im Layout.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
-    <xsd:attribute name="pagination" default="none">
+  </xsd:attributeGroup>
+
+  <xsd:simpleType name="flow-pagination">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="none" />
+      <xsd:enumeration value="horizontal" />
+      <xsd:enumeration value="vertical" />
+      <xsd:enumeration value="both" />
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:complexType name="cv-flow">
+    <xsd:choice minOccurs="0" maxOccurs="unbounded">
+      <xsd:group ref="cv-flow-elements"/>
+    </xsd:choice>
+    <xsd:attributeGroup ref="cv-flow-attributes" />
+    <xsd:attribute name="pagination" type="flow-pagination" default="none">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Activates pagination navigation by clicking on the edges of the element.</xsd:documentation>
         <xsd:documentation xml:lang="de">Aktiviert Seitennavigation per Klick an den Rand des Elements.</xsd:documentation>
       </xsd:annotation>
-      <xsd:simpleType>
-        <xsd:restriction base="xsd:string">
-          <xsd:enumeration value="none" />
-          <xsd:enumeration value="horizontal" />
-          <xsd:enumeration value="vertical" />
-          <xsd:enumeration value="both" />
-        </xsd:restriction>
-      </xsd:simpleType>
     </xsd:attribute>
-  </xsd:attributeGroup>
-
-  <xsd:complexType name="cv-flow">
-    <xsd:choice>
-      <xsd:group ref="cv-flow-elements"/>
-    </xsd:choice>
-    <xsd:attributeGroup ref="cv-flow-attributes" />
   </xsd:complexType>
 
   <!--
@@ -2559,6 +2589,12 @@
         <xsd:documentation xml:lang="de">Farbe des Hintergrundbalkens.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
+    <xsd:attribute name="no-background" type="flag">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Hides the background bar.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Blendet den Hintergrundbalken aus.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
     <xsd:attribute ref="styling"/>
     <xsd:attribute ref="mapping"/>
     <xsd:attribute ref="format"/>
@@ -2584,6 +2620,8 @@
       <xsd:pattern value="[$]?([a-zA-Z0-9+#_\- ]+/)*[a-zA-Z0-9+#_\- ]+"/>
       <!-- openHAB item name -->
       <xsd:pattern value="[a-zA-Z0-9_\-/]+"/>
+      <!-- URL for the system backend, optionally requested by the proxy of the CometVisu -->
+      <xsd:pattern value="https?:(proxy:)?//\S+"/>
     </xsd:restriction>
   </xsd:simpleType>
 
@@ -2643,6 +2681,12 @@
             <xsd:documentation xml:lang="de">Nur MQTT: retain Flag</xsd:documentation>
           </xsd:annotation>
         </xsd:attribute>
+        <xsd:attribute name="ignore-error" type="xsd:boolean">
+          <xsd:annotation>
+            <xsd:documentation xml:lang="en">Only MQTT: ignore decode errors.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Nur MQTT: ignoriere Dekodierfehler.</xsd:documentation>
+          </xsd:annotation>
+        </xsd:attribute>
         <xsd:attribute name="selector" type="xsd:string">
           <xsd:annotation>
             <xsd:documentation xml:lang="en">Only MQTT: JSON selector</xsd:documentation>
@@ -2684,6 +2728,20 @@
   <xsd:complexType name="slot-span" mixed="true">
     <xsd:attribute ref="slot"/>
     <xsd:attribute ref="tr"/>
+  </xsd:complexType>
+
+  <xsd:complexType name="slot-menu-item">
+    <xsd:complexContent>
+      <xsd:extension base="cv-menu-item">
+        <xsd:attribute name="slot" use="required">
+          <xsd:simpleType>
+            <xsd:restriction base="xsd:string">
+              <xsd:enumeration value="menu" />
+            </xsd:restriction>
+          </xsd:simpleType>
+        </xsd:attribute>
+      </xsd:extension>
+    </xsd:complexContent>
   </xsd:complexType>
 
   <xsd:complexType name="label-span" mixed="true">
@@ -2760,9 +2818,23 @@
     </xsd:attribute>
   </xsd:complexType>
 
+  <xsd:simpleType name="flag">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">For attributes that take effect as soon as they exist, no matter which value they have.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Für Attribute, die unabhängig von ihrem Wert wirken, sobald sie vorhanden sind.</xsd:documentation>
+    </xsd:annotation>
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="true" />
+    </xsd:restriction>
+  </xsd:simpleType>
+
   <xsd:simpleType name="color">
     <xsd:restriction base="xsd:token">
-      <xsd:pattern value="var\(--.+\)|[a-z]+|#[\da-fA-F]{6}([\da-fA-F]{2})?|rgb\(([0-1]?[0-9]?[0-9]|2[0-5][0-5]),\s?([0-1]?[0-9]?[0-9]|2[0-5][0-5]),\s?([0-1]?[0-9]?[0-9]|2[0-5][0-5])\)?|rgba\(([0-1]?[0-9]?[0-9]|2[0-5][0-5]),\s?([0-1]?[0-9]?[0-9]|2[0-5][0-5]),\s?([0-1]?[0-9]?[0-9]|2[0-5][0-5]),\s?(1|1.0|0\.[0-9]+)\)?"/>
+      <xsd:pattern value="var\(--.+\)"/>
+      <xsd:pattern value="[a-z]+"/>
+      <xsd:pattern value="#([\da-fA-F]{3,4}|[\da-fA-F]{6}|[\da-fA-F]{8})"/>
+      <xsd:pattern value="rgb\(\s*(25[0-5]|2[0-4][0-9]|[01]?[0-9]?[0-9]),\s*(25[0-5]|2[0-4][0-9]|[01]?[0-9]?[0-9]),\s*(25[0-5]|2[0-4][0-9]|[01]?[0-9]?[0-9])\s*\)"/>
+      <xsd:pattern value="rgba\(\s*(25[0-5]|2[0-4][0-9]|[01]?[0-9]?[0-9]),\s*(25[0-5]|2[0-4][0-9]|[01]?[0-9]?[0-9]),\s*(25[0-5]|2[0-4][0-9]|[01]?[0-9]?[0-9]),\s*(0|1|1\.0+|0?\.[0-9]+)\s*\)"/>
     </xsd:restriction>
   </xsd:simpleType>
 
@@ -3068,7 +3140,7 @@
         <xsd:documentation xml:lang="de">Diese Achse nicht anzeigen</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
-    <xsd:attribute name="show-line" type="xsd:boolean" default="true">
+    <xsd:attribute name="show-line" type="xsd:boolean" default="false">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Show line.</xsd:documentation>
         <xsd:documentation xml:lang="de">Achsenlinie anzeigen</xsd:documentation>
