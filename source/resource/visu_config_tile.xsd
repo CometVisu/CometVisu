@@ -1755,6 +1755,12 @@
     <xsd:attribute ref="mapping" />
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attribute ref="format" />
+    <xsd:attribute name="size" type="tile-size">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Size of the tile in {columns}x{rows}, 1x0.5 is the default size.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Größe der Kachel in {Spalten}x{Zeilen}, 1x0.5 ist die Standardgröße.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="cv-small-status">
@@ -1842,6 +1848,12 @@
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Formatting of the upper value (printf syntax).</xsd:documentation>
         <xsd:documentation xml:lang="de">Formatierung des oberen Wertes (printf-Syntax).</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="size" type="tile-size">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Size of the tile in {columns}x{rows}, button is the default size.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Größe der Kachel in {Spalten}x{Zeilen}, button ist die Standardgröße.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:complexType>

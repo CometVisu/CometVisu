@@ -88,6 +88,8 @@ ${content}
         config(`<cv-switch>${address('address')}${menu}${menu}</cv-switch>
 <cv-shutter>${address('upAddress')}${menu}</cv-shutter>
 <cv-status>${address('address')}</cv-status>
+<cv-status size="1x1">${address('address')}</cv-status>
+<cv-small-status size="1x1">${address('address')}</cv-small-status>
 <cv-rtc>${address('temperatureAddress')}${menu}</cv-rtc>
 <cv-link href="#"/>
 <cv-info>${address('tileAddress')}<cv-address-group slot="address">${plain}</cv-address-group>${menu}</cv-info>
