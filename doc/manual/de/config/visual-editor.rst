@@ -97,8 +97,8 @@ Unter „Für Experten“ → „Anderes Element“ stehen alle Elemente zur Aus
 Elemente bearbeiten
 -------------------
 
-Elemente werden mit der Maus an eine andere Stelle gezogen. Ein ausgewähltes Widget, das bedient werden kann, wird dafür
-an dem Anfasser an seiner linken oberen Ecke gezogen. Eine grüne Linie zeigt, wo das Element
+Elemente werden mit der Maus an eine andere Stelle gezogen. Dafür hat das ausgewählte Element einen Anfasser an seiner
+linken oberen Ecke. Elemente, die nicht bedient werden können, lassen sich auch an jeder anderen Stelle anfassen. Eine grüne Linie zeigt, wo das Element
 abgelegt wird. Wenn das an dieser Stelle nicht erlaubt ist, wird das durch den Mauszeiger angezeigt.
 
 In einem Widget-Paar (``cv-widget-pair``) wählt der erste Klick das Paar aus, ein zweiter Klick eines der beiden

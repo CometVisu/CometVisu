@@ -89,6 +89,50 @@ describe('testing the canvas of the visual editor', () => {
     other.dispose();
   });
 
+  it('should have a handle for every element that can be moved', () => {
+    const moved = [];
+    const { move } = canvas._boxes;
+    const isShown = () => {
+      canvas._paint();
+      return move.style.display !== 'none';
+    };
+    canvas.addListener('moveElement', ev => moved.push(ev.getData()));
+    canvas.setDragValidator(elem => elem !== node('p'));
+
+    expect(isShown()).toBeFalse();
+    canvas.setSelected(node('p'));
+
+    expect(isShown()).toBeFalse();
+    canvas.setSelected(node('g1'));
+
+    expect(isShown()).toBeTrue();
+    // cannot be operated
+    canvas.setSelected(node('a'));
+
+    expect(isShown()).toBeTrue();
+    expect(canvas._operation).toBeFalsy();
+    canvas._layer.setPointerCapture = () => {};
+    move.dispatchEvent(
+      new frame.contentWindow.PointerEvent('pointerdown', {
+        clientX: 20,
+        clientY: 20,
+        button: 0,
+        pointerId: 1,
+        bubbles: true,
+        composed: true
+      })
+    );
+    // nothing has been moved yet
+    expect(isShown()).toBeTrue();
+    fire('pointermove', 230, 50);
+
+    expect(isShown()).toBeFalse();
+    fire('pointerup', 230, 50);
+
+    expect(moved).toEqual([{ node: node('a'), target: node('b'), position: 'after' }]);
+    expect(isShown()).toBeTrue();
+  });
+
   it('should have a button to edit the selected element', () => {
     const events = [];
     const { edit } = canvas._boxes;

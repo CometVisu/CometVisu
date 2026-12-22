@@ -2020,7 +2020,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this._paintHandle(popups.length > 0 ? null : selected);
       this._paintHint();
       this._paintOperation(popups);
-      this._paintEdit(popups.length > 0 ? null : selected);
+      this._paintButtons(popups.length > 0 ? null : selected);
     },
 
     /**
@@ -2028,7 +2028,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      * @param popups {HTMLElement[]}
      */
     _paintOperation(popups) {
-      const { catcher, move, sent } = this._boxes;
+      const { catcher, sent } = this._boxes;
       const operation = this._operation;
       const editPopup = this._boxes['edit-popup'];
       const marked = popups.length > 0 ? this._getMarkedPopup() : null;
@@ -2052,7 +2052,6 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       }
       if (!operation) {
         catcher.style.clipPath = '';
-        move.style.display = 'none';
         sent.style.display = 'none';
         return;
       }
@@ -2065,11 +2064,6 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this._setOperable([element, ...popups]);
 
       const rect = element.getBoundingClientRect();
-      if (popups.length === 0 && rect.width > 0 && this._canDrag(this._selected, element)) {
-        this._place(move.style, Math.max(rect.left - 14, 0), Math.max(rect.top - 14, 0), 28, 28);
-      } else {
-        move.style.display = 'none';
-      }
       this._paintSent(rect, popups.length > 0);
     },
 
@@ -2107,20 +2101,30 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
-     * The button in the upper right corner of the selected element, it stays visible as long as a part of the element is
+     * The buttons to move and to edit the selected element at its upper corners. They stay visible as long as a part of the
+     * element is.
      * @param selected {HTMLElement|null}
      */
-    _paintEdit(selected) {
-      const { style } = this._boxes.edit;
-      const isEditable = this.getEditValidator();
-      const rect = selected && !this._drag && !this._resize && isEditable && isEditable(this._selected) && this._getRect(selected);
+    _paintButtons(selected) {
+      const { move, edit } = this._boxes;
+      const isChanging = !!this._resize || (!!this._drag && this._drag.active);
+      const rect = selected && !isChanging ? this._getRect(selected) : null;
       const { innerWidth, innerHeight } = this.getWindow();
-      const isVisible = rect && rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight;
-      if (isVisible) {
-        this._place(style, Math.min(rect.right - 14, innerWidth - 32), Math.max(rect.top - 14, 0), 28, 28);
-      } else {
-        style.display = 'none';
-      }
+      const isVisible = !!rect && rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight;
+      const isEditable = this.getEditValidator();
+      const place = ({ style }, isShown, left) => {
+        if (isShown) {
+          this._place(style, left, Math.max(rect.top - 14, 0), 28, 28);
+        } else {
+          style.display = 'none';
+        }
+      };
+      place(move, isVisible && this._canDrag(this._selected, selected), isVisible && Math.max(rect.left - 14, 0));
+      place(
+        edit,
+        isVisible && !!isEditable && isEditable(this._selected),
+        isVisible && Math.min(rect.right - 14, innerWidth - 32)
+      );
     },
 
     _paintHandle(selected) {
