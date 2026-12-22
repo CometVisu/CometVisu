@@ -2161,7 +2161,12 @@
     <xsd:attribute name="selection" type="series-selection" />
     <xsd:attribute name="y-format" type="y-format" />
     <xsd:attribute name="x-format" type="d3-time-format"/>
-    <xsd:attribute name="size" type="tile-size" />
+    <xsd:attribute name="size" type="tile-size">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Size of the tile in {columns}x{rows}, 1x0.5 is the default size.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Größe der Kachel in {Spalten}x{Zeilen}, 1x0.5 ist die Standardgröße.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
     <xsd:attribute ref="refresh" />
     <xsd:attribute ref="series" />
     <xsd:attribute name="popup-title" type="xsd:string">
