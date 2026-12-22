@@ -1461,7 +1461,7 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
-      <xsd:element name="span" type="label-span" maxOccurs="unbounded" />
+      <xsd:element name="span" type="label-span" minOccurs="0" maxOccurs="unbounded" />
     </xsd:sequence>
     <xsd:attribute ref="styling" />
     <xsd:attribute ref="format" />
@@ -1977,7 +1977,7 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
-      <xsd:element name="span" maxOccurs="unbounded">
+      <xsd:element name="span" minOccurs="0" maxOccurs="unbounded">
         <xsd:complexType>
           <xsd:simpleContent>
             <xsd:extension base="xsd:string">
