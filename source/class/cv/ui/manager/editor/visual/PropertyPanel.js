@@ -44,8 +44,6 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     this.__inputs = new Map();
     this._createChildControl('header');
     this._createChildControl('tabs');
-    this._createChildControl('scroll');
-    this._createChildControl('source-box');
     this.protectTextFields(this);
     this.refresh();
   },
@@ -302,10 +300,8 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       // the XML needs more space than the form
       const { WIDTH, SOURCE_WIDTH } = cv.ui.manager.editor.visual.PropertyPanel;
       this.setWidth(source ? SOURCE_WIDTH : WIDTH);
-      this.getChildControl('scroll').setVisibility(source ? 'excluded' : 'visible');
-      this.getChildControl('source-box').setVisibility(source ? 'visible' : 'excluded');
       this.__switching = true;
-      this.getChildControl(source ? 'source-tab' : 'form-tab').setValue(true);
+      this.getChildControl('tabs').setSelection([this.getTab(mode)]);
       this.__switching = false;
       this.__sourceElement = null;
       if (source) {
@@ -315,6 +311,16 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         this._cancelSource();
         this.refresh();
       }
+    },
+
+    /**
+     * @param mode {String} 'form' or 'source'
+     * @return {qx.ui.tabview.Page}
+     */
+    getTab(mode) {
+      return this.getChildControl('tabs')
+        .getChildren()
+        .find(page => page.getUserData('mode') === mode);
     },
 
     _onTabChange(mode) {
@@ -328,7 +334,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       }
       // stays in the source until it is clear that the XML is valid
       this.__switching = true;
-      this.getChildControl('source-tab').setValue(true);
+      this.getChildControl('tabs').setSelection([this.getTab('source')]);
       this.__switching = false;
       this.showForm();
     },
@@ -620,6 +626,11 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       }
       container.add(label);
       container.add(input.widget);
+      if (field.type === 'address') {
+        // everything inside belongs to this address
+        label.setFont('bold');
+        container.set({ decorator: 'cv-visual-address', padding: [6, 8, 8, 10] });
+      }
       container.setEnabled(editable);
       input.widget = container;
       return input;
@@ -973,6 +984,14 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     // overridden
+    _createTab(mode, label, icon, content) {
+      const page = new qx.ui.tabview.Page(label, cv.theme.dark.Images.getIcon(icon, 18));
+      page.setLayout(new qx.ui.layout.Grow());
+      page.setUserData('mode', mode);
+      page.add(content);
+      return page;
+    },
+
     _createChildControlImpl(id) {
       const { AddressChooser, IconChooser } = cv.ui.manager.editor.visual;
       let control;
@@ -987,41 +1006,28 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         }
 
         case 'tabs': {
-          control = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
-          control.setPadding([0, 12, 8, 12]);
-          const group = new qx.ui.form.RadioGroup();
-          for (const name of ['form', 'source']) {
-            const button = this.getChildControl(name + '-tab');
-            button.setModel(name);
-            control.add(button, { flex: 1 });
-            group.add(button);
-          }
-          group.addListener('changeSelection', ev => {
-            const [button] = ev.getData();
-            if (button) {
-              this._onTabChange(button.getModel());
+          control = new qx.ui.tabview.TabView();
+          control.setContentPadding(0);
+          // the pages are no child controls, otherwise their buttons would not look like tabs
+          control.add(this._createTab('form', this.tr('Form'), 'edit', this.getChildControl('scroll')));
+          const sourceTab = this._createTab('source', this.tr('Source code'), 'code', this.getChildControl('source-box'));
+          sourceTab.getChildControl('button').setToolTipText(this.tr('Edit the XML of the element, for experts'));
+          control.add(sourceTab);
+          control.addListener('changeSelection', ev => {
+            const [page] = ev.getData();
+            if (page) {
+              this._onTabChange(page.getUserData('mode'));
             }
           });
-          this._add(control);
+          this._add(control, { flex: 1 });
           break;
         }
 
-        case 'form-tab':
-          control = new qx.ui.toolbar.RadioButton(this.tr('Form'), cv.theme.dark.Images.getIcon('edit', 18));
-          control.setValue(true);
-          break;
-
-        case 'source-tab':
-          control = new qx.ui.toolbar.RadioButton(this.tr('Source code'), cv.theme.dark.Images.getIcon('code', 18));
-          control.setToolTipText(this.tr('Edit the XML of the element, for experts'));
-          break;
-
         case 'source-box':
           control = new qx.ui.container.Composite(new qx.ui.layout.VBox(8));
-          control.set({ padding: [0, 12, 12, 12], visibility: 'excluded' });
+          control.set({ padding: [12, 12, 12, 12] });
           control.add(this.getChildControl('source'), { flex: 1 });
           control.add(this.getChildControl('source-message'));
-          this._add(control, { flex: 1 });
           break;
 
         case 'source':
@@ -1047,12 +1053,11 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           control = new qx.ui.container.Scroll();
           control.setScrollbarX('off');
           control.add(this.getChildControl('form'));
-          this._add(control, { flex: 1 });
           break;
 
         case 'form':
           control = new qx.ui.container.Composite(new qx.ui.layout.VBox(8));
-          control.set({ padding: [4, 12, 20, 12] });
+          control.set({ padding: [12, 12, 20, 12] });
           break;
 
         case 'icon-chooser':
