@@ -317,17 +317,14 @@
                     </cv-tile>
                 </cv-widget>
                 <cv-widget-pair allow-column-layout="true">
-                    <cv-status-chart format="%d" style="color: rgb(255, 203, 125);" series="month" refresh="300" >
-                        <y-axis format="%.2f m³"/>
-                        <x-axis format="%d. %b"/>
+                    <cv-status-chart format="%d" style="color: rgb(255, 203, 125);" series="month" refresh="300" y-format="%.2f m³" x-format="%d. %b">
                         <cv-address slot="address" transform="DPT:12.001" mode="read">1/4/29</cv-address>
                         <span slot="title" tr="true">Gas meter reading</span>
                         <span slot="popup-title" tr="true">Gas consumption</span>
                         <span slot="unit">m³</span>
                         <dataset slot="dataset" src="demo://grid-import-chart.json" color="rgb(255, 203, 125)" show-area="true" curve="step"/>
                     </cv-status-chart>
-                    <cv-status-chart format="%d" style="color: #719aff" series="month" refresh="300">
-                        <y-axis format="%.1f m³"/>
+                    <cv-status-chart format="%d" style="color: #719aff" series="month" refresh="300" y-format="%.1f m³">
                         <cv-address slot="address" transform="DPT:12.001" mode="read">1/4/30</cv-address>
                         <span slot="title" tr="true">Water meter reading</span>
                         <span slot="popup-title" tr="true">Water consumption</span>
