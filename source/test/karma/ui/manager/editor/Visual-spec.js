@@ -1529,6 +1529,48 @@ describe('testing the visual editor', () => {
       });
     });
 
+    it('should edit the values of the entries of a list', () => {
+      select('g2');
+      editor._addNode(
+        new DOMParser().parseFromString(
+          `<cv-widget><cv-tile><cv-list><model><cv-data label="One" extra="1"/><cv-data/></model>
+          <template><cv-listitem when="\${mode}=1"><cv-address>\${read-address}</cv-address>
+          <label>\${label||title}\${date|HH:mm}\${list[0]}\${index}</label></cv-listitem></template>
+          <template when="empty"><p>\${nothing}</p></template></cv-list></cv-tile></cv-widget>`,
+          'text/xml'
+        ).documentElement,
+        editor._findPlace('cv-widget')
+      );
+      pick('cv-data + cv-data');
+      const { ElementFields } = cv.ui.manager.editor.visual;
+      const names = () => ElementFields.getFields(editor.getSelected()).map(({ name }) => name);
+
+      expect(names()).toEqual(['mode', 'read-address', 'label', 'title', 'date', 'list', 'extra']);
+      expect(editor.getSelected().isValid()).toBeTrue();
+      const second = find('cv-data + cv-data');
+      properties()._commit('@label', 'Two');
+
+      expect(second.getAttribute('label')).toBe('Two');
+      expect(updates.pop()).toBe('refresh cv-list');
+      properties().fireDataEvent('addValue', 'own');
+
+      expect(second.getAttribute('own')).toBe('-');
+      expect(properties().getInput('@own')).toBeDefined();
+      properties()._commit('@own', '');
+
+      expect(second.hasAttribute('own')).toBeFalse();
+      expect(names()).not.toContain('own');
+      editor.handleAction('undo');
+      editor.handleAction('undo');
+      editor.handleAction('undo');
+
+      expect(second.attributes.length).toBe(0);
+      ['1a', 'a b', 'a.b', 'index', 'xmlns', ''].forEach(name => expect(ElementFields.isValidName(name)).toBeFalse());
+      pick('model');
+
+      expect(properties().getInput('element:0').field.value).toBe('One');
+    });
+
     it('should not mark templates', () => {
       select('g2');
       editor._addNode(

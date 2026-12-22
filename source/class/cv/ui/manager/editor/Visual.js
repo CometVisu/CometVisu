@@ -2245,6 +2245,14 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             const element = control.getElement();
             this._changeProperties(element, () => ElementFields.addAddress(element, ev.getData()));
           });
+          control.addListener('addValue', ev => {
+            const element = control.getElement();
+            this._changeProperties(element, () => ElementFields.addValue(element, ev.getData()));
+            const input = control.getInput('@' + ev.getData());
+            if (input) {
+              input.focus();
+            }
+          });
           control.addListener('replace', ev => {
             const { child } = ev.getData();
             this.setSelected(child);

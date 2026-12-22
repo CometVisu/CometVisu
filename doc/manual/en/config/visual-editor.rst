@@ -226,6 +226,10 @@ Elements that are not visible on their own in the preview, e.g. the datasets of 
 found in the properties of the element they belong to and are opened there with the pencil. "Add element" adds more of
 them. The arrow next to the title or :kbd:`Esc` in the preview leads back to the surrounding element.
 
+For an entry of a list (``cv-data``) the form shows all values that are used in the template of the list or in other
+entries, e.g. ``label`` for the placeholder ``${label}``. More values are added with their name, an emptied field removes
+the value.
+
 Header, footer and menu
 -----------------------
 

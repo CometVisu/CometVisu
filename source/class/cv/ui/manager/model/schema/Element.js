@@ -341,6 +341,19 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
     },
 
     /**
+     * @return {Boolean} true if this element can have attributes with any name and value (<code>xsd:anyAttribute</code>)
+     */
+    isAnyAttributeAllowed() {
+      const extendedElement = this.getExtendedElement();
+      return (
+        !!this._type.querySelector(
+          ':scope > anyAttribute, :scope > simpleContent > extension > anyAttribute, :scope > complexContent > extension > anyAttribute'
+        ) ||
+        (!!extendedElement && extendedElement.isAnyAttributeAllowed())
+      );
+    },
+
+    /**
      * get and set the list of allowed attributes
      * @var array   List of SchemaAttribute-objects
      */

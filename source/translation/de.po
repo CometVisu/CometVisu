@@ -1606,6 +1606,24 @@ msgid "Text"
 msgstr "Text"
 
 #: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "This value is shown where the template of the list contains %1."
+msgstr "Dieser Wert wird dort angezeigt, wo die Vorlage der Liste %1 enthält."
+
+msgid "The template of the list does not use this value."
+msgstr "Die Vorlage der Liste verwendet diesen Wert nicht."
+
+msgid "Name of another value"
+msgstr "Name eines weiteren Werts"
+
+msgid "A name starts with a letter and contains only letters, digits, - and _."
+msgstr "Ein Name beginnt mit einem Buchstaben und enthält nur Buchstaben, Ziffern, - und _."
+
+msgid "This value already exists."
+msgstr "Diesen Wert gibt es bereits."
+
+msgid "Add value"
+msgstr "Wert hinzufügen"
+
 msgid "This element has no settings here. It can be edited in the source code."
 msgstr "Dieses Element hat hier keine Einstellungen. Es kann im Quelltext bearbeitet werden."
 
