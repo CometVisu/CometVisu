@@ -37,15 +37,14 @@ describe('testing the validation in the worker', () => {
 <main><cv-page id="start" name="Start">
 ${content}
 </cv-page></main></config>`;
-  const title = '<span slot="primaryLabel">Title</span>';
   const address = slot => `<cv-address slot="${slot}">1/4/0</cv-address>`;
 
   it('should accept widgets with all addresses they need', async () => {
     expect(
       await validate(
         config(`<cv-switch>${address('address')}${address('tileAddress')}</cv-switch>
-<cv-shutter>${address('positionAddress')}${title}</cv-shutter>
-<cv-dimmer>${address('switchAddress')}${title}</cv-dimmer>
+<cv-shutter>${address('positionAddress')}</cv-shutter>
+<cv-dimmer>${address('switchAddress')}</cv-dimmer>
 <cv-info><cv-address-group slot="address"><cv-address>1/4/0</cv-address></cv-address-group></cv-info>`)
       )
     ).toBeTrue();
@@ -58,7 +57,7 @@ ${content}
   mapping="a > b">
   ${address('tileAddress')}
 </cv-switch>
-<cv-shutter>${address('tileAddress')}${title}</cv-shutter>`)
+<cv-shutter>${address('tileAddress')}</cv-shutter>`)
     );
 
     expect(errors.map(({ line, element }) => [line, element])).toEqual([
