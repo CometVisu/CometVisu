@@ -90,8 +90,8 @@ If the configuration mostly uses openHAB items, new addresses get the data types
 Editing elements
 ----------------
 
-Elements are dragged with the mouse to another place. A selected widget that can be operated is dragged by the handle in
-its upper left corner. A green line shows where the element is dropped. If
+Elements are dragged with the mouse to another place. The selected element has a handle for that in its upper left corner.
+Elements that cannot be operated can also be dragged at any other position. A green line shows where the element is dropped. If
 that place is not allowed, the mouse pointer shows it.
 
 In a widget pair (``cv-widget-pair``) the first click selects the pair, a second click one of the two widgets in it.
