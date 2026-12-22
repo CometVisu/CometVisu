@@ -53,6 +53,9 @@ Outside of this folder:
   something have the plus icon on the left.
 - The properties have the same width for the form and the source code. Only the user changes it by dragging the splitter
   (`Preferences.visualEditorPropertiesWidth`), it is only limited while the window is too narrow.
+- `Ctrl+E` switches between a running visu and its config in the visual editor (`Application.editConfig`,
+  `Main.showVisu`). The current page is taken along in both directions. The visu is only loaded again if a file has been saved
+  that it might use, and unsaved changes are never discarded without asking. The shortcut is not active for the pure structure.
 - Rules about the config belong into the schema whenever it can express them, so that all editors and the validation use
   them. Do not add special cases to the editor for that.
 
@@ -173,6 +176,10 @@ they are used, because the language might have changed since then (`ElementField
   `entry:<n>`).
 - `Ctrl+Z` and `Ctrl+Y` in a text field belong to the browser only as long as its text has not been applied, after that to
   the editor (`PropertyPanel._onFieldKey`). Set the text of a field with `_setText`, otherwise this cannot be decided.
+- A hidden iframe keeps the focus, nothing else gets key events then. `Main._applyVisible` takes it back.
+- Shortcuts of the manager do not work in the preview, they have to be added to `TileCanvas.CTRL_KEYS` as well.
+- The simulated backend (demo configs) also fakes the requests of the manager, no file can be opened there from the running
+  visu. Open the manager directly with `manager=1` instead.
 - Qooxdoo releases a captured pointer when the window gets the focus. Dragging in the manager has to call `window.focus()`
   first, because the iframe of the preview has the focus after a click in it (`SplitPane`).
 - The toolbar must not need more space than the window, or it moves the form out of it. New buttons with a label have to

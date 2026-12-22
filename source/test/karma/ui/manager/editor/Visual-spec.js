@@ -952,6 +952,56 @@ describe('testing the visual editor', () => {
     }
   });
 
+  describe('switching between the visu and the editor', () => {
+    it('should show the requested page', () => {
+      editor.showPage('sub');
+
+      expect(editor.getCurrentPageId()).toBe('sub');
+      editor.showPage('unknown');
+
+      expect(editor.getCurrentPageId()).toBe('sub');
+    });
+
+    it('should show the requested page after the config has been loaded', async () => {
+      const canvas = editor.getChildControl('canvas');
+      const loaded = new Promise(resolve => canvas.load.and.callFake(resolve));
+      editor.resetFile();
+      editor.setFile(file);
+      editor.showPage('sub');
+      await loaded;
+
+      expect(editor.getCurrentPageId()).toBe('sub');
+    });
+
+    it('should let the manager handle the shortcut that has been used in the preview', () => {
+      const dispatch = spyOn(qx.event.message.Bus, 'dispatchByName');
+      editor.getChildControl('canvas').fireDataEvent('action', 'show-visu');
+
+      expect(dispatch).toHaveBeenCalledOnceWith('cv.manager.action.show-visu');
+    });
+
+    it('should apply what is still being typed', async () => {
+      editor.setSelected(editor._getXmlElement(node('a')));
+      const { textField } = editor.getChildControl('properties').getInput('span:primaryLabel');
+      textField.setValue('Light');
+
+      expect(await editor.applyPendingInput()).toBeTrue();
+      expect(node('a').textContent).toContain('Light');
+    });
+
+    it('should not be left with invalid XML', async () => {
+      editor.setSelected(editor._getXmlElement(node('a')));
+      const properties = editor.getChildControl('properties');
+      properties.setMode('source');
+      spyOn(properties, 'isSourceApplied').and.returnValue(false);
+      spyOn(properties, 'applySource').and.resolveTo(false);
+      const error = spyOn(cv.ui.manager.snackbar.Controller, 'error');
+
+      expect(await editor.applyPendingInput()).toBeFalse();
+      expect(error).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('the width of the properties', () => {
     const prefs = () => cv.ui.manager.model.Preferences.getInstance();
     const panel = () => editor.getChildControl('properties');

@@ -25,12 +25,16 @@ Unreleased
   element can be edited as well. The settings of the visu (backends, mappings, stylings, ...) and its pages are also managed there.
   It is opened with "Open with..." and can be selected as the default editor for configs in the preferences. Configs of the pure
   structure are still edited in the text or tree editor.
+- **manager:** `Ctrl+E` opens the config of a running visu of the tile structure in the visual editor, and leads back to the visu. It
+  is loaded again if changes have been saved.
 - **manager:** a new config is created from a template for either the tile or the pure structure.
 
 ### Bugfixes
 
 - **manager:** undoing moved elements in the tree editor restores the correct order, and attribute values are not escaped twice
   anymore.
+- **manager:** the visu is not loaded twice anymore when the manager has been opened with `manager=1` and is left several times, and
+  its shortcuts also work after an editor with a preview has been used.
 
 1.0.0
 =====

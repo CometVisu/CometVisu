@@ -182,6 +182,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     __errorCount: null,
     __updatingPages: false,
     __scrollPosition: 0,
+    // page to show after the config has been loaded
+    __requestedPage: null,
 
     /*
     ***********************************************
@@ -198,6 +200,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         this._workerWrapper.close(old);
       }
       this._reset();
+      this.__requestedPage = null;
       // otherwise nothing would be loaded, when both files have the same content
       this.resetContent();
       if (file && file.getType() === 'file' && this.isSupported(file)) {
@@ -284,6 +287,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         this._fillPages();
 
         this.getChildControl('canvas').setSourceMap(this._sourceMap);
+        if (this.__requestedPage) {
+          this.showPage(this.__requestedPage);
+        }
         await this._loadPreview();
       } catch (e) {
         if (!isOutdated()) {
@@ -1938,16 +1944,35 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     ***********************************************
     */
 
+    // overridden
+    async applyPendingInput() {
+      const properties = this.getChildControl('properties');
+      if (!properties.isSourceApplied() && !(await properties.applySource())) {
+        if (!this.isDisposed()) {
+          cv.ui.manager.snackbar.Controller.error(this.tr('Please fix the errors in the XML first.'));
+        }
+        return false;
+      }
+      if (this.isDisposed()) {
+        return false;
+      }
+      properties.flush();
+      return true;
+    },
+
     handleAction(actionName) {
       const properties = this.getChildControl('properties');
+      if (actionName === 'show-visu') {
+        // the shortcut has been used in the preview, the manager is responsible for it
+        qx.event.message.Bus.dispatchByName('cv.manager.action.show-visu');
+        return;
+      }
       if (actionName === 'save' && !properties.isSourceApplied()) {
         // what has just been typed should be saved, too
         const save = () => super.handleAction(actionName);
-        properties.applySource().then(applied => {
-          if (applied && !this.isDisposed()) {
+        this.applyPendingInput().then(applied => {
+          if (applied) {
             save();
-          } else if (!this.isDisposed()) {
-            cv.ui.manager.snackbar.Controller.error(this.tr('Please fix the errors in the XML first.'));
           }
         });
         return;
@@ -2202,6 +2227,28 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         this._showPage(current);
       }
       this.__updatingPages = false;
+    },
+
+    /**
+     * @return {String|null} ID of the page that is currently shown
+     */
+    getCurrentPageId() {
+      const page = this._getCurrentPage();
+      return page ? page.getAttribute('id') : null;
+    },
+
+    /**
+     * Show a page, as soon as the config has been loaded. Nothing happens if it does not exist.
+     * @param pageId {String}
+     */
+    showPage(pageId) {
+      this.__requestedPage = this._root ? null : pageId;
+      const page =
+        this._root &&
+        Array.from(this._root.getNode().querySelectorAll('main cv-page')).find(page => page.getAttribute('id') === pageId);
+      if (page) {
+        this._showPage(page);
+      }
     },
 
     _showPage(page) {

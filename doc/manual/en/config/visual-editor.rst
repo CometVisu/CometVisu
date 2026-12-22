@@ -15,6 +15,11 @@ configuration file. With "Preferences" → "Use visual editor" it becomes the de
 Configurations of the pure structure are edited with the :ref:`graphical editor <editor>` or the text editor, the
 visual editor offers the button "Open with Xml-editor" for them.
 
+In a running visu of the tile structure, :kbd:`Ctrl+E` opens its configuration. The editor then shows the page that has
+just been displayed in the visu. :kbd:`Ctrl+E` or "File" → "Back to the visu" leads back to the visu, to the page that is
+shown in the editor. If changes have been saved, the visu is loaded again. If there are changes that have not been saved
+yet, the manager asks what to do with them first.
+
 A new configuration is created with "File" → "New" → "New config file" or the button next to "Configurations" on the start
 page of the manager. With the option "Tile" it already contains a menu and an empty page, and it is opened directly in the
 visual editor.

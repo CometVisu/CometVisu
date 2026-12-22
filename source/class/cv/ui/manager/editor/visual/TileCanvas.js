@@ -160,7 +160,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       x: 'cut',
       c: 'copy',
       v: 'paste',
-      d: 'duplicate'
+      d: 'duplicate',
+      e: 'show-visu'
     },
 
     // distance (in px) to the border of a group, where elements are dropped next to that group and not inside
@@ -1768,8 +1769,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       }
       const isInput = ev.target.matches('textarea, input:not([type="range"])');
       const { CTRL_KEYS } = cv.ui.manager.editor.visual.TileCanvas;
-      const isShortcut = ev.key === 'Delete' || ((ev.ctrlKey || ev.metaKey) && !!CTRL_KEYS[ev.key.toLowerCase()]);
-      if (ev.key === 'Escape' || (isShortcut && !isInput)) {
+      const action = (ev.ctrlKey || ev.metaKey) && CTRL_KEYS[ev.key.toLowerCase()];
+      const isShortcut = ev.key === 'Delete' || !!action;
+      // a text field needs the other ones itself
+      if (ev.key === 'Escape' || action === 'show-visu' || (isShortcut && !isInput)) {
         this._layer.focus();
         this._onKeyDown(ev);
       }

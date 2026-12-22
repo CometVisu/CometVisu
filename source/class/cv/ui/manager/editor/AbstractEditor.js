@@ -448,6 +448,14 @@ qx.Class.define('cv.ui.manager.editor.AbstractEditor', {
     configureButton(button) {},
     unConfigureButton(button) {},
 
+    /**
+     * Apply what is still being typed to the file, e.g. before the manager is left
+     * @return {Promise<Boolean>} false if that is not possible, the user has been informed about the reason then
+     */
+    applyPendingInput() {
+      return Promise.resolve(true);
+    },
+
     _initClient() {
       this._client = cv.io.rest.Client.getFsClient();
     },
