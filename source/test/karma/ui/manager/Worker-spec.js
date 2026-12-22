@@ -89,7 +89,7 @@ ${content}
 <cv-shutter>${address('upAddress')}${menu}</cv-shutter>
 <cv-status>${address('address')}</cv-status>
 <cv-status size="1x1">${address('address')}</cv-status>
-<cv-small-status size="1x1">${address('address')}</cv-small-status>
+<cv-small-status>${address('address')}</cv-small-status>
 <cv-rtc>${address('temperatureAddress')}${menu}</cv-rtc>
 <cv-link href="#"/>
 <cv-info>${address('tileAddress')}<cv-address-group slot="address">${plain}</cv-address-group>${menu}</cv-info>
@@ -103,6 +103,13 @@ ${content}
 <cv-switch><cv-address slot="address" backend="mqtt" ignore-error="true">a/b</cv-address></cv-switch>`)
       )
     ).toBeTrue();
+  });
+
+  it('should not allow to change the size of cv-small-status', async () => {
+    const errors = await validate(config(`<cv-small-status size="1x1">${address('address')}</cv-small-status>`));
+
+    expect(errors.length).toBe(1);
+    expect(errors[0].message).toContain('attribute \'size\'');
   });
 
   it('should validate colors', async () => {
