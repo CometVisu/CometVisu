@@ -2624,6 +2624,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             sourceApplier: this.applyElementSource.bind(this),
             sourceChecker: this.checkElementSource.bind(this),
             sourceContext: this.getElementContext.bind(this),
+            clientProvider: name => this.getChildControl('canvas').getClient(name),
             documentProvider: () => (this._root ? this._root.getNode().ownerDocument : null)
           });
           control.setHintProvider(this._getHint.bind(this));

@@ -1437,6 +1437,10 @@ msgstr "Es ist keine Auswahl vorhanden."
 msgid "Search"
 msgstr "Suchen"
 
+#: cv/ui/manager/editor/visual/AbstractChooser.js
+msgid "The list could not be loaded."
+msgstr "Die Liste konnte nicht geladen werden."
+
 #: cv/ui/manager/editor/visual/AddressChooser.js
 msgid "The backend does not provide a list of addresses. You can enter the address directly into the field."
 msgstr "Das Backend stellt keine Liste von Adressen bereit. Die Adresse kann direkt in das Feld eingegeben werden."

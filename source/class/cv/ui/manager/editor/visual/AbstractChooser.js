@@ -56,6 +56,7 @@ qx.Class.define('cv.ui.manager.editor.visual.AbstractChooser', {
   */
   members: {
     __openCounter: 0,
+    __failed: false,
 
     /**
      * @return {Promise<Map[]>} everything that can be selected, maps with the keys value and text (used for the search)
@@ -86,13 +87,16 @@ qx.Class.define('cv.ui.manager.editor.visual.AbstractChooser', {
       this.show();
       search.focus();
       let items = [];
+      let failed = false;
       try {
         items = await this._loadItems();
       } catch (e) {
         this.error(e);
+        failed = true;
       }
       if (id === this.__openCounter && !this.isDisposed()) {
         this._items = items;
+        this.__failed = failed;
         this._filter();
       }
     },
@@ -114,12 +118,22 @@ qx.Class.define('cv.ui.manager.editor.visual.AbstractChooser', {
         this.getChildControl('list').show();
         this._showItems(found);
       } else {
-        this._showMessage(this._items.length > 0 ? this.tr('Nothing found.') : this._getEmptyMessage());
+        this._showMessage(
+          this._items.length > 0
+            ? this.tr('Nothing found.')
+            : this.__failed
+              ? this._getErrorMessage()
+              : this._getEmptyMessage()
+        );
       }
     },
 
     _getEmptyMessage() {
       return this.tr('There is nothing to choose from.');
+    },
+
+    _getErrorMessage() {
+      return this.tr('The list could not be loaded.');
     },
 
     _showMessage(message) {

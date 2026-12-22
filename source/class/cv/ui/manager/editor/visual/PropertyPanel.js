@@ -142,6 +142,16 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
+     * Function that returns the client of a backend of the edited config, or null. Gets the name of the backend as
+     * parameter, it is empty for the default one.
+     */
+    clientProvider: {
+      check: 'Function',
+      nullable: true,
+      init: null
+    },
+
+    /**
      * Function that returns the document that contains the settings, or null
      */
     documentProvider: {
@@ -1708,6 +1718,10 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const chooser = this.getChildControl(chooserId);
       if (chooserId === 'icon-chooser') {
         chooser.setPreferred(this._getUsedIcons());
+      } else {
+        const { value } = this.__inputs.get(fieldId).field;
+        const getClient = this.getClientProvider();
+        chooser.setClient(getClient ? getClient((value && value.backend) || '') : null);
       }
       chooser.open(widget);
     },

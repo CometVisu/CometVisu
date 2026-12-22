@@ -88,6 +88,22 @@ describe('testing the choosers of the visual editor', () => {
     expect(chooser.getChildControl('list').isVisible()).toBeFalse();
   });
 
+  it('should tell that the addresses could not be loaded', async () => {
+    const data = Promise.reject(new Error('404'));
+    spyOn(cv.ui.manager.editor.data.Provider, 'get').and.returnValue({ data });
+    chooser = new cv.ui.manager.editor.visual.AddressChooser();
+    spyOn(chooser, 'error');
+    const client = {};
+    chooser.setClient(client);
+    await chooser.open(null);
+
+    expect(cv.ui.manager.editor.data.Provider.get).toHaveBeenCalledWith('address@#text', client);
+    expect(chooser.error).toHaveBeenCalled();
+    expect(chooser.getChildControl('message').getValue().toString()).toBe(
+      chooser._getErrorMessage().toString()
+    );
+  });
+
   it('should show used icons first', async () => {
     spyOn(cv.ui.manager.editor.visual.IconChooser, 'getIcons').and.resolveTo([
       'ri-home-line',
