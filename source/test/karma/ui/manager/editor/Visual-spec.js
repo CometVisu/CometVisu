@@ -1605,6 +1605,12 @@ describe('testing the visual editor', () => {
 
       // it would have no effect
       expect([entry(1).previous, entry(1).next]).toEqual([null, null]);
+      expect(editor.canMove(find('cv-data'))).toBeFalse();
+      pick('cv-data');
+
+      expect(properties().getInput('sorting')).toBeDefined();
+      expect(editor.getChildControl('canvas')._selected).toBe(find('cv-data'));
+      pick('cv-list');
       properties()._commit('sorting', '');
 
       expect(find('model').hasAttribute('sort-by')).toBeFalse();
@@ -1621,6 +1627,15 @@ describe('testing the visual editor', () => {
       move(2, 'previous', 'before');
 
       expect(order()).toBe('BCA');
+      // by dragging it in the preview
+      expect(editor.canMove(find('cv-data'))).toBeTrue();
+      pick('cv-data');
+
+      expect(editor.move(find('cv-data'), find('cv-data:last-child'), 'after')).toBeTrue();
+      expect(order()).toBe('CAB');
+      expect(editor.getSelected().getNode().getAttribute('label')).toBe('B');
+      editor.handleAction('undo');
+      pick('cv-list');
       editor.handleAction('undo');
       editor.handleAction('undo');
 

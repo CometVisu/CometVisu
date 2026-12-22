@@ -858,6 +858,99 @@ describe('testing the canvas of the visual editor', () => {
     });
   });
 
+  describe('with a list', () => {
+    beforeAll(() => {
+      source = `<config><main><cv-page id="p">
+        <cv-list id="l"><model id="m"><cv-data id="d0"/><cv-data id="d1"/><cv-data id="d2"/></model></cv-list>
+        <cv-list id="script"><model><cv-data id="x"/><script/></model></cv-list>
+      </cv-page></main></config>`;
+    });
+
+    afterAll(() => {
+      source = CONFIG;
+    });
+
+    // sorted, so the order is not the one of the config
+    const fill = id => {
+      const ul = frame.contentDocument.createElement('ul');
+      ul.style = 'margin: 0; padding: 20px 0 0 0';
+      [2, 0, 1].forEach((index, row) => {
+        const entry = frame.contentDocument.createElement('cv-listitem');
+        entry.setAttribute('data-row', row);
+        entry.style = 'display: block; height: 30px';
+        entry.$$model = { index };
+        ul.appendChild(entry);
+      });
+      rendered(id).replaceChildren(ul);
+      rendered(id).style = 'display: block; width: 200px; height: 110px';
+      return Array.from(ul.children);
+    };
+    const press = (x, y) => {
+      fire('pointerdown', x, y);
+      fire('pointerup', x, y);
+      return canvas._selected && canvas._selected.id;
+    };
+    const center = element => {
+      const rect = element.getBoundingClientRect();
+      return [rect.left + rect.width / 2, rect.top + rect.height / 2];
+    };
+
+    it('should select the entries after the list', () => {
+      const entries = fill('l');
+
+      expect(press(...center(entries[0]))).toBe('l');
+      expect(press(...center(entries[0]))).toBe('d2');
+      expect(canvas._findRendered(node('d2'))).toBe(entries[0]);
+      expect(press(...center(entries[1]))).toBe('d0');
+      // next to the entries
+      const { left, top } = rendered('l').getBoundingClientRect();
+
+      expect(press(left + 5, top + 5)).toBe('l');
+      press(...center(entries[1]));
+      canvas._onKeyDown(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(canvas._selected.id).toBe('l');
+    });
+
+    it('should move the entries inside of the list', () => {
+      const [first, second, third] = fill('l');
+      const rect = third.getBoundingClientRect();
+
+      expect(canvas._canDrag(node('d2'), first)).toBeTrue();
+      expect(canvas._findDropTarget(rect.left + 100, rect.bottom - 3, first)).toEqual({
+        element: third,
+        position: 'after',
+        horizontal: false
+      });
+      expect(canvas._findDropTarget(...center(first), first)).toBeNull();
+      expect(canvas._findDropTarget(rect.left + 100, rect.bottom + 300, first)).toBeNull();
+      second.remove();
+      third.remove();
+
+      expect(canvas._canDrag(node('d2'), first)).toBeFalse();
+    });
+
+    it('should find entries that are created later', async () => {
+      canvas.setSelected(node('d1'));
+
+      expect(canvas._findRendered(node('d1'))).toBe(rendered('l'));
+      expect(canvas._canDrag(node('d1'), rendered('l'))).toBeFalse();
+      const update = spyOn(canvas, '_updateOperation').and.callThrough();
+      const entries = fill('l');
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      expect(update).toHaveBeenCalled();
+      expect(canvas._findRendered(node('d1'))).toBe(entries[2]);
+    });
+
+    it('should not select entries that come from somewhere else', () => {
+      const entries = fill('script');
+
+      expect(press(...center(entries[0]))).toBe('script');
+      expect(press(...center(entries[0]))).toBe('script');
+    });
+  });
+
   describe('with a widget pair', () => {
     beforeAll(() => {
       source = `<config><main><cv-page id="p">

@@ -222,12 +222,17 @@ Custom widgets and tiles
     In a ``cv-widget`` the first click selects the whole widget, a second click the element in it that has been clicked,
     e.g. a button or a text.
 
-Elements that are not visible on their own in the preview, e.g. the datasets of a chart or the entries of a list, are
+Lists
+    The first click selects the list, a second click the entry that has been clicked. It can then be operated, deleted and
+    moved inside of the list with the mouse. This applies to entries that are defined with ``cv-data`` in the
+    configuration, not to lists that get their data e.g. from a script or the backend.
+
+Elements that are not visible on their own in the preview, e.g. the datasets of a chart, are
 found in the properties of the element they belong to and are opened there with the pencil. "Add element" adds more of
 them. The arrow next to the title or :kbd:`Esc` in the preview leads back to the surrounding element.
 
 If there are several elements of the same kind, e.g. several datasets, their order is changed with the arrows next to
-their name. The entries of a list are shown directly in the properties of the list. If they are sorted automatically
+their name. The entries of a list are also shown directly in the properties of the list. If they are sorted automatically
 (``sort-by``), the sorting is switched off with "Use own order" first.
 
 For an entry of a list (``cv-data``) the form shows all values that are used in the template of the list or in other
