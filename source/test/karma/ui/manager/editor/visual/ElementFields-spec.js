@@ -116,7 +116,11 @@ describe('testing the fields of the visual editor', () => {
     const map = fields(element);
 
     expect(Fields.getExplanation(element)).toContain('Switches something on and off');
-    expect(map['span:primaryLabel'].help).toContain('translation');
+    // also if the text is translated, that is only the case in the demo config
+    expect(map['span:primaryLabel'].help).toBe('First line of text, e.g. the name of the device.');
+    expect(fields(get('cv-page'))['@name'].help).not.toMatch(/translat/i);
+    expect(fields(get('h1'))['@tr']).toBeUndefined();
+    expect(fields(get('span'))['@tr']).toBeUndefined();
     expect(map['span:secondaryLabel'].help).toContain('Second line of text');
     expect(map['cv-icon:icon'].help).toContain('Icon that is always shown');
     expect(map['cv-address:address:0'].help).toContain('Address that is switched by a click');

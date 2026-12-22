@@ -1801,10 +1801,6 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: cv/ui/manager/editor/visual/ElementFields.js
-msgid "The visu shows the translation of this text. If you enter a text without a translation, it is shown as it is."
-msgstr ""
-
 #: cv/ui/manager/editor/Visual.js
 msgid "New page"
 msgstr ""

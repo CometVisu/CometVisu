@@ -58,6 +58,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
     // everything else is shown as advanced setting
     GENERAL_ATTRIBUTES: ['name', 'title', 'icon', 'href', 'src', 'open'],
 
+    // the slot is set by the editor, and translations are only used by the demo config
+    HIDDEN_ATTRIBUTES: ['slot', 'tr'],
+
     // prefix of the transforms of each backend type
     TRANSFORM_PREFIXES: {
       knxd: 'DPT',
@@ -327,12 +330,6 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       return cv.ui.manager.editor.visual.MetaFields.isSupported(element.getName());
     },
 
-    __getTranslationHelp() {
-      return qx.locale.Manager.tr(
-        'The visu shows the translation of this text. If you enter a text without a translation, it is shown as it is.'
-      ).toString();
-    },
-
     /**
      * @param text {String} the language might not have been known yet when it was translated for the first time
      * @return {String}
@@ -505,7 +502,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           type,
           section: this.ADVANCED_SLOTS.includes(slot) ? 'advanced' : 'general',
           label: this.getSlotLabel(slot),
-          help: translated ? this.__getTranslationHelp() : this.__getSlotHelp(element, name, slot),
+          help: this.__getSlotHelp(element, name, slot),
           value: child ? (type === 'icon' ? this.__getIcon(child) : child.getNode().textContent.trim()) : '',
           translated,
           element,
@@ -652,7 +649,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
     getAttributeFields(element, generalNames, labels) {
       const allLabels = Object.assign({}, this.ATTRIBUTE_LABELS, labels);
       const attributes = element.getSchemaElement().getAllowedAttributes();
-      const names = Object.keys(attributes).filter(name => name !== 'slot');
+      const names = Object.keys(attributes).filter(name => !this.HIDDEN_ATTRIBUTES.includes(name));
       const general = (generalNames || this.GENERAL_ATTRIBUTES).filter(name => names.includes(name));
       return general.concat(names.filter(name => !general.includes(name))).map(name => {
         let value = element.getAttribute(name) || '';
@@ -668,7 +665,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           type: name === 'icon' ? 'icon' : 'attribute',
           section: general.includes(name) ? 'general' : 'advanced',
           label: allLabels[name] ? this.translate(allLabels[name]) : name,
-          help: translation ? this.__getTranslationHelp() : this.getDocumentation(attributes[name]),
+          help: this.getDocumentation(attributes[name]),
           value,
           translated: !!translation,
           element,
