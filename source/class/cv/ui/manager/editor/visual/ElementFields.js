@@ -420,23 +420,12 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       }
       if (children.length > 0) {
         const { ElementNames } = cv.ui.manager.editor.visual;
+        fields.push(...this.__getSorting(element));
         // e.g. the content of a tile, or everything inside of a chart
         children
           .filter(child => !handled.has(child))
           .forEach((child, index) => {
-            const displayName = child.getDisplayName().replace(/ \*$/, '');
-            const field = {
-              id: 'element:' + index,
-              type: 'element',
-              // what is in a slot is an addition to a widget, everything else is its actual content
-              section: child.getAttribute('slot') && child.getName() !== 'cv-popup' ? 'advanced' : 'general',
-              label: ElementNames.getTypeName(child.getName()),
-              help: this.getDocumentation(child.getSchemaElement()),
-              value: ElementNames.getOwnTitle(child.getNode()) || (displayName === child.getName() ? '' : displayName),
-              element,
-              child,
-              removable: child.isDeletable()
-            };
+            const field = this.__getElementField(element, child, 'element:' + index);
             if (isPair && child.getName() !== 'cv-address') {
               // the widgets of a widget pair, they are selected to edit them
               Object.assign(field, {
@@ -451,9 +440,77 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
               });
             }
             fields.push(field);
+            if (element.getName() === 'cv-list' && child.getName() === 'model') {
+              // that is what the user sees of a list
+              child.load();
+              const entries = child.getChildren().toArray().filter(entry => entry.getName() === 'cv-data');
+              fields.push(
+                ...this.__getSorting(child),
+                ...entries.map((entry, i) => this.__getElementField(child, entry, 'entry:' + i))
+              );
+            }
           });
       }
       return fields;
+    },
+
+    __getElementField(element, child, id) {
+      const { ElementNames, SourceMap } = cv.ui.manager.editor.visual;
+      const displayName = child.getDisplayName().replace(/ \*$/, '');
+      const node = child.getNode();
+      // everything that can be selected in the preview is also moved there
+      const canMove = !SourceMap.isEditable(node) && !(child.getName() === 'cv-data' && this.__isSorted(element));
+      return {
+        id,
+        type: 'element',
+        // what is in a slot is an addition to a widget, everything else is its actual content
+        section: child.getAttribute('slot') && child.getName() !== 'cv-popup' ? 'advanced' : 'general',
+        label: ElementNames.getTypeName(child.getName()),
+        help: this.getDocumentation(child.getSchemaElement()),
+        value: ElementNames.getOwnTitle(node) || (displayName === child.getName() ? '' : displayName),
+        element,
+        child,
+        removable: child.isDeletable(),
+        previous: canMove ? this.getSibling(node, -1) : null,
+        next: canMove ? this.getSibling(node, 1) : null
+      };
+    },
+
+    /**
+     * @param node {Element}
+     * @param offset {Number} -1 for the previous, 1 for the next one
+     * @return {Element|null} the closest sibling with the same name
+     */
+    getSibling(node, offset) {
+      if (!node.parentNode) {
+        // has just been replaced by a change of the source code
+        return null;
+      }
+      const siblings = Array.from(node.parentNode.children).filter(child => child.nodeName === node.nodeName);
+      return siblings[siblings.indexOf(node) + offset] || null;
+    },
+
+    // a list ignores the order of its entries then
+    __isSorted(model) {
+      return model.getName() === 'model' && !!model.getAttribute('sort-by');
+    },
+
+    __getSorting(model) {
+      if (!this.__isSorted(model) || !model.getNode().querySelector(':scope > cv-data')) {
+        return [];
+      }
+      const name = 'sort-by';
+      return [
+        {
+          id: 'sorting',
+          type: 'sorting',
+          section: 'general',
+          value: model.getAttribute(name),
+          element: model,
+          name,
+          attribute: model.getSchemaElement().getAllowedAttributes()[name]
+        }
+      ];
     },
 
     /**

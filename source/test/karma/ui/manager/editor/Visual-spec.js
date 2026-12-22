@@ -1587,6 +1587,54 @@ describe('testing the visual editor', () => {
       expect(properties().getInput('element:0').field.value).toBe('One');
     });
 
+    it('should change the order of the entries of a list', () => {
+      select('g2');
+      editor._addNode(
+        new DOMParser().parseFromString(
+          `<cv-widget><cv-tile><cv-list><model sort-by="label"><cv-data label="A"/><cv-data label="B"/><cv-data label="C"/></model>
+          <template><cv-listitem>\${label}</cv-listitem></template></cv-list></cv-tile></cv-widget>`,
+          'text/xml'
+        ).documentElement,
+        editor._findPlace('cv-widget')
+      );
+      pick('cv-list');
+      const order = () => Array.from(find('model').children, node => node.getAttribute('label')).join('');
+      const entry = i => properties().getInput('entry:' + i).field;
+      const move = (i, key, position) =>
+        properties().fireDataEvent('moveChild', { field: entry(i), target: entry(i)[key], position });
+
+      // it would have no effect
+      expect([entry(1).previous, entry(1).next]).toEqual([null, null]);
+      properties()._commit('sorting', '');
+
+      expect(find('model').hasAttribute('sort-by')).toBeFalse();
+      expect(properties().getInput('sorting')).toBeUndefined();
+      expect(updates.pop()).toBe('refresh cv-list');
+      expect(entry(0).previous).toBeNull();
+      expect(entry(2).next).toBeNull();
+      move(0, 'next', 'after');
+
+      expect(order()).toBe('BAC');
+      expect(updates.pop()).toBe('refresh cv-list');
+      expect(editor.getSelected().getNode()).toBe(find('cv-list'));
+      expect(entry(1).value).toBe('A');
+      move(2, 'previous', 'before');
+
+      expect(order()).toBe('BCA');
+      editor.handleAction('undo');
+      editor.handleAction('undo');
+
+      expect(order()).toBe('ABC');
+      editor.handleAction('undo');
+
+      expect(find('model').getAttribute('sort-by')).toBe('label');
+      // the same in the properties of the model
+      pick('model');
+
+      expect(properties().getInput('sorting')).toBeDefined();
+      expect(properties().getInput('element:0').field.next).toBeNull();
+    });
+
     it('should not mark templates', () => {
       select('g2');
       editor._addNode(

@@ -1618,6 +1618,12 @@ msgstr "Die Vorlage der Liste verwendet diesen Wert als Adresse."
 msgid "It must have the data type %1."
 msgstr "Sie muss den Datentyp %1 haben."
 
+msgid "Use own order"
+msgstr "Eigene Reihenfolge verwenden"
+
+msgid "The entries are sorted automatically by \"%1\"."
+msgstr "Die Einträge werden automatisch nach \"%1\" sortiert."
+
 msgid "Name of another value"
 msgstr "Name eines weiteren Werts"
 

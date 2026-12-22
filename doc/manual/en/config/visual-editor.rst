@@ -226,6 +226,10 @@ Elements that are not visible on their own in the preview, e.g. the datasets of 
 found in the properties of the element they belong to and are opened there with the pencil. "Add element" adds more of
 them. The arrow next to the title or :kbd:`Esc` in the preview leads back to the surrounding element.
 
+If there are several elements of the same kind, e.g. several datasets, their order is changed with the arrows next to
+their name. The entries of a list are shown directly in the properties of the list. If they are sorted automatically
+(``sort-by``), the sorting is switched off with "Use own order" first.
+
 For an entry of a list (``cv-data``) the form shows all values that are used in the template of the list or in other
 entries, e.g. ``label`` for the placeholder ``${label}``. More values are added with their name, an emptied field removes
 the value. Values the template uses as address are chosen from the list of the backend with the magnifier, like in
@@ -287,8 +291,6 @@ Limitations
 * Only the tile structure is supported.
 * Custom widgets from ``cv-meta`` and custom tiles are shown, moved, copied and deleted, but their content is changed
   as XML with "Edit".
-* The order of elements that are not visible on their own in the preview is changed in the source code of the
-  surrounding element.
 * Translations (``cv-translations``) are not shown in the settings of the visu.
 * When the ID of a page is changed, references to this page have to be adapted manually.
 * On touch devices new elements are added by tapping, dragging from the list of templates is not possible there.

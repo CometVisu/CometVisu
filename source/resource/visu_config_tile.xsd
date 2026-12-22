@@ -786,8 +786,8 @@
 
   <xsd:complexType name="cv-widget">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">A widget of your own that is built from single components, e.g. buttons and values. Its content is edited as source code.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Ein eigenes Widget, das aus einzelnen Komponenten zusammengesetzt wird, z.B. aus Buttons und Werten. Sein Inhalt wird als Quelltext bearbeitet.</xsd:documentation>
+      <xsd:documentation xml:lang="en">A widget of your own that is built from single components, e.g. buttons and values.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Ein eigenes Widget, das aus einzelnen Komponenten zusammengesetzt wird, z.B. aus Buttons und Werten.</xsd:documentation>
     </xsd:annotation>
     <xsd:sequence>
         <xsd:element name="header" type="widget-header-footer" minOccurs="0" />
@@ -1131,8 +1131,8 @@
 
   <xsd:complexType name="cv-list">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Shows a list of similar entries, e.g. messages. A model supplies the data and a template defines how an entry looks like. Both are edited as source code.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Zeigt eine Liste gleichartiger Einträge, z.B. Meldungen. Ein Modell liefert die Daten und eine Vorlage legt fest, wie ein Eintrag aussieht. Beides wird als Quelltext bearbeitet.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Shows a list of similar entries, e.g. messages. A model supplies the data and a template defines how an entry looks like. The template is edited as source code.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt eine Liste gleichartiger Einträge, z.B. Meldungen. Ein Modell liefert die Daten und eine Vorlage legt fest, wie ein Eintrag aussieht. Die Vorlage wird als Quelltext bearbeitet.</xsd:documentation>
     </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
@@ -1229,8 +1229,8 @@
 
   <xsd:complexType name="cv-select">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Shows the current value and opens a list with a click, in which another one can be chosen, e.g. the operation mode of a heating. The entries of the list (``cv-option``) are edited as source code.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Zeigt den aktuellen Wert und öffnet mit einem Klick eine Liste, aus der ein anderer gewählt werden kann, z.B. die Betriebsart einer Heizung. Die Einträge der Liste (``cv-option``) werden als Quelltext bearbeitet.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Shows the current value and opens a list with a click, in which another one can be chosen, e.g. the operation mode of a heating.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt den aktuellen Wert und öffnet mit einem Klick eine Liste, aus der ein anderer gewählt werden kann, z.B. die Betriebsart einer Heizung.</xsd:documentation>
     </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
@@ -1473,8 +1473,8 @@
 
   <xsd:complexType name="cv-plugin">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Shows the content of a plugin, e.g. the weather forecast of OpenWeatherMap. The settings of the plugin are edited as source code.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Zeigt den Inhalt eines Plugins, z.B. die Wettervorhersage von OpenWeatherMap. Die Einstellungen des Plugins werden als Quelltext bearbeitet.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Shows the content of a plugin, e.g. the weather forecast of OpenWeatherMap.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt den Inhalt eines Plugins, z.B. die Wettervorhersage von OpenWeatherMap.</xsd:documentation>
     </xsd:annotation>
     <xsd:choice>
       <xsd:element name="openweathermap" type="plugin-openweathermap"/>
@@ -3030,8 +3030,8 @@
 
   <xsd:complexType name="cv-flow">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Shows several values as connected circles, e.g. the flow of energy between devices. Its content is edited as source code.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Zeigt mehrere Werte als verbundene Kreise, z.B. den Energiefluss zwischen Geräten. Sein Inhalt wird als Quelltext bearbeitet.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Shows several values as connected circles, e.g. the flow of energy between devices.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt mehrere Werte als verbundene Kreise, z.B. den Energiefluss zwischen Geräten.</xsd:documentation>
     </xsd:annotation>
     <xsd:choice minOccurs="0" maxOccurs="unbounded">
       <xsd:group ref="cv-flow-elements"/>
