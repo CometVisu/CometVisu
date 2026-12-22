@@ -1612,6 +1612,12 @@ msgstr "Dieser Wert wird dort angezeigt, wo die Vorlage der Liste %1 enthält."
 msgid "The template of the list does not use this value."
 msgstr "Die Vorlage der Liste verwendet diesen Wert nicht."
 
+msgid "The template of the list uses this value as address."
+msgstr "Die Vorlage der Liste verwendet diesen Wert als Adresse."
+
+msgid "It must have the data type %1."
+msgstr "Sie muss den Datentyp %1 haben."
+
 msgid "Name of another value"
 msgstr "Name eines weiteren Werts"
 

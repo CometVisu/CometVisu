@@ -1534,7 +1534,7 @@ describe('testing the visual editor', () => {
       editor._addNode(
         new DOMParser().parseFromString(
           `<cv-widget><cv-tile><cv-list><model><cv-data label="One" extra="1"/><cv-data/></model>
-          <template><cv-listitem when="\${mode}=1"><cv-address>\${read-address}</cv-address>
+          <template><cv-listitem when="\${mode}=1"><cv-address transform="DPT:1.001">\${read-address}</cv-address>
           <label>\${label||title}\${date|HH:mm}\${list[0]}\${index}</label></cv-listitem></template>
           <template when="empty"><p>\${nothing}</p></template></cv-list></cv-tile></cv-widget>`,
           'text/xml'
@@ -1552,6 +1552,22 @@ describe('testing the visual editor', () => {
 
       expect(second.getAttribute('label')).toBe('Two');
       expect(updates.pop()).toBe('refresh cv-list');
+      const address = properties().getInput('@read-address');
+
+      expect(address.field.type).toBe('address-value');
+      expect(address.field.help).toContain('<code>DPT:1.001</code>');
+      expect(properties().getInput('@label').field.type).toBe('text');
+      spyOn(properties().getChildControl('address-chooser'), 'open');
+      properties()._openChooser('address-chooser', '@read-address', address.textField);
+      properties()
+        .getChildControl('address-chooser')
+        .fireDataEvent('select', { value: '1/2/3', hints: { transform: 'DPT:5.001' } });
+
+      expect(second.getAttribute('read-address')).toBe('1/2/3');
+      expect(second.hasAttribute('transform')).toBeFalse();
+      editor.handleAction('undo');
+
+      expect(second.hasAttribute('read-address')).toBeFalse();
       properties().fireDataEvent('addValue', 'own');
 
       expect(second.getAttribute('own')).toBe('-');

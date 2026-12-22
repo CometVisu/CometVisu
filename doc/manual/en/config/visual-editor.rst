@@ -228,7 +228,8 @@ them. The arrow next to the title or :kbd:`Esc` in the preview leads back to the
 
 For an entry of a list (``cv-data``) the form shows all values that are used in the template of the list or in other
 entries, e.g. ``label`` for the placeholder ``${label}``. More values are added with their name, an emptied field removes
-the value.
+the value. Values the template uses as address are chosen from the list of the backend with the magnifier, like in
+widgets.
 
 Header, footer and menu
 -----------------------

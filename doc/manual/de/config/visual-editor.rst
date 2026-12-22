@@ -237,7 +237,8 @@ zurück.
 
 Für einen Eintrag einer Liste (``cv-data``) zeigt das Formular alle Werte, die in der Vorlage der Liste oder in anderen
 Einträgen vorkommen, z.B. ``label`` für den Platzhalter ``${label}``. Weitere Werte werden mit ihrem Namen ergänzt, ein
-geleertes Feld entfernt den Wert.
+geleertes Feld entfernt den Wert. Werte, die in der Vorlage als Adresse dienen, werden wie bei den Widgets über die Lupe
+aus der Liste des Backends ausgewählt.
 
 Kopfzeile, Fußzeile und Menü
 ----------------------------

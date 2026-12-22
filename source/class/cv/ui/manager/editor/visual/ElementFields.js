@@ -951,7 +951,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
      */
     __getFreeFields(element) {
       const node = element.getNode();
-      const used = this.getTemplateNames(node.closest('cv-list'));
+      const list = node.closest('cv-list');
+      const used = this.getTemplateNames(list);
+      const addresses = this.getTemplateAddresses(list);
       const siblings = Array.from(node.parentNode.children).filter(child => child.nodeName === node.nodeName);
       const names = new Set([...used, ...siblings.flatMap(child => child.getAttributeNames())]);
       const known = Object.keys(element.getSchemaElement().getAllowedAttributes());
@@ -960,14 +962,23 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         .map(name => {
           const value = element.getAttribute(name) || '';
           const translation = value.match(this.TRANSLATION);
+          const transforms = addresses.get(name);
+          let help = used.includes(name)
+            ? qx.locale.Manager.tr('This value is shown where the template of the list contains %1.', '<code>${' + name + '}</code>').toString()
+            : qx.locale.Manager.tr('The template of the list does not use this value.').toString();
+          if (transforms) {
+            help = qx.locale.Manager.tr('The template of the list uses this value as address.').toString();
+            if (transforms.length > 0) {
+              // that cannot be changed by the entry
+              help += ' ' + qx.locale.Manager.tr('It must have the data type %1.', transforms.map(transform => `<code>${qx.bom.String.escape(transform)}</code>`).join(', ')).toString();
+            }
+          }
           return {
             id: '@' + name,
-            type: 'text',
+            type: transforms ? 'address-value' : 'text',
             section: 'general',
             label: name,
-            help: used.includes(name)
-              ? qx.locale.Manager.tr('This value is shown where the template of the list contains %1.', '<code>${' + name + '}</code>').toString()
-              : qx.locale.Manager.tr('The template of the list does not use this value.').toString(),
+            help,
             value: translation ? translation[1] : value,
             translated: !!translation,
             element,
@@ -982,17 +993,44 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
      * @return {String[]} names of the values that are used in the template of its entries
      */
     getTemplateNames(list) {
-      const names = new Set();
-      const templates = list ? Array.from(list.children).filter(child => child.nodeName === 'template') : [];
-      for (const template of templates.filter(child => child.getAttribute('when') !== 'empty')) {
-        for (const [, content] of new XMLSerializer().serializeToString(template).matchAll(/\${([^}]+)}/g)) {
-          // several names of which the first one with a value is used, or one with a format, an index or a property
-          const parts = content.includes('||') ? content.split('||') : [content.split(/[|.]/, 1)[0]];
-          parts.map(name => name.trim().replace(/\[.*$/, '')).forEach(name => names.add(name));
+      const serializer = new XMLSerializer();
+      return this.__getPlaceholders(this.__getTemplates(list).map(node => serializer.serializeToString(node)).join(''));
+    },
+
+    /**
+     * @param list {Element|null} a cv-list
+     * @return {Map<String, String[]>} names of the values that are used as address in the template of its entries, with
+     *   the data types of these addresses
+     */
+    getTemplateAddresses(list) {
+      const addresses = new Map();
+      for (const address of this.__getTemplates(list).flatMap(node => Array.from(node.querySelectorAll('cv-address')))) {
+        const transform = address.getAttribute('transform');
+        for (const name of this.__getPlaceholders(address.textContent)) {
+          const transforms = addresses.get(name) || [];
+          if (transform && !transform.includes('${') && !transforms.includes(transform)) {
+            transforms.push(transform);
+          }
+          addresses.set(name, transforms);
         }
       }
-      // this is the number of the entry
-      names.delete('index');
+      return addresses;
+    },
+
+    // the templates for the entries of a list
+    __getTemplates(list) {
+      return Array.from(list ? list.children : []).filter(
+        child => child.nodeName === 'template' && child.getAttribute('when') !== 'empty'
+      );
+    },
+
+    __getPlaceholders(text) {
+      const names = new Set();
+      for (const [, content] of text.matchAll(/\${([^}]+)}/g)) {
+        // several names of which the first one with a value is used, or one with a format, an index or a property
+        const parts = content.includes('||') ? content.split('||') : [content.split(/[|.]/, 1)[0]];
+        parts.map(name => name.trim().replace(/\[.*$/, '')).forEach(name => names.add(name));
+      }
       return Array.from(names).filter(name => this.isValidName(name));
     },
 
