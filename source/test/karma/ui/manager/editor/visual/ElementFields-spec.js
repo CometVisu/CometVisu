@@ -137,9 +137,13 @@ describe('testing the fields of the visual editor', () => {
     expect(map['cv-address:downAddress:0'].help).toBe('Address for the button that moves the shutter down.');
   });
 
-  it('should have a text for every field of the most important widgets', () => {
+  it('should have a text for every field of the widgets, pages and groups', () => {
     const page = get('cv-page');
-    for (const name of ['cv-switch', 'cv-dimmer', 'cv-shutter', 'cv-rtc', 'cv-info', 'cv-status']) {
+    const names = Object.keys(page.getSchemaElement().getAllowedElements()).filter(name => name.startsWith('cv-'));
+
+    expect(names).toContain('cv-group');
+    expect(names).toContain('cv-energy');
+    for (const name of names) {
       const node = root.getNode().ownerDocument.createElement(name);
       const element = new cv.ui.manager.model.XmlElement(
         node,
@@ -149,9 +153,36 @@ describe('testing the fields of the visual editor', () => {
       );
 
       expect(Fields.getExplanation(element)).withContext(name).not.toBe('');
-      expect(Fields.getManualUrl(element)).withContext(name).toContain('/config/structure-tile/widgets/');
+      if (name !== 'cv-widget') {
+        expect(Fields.getManualUrl(element)).withContext(name).toContain('/config/structure-tile/');
+      }
+
       expect(Fields.getFields(element).filter(field => !field.help).map(field => field.id)).withContext(name).toEqual([]);
     }
+  });
+
+  it('should explain headings, texts and addresses', () => {
+    expect(Fields.getExplanation(get('h1'))).toContain('A heading');
+    // the address of a slot extends the common type
+    expect(Fields.getExplanation(get('cv-address'))).toContain('Connects an element with a value of the backend');
+    expect(fields(get('cv-address'))['cv-address::0'].help).not.toContain('Connects');
+    expect(fields(get('cv-link'))['span:label'].help).toBe('Text below the icon.');
+  });
+
+  it('should name the title and the caption of a widget differently', () => {
+    const page = get('cv-page');
+    const create = name =>
+      new cv.ui.manager.model.XmlElement(
+        page.getNode().ownerDocument.createElement(name),
+        page.getSchemaElement().getSchemaElementForElementName(name),
+        null,
+        page
+      );
+    const chart = fields(create('cv-status-chart'));
+
+    expect(chart['span:title'].label).toBe('Title');
+    expect(chart['span:label'].label).toBe('Caption');
+    expect(fields(create('cv-link'))['span:label'].label).toBe('Title');
   });
 
   it('should link to the online manual', () => {

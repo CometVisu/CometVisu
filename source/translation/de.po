@@ -1454,6 +1454,10 @@ msgid "Title of the popup"
 msgstr "Titel des Popups"
 
 #: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Caption"
+msgstr "Beschriftung"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
 msgid "Unit"
 msgstr "Einheit"
 
