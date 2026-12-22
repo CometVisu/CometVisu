@@ -161,7 +161,7 @@ describe('testing the <cv-flow> component of the tile structure', () => {
   });
 
   it('should support panning', function(done) {
-    spyOn(window, 'setTimeout').and.callFake((fn) => fn());
+    spyOn(window, 'setTimeout').and.callFake(fn => fn());
     const element = this.createTileWidgetWithComponent('cv-flow', {
       'pan': true
     }, '<cv-power-entity type="pv" row="1" column="1"></cv-power-entity>');

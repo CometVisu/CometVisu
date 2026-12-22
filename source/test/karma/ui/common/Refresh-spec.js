@@ -32,6 +32,10 @@ describe('testing the refresh mixin error handling', function () {
   let target;
   let dispatch;
 
+  // Other parts of the application use the message router too, e.g. to report the state of a backend connection. Only the
+  // messages of the refresh count here: a list with the arguments topic and message of every call.
+  const getRefreshMessages = () => dispatch.calls.allArgs().filter(([topic]) => topic.startsWith('cv.refresh.'));
+
   beforeEach(function () {
     dispatch = spyOn(cv.core.notifications.Router, 'dispatchMessage');
     widget = this.createTestElement('image', {
@@ -75,7 +79,7 @@ describe('testing the refresh mixin error handling', function () {
       expect(window.fetch).toHaveBeenCalledWith(SRC, { cache: 'reload', mode: 'no-cors' });
       // the source of the image must not be broken by the reload
       expect(target.getAttribute('src')).toBe(SRC);
-      expect(dispatch).not.toHaveBeenCalled();
+      expect(getRefreshMessages()).toEqual([]);
       done();
     }, 50);
   });
@@ -86,11 +90,9 @@ describe('testing the refresh mixin error handling', function () {
     widget.refreshAction(target, SRC);
 
     setTimeout(function () {
-      expect(dispatch.calls.count()).toBe(1);
+      expect(getRefreshMessages().length).toBe(1);
 
-      const args = dispatch.calls.mostRecent().args;
-      const topic = args[0];
-      const message = args[1];
+      const [topic, message] = getRefreshMessages()[0];
 
       expect(topic).toBe('cv.refresh.' + widget.getPath());
       expect(message.topic).toBe(topic);
@@ -104,7 +106,7 @@ describe('testing the refresh mixin error handling', function () {
       // repeated failures must not spam the message center
       widget.refreshAction(target, SRC);
       setTimeout(function () {
-        expect(dispatch.calls.count()).toBe(1);
+        expect(getRefreshMessages().length).toBe(1);
         done();
       }, 50);
     }, 50);
@@ -116,16 +118,16 @@ describe('testing the refresh mixin error handling', function () {
     widget.refreshAction(target, SRC);
 
     setTimeout(function () {
-      expect(dispatch.calls.count()).toBe(1);
-      expect(dispatch.calls.mostRecent().args[1].condition).toBe(true);
+      expect(getRefreshMessages().length).toBe(1);
+      expect(getRefreshMessages()[0][1].condition).toBe(true);
 
       // resource is reachable again
       fetchSpy.and.resolveTo();
       widget.refreshAction(target, SRC);
 
       setTimeout(function () {
-        expect(dispatch.calls.count()).toBe(2);
-        const message = dispatch.calls.mostRecent().args[1];
+        expect(getRefreshMessages().length).toBe(2);
+        const message = getRefreshMessages()[1][1];
         // a unique message with a false condition is removed again
         expect(message.topic).toBe('cv.refresh.' + widget.getPath());
         expect(message.condition).toBe(false);
@@ -133,7 +135,7 @@ describe('testing the refresh mixin error handling', function () {
         // further successful refreshes must not touch the message center
         widget.refreshAction(target, SRC);
         setTimeout(function () {
-          expect(dispatch.calls.count()).toBe(2);
+          expect(getRefreshMessages().length).toBe(2);
           done();
         }, 50);
       }, 50);
@@ -146,12 +148,12 @@ describe('testing the refresh mixin error handling', function () {
     widget.refreshAction(target, SRC);
 
     setTimeout(function () {
-      expect(dispatch.calls.count()).toBe(1);
+      expect(getRefreshMessages().length).toBe(1);
 
       widget.dispose();
 
-      expect(dispatch.calls.count()).toBe(2);
-      const message = dispatch.calls.mostRecent().args[1];
+      expect(getRefreshMessages().length).toBe(2);
+      const message = getRefreshMessages()[1][1];
 
       expect(message.unique).toBe(true);
       expect(message.condition).toBe(false);

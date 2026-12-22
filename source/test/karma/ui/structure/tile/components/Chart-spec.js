@@ -1590,7 +1590,6 @@ describe('testing the <cv-chart> component of the tile structure', () => {
   });
 
   describe('testing Data object methods', () => {
-
     it('should set data on data object', async function() {
       const element = this.createTileWidgetWithComponent('cv-chart', {}, '');
       await wait();
