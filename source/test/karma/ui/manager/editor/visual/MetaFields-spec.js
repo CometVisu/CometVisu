@@ -384,7 +384,7 @@ describe('testing the settings of the visu in the visual editor', () => {
     openSetting('cv-loader');
     const { field, widget } = panel.getInput('@src');
     const open_ = spyOn(qx.ui.menu.Menu.prototype, 'open');
-    const button = widget.getChildren()[1].getChildren()[1];
+    const button = widget.getChildren()[2].getChildren()[1];
     await panel._openMediaMenu(field, button);
 
     expect(read.calls.mostRecent().args[0]).toEqual({ path: 'media', recursive: true });

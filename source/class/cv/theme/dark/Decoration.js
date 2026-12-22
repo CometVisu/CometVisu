@@ -37,11 +37,18 @@ qx.Theme.define('cv.theme.dark.Decoration', {
       }
     },
 
-    // groups the settings of one address in the properties of the visual editor
-    'cv-visual-address': {
+    // groups the label, the explanation and the input of a setting in the properties of the visual editor
+    'cv-visual-field': {
       style: {
         backgroundColor: '#2a2a2a',
-        radius: 4,
+        radius: 4
+      }
+    },
+
+    // the same for all settings of one address
+    'cv-visual-address': {
+      include: 'cv-visual-field',
+      style: {
         width: [0, 0, 0, 3],
         color: 'secondary'
       }

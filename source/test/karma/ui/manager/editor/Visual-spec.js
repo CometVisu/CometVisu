@@ -469,7 +469,7 @@ describe('testing the visual editor', () => {
     );
     select('a');
     const input = properties().getInput('cv-address:address:0');
-    const [, second, backend] = input.widget.getChildren()[1].getChildren();
+    const [, second, backend] = input.widget.getChildren()[2].getChildren();
     const values = box => box.getModel().toArray().map(option => option.getValue());
     const prefixes = () => [...new Set(values(second.getChildren()[0]).filter(value => value).map(value => value.split(':')[0]))];
 
@@ -477,13 +477,13 @@ describe('testing the visual editor', () => {
     // it belongs to the address, not to the advanced settings
     expect(backend.isVisible()).toBeTrue();
 
-    expect(properties().getInput('cv-address:address:0').widget.getChildren()[1].getChildren()[2].isVisible()).toBeTrue();
-    expect(values(properties().getInput('cv-address:address:0').widget.getChildren()[1].getChildren()[2])).toEqual(['', 'main', 'oh']);
+    expect(properties().getInput('cv-address:address:0').widget.getChildren()[2].getChildren()[2].isVisible()).toBeTrue();
+    expect(values(properties().getInput('cv-address:address:0').widget.getChildren()[2].getChildren()[2])).toEqual(['', 'main', 'oh']);
 
     properties().fireDataEvent('change', { field: properties().getInput('cv-address:address:0').field, value: { backend: 'oh' } });
 
     expect(node('a').querySelector('cv-address').getAttribute('backend')).toBe('oh');
-    const transforms = properties().getInput('cv-address:address:0').widget.getChildren()[1].getChildren()[1].getChildren()[0];
+    const transforms = properties().getInput('cv-address:address:0').widget.getChildren()[2].getChildren()[1].getChildren()[0];
 
     expect([...new Set(values(transforms).filter(value => value).map(value => value.split(':')[0]))]).toEqual(['OH']);
   });
@@ -492,7 +492,7 @@ describe('testing the visual editor', () => {
     select('a');
     const form = properties().getChildControl('form');
     const parts = id => {
-      const [row, , help] = properties().getInput(id).widget.getChildren();
+      const [row, help] = properties().getInput(id).widget.getChildren();
       return { button: row.getChildren()[1], help };
     };
     const isOpen = id => parts(id).help.getVisibility() === 'visible';
@@ -980,7 +980,7 @@ describe('testing the visual editor', () => {
         properties()
           .getInput('@size')
           // the label and the select box
-          .widget.getChildren()[1]
+          .widget.getChildren()[2]
           .getModel()
           .toArray()
           .map(option => option.getValue());
