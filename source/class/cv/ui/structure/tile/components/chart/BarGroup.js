@@ -113,6 +113,8 @@ qx.Class.define('cv.ui.structure.tile.components.chart.BarGroup', {
         })
         .attr('y', d => this._chart.getYPos(d.index))
         .attr('width', this._xzScale.bandwidth())
+        // drop pending transitions: they pile up while the browser does not paint (e.g. display turned off)
+        .interrupt()
         .transition(transition)
         .attr('height', d => yMin - this._chart.getYPos(d.index));
     }
