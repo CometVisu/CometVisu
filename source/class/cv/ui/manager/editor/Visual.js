@@ -2245,6 +2245,16 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             const element = control.getElement();
             this._changeProperties(element, () => ElementFields.addAddress(element, ev.getData()));
           });
+          control.addListener('moveChild', ev => {
+            const { field, target, position } = ev.getData();
+            if (this._isWriteable() && this.move(field.child.getNode(), target, position)) {
+              // it can be moved further with the keyboard
+              const input = control.getInputs().find(({ field: { child } }) => child === field.child);
+              if (input && input.focusMove) {
+                input.focusMove(position);
+              }
+            }
+          });
           control.addListener('addValue', ev => {
             const element = control.getElement();
             this._changeProperties(element, () => ElementFields.addValue(element, ev.getData()));

@@ -93,6 +93,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /** The user wants to add a value to an element that can have any, data is its name */
     addValue: 'qx.event.type.Data',
 
+    /** The user wants to move a child element, data is a map with the keys field, target and position (before or after) */
+    moveChild: 'qx.event.type.Data',
+
     /** A file that is used by the config has another content now */
     reloadPreview: 'qx.event.type.Event',
 
@@ -605,6 +608,13 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
+     * @return {Map[]} the inputs of all fields that are shown
+     */
+    getInputs() {
+      return Array.from(this.__inputs.values());
+    },
+
+    /**
      * @param id {String} ID of a field
      * @return {Map|undefined}
      */
@@ -877,6 +887,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           break;
         case 'element':
           input = this._createElementInput(field);
+          break;
+        case 'sorting':
+          input = this._createSortingInput(field);
           break;
         case 'attribute':
           input = this._createAttributeInput(field);
@@ -1424,14 +1437,40 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       return hints && hints.transform ? { transform: hints.transform } : {};
     },
 
+    // The entries of a list are sorted automatically
+    _createSortingInput({ id }) {
+      const container = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
+      const label = new qx.ui.basic.Label();
+      label.set({ rich: true, font: 'small' });
+      const button = new qx.ui.form.Button(this.tr('Use own order'));
+      button.addListener('execute', () => this._commit(id, ''));
+      container.add(label);
+      container.add(button);
+      return {
+        widget: container,
+        update: ({ value }) =>
+          label.setValue(this.tr('The entries are sorted automatically by "%1".', qx.bom.String.escape(value))),
+        focus: () => button.focus()
+      };
+    },
+
     // Child element that has no field of its own
     _createElementInput({ id }) {
       const container = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
       const label = new qx.ui.basic.Label();
-      label.setAlignY('middle');
+      label.set({ alignY: 'middle', allowGrowX: true });
       const edit = this._createSmallButton('edit', this.tr('Edit'), () =>
         this.fireDataEvent('edit', this.__inputs.get(id).field)
       );
+      const createMove = (icon, toolTip, key, position) =>
+        this._createSmallButton(icon, toolTip, () => {
+          const { field } = this.__inputs.get(id);
+          if (field[key]) {
+            this.fireDataEvent('moveChild', { field, target: field[key], position });
+          }
+        });
+      const up = createMove('drop-up', this.tr('Move up'), 'previous', 'before');
+      const down = createMove('drop-down', this.tr('Move down'), 'next', 'after');
       const replace = this._createSmallButton('swap_horiz', this.tr('Replace with another widget'), () =>
         this.fireDataEvent('replace', this.__inputs.get(id).field)
       );
@@ -1439,18 +1478,29 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         this.fireDataEvent('remove', this.__inputs.get(id).field)
       );
       container.add(label, { flex: 1 });
+      container.add(up);
+      container.add(down);
       container.add(edit);
       container.add(replace);
       container.add(remove);
       return {
         widget: container,
-        update: ({ value, child, removable, replaceable }) => {
+        update: ({ value, child, removable, replaceable, previous, next }) => {
           label.setValue(value);
+          // both keep their place if there is only one direction
+          up.setVisibility(previous || next ? 'visible' : 'excluded');
+          down.setVisibility(previous || next ? 'visible' : 'excluded');
+          up.setEnabled(!!previous);
+          down.setEnabled(!!next);
           edit.setVisibility(child.isShowEditButton() ? 'visible' : 'excluded');
           replace.setVisibility(replaceable ? 'visible' : 'excluded');
           remove.setVisibility(removable ? 'visible' : 'excluded');
         },
-        focus: () => edit.focus()
+        focus: () => edit.focus(),
+        focusMove: position => {
+          const [button, other] = position === 'before' ? [up, down] : [down, up];
+          (button.isEnabled() ? button : other).focus();
+        }
       };
     },
 

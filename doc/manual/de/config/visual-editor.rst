@@ -235,6 +235,10 @@ Liste, stehen in den Eigenschaften des Elements, zu dem sie gehören, und werden
 hinzufügen“ ergänzt weitere. Der Pfeil neben dem Titel oder :kbd:`Esc` in der Vorschau führt zum umgebenden Element
 zurück.
 
+Gibt es mehrere gleiche Elemente, z.B. mehrere Datenreihen, wird ihre Reihenfolge mit den Pfeilen neben ihrem Namen
+geändert. Die Einträge einer Liste stehen direkt in den Eigenschaften der Liste. Werden sie automatisch sortiert
+(``sort-by``), wird die Sortierung zuerst mit „Eigene Reihenfolge verwenden“ abgeschaltet.
+
 Für einen Eintrag einer Liste (``cv-data``) zeigt das Formular alle Werte, die in der Vorlage der Liste oder in anderen
 Einträgen vorkommen, z.B. ``label`` für den Platzhalter ``${label}``. Weitere Werte werden mit ihrem Namen ergänzt, ein
 geleertes Feld entfernt den Wert. Werte, die in der Vorlage als Adresse dienen, werden wie bei den Widgets über die Lupe
@@ -297,8 +301,6 @@ Einschränkungen
 * Es wird nur die Tile-Struktur unterstützt.
 * Eigene Widgets aus ``cv-meta`` und Custom-Tiles werden angezeigt, verschoben, kopiert und gelöscht, ihr Inhalt wird
   jedoch über „Bearbeiten“ als XML geändert.
-* Die Reihenfolge von Elementen, die in der Vorschau nicht einzeln zu sehen sind, wird im Quelltext des umgebenden
-  Elements geändert.
 * Übersetzungen (``cv-translations``) werden in den Visu-Einstellungen nicht angezeigt.
 * Wird die ID einer Seite geändert, müssen Verweise auf diese Seite selbst angepasst werden.
 * Neue Elemente werden auf Touch-Geräten angetippt, Ziehen aus der Liste der Vorlagen ist dort nicht möglich.
