@@ -147,6 +147,46 @@ describe('testing the settings of the visu in the visual editor', () => {
     expect(editor.getSelected().getName()).toBe('config');
   });
 
+  it('should write every theme that can be selected to the config', async () => {
+    await open(ALL);
+    panel.fireDataEvent('openSetting', root());
+    const find = widget =>
+      widget instanceof cv.ui.manager.form.VirtualSelectBox
+        ? widget
+        : (widget.getChildren ? widget.getChildren() : []).map(find).find(found => !!found);
+    const select = () => find(panel.getInput('@theme').widget);
+    const options = () => select().getModel().toArray().map(option => option.getValue());
+
+    expect(options().sort()).toEqual(['', 'dark', 'light', 'system']);
+    for (const theme of ['dark', 'light', 'system']) {
+      select().setValue(select().getModel().toArray().find(option => option.getValue() === theme));
+
+      expect(root().getAttribute('theme')).toBe(theme);
+      expect(select().getValue().getValue()).toBe(theme);
+    }
+  });
+
+  it('should show the default value as such, as it is not written to the config', async () => {
+    await open(ALL);
+    const boolean = { getDefaultValue: () => 'true' };
+    const field = { attribute: 'x', element: { getSchemaElement: () => ({ getAllowedAttributes: () => ({ x: boolean }) }) } };
+    const options = [
+      { label: 'Default', value: '' },
+      { label: 'Yes', value: 'true' },
+      { label: 'No', value: 'false' }
+    ];
+    const merged = panel._mergeDefaultOption(field, options);
+
+    expect(merged.value).toBe('true');
+    expect(merged.options.map(({ label, value }) => [`${label}`, value])).toEqual([
+      ['Default (Yes)', ''],
+      ['No', 'false']
+    ]);
+    boolean.getDefaultValue = () => null;
+
+    expect(panel._mergeDefaultOption(field, options)).toEqual({ options, value: null });
+  });
+
   it('should create the section for the settings when it does not exist', async () => {
     await open('<!-- a comment -->');
     editor.showSettings();

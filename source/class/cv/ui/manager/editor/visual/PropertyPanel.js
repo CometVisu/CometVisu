@@ -1428,8 +1428,33 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       } else {
         return this._createTextInput(field);
       }
-      const { widget, update, focus } = this._createSelect(options, value => this._commit(id, value));
-      return { widget, focus, update: ({ value }) => update(value) };
+      const defaultValue = this._mergeDefaultOption(field, options);
+      const { widget, update, focus } = this._createSelect(defaultValue.options, value => this._commit(id, value));
+      return { widget, focus, update: ({ value }) => update(value === defaultValue.value ? '' : value) };
+    },
+
+    /**
+     * A default value is not written to the config, it is the same as no value. Therefore it must not be another option, the
+     * selection would seem to be lost otherwise.
+     * @param field {Map}
+     * @param options {Map[]}
+     * @return {Map} options, and the default value if there is one that can be selected
+     */
+    _mergeDefaultOption({ element, attribute }, options) {
+      const definition = element.getSchemaElement().getAllowedAttributes()[attribute];
+      const value = definition && definition.getDefaultValue();
+      const defaultOption = value && options.find(option => option.value === value);
+      if (!defaultOption || !options.some(option => option.value === '')) {
+        return { options, value: null };
+      }
+      return {
+        options: options
+          .filter(option => option !== defaultOption)
+          .map(option =>
+            option.value === '' ? { value: '', label: this.tr('Default (%1)', '' + defaultOption.label) } : option
+          ),
+        value
+      };
     },
 
     /**

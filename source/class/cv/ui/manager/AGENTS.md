@@ -180,6 +180,8 @@ they are used, because the language might have changed since then (`ElementField
 - Shortcuts of the manager do not work in the preview, they have to be added to `TileCanvas.CTRL_KEYS` as well.
 - The simulated backend (demo configs) also fakes the requests of the manager, no file can be opened there from the running
   visu. Open the manager directly with `manager=1` instead.
+- `XmlElement.setAttribute` removes an attribute that gets the default value of the schema. Only declare a `default` there if
+  it really is the same as no value, and show it as "Default (…)" in a selection (`PropertyPanel._mergeDefaultOption`).
 - Qooxdoo releases a captured pointer when the window gets the focus. Dragging in the manager has to call `window.focus()`
   first, because the iframe of the preview has the focus after a click in it (`SplitPane`).
 - The toolbar must not need more space than the window, or it moves the form out of it. New buttons with a label have to
