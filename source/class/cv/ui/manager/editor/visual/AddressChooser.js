@@ -27,13 +27,30 @@ qx.Class.define('cv.ui.manager.editor.visual.AddressChooser', {
 
   /*
   ***********************************************
+    PROPERTIES
+  ***********************************************
+  */
+  properties: {
+    /**
+     * Client of the backend that is asked for its addresses, the default backend of the manager is used without it.
+     * It might come from the window of the preview, so its class cannot be checked.
+     */
+    client: {
+      check: 'Object',
+      nullable: true,
+      init: null
+    }
+  },
+
+  /*
+  ***********************************************
     MEMBERS
   ***********************************************
   */
   members: {
     // overridden
     async _loadItems() {
-      const { data } = cv.ui.manager.editor.data.Provider.get('address@#text');
+      const { data } = cv.ui.manager.editor.data.Provider.get('address@#text', this.getClient());
       const options = (await data) || [];
       const groups = Array.isArray(options) ? { '': options } : options;
       const items = [];

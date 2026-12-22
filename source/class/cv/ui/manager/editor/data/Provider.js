@@ -265,21 +265,18 @@ qx.Class.define('cv.ui.manager.editor.data.Provider', {
       );
     },
 
-    __getFromUrl(url, converter, converterContext, cache) {
+    __getFromUrl(url, client, converter, cache) {
       let cached = cache ? this._getFromCache(url) : null;
       if (cached) {
         if (converter) {
-          cached = converter.call(converterContext || this, cached);
+          cached = converter.call(client, cached);
         }
         return Promise.resolve(cached);
       }
       return new Promise(
         function (resolve, reject) {
           const xhr = new qx.io.request.Xhr(url);
-          const client = cv.io.BackendConnections.getClient();
-          if (client) {
-            client.authorize(xhr);
-          }
+          client.authorize(xhr);
           xhr.set({
             accept: 'application/json'
           });
@@ -290,25 +287,33 @@ qx.Class.define('cv.ui.manager.editor.data.Provider', {
               this._addToCache(url, data);
             }
             if (converter) {
-              data = converter.call(converterContext || this, data);
+              data = converter.call(client, data);
             }
             resolve(data);
           });
-          xhr.addListener('statusError', reject, this);
+          // also fired when there is no answer at all, or none that can be read
+          xhr.addListener('fail', () => reject(new Error(`request failed: ${url} (${xhr.getStatus()})`)));
           xhr.send();
         }.bind(this)
       );
     },
 
+    /**
+     * @param format {String} 'dp' or 'monaco'
+     * @param config {Map?}
+     * @param backend {String|cv.io.IClient?} name of the backend, or its client if that one is not known by the manager
+     * @return {Promise<Map|Map[]>}
+     */
     getAddresses(format, config, backend) {
-      const client = cv.io.BackendConnections.getClient(backend);
+      const client =
+        backend && typeof backend === 'object' ? backend : cv.io.BackendConnections.getClient(backend);
       if (!config) {
         config = { cache: true };
       }
       if (client && client.hasProvider('addresses')) {
         const url = client.getProviderUrl('addresses');
         if (url) {
-          return this.__getFromUrl(url, client.getProviderConvertFunction('addresses', format), client, config.cache);
+          return this.__getFromUrl(url, client, client.getProviderConvertFunction('addresses', format), config.cache);
         }
         return client.getProviderData('addresses', format);
       } 
@@ -331,8 +336,8 @@ qx.Class.define('cv.ui.manager.editor.data.Provider', {
       if (client && client.hasProvider('rrd')) {
         return this.__getFromUrl(
           client.getProviderUrl('rrd'),
-          client.getProviderConvertFunction('rrd', format),
           client,
+          client.getProviderConvertFunction('rrd', format),
           config.cache
         );
       }

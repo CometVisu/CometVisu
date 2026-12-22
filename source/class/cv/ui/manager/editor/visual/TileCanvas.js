@@ -1901,6 +1901,17 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
+     * Only the preview knows the backends of the edited config, the manager might have been opened with another one
+     * @param name {String?} name of the backend, empty for the default one
+     * @return {cv.io.IClient|null}
+     */
+    getClient(name) {
+      const win = this.getWindow();
+      const connections = win && win.cv && win.cv.io && win.cv.io.BackendConnections;
+      return (connections && connections.getClient(name)) || null;
+    },
+
+    /**
      * All values have to pass this canvas before they are sent to a backend
      * @param win {Window} window of the visu
      */

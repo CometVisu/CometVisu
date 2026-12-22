@@ -492,6 +492,24 @@ describe('testing the visual editor', () => {
     expect([...new Set(values(transforms).filter(value => value).map(value => value.split(':')[0]))]).toEqual(['OH']);
   });
 
+  it('should ask the backend an address belongs to for its addresses', () => {
+    // the preview knows the backends of the edited config
+    const clients = { '': {}, oh: {} };
+    const getClient = spyOn(editor.getChildControl('canvas'), 'getClient').and.callFake(name => clients[name]);
+    select('a');
+    const chooser = properties().getChildControl('address-chooser');
+    spyOn(chooser, 'open');
+    const id = 'cv-address:address:0';
+    properties()._openChooser('address-chooser', id, null);
+
+    expect(getClient).toHaveBeenCalledWith('');
+    expect(chooser.getClient()).toBe(clients['']);
+    properties().fireDataEvent('change', { field: properties().getInput(id).field, value: { backend: 'oh' } });
+    properties()._openChooser('address-chooser', id, null);
+
+    expect(chooser.getClient()).toBe(clients.oh);
+  });
+
   it('should show the explanations of the fields', () => {
     select('a');
     const form = properties().getChildControl('form');

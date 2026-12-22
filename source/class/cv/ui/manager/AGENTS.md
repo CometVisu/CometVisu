@@ -195,6 +195,9 @@ they are used, because the language might have changed since then (`ElementField
   be added to `Visual._updateToolbar`.
 - The appearance of a child control is found by its path (`visual-editor/body/splitter`), the `appearance` of its own class
   is ignored. The splitter of the theme has no width, without its own appearance it cannot be dragged.
+- The manager itself does not know the backends of the edited config when it was opened directly (`manager=1`) or with
+  another config, it only has the default one of the server. Ask `TileCanvas.getClient`, it returns the client of the
+  preview including URL and credentials.
 - While the source code of an element is invalid, nothing else can be selected. Wrap changes of the selection that are
   caused by the user in `_whenSourceApplied`.
 
