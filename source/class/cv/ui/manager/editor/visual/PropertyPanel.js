@@ -789,26 +789,23 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       }
       const container = new qx.ui.container.Composite(new qx.ui.layout.VBox(2));
       input.updateHelp = () => {};
-      const help = field.label ? this._addLabel(container, field, input) : null;
+      if (field.label) {
+        this._addLabel(container, field, input);
+        // shows what belongs together, addresses consist of several inputs and are marked additionally
+        const decorator = field.type === 'address' ? 'cv-visual-address' : 'cv-visual-field';
+        container.set({ decorator, padding: [6, 8, 8, 10] });
+      }
       container.add(input.widget);
-      if (help) {
-        container.add(help);
-      }
-      if (field.type === 'address') {
-        // everything inside belongs to this address
-        container.set({ decorator: 'cv-visual-address', padding: [6, 8, 8, 10] });
-      }
       container.setEnabled(editable);
       input.widget = container;
       return input;
     },
 
     /**
-     * Add the label of a field, with a button that shows its explanation
+     * Add the label of a field, with a button that shows its explanation directly below of it
      * @param container {qx.ui.container.Composite}
      * @param field {Map}
      * @param input {Map} gets the method updateHelp
-     * @return {qx.ui.basic.Label} the explanation, it is shown below the field
      */
     _addLabel(container, { id, label: text, type }, input) {
       const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
@@ -816,7 +813,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       label.set({ alignY: 'middle', font: type === 'address' ? 'bold' : 'default' });
       row.add(label);
       const help = this._createHelpLabel('');
-      help.set({ marginTop: 4, opacity: 0.85 });
+      help.set({ marginBottom: 4, opacity: 0.85 });
       const button = this._createSmallButton('help', null, () => {
         if (!this.__openHelp.delete(id)) {
           this.__openHelp.add(id);
@@ -836,12 +833,12 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       button.getContentElement().setAttribute('aria-label', '' + this.tr('Explain this setting'));
       row.add(button);
       container.add(row);
+      container.add(help);
       input.updateHelp = ({ help: html }) => {
         help.setValue(html || '');
         button.setVisibility(html ? 'visible' : 'excluded');
         showHelp();
       };
-      return help;
     },
 
     _createHelpLabel(html) {
