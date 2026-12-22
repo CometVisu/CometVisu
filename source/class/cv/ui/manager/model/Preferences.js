@@ -41,7 +41,7 @@ qx.Class.define('cv.ui.manager.model.Preferences', {
   */
   properties: {
     defaultConfigEditor: {
-      check: ['source', 'xml'],
+      check: ['source', 'xml', 'visual'],
       init: 'source',
       event: 'changeDefaultConfigEditor',
       apply: '_savePreferences'

@@ -11,8 +11,9 @@ Widgets, groups and pages are selected, moved, copied and deleted in the preview
 are shown in an area next to the preview. Knowledge of the :ref:`XML syntax <xml-format>` is not required.
 
 The editor is opened in the :ref:`manager <manager>` with "Open with..." → "Visual editor" in the context menu of a
-configuration file. Configurations of the pure structure are edited with the :ref:`graphical editor <editor>` or the
-text editor.
+configuration file. With "Preferences" → "Use visual editor" it becomes the default editor for configuration files.
+Configurations of the pure structure are edited with the :ref:`graphical editor <editor>` or the text editor, the
+visual editor offers the button "Open with Xml-editor" for them.
 
 .. figure:: _static/visual-editor.webp
     :alt: Visual editor with a selected switch and its settings

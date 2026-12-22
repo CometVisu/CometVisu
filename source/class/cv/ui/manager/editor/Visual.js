@@ -38,6 +38,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     this._handledActions = ['save', 'undo', 'redo', 'cut', 'copy', 'paste'];
     this._createChildControl('toolbar');
     this._createChildControl('message');
+    this._createChildControl('open-with');
     this._createChildControl('body');
   },
 
@@ -193,11 +194,17 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const doc = qx.xml.Document.fromString(value);
       const rootElement = doc.documentElement;
       if (doc.getElementsByTagName('parsererror').length > 0) {
-        this._showMessage(this.tr('This configuration cannot be read. Please fix it in the text editor first.'));
+        this._showMessage(
+          this.tr('This configuration cannot be read. Please fix it in the text editor first.'),
+          cv.ui.manager.editor.Source
+        );
         return;
       }
       if (rootElement.nodeName !== 'config') {
-        this._showMessage(this.tr('The visual editor only supports configurations for the tile structure.'));
+        this._showMessage(
+          this.tr('The visual editor only supports configurations for the tile structure.'),
+          cv.ui.manager.editor.Tree
+        );
         return;
       }
       this._workerWrapper.open(file, value, null, { validate: false, initialValidation: true, modified: false });
@@ -1614,13 +1621,29 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         : element.getDisplayName();
     },
 
-    _showMessage(message) {
+    /**
+     * @param message {String}
+     * @param editor {Class?} editor the file can be opened with instead, e.g. if this is the default editor
+     */
+    _showMessage(message, editor) {
       this.getChildControl('message').set({ value: message, visibility: 'visible' });
+      const button = this.getChildControl('open-with');
+      if (editor) {
+        button.set({
+          label: this.tr('Open with %1', editor.TITLE.translate()),
+          icon: editor.ICON || null,
+          visibility: 'visible'
+        });
+        button.setUserData('handlerId', editor.classname);
+      } else {
+        button.exclude();
+      }
       this.getChildControl('body').exclude();
     },
 
     _onCanvasReady() {
       this.getChildControl('message').exclude();
+      this.getChildControl('open-with').exclude();
       const pages = this.getChildControl('pages');
       pages.setEnabled(true);
       this.getChildControl('page-menu-button').setEnabled(true);
@@ -1746,6 +1769,18 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         case 'message':
           control = new qx.ui.basic.Label();
           control.set({ rich: true, padding: 20, visibility: 'excluded' });
+          this._add(control);
+          break;
+
+        case 'open-with':
+          control = new qx.ui.form.Button();
+          control.set({ marginLeft: 20, allowGrowX: false, visibility: 'excluded' });
+          control.addListener('execute', () =>
+            qx.event.message.Bus.dispatchByName('cv.manager.openWith', {
+              file: this.getFile(),
+              handler: control.getUserData('handlerId')
+            })
+          );
           this._add(control);
           break;
 
