@@ -1048,8 +1048,8 @@
 
   <xsd:complexType name="cv-dynamic">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Shows other parts of the visu depending on a value, e.g. the group of the room that is currently used. What is shown for which value is defined by its ``cv-ref`` elements.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Zeigt abhängig von einem Wert andere Teile der Visu, z.B. die Gruppe des Raums, der gerade benutzt wird. Was bei welchem Wert erscheint, legen die enthaltenen ``cv-ref``-Elemente fest.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Shows other parts of the visu depending on a value, e.g. the group of the room that is currently used. For every value it is defined what is shown. That is a copy, its content is edited in the original.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt abhängig von einem Wert andere Teile der Visu, z.B. die Gruppe des Raums, der gerade benutzt wird. Für jeden Wert wird festgelegt, was erscheint. Das ist eine Kopie, ihr Inhalt wird im Original bearbeitet.</xsd:documentation>
     </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
@@ -3373,28 +3373,32 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-ref">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Defines what is shown for one value of the address.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Legt fest, was bei einem Wert der Adresse angezeigt wird.</xsd:documentation>
+    </xsd:annotation>
     <xsd:attribute name="selector" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">CSS-Selector that references the element that should be shown here.</xsd:documentation>
-        <xsd:documentation xml:lang="de">CSS-Selector der das Element referenziert, welches hier angezeigt werden soll.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Element that is shown here, defined by a CSS selector.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Element, das hier angezeigt wird, festgelegt durch einen CSS-Selektor.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="when" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Show this element, when the related address has this state.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Zeige dieses Element an, wenn die zugehörige Adresse diesen Wert hat.</xsd:documentation>
+        <xsd:documentation xml:lang="en">The content is shown when the address has this value.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Der Inhalt wird angezeigt, wenn die Adresse diesen Wert hat.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="modify-selector" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">CSS-selector to select an element inside the copied element.</xsd:documentation>
-        <xsd:documentation xml:lang="de">CSS-Selector mit dem, innerhalb des zu kopierenden Elements, ein Kind-Element ausgewählt wird.</xsd:documentation>
+        <xsd:documentation xml:lang="en">CSS selector for the element inside of the copy whose attribute is changed. Without it, the copy itself is changed.</xsd:documentation>
+        <xsd:documentation xml:lang="de">CSS-Selektor für das Element in der Kopie, dessen Attribut geändert wird. Ohne ihn wird die Kopie selbst geändert.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="modify-attribute" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Changes the  value of an attribute if the element selected via ``modify-selector``. Combination of "attributeName:value".</xsd:documentation>
-        <xsd:documentation xml:lang="de">Verändert den Wert eines Attributes in dem vom ``modify-selector`` ausgewählten Elements. Setze sich zusammen aus "attributName:Wert".</xsd:documentation>
+        <xsd:documentation xml:lang="en">Changes an attribute of the copy, written as name and value. ``open:true`` shows a group that is closed in the original with its content.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Ändert ein Attribut der Kopie, geschrieben als Name und Wert. Mit ``open:true`` wird eine im Original geschlossene Gruppe mit ihrem Inhalt angezeigt.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:complexType>

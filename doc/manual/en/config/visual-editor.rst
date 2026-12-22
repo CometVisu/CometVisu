@@ -99,6 +99,13 @@ In a widget pair (``cv-widget-pair``) the first click selects the pair, a second
 their own, because a widget pair always contains exactly two widgets. "Replace..." exchanges a widget for another kind
 of widget, e.g. a switch for a status display.
 
+Dynamic content (:ref:`cv-dynamic <tile-dynamic>`) shows copies of other groups. A click on them selects the dynamic
+content. Its properties define which group is shown for which value. "Edit the original" leads to the group that is
+copied. If nothing is shown for the current value, the preview contains a placeholder.
+
+Elements that are currently hidden by the value of an address are shown half transparent in the preview, so that they can
+still be selected.
+
 The size of a widget is changed with the handle at its lower right corner. While dragging, the widget snaps to the next
 allowed size, e.g. ``2x1``. The same sizes can also be chosen in the properties under "Advanced". In a widget pair only sizes up to one
 row high are allowed, because the two widgets are shown below each other.

@@ -952,6 +952,25 @@ describe('testing the visual editor', () => {
     }
   });
 
+  it('should lead from the copy in a cv-dynamic to the original', () => {
+    const doc = node('g2').ownerDocument;
+    const dynamic = doc.createElement('cv-dynamic');
+    dynamic.innerHTML = '<cv-ref id="r" when="1" selector="#g1"/><cv-ref id="r2" when="2" selector="#g1 > *"/>';
+    node('g2').appendChild(dynamic);
+    editor._getXmlElement(node('g2')).load(true);
+    const ref = new cv.ui.manager.model.XmlElement(
+      node('r'),
+      schema.getElementNode('config').getSchemaElementForElementName('main')
+    );
+
+    expect(editor._getHint({ getName: () => 'cv-ref', getNode: () => node('r2') })).toBeNull();
+    expect(editor._getHint(ref).action).toBe('original');
+    editor._onHintAction('original', ref);
+
+    expect(editor.getSelected().getNode()).toBe(node('g1'));
+    ref.dispose();
+  });
+
   describe('switching between the visu and the editor', () => {
     it('should show the requested page', () => {
       editor.showPage('sub');

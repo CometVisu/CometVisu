@@ -187,6 +187,16 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       cv-popup[data-cv-src]:not(:has(> [data-cv-src])) { min-height: 160px; }
       cv-value[data-cv-src] { min-width: 16px; min-height: 16px; }
       cv-value[data-cv-src] label.value:empty::before { content: '–'; }
+      :is(h1, h2, h3, h4, p, label)[data-cv-src]:empty {
+        min-width: 80px; min-height: 24px; outline: 1px dashed #888; outline-offset: -2px;
+      }
+      cv-dynamic[data-cv-src]:not(:has(> cv-ref[active] > *)) {
+        display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 60px;
+        padding: 8px; color: #999; font: 14px sans-serif; outline: 1px dashed #888; outline-offset: -4px;
+      }
+      cv-dynamic[data-cv-src]:not(:has(> cv-ref[active] > *))::before { content: var(--visual-editor-dynamic); }
+      cv-dynamic[data-cv-hidden]:not(:has(> cv-ref[active] > *)) { opacity: 0.8 !important; }
+      [data-cv-hidden]:not(cv-dynamic), cv-dynamic[data-cv-hidden] > cv-ref > * { opacity: 0.4 !important; }
     `,
 
     // the entries of a menu with the pages of the visu, those without a link only open their sub menu
@@ -424,7 +434,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
             this._toggleGroup(parent, true);
           }
         }
-        element.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        (this._getShownContent(element)[0] || element).scrollIntoView({ block: 'nearest', behavior: 'instant' });
         this._schedulePaint();
       }
     },
@@ -730,6 +740,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       doc.addEventListener('contextmenu', ev => this._onWidgetContextMenu(ev), true);
       doc.addEventListener('sendState', ev => this._onSendState(ev), true);
       this._interceptWrites(doc.defaultView);
+      this._interceptVisibility(doc.defaultView);
       doc.defaultView.addEventListener('resize', repaint);
       // an observer of this window reports errors ("ResizeObserver loop completed...") for elements inside of the iframe
       this.__resizeObserver = new doc.defaultView.ResizeObserver(repaint);
@@ -741,7 +752,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this.__styleObserver.observe(doc.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
 
       const documentStyle = doc.createElement('style');
-      documentStyle.textContent = cv.ui.manager.editor.visual.TileCanvas.DOCUMENT_STYLE;
+      const dynamicText = this.tr('Dynamic content: nothing is shown for the current value');
+      documentStyle.textContent =
+        `cv-dynamic { --visual-editor-dynamic: ${JSON.stringify('' + dynamicText)}; }` +
+        cv.ui.manager.editor.visual.TileCanvas.DOCUMENT_STYLE;
       doc.head.appendChild(documentStyle);
 
       // outside of the body, because everything in there is inert
@@ -900,7 +914,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         if (!child.hasAttribute(SourceMap.ATTRIBUTE) || ['cv-page', 'cv-popup'].includes(child.localName)) {
           return false;
         }
-        const rect = child.getBoundingClientRect();
+        const rect = this._getRect(child);
         return (
           (rect.width > 0 && rect.height > 0) || (this._isWrapper(child) && this._getEditableChildren(child).length > 0)
         );
@@ -919,8 +933,37 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     _contains(element, x, y) {
-      const rect = element.getBoundingClientRect();
-      return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+      const content = this._getShownContent(element);
+      return (content.length > 0 ? content : [element])
+        .map(elem => elem.getBoundingClientRect())
+        .some(rect => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom);
+    },
+
+    /**
+     * A cv-dynamic has no box of its own, only the copies of other elements it shows are visible
+     * @param element {HTMLElement}
+     * @return {HTMLElement[]} the visible copies, empty for all other elements
+     */
+    _getShownContent(element) {
+      return element.localName === 'cv-dynamic'
+        ? Array.from(element.querySelectorAll(':scope > cv-ref[active] > *')).filter(child => child.getClientRects().length > 0)
+        : [];
+    },
+
+    /**
+     * @param element {HTMLElement}
+     * @return {DOMRect} the area in which the element is visible
+     */
+    _getRect(element) {
+      const rects = this._getShownContent(element).map(child => child.getBoundingClientRect());
+      if (rects.length === 0) {
+        return element.getBoundingClientRect();
+      }
+      const left = Math.min(...rects.map(rect => rect.left));
+      const top = Math.min(...rects.map(rect => rect.top));
+      const right = Math.max(...rects.map(rect => rect.right));
+      const bottom = Math.max(...rects.map(rect => rect.bottom));
+      return new DOMRect(left, top, right - left, bottom - top);
     },
 
     /**
@@ -991,14 +1034,16 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       return this._getEntries(list).find(entry => this._contains(entry, x, y)) || null;
     },
 
-    // Lists create the elements of their entries some time after they have been rendered, and again with every change
+    // Lists create the elements of their entries some time after they have been rendered, and again with every change. The
+    // content of a cv-dynamic changes with its value.
     _observeEntries() {
       if (this.__entriesObserver) {
         this.__entriesObserver.disconnect();
         this.__entriesObserver = null;
       }
       const isEntry = !!this._selected && cv.ui.manager.editor.visual.SourceMap.isEntry(this._selected);
-      const list = isEntry ? this._findRendered(this._selected.parentNode.parentNode) : null;
+      const isDynamic = !!this._selected && this._selected.nodeName === 'cv-dynamic';
+      const list = isEntry || isDynamic ? this._findRendered(isEntry ? this._selected.parentNode.parentNode : this._selected) : null;
       if (list) {
         this.__entriesObserver = new (this.getWindow().MutationObserver)(() => {
           this._updateOperation();
@@ -1060,7 +1105,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         if (!child) {
           return this._findNearest(container, children.filter(child => child !== dragged), x, y);
         }
-        const rect = child.getBoundingClientRect();
+        const rect = this._getRect(child);
         // the widgets of a widget pair can only change their places with each other
         const isComposed = SourceMap.isComposed(child);
         if (SourceMap.isSummary(child)) {
@@ -1116,7 +1161,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       let nearest = null;
       let distance = Number.POSITIVE_INFINITY;
       for (const child of children) {
-        const rect = child.getBoundingClientRect();
+        const rect = this._getRect(child);
         const dx = Math.max(rect.left - x, 0, x - rect.right);
         const dy = Math.max(rect.top - y, 0, y - rect.bottom);
         if (Math.hypot(dx, dy) < distance) {
@@ -1139,7 +1184,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      * @return {Map} map with the keys element, position and horizontal
      */
     _getSide(container, element, x, y) {
-      const rect = element.getBoundingClientRect();
+      const rect = this._getRect(element);
       const horizontal = rect.width < container.getBoundingClientRect().width * 0.7;
       let before;
       if (y > rect.bottom) {
@@ -1612,7 +1657,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      */
     _isOperable(element) {
       const { SourceMap, TileCanvas } = cv.ui.manager.editor.visual;
-      if (!element || element.localName === 'cv-page' || SourceMap.hasEditableChildren(element)) {
+      // the content of a cv-dynamic is operated where it comes from
+      if (!element || ['cv-page', 'cv-dynamic'].includes(element.localName) || SourceMap.hasEditableChildren(element)) {
         return false;
       }
       if (SourceMap.getEntries(this._getNode(element)).length > 0) {
@@ -1785,6 +1831,51 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
           ev.preventDefault();
         } else {
           this._onContextMenu(ev);
+        }
+      }
+    },
+
+    /**
+     * Elements can be hidden by the value of an address (target show-exclude or show-hide). They are still shown here,
+     * nobody could select them otherwise.
+     * @param win {Window}
+     */
+    _interceptVisibility(win) {
+      const tile = win.cv.ui && win.cv.ui.structure && win.cv.ui.structure.tile;
+      if (!tile) {
+        return;
+      }
+      const { ATTRIBUTE } = cv.ui.manager.editor.visual.SourceMap;
+      const repaint = () => this._schedulePaint();
+      const getTarget = component => {
+        const element = component._element;
+        const target = element && component.isWidget() ? element.parentElement : element;
+        return target && target.hasAttribute(ATTRIBUTE) ? target : null;
+      };
+      const mark = (target, value) => {
+        target.toggleAttribute('data-cv-hidden', value === 'hidden' || value === 'excluded');
+        repaint();
+      };
+      // pages have their own implementation, they are hidden until they are opened
+      const { prototype } = tile.components.AbstractComponent;
+      const applyVisibility = prototype._applyVisibility;
+      prototype._applyVisibility = function (value, old) {
+        const target = getTarget(this);
+        if (target) {
+          mark(target, value);
+        } else {
+          applyVisibility.call(this, value, old);
+        }
+      };
+      // some have already been hidden
+      for (const { _instance: component } of win.document.querySelectorAll(`[${ATTRIBUTE}]:not(cv-page), [${ATTRIBUTE}] > cv-tile`)) {
+        if (component && component.getVisibility && ['hidden', 'excluded'].includes(component.getVisibility())) {
+          const target = getTarget(component);
+          if (target) {
+            target.style.removeProperty('display');
+            target.style.removeProperty('opacity');
+            mark(target, component.getVisibility());
+          }
         }
       }
     },
@@ -2031,7 +2122,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
 
     _paintBox(name, element) {
       const style = this._boxes[name].style;
-      const rect = element && element.getBoundingClientRect();
+      const rect = element && this._getRect(element);
       if (rect && rect.width > 0 && rect.height > 0) {
         this._place(style, rect.left, rect.top, rect.width, rect.height);
       } else {
@@ -2047,7 +2138,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         return;
       }
       indicator.classList.toggle('inside', target.position === 'inside');
-      const rect = target.element.getBoundingClientRect();
+      const rect = this._getRect(target.element);
       if (target.position === 'inside') {
         this._place(indicator.style, rect.left, rect.top, rect.width, rect.height);
       } else if (target.horizontal) {

@@ -106,6 +106,14 @@ Widgets darin. Mit :kbd:`Esc` wird wieder das Paar ausgewählt. Die beiden Widge
 aber nicht einzeln gelöscht oder kopiert werden, da ein Widget-Paar immer genau zwei Widgets enthält. Mit „Ersetzen…“
 wird ein Widget gegen eine andere Art von Widget ausgetauscht, z.B. ein Schalter gegen eine Statusanzeige.
 
+Ein dynamischer Inhalt (:ref:`cv-dynamic <tile-dynamic>`) zeigt Kopien anderer Gruppen. Ein Klick darauf wählt den
+dynamischen Inhalt aus. In seinen Eigenschaften wird festgelegt, welche Gruppe bei welchem Wert erscheint. Mit „Original
+bearbeiten“ geht es zu der Gruppe, von der die Kopie stammt. Wird für den aktuellen Wert nichts angezeigt, steht in der
+Vorschau ein Platzhalter.
+
+Elemente, die durch den Wert einer Adresse gerade ausgeblendet sind, werden in der Vorschau halb durchsichtig angezeigt,
+damit sie trotzdem ausgewählt werden können.
+
 Die Größe eines Widgets wird mit dem Anfasser an seiner rechten unteren Ecke geändert. Beim Ziehen springt das Widget
 auf die nächste erlaubte Größe, z.B. ``2x1``. Dieselben Größen stehen auch in den Eigenschaften unter „Erweitert“ zur Auswahl. In einem
 Widget-Paar sind nur Größen bis zu einer Zeile Höhe erlaubt, da die beiden Widgets untereinander stehen.

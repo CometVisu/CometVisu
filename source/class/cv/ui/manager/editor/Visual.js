@@ -1140,6 +1140,16 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           action: 'create'
         };
       }
+      if (element.getName() === 'cv-ref') {
+        return cv.ui.manager.editor.visual.ElementFields.getReferencedGroup(element.getNode())
+          ? {
+              message: '' + this.tr('A copy of this group is shown. Its content is edited in the original.'),
+              label: '' + this.tr('Edit the original'),
+              action: 'original',
+              icon: 'edit'
+            }
+          : null;
+      }
       if (element.getName() !== 'cv-page') {
         return null;
       }
@@ -1152,6 +1162,28 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         Object.assign(hint, { label: '' + this.tr('Add menu'), action: 'menu' });
       }
       return hint;
+    },
+
+    /**
+     * @param action {String} see {@link #_getHint}
+     * @param element {cv.ui.manager.model.XmlElement} element with this hint
+     */
+    _onHintAction(action, element) {
+      switch (action) {
+        case 'create':
+          this.create();
+          break;
+        case 'menu':
+          this.addMenu();
+          break;
+        case 'original': {
+          const group = cv.ui.manager.editor.visual.ElementFields.getReferencedGroup(element.getNode());
+          if (group) {
+            this._whenSourceApplied(() => this._openElement(this._getXmlElement(group)));
+          }
+          break;
+        }
+      }
     },
 
     /**
@@ -2594,7 +2626,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           });
           control.setHintProvider(this._getHint.bind(this));
           control.setWidth(cv.ui.manager.model.Preferences.getInstance().getVisualEditorPropertiesWidth());
-          control.addListener('hintAction', ev => (ev.getData() === 'create' ? this.create() : this.addMenu()));
+          control.addListener('hintAction', ev => this._onHintAction(ev.getData(), control.getElement()));
           control.addListener('editReference', ev => {
             const { field, isNew } = ev.getData();
             this.editReference(field.element, field.name, isNew);

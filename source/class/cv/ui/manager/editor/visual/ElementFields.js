@@ -61,7 +61,8 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
     // the same for elements whose most important attributes are not in that list
     ELEMENT_ATTRIBUTES: {
       'cv-menu': ['model', 'appearance', 'show-labels', 'depth'],
-      'cv-menu-item': ['name', 'icon', 'action']
+      'cv-menu-item': ['name', 'icon', 'action'],
+      'cv-ref': ['when', 'selector']
     },
 
     // the slot is set by the editor, and translations are only used by the demo config
@@ -333,6 +334,12 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
     ELEMENT_ATTRIBUTE_LABELS: {
       'cv-web': {
         src: qx.locale.Manager.tr('Web address')
+      },
+      'cv-ref': {
+        when: qx.locale.Manager.tr('Shown for the value'),
+        selector: qx.locale.Manager.tr('What is shown'),
+        'modify-attribute': qx.locale.Manager.tr('Change an attribute of the copy'),
+        'modify-selector': qx.locale.Manager.tr('Element in the copy that is changed')
       }
     },
 
@@ -1184,8 +1191,10 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           // a group is also open with the value "false"
           value = element.getNode().hasAttribute(name) ? 'true' : '';
         }
+        const isReference = element.getName() === 'cv-ref' && name === 'selector';
         return {
           id: '@' + name,
+          options: isReference ? this._getReferenceOptions(element.getNode()) : undefined,
           type: name === 'icon' ? 'icon' : 'attribute',
           section: general.includes(name) ? 'general' : 'advanced',
           label: allLabels[name] ? this.translate(allLabels[name]) : name,
@@ -1199,6 +1208,81 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           attribute: attributes[name]
         };
       });
+    },
+
+    /**
+     * @param node {Element} a cv-ref in the config
+     * @return {Element|null} the group it shows, null if it shows anything else
+     */
+    getReferencedGroup(node) {
+      const main = node.closest('main');
+      const selector = node.getAttribute('selector');
+      if (!main || !selector) {
+        return null;
+      }
+      try {
+        const found = Array.from(node.ownerDocument.querySelectorAll(selector)).filter(element => main.contains(element));
+        return found.length === 1 && found[0].nodeName === 'cv-group' ? found[0] : null;
+      } catch (e) {
+        // not a valid selector
+        return null;
+      }
+    },
+
+    /**
+     * @param node {Element} group in the config
+     * @return {String} its name and the names of the page and the groups around it
+     */
+    getPathTitle(node) {
+      const { ElementNames } = cv.ui.manager.editor.visual;
+      const path = [];
+      for (let next = node; next && ['cv-group', 'cv-page'].includes(next.nodeName); next = next.parentNode) {
+        path.unshift(ElementNames.getOwnTitle(next) || ElementNames.getTypeName(next.nodeName));
+        if (next.nodeName === 'cv-page') {
+          break;
+        }
+      }
+      return path.join(' › ');
+    },
+
+    /**
+     * @param node {Element} page or group in the config
+     * @return {String} CSS selector that only finds this element
+     */
+    getSelector(node) {
+      const quote = value => `"${value.replace(/["\\]/g, '\\$&')}"`;
+      const id = node.getAttribute('id');
+      if (id) {
+        return /^[a-z][\w-]*$/i.test(id) ? '#' + id : `[id=${quote(id)}]`;
+      }
+      if (node.nodeName === 'main') {
+        return 'main';
+      }
+      const parent = node.parentNode;
+      const siblings = Array.from(parent.children).filter(child => child.nodeName === node.nodeName);
+      const name = node.getAttribute('name');
+      // the name of a translated element is another one in the visu
+      const isUnique =
+        name && !/tr\(/.test(name) && siblings.filter(child => child.getAttribute('name') === name).length === 1;
+      return `${this.getSelector(parent)} > ${node.nodeName}${
+        isUnique ? `[name=${quote(name)}]` : `:nth-of-type(${siblings.indexOf(node) + 1})`
+      }`;
+    },
+
+    // All groups that can be shown, a selector that is already used for one of them is kept
+    _getReferenceOptions(node) {
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      const current = this.getReferencedGroup(node);
+      const selector = node.getAttribute('selector') || '';
+      const main = node.closest('main');
+      const options = Array.from(main ? main.querySelectorAll('cv-group') : [])
+        // it cannot show itself
+        .filter(group => !group.contains(node) && !group.closest(SourceMap.UNKNOWN_CONTENT))
+        .map(group => ({
+          value: group === current ? selector : this.getSelector(group),
+          label: this.getPathTitle(group)
+        }));
+      return selector ? options : [{ value: '', label: '' + qx.locale.Manager.tr('Not configured yet') }].concat(options);
     },
 
     /**
