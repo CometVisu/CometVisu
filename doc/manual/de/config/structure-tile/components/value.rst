@@ -181,6 +181,14 @@ eine runden oder halb-runden Fortschrittsbalken.
         <cv-round-progress class="value" type="semiCircle" foreground-color="#FF0000"/>
     </cv-value>
 
+Fehlender Wert
+^^^^^^^^^^^^^^
+
+Liefert das Backend (z.B. openHAB) für eine Zahl keinen Wert (``NULL`` oder ``UNDEF``), wird statt der Zahl ein „–“
+angezeigt. Das gilt für Adressen mit ``transform="OH:number"``, ``transform="OH:dimmer"`` und ``transform="IOB:number"`` sowie
+für Adressgruppen ohne gültiges Ergebnis (z.B. bei einer Division durch 0). Enthalten "mapping" bzw. "styling" einen Eintrag für ``NULL``, wird
+stattdessen dieser benutzt. Icons ohne einen solchen Eintrag werden wie bei dem Wert 0 dargestellt.
+
 Erlaubte Attribute
 ^^^^^^^^^^^^^^^^^^
 

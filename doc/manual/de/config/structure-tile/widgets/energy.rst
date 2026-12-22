@@ -129,6 +129,14 @@ die dann in Richtung Haus fließen.
     zum Haus mit ``connect-from="house"`` angegeben werden.
 
 
+Solange Energie fließt, bewegen sich Punkte entlang der Verbindungslinie in Flussrichtung. Je höher die Leistung ist,
+desto schneller bewegen sie sich. Wenn im Betriebssystem bzw. Browser reduzierte Bewegungen
+(``prefers-reduced-motion``) eingestellt sind, wird die Flussrichtung stattdessen durch einen Pfeil dargestellt.
+
+Die Länge der Verbindungslinien kann über den Abstand zwischen den Elementen mit dem ``spacing``-Attribut angepasst
+werden (Standardwert: ``spacing="16"``). Die Größe des Widgets ändert sich dadurch nicht, nur die Elemente werden
+entsprechend kleiner.
+
 Komplexes Beispiel
 ^^^^^^^^^^^^^^^^^^
 

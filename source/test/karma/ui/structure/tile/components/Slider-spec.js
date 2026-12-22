@@ -110,4 +110,23 @@ describe('testing the <cv-slider> component of the tile structure', () => {
     expect(address.dispatchEvent).toHaveBeenCalledTimes(1);
   });
 
+  it('should not send values outside of the range', function() {
+    const element = this.createTileWidgetWithComponent('cv-slider', {
+      'step-width': 5, min: 0, max: 100
+    }, '<cv-address transform="OH:number">limitTest</cv-address><cv-icon class="decrease">ri-subtract-line</cv-icon><cv-icon class="increase">ri-add-line</cv-icon>');
+    const address = element.querySelector('cv-address');
+    const model = cv.data.Model.getInstance();
+    const sent = [];
+    address.addEventListener('sendState', ev => {
+      sent.push(ev.detail.value);
+      ev.stopImmediatePropagation();
+    }, true);
+
+    model.onUpdate('limitTest', 2);
+    element.querySelector('.decrease').click();
+    model.onUpdate('limitTest', 98);
+    element.querySelector('.increase').click();
+
+    expect(sent).toEqual([0, 100]);
+  });
 });

@@ -101,6 +101,58 @@ describe('testing the <cv-select> component of the tile structure', () => {
     expect(value.innerHTML).toBe('o1');
   });
 
+  // the listener that closes the popup is added in the next frame
+  const nextFrame = () => new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
+
+  it('should send the selected option after the popup has been shown', async function() {
+    const element = this.createTileWidgetWithComponent('cv-select', {}, '<cv-address transform="raw">sa1</cv-address><cv-option key="o1">o1</cv-option><cv-option key="o2"><label>o2</label></cv-option>');
+    const popup = element.querySelector('.popup');
+    const sent = [];
+    element.querySelector('cv-address').addEventListener('sendState', ev => sent.push(ev.detail.value));
+
+    element.click();
+    await nextFrame();
+    // the content of an option gets the click
+    element.querySelector('cv-option[key="o2"] > label').click();
+
+    expect(sent).toEqual(['o2']);
+    expect(element._instance.getValue()).toBe('o2');
+    expect(popup.classList.contains('open')).toBeFalse();
+
+    // a click on the component itself closes the popup without sending something
+    element.click();
+    await nextFrame();
+
+    expect(popup.classList.contains('open')).toBeTrue();
+    element.querySelector('.value').click();
+
+    expect(popup.classList.contains('open')).toBeFalse();
+    expect(sent).toEqual(['o2']);
+  });
+
+  it('should still work after it has been moved, e.g. in a modal popup', async function() {
+    const element = this.createTileWidgetWithComponent('cv-select', {}, '<cv-address transform="raw">sa1</cv-address><cv-option key="o1">o1</cv-option><cv-option key="o2">o2</cv-option>');
+    const popup = element.querySelector('.popup');
+    const sent = [];
+    element.querySelector('cv-address').addEventListener('sendState', ev => sent.push(ev.detail.value));
+    const parent = document.createElement('div');
+    document.body.appendChild(parent);
+    parent.appendChild(element);
+    await nextFrame();
+
+    element.click();
+    await nextFrame();
+
+    expect(popup.classList.contains('open')).toBeTrue();
+    expect(popup.style.display).not.toBe('none');
+    element.querySelector('cv-option[key="o2"]').click();
+
+    expect(sent).toEqual(['o2']);
+    expect(element.querySelector('.value').textContent).toBe('o2');
+  });
+
   it('should close selection-popup when clicked outside', function(done) {
     const element = this.createTileWidgetWithComponent('cv-select', {}, '<cv-address>sa1</cv-address><cv-option key="o1">o1</cv-option><cv-option key="o2">o2</cv-option>');
 

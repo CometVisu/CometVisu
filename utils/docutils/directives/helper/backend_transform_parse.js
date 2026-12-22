@@ -27,10 +27,12 @@
 
 function convertData( dataParsed ) {
   // postprocessing:
-  // step 1: remove encode and decode functions
+  // step 1: remove everything that is not needed for the documentation
   Object.keys(dataParsed[1]).forEach( key => {
     delete dataParsed[1][key].encode;
     delete dataParsed[1][key].decode;
+    delete dataParsed[1][key].isMissing;
+    delete dataParsed[1][key].numeric;
   });
 
   // step 2: replace links by data
@@ -92,9 +94,13 @@ try {
     convertData(['',dataParsed]);
   } else {
     // normal case: backend specific transform
-    const data = fs.readFileSync(sourceFile, 'utf8').match(/addTransform\((.*})\).*}\)/s);
-    if (data !== null) {
-      let dataParsed = eval('[' + data[1] + ']');
+    // run the defer() function of the class to get the parameters it calls addTransform() with
+    const data = fs.readFileSync(sourceFile, 'utf8');
+    let dataParsed = null;
+    const qx = { Class: { define: (name, config) => config.defer() } };
+    const cv = { Transform: { addTransform: (prefix, transforms) => { dataParsed = [prefix, transforms]; } } };
+    new Function('qx', 'cv', data)(qx, cv);
+    if (dataParsed !== null) {
       convertData(dataParsed);
     }
   }

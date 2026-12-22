@@ -40,9 +40,12 @@ qx.Class.define('cv.transforms.OpenHab', {
    * bus value decode: transform bus to JavaScript value
    */
   defer() {
+    const isMissing = value => cv.transforms.OpenHab.isUndefined(value);
+
     cv.Transform.addTransform('OH', {
       switch: {
         name: 'OH_Switch',
+        isMissing,
         encode(phy) {
           // using == comparisons to make sure that e.g. 1 equals "1"
           return phy == 1 ? 'ON' : 'OFF';
@@ -57,6 +60,7 @@ qx.Class.define('cv.transforms.OpenHab', {
 
       playPause: {
         name: 'OH_PlayPause',
+        isMissing,
         encode(phy) {
           // using == comparisons to make sure that e.g. 1 equals "1"
           return phy == 1 ? 'PLAY' : 'PAUSE';
@@ -71,6 +75,7 @@ qx.Class.define('cv.transforms.OpenHab', {
 
       contact: {
         name: 'OH_Contact',
+        isMissing,
         encode(phy) {
           // using == comparisons to make sure that e.g. 1 equals "1"
           return phy == 1 ? 'OPEN' : 'CLOSED';
@@ -85,6 +90,7 @@ qx.Class.define('cv.transforms.OpenHab', {
 
       rollershutter: {
         name: 'OH_RollerShutter',
+        isMissing,
         encode(phy) {
           // using == comparisons to make sure that e.g. 1 equals "1"
           // noinspection EqualityComparisonWithCoercionJS
@@ -117,6 +123,8 @@ qx.Class.define('cv.transforms.OpenHab', {
 
       dimmer: {
         name: 'OH_Dimmer',
+        isMissing,
+        numeric: true,
         encode(phy) {
           return parseInt(phy);
         },
@@ -134,6 +142,8 @@ qx.Class.define('cv.transforms.OpenHab', {
 
       number: {
         name: 'OH_Number',
+        isMissing,
+        numeric: true,
         encode(phy) {
           return parseFloat(phy);
         },
@@ -147,6 +157,7 @@ qx.Class.define('cv.transforms.OpenHab', {
 
       string: {
         name: 'OH_String',
+        isMissing,
         encode(phy) {
           return phy;
         },
@@ -160,6 +171,7 @@ qx.Class.define('cv.transforms.OpenHab', {
 
       datetime: {
         name: 'OH_DateTime',
+        isMissing,
         encode(phy) {
           if (phy instanceof Date) {
             return phy.toLocaleDateString();
@@ -176,6 +188,7 @@ qx.Class.define('cv.transforms.OpenHab', {
 
       time: {
         name: 'OH_Time',
+        isMissing,
         encode(phy) {
           if (phy instanceof Date) {
             return phy.toLocaleTimeString();
@@ -197,6 +210,7 @@ qx.Class.define('cv.transforms.OpenHab', {
 
       color: {
         name: 'OH_Color',
+        isMissing,
         encode(phy) {
           if (!(phy instanceof Map)) {
             return '0, 0, 0';
@@ -247,6 +261,7 @@ qx.Class.define('cv.transforms.OpenHab', {
 
       'thing-status': {
         name: 'OH_Thing',
+        isMissing,
         encode(val) {
           return val ? 'ONLINE' : 'OFFLINE';
         },

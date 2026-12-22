@@ -59,7 +59,8 @@ qx.Class.define('cv.ui.structure.tile.components.chart.AreaGroup', {
         .y0(() => this._chart.getMinYPos())
         .y1(i => this._chart.getYPos(i));
 
-      this._chart.getYAxis().addListener('rangeChanged', this.render, this);
+      // do not pass the event to render, d3 would use it as name of the transition
+      this._chart.getYAxis().addListener('rangeChanged', () => this.render(), this);
     },
 
     initDataset(dataset) {
@@ -132,6 +133,8 @@ qx.Class.define('cv.ui.structure.tile.components.chart.AreaGroup', {
               return cv.util.Color.opacify(color, this.getOpacity());
             })
         )
+        // drop pending transitions: they pile up while the browser does not paint (e.g. display turned off)
+        .interrupt()
         .transition(transition)
         .attr('d', d => {
           const curveName = this._datasets.get(d[0]).getCurve();

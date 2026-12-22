@@ -143,7 +143,7 @@ qx.Class.define('cv.ui.structure.tile.components.svg.TextValue', {
     },
 
     _updateSize() {
-      const newScale = Math.min(2.5, (Math.min(this._parentGridLayout.getCellWidth(), this._parentGridLayout.getCellHeight()) - this._parentGridLayout.getSpacing()) / cv.ui.structure.tile.components.svg.MGraphicsElement.DefaultSize);
+      const newScale = Math.min(2.5, Math.min(this._parentGridLayout.getCellWidth(), this._parentGridLayout.getCellHeight()) / cv.ui.structure.tile.components.svg.MGraphicsElement.DefaultSize);
       if (newScale === 0.0) {
         return;
       }
@@ -156,8 +156,15 @@ qx.Class.define('cv.ui.structure.tile.components.svg.TextValue', {
         this._target.setAttribute('transform', `scale(${scale})`);
       }
       if (this._svg) {
-        this.setHeight(cv.ui.structure.tile.components.svg.MGraphicsElement.DefaultSize * scale * this.getRowspan());
-        this.setWidth(cv.ui.structure.tile.components.svg.MGraphicsElement.DefaultSize * scale * this.getColspan());
+        if (this._parentGridLayout) {
+          this._updateHeight();
+          this._updateWidth();
+        } else {
+          this.setHeight(cv.ui.structure.tile.components.svg.MGraphicsElement.DefaultSize * scale * this.getRowspan());
+          this.setWidth(cv.ui.structure.tile.components.svg.MGraphicsElement.DefaultSize * scale * this.getColspan());
+        }
+        this._centerX();
+        this._centerY();
       }
     },
 
@@ -165,22 +172,37 @@ qx.Class.define('cv.ui.structure.tile.components.svg.TextValue', {
       if (this._target) {
         const target = this._target.querySelector('.value');
         target.textContent = mappedValue;
+        this._centerY();
         this._scheduleDetectOverflow();
       }
     },
 
     _centerY() {
-      this.setOffsetY(this.getHeight() / 2 - this._svg.getBBox().height / 2);
+      // bounding box in the (unscaled) coordinates of the group
+      const bbox = this._target.getBBox();
+      if (bbox.height > 0) {
+        // move the center of the current content to the center of the available space
+        const contentCenter = bbox.y + bbox.height / 2;
+        this.setOffsetY(this.getOffsetY() + this.getHeight() / this.getScale() / 2 - contentCenter);
+      }
+    },
+
+    /**
+     * The content is drawn inside a scaled group, so the width must be converted to the coordinates of this group.
+     * @returns {number}
+     */
+    _getContentWidth() {
+      return this.getWidth() / this.getScale();
     },
 
     _centerX() {
-      let text = this._target.querySelector('text.value');
-      if (text) {
-        text.setAttribute('x', '' + (this.getWidth() / 2));
+      const width = this._getContentWidth();
+      const icon = this._target.querySelector('.icon-container');
+      if (icon) {
+        icon.setAttribute('width', `${width}`);
       }
-      text = this._target.querySelector('text.title');
-      if (text) {
-        text.setAttribute('x', '' + (this.getWidth() / 2));
+      for (const text of this._target.querySelectorAll('text.value, text.title')) {
+        text.setAttribute('x', `${width / 2}`);
       }
     },
 
@@ -208,7 +230,7 @@ qx.Class.define('cv.ui.structure.tile.components.svg.TextValue', {
           let text = this._target.querySelector('text.title');
           if (!text) {
             text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-            text.setAttribute('x', this.getWidth() / 2);
+            text.setAttribute('x', `${this._getContentWidth() / 2}`);
             text.setAttribute('y', '16');
             text.setAttribute('alignment-baseline',  'central');
             text.classList.add('title');
@@ -216,6 +238,7 @@ qx.Class.define('cv.ui.structure.tile.components.svg.TextValue', {
             this._target.appendChild(text);
           }
           text.textContent = title;
+          this._centerY();
         } else {
           let text = this._target.querySelector('text.title');
           if (text) {
@@ -269,6 +292,7 @@ qx.Class.define('cv.ui.structure.tile.components.svg.TextValue', {
           } else {
             this._target.appendChild(fo);
           }
+          this._centerX();
         }
       } else if (icon) {
         this._target.remove(icon);

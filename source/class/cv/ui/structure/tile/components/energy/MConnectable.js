@@ -177,6 +177,7 @@ qx.Mixin.define('cv.ui.structure.tile.components.energy.MConnectable', {
       const connectors = [this._connectorTo, this._connectorFrom];
       for (const connector of connectors) {
         if (connector) {
+          connector.setPower(Math.abs(value) || 0);
           if (value < 0) {
             connector.setShowDirection('source');
           } else if (value > 0) {

@@ -326,7 +326,9 @@ qx.Class.define('cv.ui.structure.tile.components.List', {
         try {
           newModel = await newModel;
         } catch (e) {
+          // keep the current content
           this.error('error refreshing async model:', e);
+          return;
         }
       }
       let target = element.querySelector(':scope > ul');

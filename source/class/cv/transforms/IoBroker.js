@@ -40,9 +40,13 @@ qx.Class.define('cv.transforms.IoBroker', {
    * bus value decode: transform bus to JavaScript value
    */
   defer() {
+    const isMissing = value => cv.transforms.IoBroker.isUndefined(value);
+
     cv.Transform.addTransform('IOB', {
       number: {
         name: 'IOB_Number',
+        isMissing,
+        numeric: true,
         lname: {
           de: 'Zahl',
           en: 'number'
@@ -62,6 +66,7 @@ qx.Class.define('cv.transforms.IoBroker', {
       },
       string: {
         name: 'IOB_String',
+        isMissing,
         lname: {
           de: 'Zeichenkette',
           en: 'string'
@@ -81,6 +86,7 @@ qx.Class.define('cv.transforms.IoBroker', {
       },
       switch: {
         name: 'IOB_Switch',
+        isMissing,
         lname: {
           de: 'Aus-An-Schalter',
           en: 'off on switch'
