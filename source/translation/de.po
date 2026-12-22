@@ -1927,6 +1927,10 @@ msgid "Backend"
 msgstr "Backend"
 
 #: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Default (%1)"
+msgstr "Standard (%1)"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
 msgid "Default backend"
 msgstr "Standard-Backend"
 
