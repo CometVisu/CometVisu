@@ -91,8 +91,12 @@ describe('testing cv.io.BackendConnections', () => {
 
     it('should not overwrite existing registration', () => {
       const typeName = getUniqueClientName('type');
-      const mockClass1 = function() { this.id = 1; };
-      const mockClass2 = function() { this.id = 2; };
+      const mockClass1 = function() {
+        this.id = 1;
+      };
+      const mockClass2 = function() {
+        this.id = 2;
+      };
       
       cv.io.BackendConnections.registerClientClass(typeName, mockClass1);
       cv.io.BackendConnections.registerClientClass(typeName, mockClass2);
