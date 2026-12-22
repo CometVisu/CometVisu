@@ -236,6 +236,11 @@ qx.Class.define('cv.ui.manager.control.FileHandlerRegistry', {
           this.setDefault(cv.ui.manager.editor.Tree.SUPPORTED_FILES, cv.ui.manager.editor.Tree);
 
           break;
+
+        case 'visual':
+          this.setDefault(cv.ui.manager.editor.Visual.SUPPORTED_FILES, cv.ui.manager.editor.Visual);
+
+          break;
       }
     },
 

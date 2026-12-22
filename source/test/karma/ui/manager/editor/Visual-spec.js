@@ -836,6 +836,45 @@ describe('testing the visual editor', () => {
     expect(editor._root).toBeNull();
     expect(editor.getChildControl('message').isVisible()).toBeTrue();
     expect(editor.getCurrentContent()).toBeNull();
+    // it can be the default editor, so the user needs a way to get to the right one
+    const button = editor.getChildControl('open-with');
+    spyOn(qx.event.message.Bus, 'dispatchByName');
+
+    expect(button.isVisible()).toBeTrue();
+    expect(String(button.getLabel())).toBe('Open with Xml-editor');
+    button.execute();
+
+    expect(qx.event.message.Bus.dispatchByName).toHaveBeenCalledWith('cv.manager.openWith', {
+      file: editor.getFile(),
+      handler: 'cv.ui.manager.editor.Tree'
+    });
+  });
+
+  it('should open configs that cannot be read in the text editor', () => {
+    editor.setContent('<config><cv-page></config>');
+    const button = editor.getChildControl('open-with');
+
+    expect(button.isVisible()).toBeTrue();
+    expect(button.getUserData('handlerId')).toBe('cv.ui.manager.editor.Source');
+  });
+
+  it('can be the default editor for configs', () => {
+    const prefs = cv.ui.manager.model.Preferences.getInstance();
+    const registry = cv.ui.manager.control.FileHandlerRegistry.getInstance();
+    const before = prefs.getDefaultConfigEditor();
+    const config = new cv.ui.manager.model.FileItem('visu_config_default.xml', '/', null);
+    config.set({ writeable: true, type: 'file' });
+    try {
+      prefs.setDefaultConfigEditor('visual');
+
+      expect(registry.getFileHandler(config, 'edit').Clazz).toBe(cv.ui.manager.editor.Visual);
+      prefs.setDefaultConfigEditor('xml');
+
+      expect(registry.getFileHandler(config, 'edit').Clazz).toBe(cv.ui.manager.editor.Tree);
+    } finally {
+      prefs.setDefaultConfigEditor(before);
+      config.dispose();
+    }
   });
 
   describe('with a widget pair', () => {

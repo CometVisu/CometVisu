@@ -12,8 +12,10 @@ Einstellungen des ausgewählten Elements stehen in einem Bereich neben der Vorsc
 :ref:`XML-Syntax <xml-format>` sind dafür nicht nötig.
 
 Der Editor wird im :ref:`Manager <manager>` über das Kontextmenü einer Konfigurationsdatei mit
-„Öffnen mit...“ → „Visueller Editor“ geöffnet. Konfigurationen der Pure-Struktur werden mit dem
-:ref:`grafischen Editor <editor>` oder dem Texteditor bearbeitet.
+„Öffnen mit...“ → „Visueller Editor“ geöffnet. Mit „Einstellungen“ → „Visuellen Editor benutzen“ wird er zum
+Standard-Editor für Konfigurationsdateien. Konfigurationen der Pure-Struktur werden mit dem
+:ref:`grafischen Editor <editor>` oder dem Texteditor bearbeitet, der visuelle Editor bietet dafür den Button
+„Öffnen mit XML-Editor“ an.
 
 .. figure:: _static/visual-editor.webp
     :alt: Visueller Editor mit einem ausgewählten Schalter und seinen Einstellungen

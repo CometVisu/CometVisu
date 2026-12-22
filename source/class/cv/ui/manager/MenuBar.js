@@ -187,6 +187,18 @@ qx.Class.define('cv.ui.manager.MenuBar', {
           }
         },
 
+        'visual-editor': {
+          menu: 'preferences-menu',
+          clazz: qx.ui.menu.RadioButton,
+          args: [this.tr('Use visual editor')],
+          general: true,
+          enabled: true,
+          properties: {
+            model: 'visual',
+            group: editorGroup
+          }
+        },
+
         'quick-preview': {
           menu: 'preferences-menu',
           clazz: qx.ui.menu.CheckBox,

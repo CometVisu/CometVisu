@@ -2020,3 +2020,11 @@ msgstr ""
 #: cv/ui/manager/editor/visual/PropertyPanel.js
 msgid "Default backend (%1)"
 msgstr ""
+
+#: cv/ui/manager/MenuBar.js
+msgid "Use visual editor"
+msgstr ""
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Open with %1"
+msgstr ""

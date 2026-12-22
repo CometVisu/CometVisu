@@ -1900,3 +1900,11 @@ msgstr "Standard-Backend"
 #: cv/ui/manager/editor/visual/PropertyPanel.js
 msgid "Default backend (%1)"
 msgstr "Standard-Backend (%1)"
+
+#: cv/ui/manager/MenuBar.js
+msgid "Use visual editor"
+msgstr "Visuellen Editor benutzen"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Open with %1"
+msgstr "Öffnen mit %1"
