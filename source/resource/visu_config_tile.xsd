@@ -2166,8 +2166,8 @@
     <xsd:attribute ref="series" />
     <xsd:attribute name="popup-title" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Deprecated: has no effect, use a span element with slot="popup-title" instead.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Veraltet: hat keine Wirkung, stattdessen ein span-Element mit slot="popup-title" verwenden.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Deprecated: has no effect, use a span element in the slot popup-title instead.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Veraltet: hat keine Wirkung, stattdessen ein span-Element im Slot popup-title verwenden.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute ref="min" />
