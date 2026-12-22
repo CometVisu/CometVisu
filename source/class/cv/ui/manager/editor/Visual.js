@@ -2008,6 +2008,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             sourceContext: this.getElementContext.bind(this),
             documentProvider: () => (this._root ? this._root.getNode().ownerDocument : null)
           });
+          control.addListener('reloadPreview', () => {
+            if (this._root) {
+              this._reloadPreview();
+            }
+          });
           control.addListener('showSettings', this.showSettings, this);
           control.addListener('openSetting', ev => {
             this._selectSetting(ev.getData());

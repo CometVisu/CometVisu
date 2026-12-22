@@ -24,6 +24,7 @@
  * <ul>
  *   <li>'entries' the entries of a mapping or styling, value is a list of maps, see {@link #getEntries}</li>
  *   <li>'code' text with several lines</li>
+ *   <li>'media' attribute with the URL of a file, mediaType is the type of the file</li>
  *   <li>'info' text that cannot be changed</li>
  * </ul>
  *
@@ -275,7 +276,7 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
           return name ? `${name} (${attribute('type')})` : attribute('type');
         }
         case 'cv-loader':
-          return attribute('src').split('/').pop();
+          return this.__decode(attribute('src').split('/').pop());
         case 'style':
           return attribute('media');
         case 'cv-burn-in':
@@ -291,6 +292,15 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
         }
         default:
           return attribute('name');
+      }
+    },
+
+    __decode(name) {
+      try {
+        return decodeURIComponent(name);
+      } catch (e) {
+        // not encoded
+        return name;
       }
     },
 
@@ -540,6 +550,9 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
           } else if (name === 'password') {
             field.password = true;
           }
+        }
+        if (element.getName() === 'cv-loader' && name === 'src') {
+          Object.assign(field, { type: 'media', mediaType: node.getAttribute('type') || '' });
         }
         if (options && options[name]) {
           field.options = Object.entries(options[name]).map(([value, label]) => ({

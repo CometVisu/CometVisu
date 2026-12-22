@@ -83,6 +83,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /** The user wants to see the list of the settings again */
     showSettings: 'qx.event.type.Event',
 
+    /** A file that is used by the config has another content now */
+    reloadPreview: 'qx.event.type.Event',
+
     /** The user wants to hide this panel */
     close: 'qx.event.type.Event'
   },
@@ -762,6 +765,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         case 'entries':
           input = this._createEntriesInput(field);
           break;
+        case 'media':
+          input = this._createMediaInput(field);
+          break;
         case 'code':
           input = this._createCodeInput(field);
           break;
@@ -871,6 +877,105 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           textField.selectAllText();
         }
       };
+    },
+
+    // URL of a file, usually from the media folder
+    _createMediaInput({ id }) {
+      const container = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+      const { textField, commitText } = this._createTextField((value, widget) => this._commit(id, value, widget));
+      textField.set({ placeholder: 'resource/config/media/...', minWidth: 0 });
+      const choose = this._createSmallButton('folder_open', this.tr('Choose a file from the media folder'), () =>
+        this._openMediaMenu(this.__inputs.get(id).field, choose)
+      );
+      const upload = this._createSmallButton('cloud_upload', this.tr('Upload a file to the media folder'), () => {
+        const { field } = this.__inputs.get(id);
+        cv.ui.manager.editor.visual.MediaFiles.chooseLocalFile(field.mediaType, file => this.uploadMedia(field, file));
+      });
+      container.add(textField, { flex: 1 });
+      container.add(choose);
+      container.add(upload);
+      return {
+        widget: container,
+        textField,
+        commitText,
+        update: ({ value }) => this._setText(textField, value),
+        focus: () => textField.focus()
+      };
+    },
+
+    /**
+     * Show the files of the media folder that can be used for a field
+     * @param field {Map}
+     * @param button {qx.ui.form.Button}
+     */
+    async _openMediaMenu(field, button) {
+      const { MediaFiles } = cv.ui.manager.editor.visual;
+      let files;
+      try {
+        files = await MediaFiles.list(field.mediaType);
+      } catch (e) {
+        this.error(e);
+        cv.ui.manager.snackbar.Controller.error(this.tr('The files in the media folder could not be loaded.'));
+        return;
+      }
+      if (this.isDisposed() || button.isDisposed()) {
+        // something else is edited in the meantime
+        return;
+      }
+      const menu = new qx.ui.menu.Menu();
+      for (const path of files) {
+        const item = new qx.ui.menu.Button(path.substring(MediaFiles.FOLDER.length + 1));
+        item.addListener('execute', () => this._setMedia(field, path));
+        menu.add(item);
+      }
+      if (files.length === 0) {
+        const hint = new qx.ui.menu.Button(
+          this.tr('There is no %1 file in the media folder yet.', MediaFiles.getSuffixes(field.mediaType).join(' / '))
+        );
+        hint.setEnabled(false);
+        menu.add(hint);
+      }
+      this.__popups.push(menu);
+      menu.setOpener(button);
+      // the tool tip would cover the first files
+      button.setBlockToolTip(true);
+      qx.ui.tooltip.Manager.getInstance().setCurrent(null);
+      menu.addListenerOnce('disappear', () => {
+        if (!button.isDisposed()) {
+          button.setBlockToolTip(false);
+        }
+      });
+      menu.open();
+    },
+
+    /**
+     * Upload a file to the media folder and use it
+     * @param field {Map} field that gets its URL
+     * @param file {File}
+     */
+    uploadMedia(field, file) {
+      const { MediaFiles } = cv.ui.manager.editor.visual;
+      if (!MediaFiles.isAllowed(file.name, field.mediaType)) {
+        cv.ui.manager.snackbar.Controller.error(
+          this.tr('Please choose a %1 file.', MediaFiles.getSuffixes(field.mediaType).join(' / '))
+        );
+        return;
+      }
+      MediaFiles.upload(file, path => {
+        if (!this.isDisposed()) {
+          this._setMedia(field, path);
+        }
+      });
+    },
+
+    _setMedia(field, path) {
+      const value = cv.ui.manager.editor.visual.MediaFiles.getUrl(path);
+      // the user might have changed it, or edits something else in the meantime
+      if (field.element.getAttribute(field.name) === value) {
+        this.fireEvent('reloadPreview');
+      } else {
+        this.fireDataEvent('change', { field, value });
+      }
     },
 
     // Text with several lines
