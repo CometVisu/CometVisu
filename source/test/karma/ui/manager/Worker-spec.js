@@ -95,7 +95,7 @@ ${content}
 <cv-info>${address('tileAddress')}<cv-address-group slot="address">${plain}</cv-address-group>${menu}</cv-info>
 <cv-status-chart>${address('address')}<cv-round-progress slot="value-component" no-background="true"/>
   <span slot="label">Label</span><dataset slot="dataset" src="rrd://test"/>${menu}</cv-status-chart>
-<cv-energy pagination="none"><cv-power-entity type="pv">${plain}</cv-power-entity>${menu}</cv-energy>
+<cv-energy pagination="none" view-box="0 0 3 3" mobile-view-box="0 0 2 3"><cv-power-entity type="pv">${plain}</cv-power-entity>${menu}</cv-energy>
 <cv-widget><cv-tile><cv-flow><cv-power-entity type="pv">${plain}</cv-power-entity>
   <cv-svg-text-value>${plain}</cv-svg-text-value><cv-energy-entity type="grid">${plain}</cv-energy-entity></cv-flow>
   <cv-popup closeable="false"/></cv-tile></cv-widget>

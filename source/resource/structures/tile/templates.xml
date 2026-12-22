@@ -175,6 +175,9 @@
                 <cv-value slot-format="" slot-mapping="" slot-styling="">
                     <slot name="address">NEEDS ADDRESS</slot>
                     <label class="value"/>
+                    <label class="unit">
+                        <slot name="unit">UNIT</slot>
+                    </label>
                 </cv-value>
                 <label class="secondary">
                     <slot name="label">LABEL</slot>
@@ -330,7 +333,7 @@
             </cv-row>
             <cv-chart background="true" show-grid="false" show-y-axis="false"
                       show-x-axis="false" slot-y-format="" slot-series="month" slot-refresh="300" colspan="3"
-                      rowspan="3" slot-x-format="%d. %b" slot-min="">
+                      rowspan="3" slot-x-format="%d. %b" slot-min="" slot-max="">
                 <slot name="dataset">NEEDS DATASET</slot>
                 <slot name="liveUpdateAddress">NEEDS ADDRESS</slot>
             </cv-chart>
@@ -341,7 +344,7 @@
                     </label>
                 </header>
                 <cv-chart slot-y-format="%.2f m³" slot-series="month" slot-refresh="300"
-                          slot-x-format="%d. %b" slot-selection="all" slot-min="">
+                          slot-x-format="%d. %b" slot-selection="all" slot-min="" slot-max="">
                     <slot name="dataset">NEEDS DATASET</slot>
                 </cv-chart>
             </cv-popup>

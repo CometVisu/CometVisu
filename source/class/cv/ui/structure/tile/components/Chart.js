@@ -547,7 +547,7 @@ qx.Class.define('cv.ui.structure.tile.components.Chart', {
         if (xAxisElement.hasAttribute('format')) {
           timeFormatString = xAxisElement.getAttribute('format');
         }
-        xSettings.show = true;
+        xSettings.show = xAxisElement.getAttribute('hide') !== 'true';
         xSettings.showLine = xAxisElement.hasAttribute('show-line') && xAxisElement.getAttribute('show-line') === 'true';
         if (xAxisElement.hasAttribute('tick-size')) {
           xSettings.tickSize = parseInt(xAxisElement.getAttribute('tick-size'));
@@ -588,7 +588,7 @@ qx.Class.define('cv.ui.structure.tile.components.Chart', {
         if (yAxisElement.hasAttribute('tick-size')) {
           ySettings.tickSize = parseInt(yAxisElement.getAttribute('tick-size'));
         }
-        ySettings.show = true;
+        ySettings.show = yAxisElement.getAttribute('hide') !== 'true';
         ySettings.showLine = yAxisElement.hasAttribute('show-line') && yAxisElement.getAttribute('show-line') === 'true';
 
         if (yAxisElement.hasAttribute('min')) {
@@ -1094,7 +1094,8 @@ qx.Class.define('cv.ui.structure.tile.components.Chart', {
       if (this.overrideXScale) {
         this.overrideXScale.domain(this.data.getTimesDomain());
       }
-      if (!this.getMinY() && !this.getMaxY() && !hasStackedBar) {
+      if (!hasStackedBar) {
+        // respects minY and maxY, also when there is only one of them
         yAxis.setDomain(this.data.getValuesDomain());
       }
 

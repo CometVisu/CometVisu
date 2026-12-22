@@ -27,7 +27,8 @@ Das Status-Widget belegt nur die halbe Höhe eines Standard-Widgets.
     </cv-status>
 
 Es muss ein ``<cv-address slot="address">`` angegeben werden über den der anzuzeigende Wert übermittelt wird.
-Zusätzlich kann eine Beschriftung über ``<span slot="label">`` hinzugefügt werden.
+Zusätzlich kann eine Beschriftung über ``<span slot="label">`` und eine Einheit für den Wert über ``<span slot="unit">``
+hinzugefügt werden.
 Über das ``format``-Attribut kann der Wert :ref:`formatiert <format>` und mit zusätzlichem Text versehen werden.
 
 Es ist auch möglich das Icon über ein Mapping anzupassen um, je nach Wert, ein Icon für offene oder geschlossene Fenster

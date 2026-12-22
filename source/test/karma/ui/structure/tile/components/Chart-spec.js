@@ -178,6 +178,55 @@ describe('testing the <cv-chart> component of the tile structure', () => {
     });
   });
 
+  describe('testing the axis elements', () => {
+    const create = async (test, attributes, content) => {
+      const element = test.createTileWidgetWithComponent('cv-chart', attributes, content);
+      await wait();
+      return element;
+    };
+
+    it('should hide the axes, but use their settings', async function() {
+      const element = await create(this, {}, '<x-axis hide="true"></x-axis><y-axis hide="true" min="10" max="20"></y-axis>');
+
+      expect(element._instance.getXAxis().getShow()).toBeFalse();
+      expect(element._instance.getYAxis().getShow()).toBeFalse();
+      expect(element.querySelector('svg g.axis')).toBeNull();
+      expect(element._instance.getMinY()).toBe(10);
+      expect(element._instance.getMaxY()).toBe(20);
+    });
+
+    it('should show the axes by default', async function() {
+      const element = await create(this, {}, '<x-axis></x-axis><y-axis hide="false"></y-axis>');
+
+      expect(element._instance.getXAxis().getShow()).toBeTrue();
+      expect(element._instance.getYAxis().getShow()).toBeTrue();
+      expect(element.querySelectorAll('svg g.axis').length).toBe(2);
+    });
+  });
+
+  describe('testing the range of the values', () => {
+    const now = Date.now();
+    const data = [20, 50, 40].map((value, i) => ({ key: 'test', src: 'test', time: now + i * 60000, value }));
+    const matrix = [
+      { attributes: {}, expected: [19, 51] },
+      { attributes: { max: '100' }, expected: [19, 100] },
+      { attributes: { min: '10' }, expected: [10, 51] },
+      { attributes: { min: '0' }, expected: [0, 51] },
+      { attributes: { min: '0', max: '100' }, expected: [0, 100] },
+      { attributes: { min: '-5', max: '0' }, expected: [-5, 0] }
+    ];
+
+    for (const { attributes, expected } of matrix) {
+      it(`should show the values from ${expected.join(' to ')} with ${JSON.stringify(attributes)}`, async function() {
+        const element = this.createTileWidgetWithComponent('cv-chart', attributes, '');
+        await wait();
+        element._instance._renderChart(data);
+
+        expect(element._instance.getYAxis().getDomain()).toEqual(expected);
+      });
+    }
+  });
+
   describe('testing background mode', () => {
     it('should create a chart in background mode', async function() {
       const element = this.createTileWidgetWithComponent('cv-chart', {background: 'true'}, '');
