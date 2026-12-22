@@ -26,11 +26,13 @@ Overview
 
 Toolbar
     The page that is shown is selected on the left. Next to it are the "Pages" menu, the
-    :ref:`settings of the visu <visual-editor-settings>` and the actions for the selected element. The name of the selected element follows, the width of the preview is chosen on the very right.
+    :ref:`settings of the visu <visual-editor-settings>` and the actions for the selected element. The name of the selected
+    element follows. On the right, the mode is switched between "Test" and "Live", see :ref:`visual-editor-operate`, and
+    the width of the preview is chosen.
 
 Preview
-    The visu is shown as it looks in the browser. A click selects an element, the widgets cannot be operated in the
-    editor. A double click on the title of a group opens or closes it, a double click on a widget shows its settings.
+    The visu is shown as it looks in the browser. A click selects an element. Only the selected widget can be
+    operated, see :ref:`visual-editor-operate`. A double click on the title of a group opens or closes it, a double click on a widget shows its settings.
 
 Properties
     The title, icon and addresses of the selected element are set here. Settings that are needed less often are
@@ -74,7 +76,8 @@ If the configuration mostly uses openHAB items, new addresses get the data types
 Editing elements
 ----------------
 
-Selected elements are dragged with the mouse to another place. A green line shows where the element is dropped. If
+Elements are dragged with the mouse to another place. A selected widget that can be operated is dragged by the handle in
+its upper left corner. A green line shows where the element is dropped. If
 that place is not allowed, the mouse pointer shows it.
 
 In a widget pair (``cv-widget-pair``) the first click selects the pair, a second click one of the two widgets in it.
@@ -104,6 +107,30 @@ Delete (:kbd:`Del`)
 
 Cut, Copy, Paste (:kbd:`Ctrl+X`, :kbd:`Ctrl+C`, :kbd:`Ctrl+V`)
     A copied element can be pasted several times at the selected place.
+
+.. _visual-editor-operate:
+
+Operating widgets
+-----------------
+
+Shortly after it has been selected, a widget can be operated in the preview if it sends values or opens a popup. All other
+widgets stay locked. The toolbar defines what happens with the values:
+
+Test
+    The values are not sent. Below the widget it is shown which value would be sent to which address, followed by the
+    value in the form the backend receives in parentheses. As there is no answer of the backend, the displayed state of
+    the widget does not change permanently. This mode is always active after a file has been opened.
+
+Live
+    The values are really sent to the backend and shown as well. The frame of the widget is orange in this mode.
+
+.. figure:: _static/visual-editor-operate.webp
+    :alt: Selected switch with the value that would be sent
+    :align: center
+
+    A switch in the test mode.
+
+An open popup is closed with :kbd:`Esc` or a click next to it. Links are not opened in the editor.
 
 .. _visual-editor-source:
 

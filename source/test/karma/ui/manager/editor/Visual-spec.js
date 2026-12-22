@@ -860,6 +860,29 @@ describe('testing the visual editor', () => {
     expect(file.isModified()).toBeFalse();
   });
 
+  it('should only send values to the backend when the user wants it', () => {
+    const canvas = editor.getChildControl('canvas');
+    const [test, live] = editor.getChildControl('operation-modes').getChildren();
+
+    expect(canvas.getOperationMode()).toBe('test');
+    live.execute();
+
+    expect(canvas.getOperationMode()).toBe('live');
+    // not for the next file
+    editor._reset();
+
+    expect(canvas.getOperationMode()).toBe('test');
+    expect(test.getValue()).toBeTrue();
+    expect(live.getValue()).toBeFalse();
+  });
+
+  it('should show the page that is requested by a widget', () => {
+    spyOn(editor.getChildControl('canvas'), 'showPage');
+    editor.getChildControl('canvas').fireDataEvent('pageRequest', 'sub');
+
+    expect(editor._getCurrentPage()).toBe(node('sub'));
+  });
+
   it('should describe the changes with understandable names', () => {
     const title = () => editor.getUnDos().getItem(editor.getUnDos().length - 1).getTitle().toString();
     select('a');

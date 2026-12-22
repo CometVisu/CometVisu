@@ -183,6 +183,7 @@ qx.Class.define('cv.ui.manager.model.schema.DocumentationMapping', {
       'video': '/1.1/manual/config/widgets/video/index.html#video',
       'visu-config-details': '/1.1/manual/config/index.html#visu-config-details',
       'visual-editor': '/1.1/manual/config/visual-editor.html#visual-editor',
+      'visual-editor-operate': '/1.1/manual/config/visual-editor.html#visual-editor-operate',
       'visual-editor-settings': '/1.1/manual/config/visual-editor.html#visual-editor-settings',
       'visual-editor-source': '/1.1/manual/config/visual-editor.html#visual-editor-source',
       'web': '/1.1/manual/config/widgets/web/index.html#web',
