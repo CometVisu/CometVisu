@@ -30,7 +30,7 @@ describe('testing the <cv-dynamic> widget of the tile structure', () => {
 
 
   function createElement(refs) {
-    let content = ``;
+    let content = '';
     for (const ref of refs) {
       let attributesHTML = '';
       for (const key in ref) {
