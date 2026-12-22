@@ -650,8 +650,10 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
         return true;
       }
       let currentPosition = index;
-      if (children.length > index) {
-        currentPosition = allowedSorting[children.getItem(index).getName()];
+      // comments are allowed everywhere, they have no position
+      const next = children.toArray().find((child, i) => i >= index && allowedSorting[child.getName()] !== undefined);
+      if (next) {
+        currentPosition = allowedSorting[next.getName()];
       } else {
         currentPosition = children.length;
       }
@@ -664,8 +666,9 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       let previousSibling;
       if (index > 0) {
         for (let i = Math.min(index, children.length) - 1; i >= 0; i--) {
-          if (children.getItem(i).getName() !== nodeName) {
-            previousSibling = children.getItem(i).getName();
+          const name = children.getItem(i).getName();
+          if (name !== nodeName && allowedSorting[name] !== undefined) {
+            previousSibling = name;
             break;
           }
         }
