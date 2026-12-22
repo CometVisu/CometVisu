@@ -435,3 +435,4 @@ embeddable
 MyScreenSaver
 Screensavers
 HH
+closeable

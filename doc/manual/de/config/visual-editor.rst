@@ -320,8 +320,8 @@ Einschränkungen
 ---------------
 
 * Es wird nur die Tile-Struktur unterstützt.
-* Eigene Widgets aus ``cv-meta`` und Custom-Tiles werden angezeigt, verschoben, kopiert und gelöscht, ihr Inhalt wird
-  jedoch über „Bearbeiten“ als XML geändert.
+* Eigene Widgets aus ``cv-meta`` und eigene Kacheln werden angezeigt, verschoben, kopiert und gelöscht, ihr Inhalt
+  wird jedoch über „Bearbeiten“ als XML geändert.
 * Übersetzungen (``cv-translations``) werden in den Visu-Einstellungen nicht angezeigt.
 * Wird die ID einer Seite geändert, müssen Verweise auf diese Seite selbst angepasst werden.
 * Neue Elemente werden auf Touch-Geräten angetippt, Ziehen aus der Liste der Vorlagen ist dort nicht möglich.

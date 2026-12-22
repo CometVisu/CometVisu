@@ -13,6 +13,24 @@ Unreleased
   transient `page-enter`/`page-leave` classes during page transitions (#1538).
 - **tile structure:** numbers without a value in the backend (e.g. `NULL`/`UNDEF` in openHAB) are now shown as `–` instead of `0`.
   A `NULL` entry in the mapping/styling can be used to change this.
+- **tile structure:** some settings that had no effect before are used now: `hide` of the axes in charts, `max` of
+  `cv-status-chart` and the slot `unit` of `cv-status`. Configs that already contain them might look different.
+- **tile structure:** the validation of a config reports widgets without an address they need. The schema has also been aligned
+  with what the widgets support, e.g. the title of `cv-shutter` and `cv-dimmer` is optional and `cv-status` accepts a `size`.
+
+### New features
+
+- **manager:** new visual editor for configs of the tile structure. It shows the visu as it looks in the browser, elements are
+  selected, moved and resized there, and edited in a form next to it. No knowledge of XML is needed, but the source code of an
+  element can be edited as well. The settings of the visu (backends, mappings, stylings, ...) and its pages are also managed there.
+  It is opened with "Open with..." and can be selected as the default editor for configs in the preferences. Configs of the pure
+  structure are still edited in the text or tree editor.
+- **manager:** a new config is created from a template for either the tile or the pure structure.
+
+### Bugfixes
+
+- **manager:** undoing moved elements in the tree editor restores the correct order, and attribute values are not escaped twice
+  anymore.
 
 1.0.0
 =====
