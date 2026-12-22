@@ -276,7 +276,10 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       const language = qx.locale.Manager.getInstance().getLanguage() === 'de' ? 'de' : 'en';
       const name = element.getName().replace(/^cv-/, '');
       for (const prefix of this.MANUAL_PREFIXES) {
-        const url = DocumentationMapping.getUrl(prefix + name, language);
+        const url =
+          DocumentationMapping.getUrl(prefix + name, language) ||
+          // some components have this suffix in the manual
+          DocumentationMapping.getUrl(prefix + name + '-entity', language);
         if (url) {
           return url;
         }

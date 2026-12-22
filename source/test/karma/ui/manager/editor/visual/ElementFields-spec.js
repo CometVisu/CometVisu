@@ -161,6 +161,35 @@ describe('testing the fields of the visual editor', () => {
     }
   });
 
+  it('should explain everything that can be added to a popup', () => {
+    const page = get('cv-page');
+    const create = (parent, name) =>
+      new cv.ui.manager.model.XmlElement(
+        page.getNode().ownerDocument.createElement(name),
+        parent.getSchemaElement().getSchemaElementForElementName(name),
+        null,
+        parent
+      );
+    const popup = create(page, 'cv-popup');
+    const names = Object.keys(popup.getSchemaElement().getAllowedElements()).filter(name => !name.startsWith('#'));
+
+    expect(names).toContain('cv-button');
+    expect(names).toContain('cv-svg-round-value');
+    for (const name of names) {
+      const element = create(popup, name);
+
+      expect(Fields.getExplanation(element)).withContext(name).not.toBe('');
+      if (name.startsWith('cv-') && name !== 'cv-icon') {
+        // the content of an icon is described by the explanation
+        const missing = Fields.getFields(element).filter(field => !field.help);
+
+        expect(missing.map(field => field.id)).withContext(name).toEqual([]);
+      }
+    }
+
+    expect(Fields.getManualUrl(create(popup, 'cv-svg-round-value'))).toContain('svg-round-value.html');
+  });
+
   it('should explain headings, texts and addresses', () => {
     expect(Fields.getExplanation(get('h1'))).toContain('A heading');
     // the address of a slot extends the common type
