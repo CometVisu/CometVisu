@@ -611,7 +611,7 @@ describe('testing the visual editor', () => {
     expect(states()).toBe('create');
     select('a');
 
-    expect(states()).toBe('create,edit,duplicate,delete');
+    expect(states()).toBe('create,duplicate,delete,edit');
     expect(editor._isActionEnabled('paste')).toBeFalse();
     editor.handleAction('copy');
 
@@ -1806,6 +1806,132 @@ describe('testing the visual editor', () => {
 
       expect(getLabel(false)).toBe('Add address');
       expect(getLabel(true)).toBe('Add another address');
+    });
+
+    it('should create a mapping for a widget and lead back to it', () => {
+      const attribute = () => node('a').getAttribute('mapping');
+      const open = isNew => properties().fireDataEvent('editReference', { field: properties().getInput('@mapping').field, isNew });
+      properties().setAdvanced(true);
+      select('a');
+      open(true);
+
+      expect(find('cv-meta > cv-mapping').getAttribute('name')).toBe('Mapping');
+      expect(attribute()).toBe('Mapping');
+      expect(editor.getUnDos().length).toBe(1);
+      expect(editor.getSelected().getNode()).toBe(find('cv-mapping'));
+      // renaming it changes the widget, too
+      properties()._commit('@name', 'OnOff');
+
+      expect(attribute()).toBe('OnOff');
+      const back = properties().getChildControl('back');
+
+      expect(back.getVisibility()).toBe('visible');
+      back.execute();
+
+      expect(editor.getSelected().getNode()).toBe(node('a'));
+      expect(properties().getInput('@mapping').field.value).toBe('OnOff');
+      open(false);
+
+      expect(editor.getSelected().getNode()).toBe(find('cv-mapping'));
+      // the list is still reachable, it leads to the list again
+      editor.showSettings();
+      properties().fireDataEvent('openSetting', find('cv-mapping'));
+
+      expect(properties().getOrigin()).toBeNull();
+      back.execute();
+
+      expect(editor.getSelected()).toBeNull();
+      editor.undo();
+      editor.undo();
+
+      expect(attribute()).toBeNull();
+      expect(find('cv-mapping')).toBeNull();
+      expect(editor.getSelected().getNode()).toBe(node('a'));
+      expect(file.isModified()).toBeFalse();
+      editor.redo();
+
+      expect(attribute()).toBe('Mapping');
+      expect(find('cv-mapping')).not.toBeNull();
+      expect(editor.getSelected().getNode()).toBe(node('a'));
+    });
+
+    it('should offer the mappings for all attributes that refer to one', () => {
+      const { NEW_REFERENCE } = cv.ui.manager.editor.visual.PropertyPanel;
+      properties().setAdvanced(true);
+      select('a');
+      properties().fireDataEvent('editReference', { field: properties().getInput('@mapping').field, isNew: true });
+      select('a');
+      const values = name => {
+        const [list] = properties().getInput(name).widget.getChildren().slice(-1);
+        return list.getChildren()[0].getModel().toArray().map(option => option.getValue());
+      };
+
+      expect(values('@mapping')).toEqual(['', 'Mapping', NEW_REFERENCE]);
+      expect(values('@progress-mapping')).toEqual(['', 'Mapping', NEW_REFERENCE]);
+      expect(values('@styling')).toEqual(['', NEW_REFERENCE]);
+      const edit = name => properties().getInput(name).widget.getChildren().slice(-1)[0].getChildren()[1];
+
+      expect(edit('@mapping').getVisibility()).toBe('visible');
+      expect(edit('@styling').getVisibility()).toBe('excluded');
+    });
+
+    it('should only show the edit button if the form is closed', () => {
+      select('a');
+      properties().show();
+
+      expect(button('edit').getVisibility()).toBe('excluded');
+      properties().fireEvent('close');
+
+      expect(button('edit').getVisibility()).toBe('visible');
+      button('edit').execute();
+
+      expect(properties().getVisibility()).toBe('visible');
+      expect(button('edit').getVisibility()).toBe('excluded');
+    });
+
+    it('should tell what can be added to the areas around the pages', () => {
+      editor.addMenu();
+      spyOn(editor, 'create');
+      for (const name of ['header', 'nav']) {
+        select(find(name));
+        const hint = properties().getChildControl('form').getChildren().find(child => child.getUserData('hint'));
+        hint.getChildren()[1].execute();
+
+        expect(editor.create).withContext(name).toHaveBeenCalledTimes(1);
+        editor.create.calls.reset();
+      }
+      file.setWriteable(false);
+
+      expect(editor._getHint(editor._getXmlElement(find('header')))).toBeNull();
+    });
+
+    it('should add a group for the first widget in the header', () => {
+      editor.addMenu();
+      select(find('header'));
+      const content = '<cv-small-status><cv-address slot="address">-</cv-address></cv-small-status>';
+      spyOn(editor, '_createNode').and.callFake(({ element }) => (element === 'cv-small-status' ? create(content) : create('<h1>Title</h1>')));
+      const undos = editor.getUnDos().length;
+      const validator = editor.getChildControl('template-chooser').getValidator();
+
+      expect(validator({ element: 'cv-small-status' })).toBeTrue();
+      const added = editor.addTemplate({ element: 'cv-small-status' });
+
+      expect(added.getNode()).toBe(find('header > cv-group[open] > cv-small-status'));
+      expect(editor.getSelected()).toBe(added);
+      expect(editor.getUnDos().length).toBe(undos + 1);
+      // the next one belongs to the same group
+      editor.addTemplate({ element: 'cv-small-status' });
+
+      expect(find('header').querySelectorAll('cv-group').length).toBe(1);
+      expect(find('header').querySelectorAll('cv-small-status').length).toBe(2);
+      editor.undo();
+      editor.undo();
+
+      expect(find('header > cv-group')).toBeNull();
+      // it is not needed in a page
+      select('start');
+
+      expect(editor._findPlaceForNewGroup('cv-small-status')).toBeNull();
     });
 
     it('should start with the text of a new widget', () => {

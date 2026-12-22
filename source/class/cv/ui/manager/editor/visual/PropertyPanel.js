@@ -84,6 +84,15 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /** The user wants to see the list of the settings again */
     showSettings: 'qx.event.type.Event',
 
+    /**
+     * The user wants to edit the mapping or styling that is selected in a field, or a new one for this field.
+     * Data is a map with the keys field and isNew.
+     */
+    editReference: 'qx.event.type.Data',
+
+    /** The user wants to go back to the element the setting is used by, see {@link #origin} */
+    showOrigin: 'qx.event.type.Event',
+
     /** The user wants to edit the element that contains the current one */
     showParent: 'qx.event.type.Event',
 
@@ -228,6 +237,16 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
+     * Element whose form has opened the setting that is shown, the user gets back to it instead of the list
+     */
+    origin: {
+      check: 'cv.ui.manager.model.XmlElement',
+      nullable: true,
+      init: null,
+      apply: '_updateBackButton'
+    },
+
+    /**
      * Function that gets the element and returns what is still missing to use it, or null. This is a map with the keys
      * message, label (of the button) and action (what the button does, there is none without it).
      */
@@ -247,7 +266,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     // time in ms without typing until the XML is applied
     SOURCE_DELAY: 500,
     WIDTH: 330,
-    SOURCE_WIDTH: 520
+    SOURCE_WIDTH: 520,
+    // value of the option that creates a new mapping or styling
+    NEW_REFERENCE: '#new'
   },
 
   /*
@@ -297,14 +318,26 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         this.setMode('form');
       }
       this.getChildControl('tabs').getChildControl('bar').setVisibility(isList || isRoot ? 'excluded' : 'visible');
-      const parent = this._getParent();
+      this._updateBackButton();
+      this.refresh();
+    },
+
+    _updateBackButton() {
+      const target = this._getParent() || (this.isSettings() && this.getOrigin());
       this.getChildControl('back').set({
-        visibility: (this.isSettings() && !isList) || parent ? 'visible' : 'excluded',
-        toolTipText: parent
-          ? cv.ui.manager.editor.visual.ElementNames.getTitle(parent.getNode())
+        visibility: target || (this.isSettings() && !this._isSettingsList()) ? 'visible' : 'excluded',
+        toolTipText: target
+          ? cv.ui.manager.editor.visual.ElementNames.getTitle(target.getNode())
           : this.tr('All settings of the visu')
       });
-      this.refresh();
+    },
+
+    _onBack() {
+      if (this._getParent()) {
+        this.fireEvent('showParent');
+      } else {
+        this.fireEvent(this.getOrigin() ? 'showOrigin' : 'showSettings');
+      }
     },
 
     /**
@@ -1390,13 +1423,52 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           { label: this.tr('No'), value: 'false' }
         ];
       } else if (definition.type.endsWith('SelectBox') && Array.isArray(definition.options)) {
-        const emptyLabel = ['mapping', 'styling'].includes(field.name) ? this.tr('None') : this.tr('Default');
+        const isReference = !!cv.ui.manager.editor.visual.MetaFields.getReferenceType(field.name);
+        const emptyLabel = isReference ? this.tr('None') : this.tr('Default');
         options = definition.options.map(({ label, value }) => ({ label: value === '' ? emptyLabel : label, value }));
+        if (isReference) {
+          return this._createReferenceInput(field, options);
+        }
       } else {
         return this._createTextInput(field);
       }
       const { widget, update, focus } = this._createSelect(options, value => this._commit(id, value));
       return { widget, focus, update: ({ value }) => update(value) };
+    },
+
+    /**
+     * Select a mapping or styling, edit it or create a new one
+     * @param field {Map}
+     * @param options {Map[]} the existing ones
+     */
+    _createReferenceInput({ id }, options) {
+      const { NEW_REFERENCE } = cv.ui.manager.editor.visual.PropertyPanel;
+      const names = options.map(({ value }) => value).filter(value => value);
+      const open = isNew => this.fireDataEvent('editReference', { field: this.__inputs.get(id).field, isNew });
+      const select = this._createSelect(
+        options.concat({ label: this.tr('Create new...'), value: NEW_REFERENCE }),
+        value => {
+          if (value === NEW_REFERENCE) {
+            // this form is replaced, the list has to be closed before
+            qx.event.Timer.once(() => !this.isDisposed() && this.__inputs.has(id) && open(true), this, 0);
+          } else {
+            this._commit(id, value);
+          }
+        }
+      );
+      const container = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+      select.widget.setMinWidth(0);
+      container.add(select.widget, { flex: 1 });
+      const button = this._createSmallButton('edit', this.tr('Edit'), () => open(false));
+      container.add(button);
+      return {
+        widget: container,
+        focus: select.focus,
+        update: ({ value }) => {
+          select.update(value);
+          button.setVisibility(names.includes(value) ? 'visible' : 'excluded');
+        }
+      };
     },
 
     _createIconInput({ id }) {
@@ -1692,9 +1764,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         }
 
         case 'back':
-          control = this._createSmallButton('arrow_back', this.tr('All settings of the visu'), () =>
-            this.fireEvent(this._getParent() ? 'showParent' : 'showSettings')
-          );
+          control = this._createSmallButton('arrow_back', this.tr('All settings of the visu'), () => this._onBack());
           control.set({ marginRight: 8, visibility: 'excluded' });
           break;
 

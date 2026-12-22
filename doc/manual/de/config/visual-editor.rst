@@ -18,7 +18,7 @@ Standard-Editor für Konfigurationsdateien. Konfigurationen der Pure-Struktur we
 „Öffnen mit XML-Editor“ an.
 
 Eine neue Konfiguration wird mit „Datei“ → „Neu“ → „Neue Konfigurationsdatei“ oder dem Button neben „Konfigurationen“ auf
-der Startseite des Managers angelegt. Mit der Auswahl „Kacheln“ enthält sie bereits ein Menü und eine leere Seite und wird
+der Startseite des Managers angelegt. Mit der Auswahl „Tile“ enthält sie bereits ein Menü und eine leere Seite und wird
 direkt im visuellen Editor geöffnet.
 
 .. figure:: _static/visual-editor.webp
@@ -35,7 +35,8 @@ Werkzeugleiste
     :ref:`Visu-Einstellungen <visual-editor-settings>`, die Buttons für Speichern, Rückgängig und Wiederholen und die
     Aktionen für das ausgewählte Element. Der Name des ausgewählten Elements steht rechts daneben. Rechts wird
     zwischen „Test“ und „Live“ gewechselt, siehe :ref:`visual-editor-operate`, und die Breite der Vorschau gewählt.
-    In schmalen Fenstern zeigen die Buttons nur ihre Icons.
+    In schmalen Fenstern zeigen die Buttons nur ihre Icons. Sind die Eigenschaften geschlossen, werden sie mit „Bearbeiten“
+    wieder geöffnet.
 
 Vorschau
     Die Visu wird so angezeigt, wie sie im Browser aussieht. Ein Klick wählt ein Element aus. Nur das
@@ -217,7 +218,9 @@ wird, in einem Styling die Liste der verfügbaren Farben. Mit „Formel“ wird 
     Ein Mapping mit einem Wertebereich.
 
 Unter der Tabelle steht, an wie vielen Stellen der Eintrag benutzt wird. In einem Widget werden Mapping und Styling in
-den Eigenschaften unter „Erweitert“ ausgewählt. Bekommt ein Backend, ein Mapping oder ein Styling einen anderen Namen,
+den Eigenschaften unter „Erweitert“ ausgewählt. „Neu anlegen...“ in dieser Auswahl erstellt ein neues Mapping oder Styling
+und trägt es direkt im Widget ein. Mit dem Stift daneben wird das ausgewählte bearbeitet. Der Pfeil neben dem Titel führt
+in beiden Fällen zurück zum Widget. Bekommt ein Backend, ein Mapping oder ein Styling einen anderen Namen,
 wird dieser überall angepasst, wo es benutzt wird. Einträge, die noch benutzt werden, werden erst nach einer Rückfrage
 gelöscht.
 
@@ -267,7 +270,9 @@ eine freie Stelle wählt den ganzen Bereich aus.
 
 Fehlt ein Bereich noch, wird er über „Hinzufügen“ → „Rund um die Seiten“ ergänzt, z.B. mit „Kopfzeile“, „Kopfzeile mit
 Menü“ oder „Fußzeile mit Menü“. „Menü“ und „Pfad zur aktuellen Seite“ werden in der Kopf- oder Fußzeile eingefügt, auch
-wenn gerade etwas anderes ausgewählt ist. Widgets stehen in der Kopf- und Fußzeile immer in einer Gruppe.
+wenn gerade etwas anderes ausgewählt ist. Widgets stehen in der Kopf- und Fußzeile immer in einer
+Gruppe, sie wird beim ersten Widget automatisch angelegt. Für wenig Platz eignet sich die Vorlage „Kleine Statusanzeige“.
+Die Eigenschaften eines Bereichs bieten mit „Hinzufügen“ ebenfalls die Vorlagen an.
 
 Ein Klick auf einen Eintrag im Menü zeigt die Seite an und wählt sie aus, damit Name und Icon geändert werden können. Ein
 weiterer Klick auf denselben Eintrag wählt das Menü selbst aus. In dessen Eigenschaften wird z.B. das Aussehen

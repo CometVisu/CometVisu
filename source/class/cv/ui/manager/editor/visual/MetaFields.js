@@ -402,6 +402,15 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
     */
 
     /**
+     * @param attribute {String} name of an attribute, e.g. also progress-mapping
+     * @return {String|null} name of the element it refers to: cv-mapping or cv-styling
+     */
+    getReferenceType(attribute) {
+      const match = attribute.match(/(?:^|-)(mapping|styling)$/);
+      return match ? 'cv-' + match[1] : null;
+    },
+
+    /**
      * Find all elements that use a mapping, a styling or a backend by its name
      * @param doc {XMLDocument} config
      * @param elementName {String}
