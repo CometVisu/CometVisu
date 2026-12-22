@@ -407,6 +407,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       }
       fields.push(...this.getAttributeFields(element, this.ELEMENT_ATTRIBUTES[element.getName()]));
       if (element.getSchemaElement().isAnyAttributeAllowed()) {
+        if (element.getName() === 'cv-data') {
+          fields.push(...this.__getSorting(element.getParent()));
+        }
         fields.push(...this.__getFreeFields(element));
       }
       if (isContainer) {
@@ -459,7 +462,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       const displayName = child.getDisplayName().replace(/ \*$/, '');
       const node = child.getNode();
       // everything that can be selected in the preview is also moved there
-      const canMove = !SourceMap.isEditable(node) && !(child.getName() === 'cv-data' && this.__isSorted(element));
+      const canMove = child.getName() === 'cv-data' ? !this.__isSorted(element) : !SourceMap.isEditable(node);
       return {
         id,
         type: 'element',

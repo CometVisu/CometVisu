@@ -403,6 +403,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         this._isWriteable() &&
         !['cv-page', 'cv-popup', 'summary'].includes(node.nodeName) &&
         !cv.ui.manager.editor.visual.SourceMap.isArea(node) &&
+        // a sorted list ignores the order of its entries
+        !(node.nodeName === 'cv-data' && node.parentNode && node.parentNode.getAttribute('sort-by')) &&
         !!this._getXmlElement(node)
       );
     },
@@ -537,7 +539,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const visible = this._getVisibleNode(exists ? node : parent.getNode());
       const selected = this.getSelected();
       const selectedNode = selected && selected.getNode();
-      if (
+      if (exists && node.nodeName === 'cv-data' && selectedNode && selectedNode !== node && selectedNode.contains(node)) {
+        // the entry of a list has been changed in the properties of the list
+        this.getChildControl('canvas').setSelected(this._getCanvasNode(selected));
+      } else if (
         !visible ||
         !selected ||
         this._isSetting(selected) ||

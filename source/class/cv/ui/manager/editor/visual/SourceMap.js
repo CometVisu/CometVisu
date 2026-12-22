@@ -136,8 +136,33 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
         return false;
       }
       return (
-        this.isArea(node) || parent.nodeName === 'main' || node.nodeName === 'cv-popup' || this.hasEditableChildren(parent)
+        this.isArea(node) ||
+        parent.nodeName === 'main' ||
+        node.nodeName === 'cv-popup' ||
+        this.hasEditableChildren(parent) ||
+        (this.isEntry(node) && this.isEditable(parent.parentNode))
       );
+    },
+
+    /**
+     * @param node {Element} element from the config
+     * @return {Boolean} true if it is an entry of a list, that is shown with the template of the list
+     */
+    isEntry(node) {
+      return node.nodeName === 'cv-data' && !!node.parentNode && this.getEntries(node.parentNode.parentNode).includes(node);
+    },
+
+    /**
+     * @param list {Element} cv-list from the config
+     * @return {Element[]} its entries, empty if they come from somewhere else, e.g. a script or the backend
+     */
+    getEntries(list) {
+      const model = list && list.nodeName === 'cv-list' && Array.from(list.children).find(child => child.nodeName === 'model');
+      if (!model || model.hasAttribute('src') || model.hasAttribute('class')) {
+        return [];
+      }
+      const entries = Array.from(model.children);
+      return entries.every(child => child.nodeName === 'cv-data') ? entries : [];
     },
 
     /**

@@ -268,6 +268,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     __readyTimer: null,
     __paintRequested: false,
     __resizeObserver: null,
+    // waits for the entries of a list
+    __entriesObserver: null,
     // the popup with the button to edit it
     __observedPopup: null,
     __styleObserver: null,
@@ -293,7 +295,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     _disconnectObservers() {
-      for (const observer of [this.__resizeObserver, this.__styleObserver]) {
+      for (const observer of [this.__resizeObserver, this.__styleObserver, this.__entriesObserver]) {
         if (observer) {
           observer.disconnect();
         }
@@ -301,6 +303,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this.__resizeObserver = null;
       this.__observedPopup = null;
       this.__styleObserver = null;
+      this.__entriesObserver = null;
     },
 
     unload() {
@@ -347,6 +350,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      */
     setSelected(node) {
       this._selected = node;
+      this._observeEntries();
       this._updateEditedPopups();
       this._updateOperation();
       this._schedulePaint();
@@ -508,6 +512,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       element.replaceWith(newElement);
       this._afterRender(node, newElement);
       this._hovered = null;
+      this._observeEntries();
       this._updateEditedPopups();
       this._updateOperation();
       this._schedulePaint();
@@ -762,6 +767,11 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       if (!node || !this._layer) {
         return null;
       }
+      if (SourceMap.isEntry(node)) {
+        const list = this._findRendered(node.parentNode.parentNode);
+        // the list creates its entries later, and it might not show all of them
+        return (list && this._getEntries(list).find(entry => this._getEntryNode(entry) === node)) || list;
+      }
       const id = this.getSourceMap().getId(node);
       return (
         Array.from(this.getDocument().querySelectorAll(`[${SourceMap.ATTRIBUTE}="${id}"]`)).find(
@@ -778,6 +788,9 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _getNode(element) {
       if (element && element.matches(cv.ui.manager.editor.visual.TileCanvas.MENU_ENTRIES)) {
         return this._getNode(this._getMenuEntryPage(element));
+      }
+      if (this._isEntry(element)) {
+        return this._getEntryNode(element);
       }
       return element
         ? this.getSourceMap().getNode(element.getAttribute(cv.ui.manager.editor.visual.SourceMap.ATTRIBUTE))
@@ -939,6 +952,62 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      * @return {HTMLElement|null} might also be the entry of a menu, see {@link #_getNode}
      */
     _findSelectable(x, y, keepPage) {
+      const element = this._findSelectableElement(x, y, keepPage);
+      const selected = this._findRendered(this._selected);
+      // the first click selects the list, the second one its entry
+      return (element && element.localName === 'cv-list' && element.contains(selected) && this._getEntryAt(element, x, y)) || element;
+    },
+
+    /**
+     * @param list {Element} rendered cv-list
+     * @return {Element[]} what is shown for the entries that are defined in the config
+     */
+    _getEntries(list) {
+      const entries = cv.ui.manager.editor.visual.SourceMap.getEntries(this._getNode(list));
+      return entries.length > 0
+        ? Array.from(list.querySelectorAll('[data-row]')).filter(
+            entry => entry.closest('cv-list') === list && entry.$$model && !!entries[entry.$$model.index]
+          )
+        : [];
+    },
+
+    _isEntry(element) {
+      return !!element && element.hasAttribute('data-row') && !!this._getEntryNode(element);
+    },
+
+    /**
+     * @param element {Element} rendered entry of a list
+     * @return {Element|null} its cv-data in the config
+     */
+    _getEntryNode(element) {
+      const list = element.closest('cv-list');
+      const entries = list ? cv.ui.manager.editor.visual.SourceMap.getEntries(this._getNode(list)) : [];
+      // the position in the list is a different one if it is sorted
+      return (element.$$model && entries[element.$$model.index]) || null;
+    },
+
+    _getEntryAt(list, x, y) {
+      return this._getEntries(list).find(entry => this._contains(entry, x, y)) || null;
+    },
+
+    // Lists create the elements of their entries some time after they have been rendered, and again with every change
+    _observeEntries() {
+      if (this.__entriesObserver) {
+        this.__entriesObserver.disconnect();
+        this.__entriesObserver = null;
+      }
+      const isEntry = !!this._selected && cv.ui.manager.editor.visual.SourceMap.isEntry(this._selected);
+      const list = isEntry ? this._findRendered(this._selected.parentNode.parentNode) : null;
+      if (list) {
+        this.__entriesObserver = new (this.getWindow().MutationObserver)(() => {
+          this._updateOperation();
+          this._schedulePaint();
+        });
+        this.__entriesObserver.observe(list, { childList: true, subtree: true });
+      }
+    },
+
+    _findSelectableElement(x, y, keepPage) {
       const element = this._hitTest(x, y);
       if (element && element.localName === 'cv-menu') {
         const entry = this._getMenuEntryAt(element, x, y);
@@ -969,6 +1038,12 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _findDropTarget(x, y, dragged) {
       const edge = cv.ui.manager.editor.visual.TileCanvas.GROUP_EDGE;
       const { SourceMap } = cv.ui.manager.editor.visual;
+      if (this._isEntry(dragged)) {
+        // it can only change its place in the list
+        const list = dragged.closest('cv-list');
+        const target = this._contains(list, x, y) ? this._findNearest(list, this._getEntries(list), x, y) : null;
+        return target && target.element !== dragged ? target : null;
+      }
       let container = this._getRootAt(x, y);
       if (container && !SourceMap.hasEditableChildren(container)) {
         return this._getSide(container.parentElement, container, x, y);
@@ -1137,6 +1212,12 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       if (popup && element.parentElement === popup && this._getEditableChildren(popup).length === 1) {
         // everything outside of the popup is covered, and it would look as if the popup itself could be moved
         return false;
+      }
+      if (cv.ui.manager.editor.visual.SourceMap.isEntry(node)) {
+        const list = this._isEntry(element) && element.closest('cv-list');
+        if (!list || this._getEntries(list).length < 2) {
+          return false;
+        }
       }
       const validator = this.getDragValidator();
       return !validator || validator(node);
@@ -1492,7 +1573,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         } else {
           // from a widget in a widget pair to the pair
           const parent = this._selected && this._selected.parentNode;
-          const isPart = parent && cv.ui.manager.editor.visual.SourceMap.isComposed(parent);
+          const { SourceMap } = cv.ui.manager.editor.visual;
+          const isPart = parent && (SourceMap.isComposed(parent) || SourceMap.isEntry(this._selected));
           // the content of a popup leads to the popup and from there to its widget
           this._select(isPart || this._getEditedPopup() ? this._getOwner(this._selected) : null);
         }
@@ -1530,6 +1612,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _isOperable(element) {
       const { SourceMap, TileCanvas } = cv.ui.manager.editor.visual;
       if (!element || element.localName === 'cv-page' || SourceMap.hasEditableChildren(element)) {
+        return false;
+      }
+      if (SourceMap.getEntries(this._getNode(element)).length > 0) {
+        // its entries are selected with the next click, and then they can be operated
         return false;
       }
       return (

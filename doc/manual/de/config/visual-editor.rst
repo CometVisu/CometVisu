@@ -230,13 +230,17 @@ Eigene Widgets und Kacheln
     In einem ``cv-widget`` wählt der erste Klick das ganze Widget aus, ein zweiter Klick das angeklickte Element darin,
     z.B. einen Button oder einen Text.
 
-Elemente, die in der Vorschau nicht einzeln zu sehen sind, z.B. die Datenreihen eines Diagramms oder die Einträge einer
-Liste, stehen in den Eigenschaften des Elements, zu dem sie gehören, und werden dort mit dem Stift geöffnet. „Element
+Listen
+    Der erste Klick wählt die Liste aus, ein zweiter Klick den angeklickten Eintrag. Er kann dann bedient, gelöscht und
+    innerhalb der Liste mit der Maus verschoben werden. Das gilt für Einträge, die mit ``cv-data`` in der Konfiguration
+    stehen, nicht für Listen, die ihre Daten z.B. aus einem Skript oder vom Backend bekommen.
+
+Elemente, die in der Vorschau nicht einzeln zu sehen sind, z.B. die Datenreihen eines Diagramms, stehen in den Eigenschaften des Elements, zu dem sie gehören, und werden dort mit dem Stift geöffnet. „Element
 hinzufügen“ ergänzt weitere. Der Pfeil neben dem Titel oder :kbd:`Esc` in der Vorschau führt zum umgebenden Element
 zurück.
 
 Gibt es mehrere gleiche Elemente, z.B. mehrere Datenreihen, wird ihre Reihenfolge mit den Pfeilen neben ihrem Namen
-geändert. Die Einträge einer Liste stehen direkt in den Eigenschaften der Liste. Werden sie automatisch sortiert
+geändert. Die Einträge einer Liste stehen auch direkt in den Eigenschaften der Liste. Werden sie automatisch sortiert
 (``sort-by``), wird die Sortierung zuerst mit „Eigene Reihenfolge verwenden“ abgeschaltet.
 
 Für einen Eintrag einer Liste (``cv-data``) zeigt das Formular alle Werte, die in der Vorlage der Liste oder in anderen
