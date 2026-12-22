@@ -164,6 +164,26 @@ describe('testing the canvas of the visual editor', () => {
     expect(edit.style.display).toBe('none');
   });
 
+  it('should wait for the preview before it returns a backend', async () => {
+    const client = {};
+    let clients = {};
+    frame.contentWindow.cv.io = { BackendConnections: { getClient: name => clients[name] } };
+
+    expect(await canvas.getClient('main')).toBeNull();
+    spyOn(canvas, 'setSource');
+    canvas.load('some-visu');
+    let found;
+    const loading = canvas.getClient('main').then(result => (found = result));
+    await Promise.resolve();
+
+    expect(found).toBeUndefined();
+    clients = { main: client };
+    canvas.fireEvent('ready');
+    await loading;
+
+    expect(found).toBe(client);
+  });
+
   describe('elements that are not visible in the visu', () => {
     beforeAll(() => {
       source = `<config><main><cv-page id="p">

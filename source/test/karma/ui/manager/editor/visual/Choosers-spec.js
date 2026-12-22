@@ -94,7 +94,7 @@ describe('testing the choosers of the visual editor', () => {
     chooser = new cv.ui.manager.editor.visual.AddressChooser();
     spyOn(chooser, 'error');
     const client = {};
-    chooser.setClient(client);
+    chooser.setClientProvider(() => Promise.resolve(client));
     await chooser.open(null);
 
     expect(cv.ui.manager.editor.data.Provider.get).toHaveBeenCalledWith('address@#text', client);

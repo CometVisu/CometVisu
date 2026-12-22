@@ -197,7 +197,7 @@ they are used, because the language might have changed since then (`ElementField
   is ignored. The splitter of the theme has no width, without its own appearance it cannot be dragged.
 - The manager itself does not know the backends of the edited config when it was opened directly (`manager=1`) or with
   another config, it only has the default one of the server. Ask `TileCanvas.getClient`, it returns the client of the
-  preview including URL and credentials.
+  preview including URL and credentials, and waits while the preview is loading.
 - While the source code of an element is invalid, nothing else can be selected. Wrap changes of the selection that are
   caused by the user in `_whenSourceApplied`.
 

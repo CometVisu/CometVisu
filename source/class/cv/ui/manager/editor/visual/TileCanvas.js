@@ -306,6 +306,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _sent: null,
     // address elements => how their last value has been sent
     __sentBy: null,
+    // true until the visu is ready or has failed
+    __loading: false,
 
     /**
      * Render a config
@@ -314,6 +316,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     load(url) {
       this.unload();
       this.__url = url;
+      this.__loading = true;
       this.setSource(url);
     },
 
@@ -332,6 +335,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     unload() {
       clearInterval(this.__readyTimer);
       this.__url = null;
+      this.__loading = false;
       // not needed anymore, but it also stops everything that is still running
       this._selected = null;
       this._cancelDrag();
@@ -665,6 +669,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this.__readyTimer = setInterval(() => {
         if (this._isRendered()) {
           clearInterval(this.__readyTimer);
+          this.__loading = false;
           if (!this._isOwnContent()) {
             this.fireEvent('failed');
             return;
@@ -674,6 +679,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
           this.fireEvent('ready');
         } else if (Date.now() - start > cv.ui.manager.editor.visual.TileCanvas.READY_TIMEOUT) {
           clearInterval(this.__readyTimer);
+          this.__loading = false;
           this.fireEvent('failed');
         }
       }, 50);
@@ -1901,11 +1907,18 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
-     * Only the preview knows the backends of the edited config, the manager might have been opened with another one
+     * Only the preview knows the backends of the edited config, the manager might have been opened with another one.
+     * They do not exist while the preview is loading, so this waits for it.
      * @param name {String?} name of the backend, empty for the default one
-     * @return {cv.io.IClient|null}
+     * @return {Promise<cv.io.IClient|null>}
      */
-    getClient(name) {
+    async getClient(name) {
+      if (this.__loading) {
+        await new Promise(resolve => {
+          this.addListenerOnce('ready', resolve);
+          this.addListenerOnce('failed', resolve);
+        });
+      }
       const win = this.getWindow();
       const connections = win && win.cv && win.cv.io && win.cv.io.BackendConnections;
       return (connections && connections.getClient(name)) || null;
