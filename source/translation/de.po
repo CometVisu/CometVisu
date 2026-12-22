@@ -1681,10 +1681,6 @@ msgstr "Eigenschaften"
 msgid "Close"
 msgstr "Schließen"
 
-#: cv/ui/manager/editor/visual/ElementFields.js
-msgid "The visu shows the translation of this text. If you enter a text without a translation, it is shown as it is."
-msgstr "Die Visu zeigt die Übersetzung dieses Textes. Ein Text ohne Übersetzung wird unverändert angezeigt."
-
 #: cv/ui/manager/editor/Visual.js
 msgid "New page"
 msgstr "Neue Seite"
