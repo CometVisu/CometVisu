@@ -72,12 +72,12 @@ qx.Class.define('cv.ui.manager.Main', {
     // content of new configs
     CONFIG_TEMPLATES: [
       {
-        label: qx.locale.Manager.tr('Tiles (can be edited in the visual editor)'),
+        label: qx.locale.Manager.tr('Tile (can be edited in the visual editor)'),
         path: 'demo/templates/visu_config_tile.xml',
         handlerId: 'cv.ui.manager.editor.Visual'
       },
       {
-        label: qx.locale.Manager.tr('Classic (pure structure)'),
+        label: 'Pure',
         path: 'demo/templates/visu_config.xml'
       }
     ]
@@ -944,7 +944,7 @@ qx.Class.define('cv.ui.manager.Main', {
         existsMessage = qx.locale.Manager.tr('A folder with this name already exists.');
       }
       let prompt;
-      let options = templates && templates.map(({ label }, index) => ({ label: label.translate(), selected: index === 0 }));
+      let options = templates && templates.map(({ label }, index) => ({ label: '' + (label.translate ? label.translate() : label), selected: index === 0 }));
       const handlePrompt = function (name) {
         if (!name) {
           // canceled

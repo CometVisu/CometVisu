@@ -28,6 +28,7 @@ Outside of this folder:
 
 ## Decisions about the visual editor
 
+- Pure and Tile are proper names in the CometVisu, never translate them (a single tile on a page is a "Kachel" in German).
 - It is an editor of its own next to the text and the tree editor, not a mode of the tree editor.
 - It is made for beginners. Features for experts are welcome as long as they do not make it harder to use, they belong
   below "Advanced" or into the tab "Source code". If in doubt, choose the simpler solution.
@@ -38,12 +39,16 @@ Outside of this folder:
   advanced setting. The data types are limited to those of the selected backend.
 - An explanation is shown directly below its question mark. Fields are framed, addresses are marked additionally.
 - `cv-small-status` has no selectable size.
-- New configs are created with a choice between tiles (default, opened in the visual editor) and the pure structure. The
+- New configs are created with a choice between Tile (default, opened in the visual editor) and Pure. The
   templates are in `source/resource/demo/templates/`, see `Main.CONFIG_TEMPLATES`.
 - A new group is added after the outermost group of the selected element, because groups in groups are rarely wanted.
   Nesting them is done by dragging.
 - What is missing to use an element is shown as a hint with a button in its form (`Visual._getHint`), e.g. a menu for
-  several pages.
+  several pages. The areas around the pages have no settings for beginners, their hint opens the templates.
+- Mappings and stylings are created and edited directly from the attribute that refers to them (`Visual.editReference`).
+  Creating one and using it is one step in the history, and the arrow leads back to the widget (`PropertyPanel.origin`).
+- Widgets that are added to an area without a group get one automatically (`Visual.addTemplate`).
+- "Edit" is only shown in the toolbar if the form is closed, or if the element is edited in a dialog.
 - The title is always the first field. Every attribute has a readable name, also the advanced ones. Buttons that add
   something have the plus icon on the left.
 - Rules about the config belong into the schema whenever it can express them, so that all editors and the validation use

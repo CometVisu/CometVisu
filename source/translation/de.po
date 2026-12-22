@@ -3359,12 +3359,8 @@ msgid "A config needs at least one page."
 msgstr "Eine Konfiguration benötigt mindestens eine Seite."
 
 #: cv/ui/manager
-msgid "Tiles (can be edited in the visual editor)"
-msgstr "Kacheln (mit dem visuellen Editor bearbeitbar)"
-
-#: cv/ui/manager
-msgid "Classic (pure structure)"
-msgstr "Klassisch (Pure-Struktur)"
+msgid "Tile (can be edited in the visual editor)"
+msgstr "Tile (mit dem visuellen Editor bearbeitbar)"
 
 #: cv/ui/manager
 msgid "Source (loaded later)"
@@ -3377,3 +3373,11 @@ msgstr "Zu änderndes Element (CSS-Selektor)"
 #: cv/ui/manager
 msgid "New value of an attribute"
 msgstr "Neuer Wert eines Attributs"
+
+#: cv/ui/manager
+msgid "Create new..."
+msgstr "Neu anlegen..."
+
+#: cv/ui/manager
+msgid "The content of this area is selected in the preview. For example a menu, a heading or a group with small status displays can be added."
+msgstr "Der Inhalt dieses Bereichs wird in der Vorschau ausgewählt. Hinzugefügt werden kann z.B. ein Menü, eine Überschrift oder eine Gruppe mit kleinen Statusanzeigen."

@@ -16,7 +16,7 @@ Configurations of the pure structure are edited with the :ref:`graphical editor 
 visual editor offers the button "Open with Xml-editor" for them.
 
 A new configuration is created with "File" → "New" → "New config file" or the button next to "Configurations" on the start
-page of the manager. With the option "Tiles" it already contains a menu and an empty page, and it is opened directly in the
+page of the manager. With the option "Tile" it already contains a menu and an empty page, and it is opened directly in the
 visual editor.
 
 .. figure:: _static/visual-editor.webp
@@ -34,6 +34,7 @@ Toolbar
     selected element. The name of the selected
     element follows. On the right, the mode is switched between "Test" and "Live", see :ref:`visual-editor-operate`, and
     the width of the preview is chosen. In narrow windows the buttons only show their icons.
+    If the properties are closed, they are opened again with "Edit".
 
 Preview
     The visu is shown as it looks in the browser. A click selects an element. Only the selected widget can be
@@ -208,7 +209,9 @@ is a button next to each text that chooses an icon instead, in a styling there i
     A mapping with a range of values.
 
 Below the table is shown in how many places the entry is used. In a widget the mapping and styling are chosen in the
-properties under "Advanced". When a backend, a mapping or a styling gets another name, it is adapted everywhere it is
+properties under "Advanced". "Create new..." in this selection creates a new mapping or styling and uses it in the widget
+at once. The pencil next to it edits the selected one. In both cases the arrow next to the title leads back to the widget.
+When a backend, a mapping or a styling gets another name, it is adapted everywhere it is
 used. Entries that are still used are only deleted after a confirmation.
 
 Title bars, popups and tiles
@@ -256,7 +259,9 @@ area.
 
 An area that does not exist yet is added with "Add" → "Around the pages", e.g. with "Header", "Header with menu" or
 "Footer with menu". "Menu" and "Path to the current page" are added to the header or footer, even if something else is
-selected at that moment. Widgets in the header and footer are always part of a group.
+selected at that moment. Widgets in the header and footer are always part of a group, it is created
+automatically for the first widget. The template "Small status display" needs little space. The properties of an area also
+offer the templates with "Add".
 
 A click on an entry of the menu shows the page and selects it, so that its name and icon can be changed. Another click on
 the same entry selects the menu itself. Its properties contain e.g. the appearance and whether the names of the pages are

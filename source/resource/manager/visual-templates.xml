@@ -157,6 +157,18 @@
                 </cv-status>
             </content>
         </template>
+        <template id="small-status" icon="ri-dashboard-2-line">
+            <name lang="en">Small status display</name>
+            <name lang="de">Kleine Statusanzeige</name>
+            <description lang="en">Icon with a value below, needs little space in the header</description>
+            <description lang="de">Icon mit einem Wert darunter, braucht wenig Platz in der Kopfzeile</description>
+            <content>
+                <cv-small-status format="%.1f °C">
+                    <cv-icon slot="icon">ri-temp-hot-line</cv-icon>
+                    <cv-address slot="address" transform="DPT:9.001" mode="read" openhab="number">-</cv-address>
+                </cv-small-status>
+            </content>
+        </template>
         <template id="value-chart" icon="ri-line-chart-line">
             <name lang="en">Value with chart</name>
             <name lang="de">Wert mit Diagramm</name>

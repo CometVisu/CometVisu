@@ -126,7 +126,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
     // the toolbar only shows icons if there is less space, otherwise there would be no room for the properties
     COMPACT_WIDTH: 1300,
-    TOOLBAR: ['create', 'edit', 'replace', 'duplicate', 'delete'],
+    // the last one is only shown when it is needed, this does not move the others
+    TOOLBAR: ['create', 'replace', 'duplicate', 'delete', 'edit'],
     MENU: ['edit', 'replace', 'duplicate', 'delete', '-', 'cut', 'copy', 'paste', '-', 'create'],
 
     /**
@@ -191,7 +192,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       this.__loadCounter++;
       this.__scrollPosition = 0;
       this.resetSelected();
-      this.getChildControl('properties').setSettings(false);
+      this.getChildControl('properties').set({ settings: false, origin: null });
       this.getChildControl('canvas').unload();
       // nobody should send something by accident after opening another file
       this.getChildControl('canvas').resetOperationMode();
@@ -493,6 +494,13 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         const sizes = this.getSizes(element.getNode());
         def.options = def.options.filter(({ value }) => !value || sizes.includes(value));
       }
+      const referenceType = cv.ui.manager.editor.visual.MetaFields.getReferenceType(attribute.getName());
+      if (referenceType && def.type === 'TextField') {
+        const { MetaFields } = cv.ui.manager.editor.visual;
+        const names = MetaFields.getAll(element.getNode().ownerDocument, [referenceType]).map(node => MetaFields.getName(node));
+        def.type = 'SelectBox';
+        def.options = ['', ...names.filter(name => name)].map(name => ({ label: name, value: name }));
+      }
       if (def.options) {
         def.options = def.options.map(option =>
           option.value && option.label === option.value
@@ -637,6 +645,19 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     _onReverted(elementChange) {
       if (['content', 'group'].includes(elementChange.getChangeType())) {
         const element = elementChange.getElement();
+        if (
+          elementChange.getChangeType() === 'group' &&
+          !this._isSetting(element) &&
+          elementChange.getChanges().some(change => this._isSetting(change.getElement()))
+        ) {
+          // a new mapping together with the widget that uses it
+          this._onModified();
+          this._reloadPreview();
+          this.setSelected(element);
+          this.getChildControl('properties').refresh();
+          this._updateActions();
+          return;
+        }
         this._afterChange(element, element.getParent(), true);
       } else {
         const { child, parent } = elementChange.getChanges()[0];
@@ -675,7 +696,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      */
     _selectSetting(node) {
       const element = this._getXmlElement(node);
-      this.getChildControl('properties').setSettings(true);
+      const properties = this.getChildControl('properties');
+      if (properties.getElement() !== element) {
+        properties.setOrigin(null);
+      }
+      properties.setSettings(true);
       this.setSelected(element);
       this._updateActions();
     },
@@ -686,10 +711,63 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      * @return {cv.ui.manager.model.XmlElement|null} the new element
      */
     addSetting(node) {
+      if (!this._insertSetting(node)) {
+        return null;
+      }
+      this.clearReDos();
+      const element = this._getXmlElement(node);
+      this._afterChange(element, element.getParent());
+      this.showProperties();
+      return element;
+    },
+
+    /**
+     * Edit the mapping or styling an element uses, the user gets back to this element from there
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @param attribute {String} name of the attribute that contains its name
+     * @param isNew {Boolean?} create a new one and use it for this attribute
+     * @return {cv.ui.manager.model.XmlElement|null} the mapping or styling
+     */
+    editReference(element, attribute, isNew) {
+      const { MetaFields } = cv.ui.manager.editor.visual;
+      const doc = this._root.getNode().ownerDocument;
+      const type = MetaFields.getReferenceType(attribute);
+      // the attribute might belong to a child of the element whose form is shown
+      const origin = this.getSelected() || element;
+      let node;
+      if (isNew) {
+        node = MetaFields.createNode(type, doc);
+        const changed = this._groupChanges(element, () => {
+          if (this._insertSetting(node)) {
+            element.setAttributes({ [attribute]: MetaFields.getName(node) });
+          }
+        });
+        if (!changed) {
+          return null;
+        }
+        this._onModified();
+        this._reloadPreview();
+      } else {
+        node = MetaFields.getAll(doc, [type]).find(entry => MetaFields.getName(entry) === element.getAttribute(attribute));
+        if (!node) {
+          return null;
+        }
+      }
+      this._selectSetting(node);
+      this.getChildControl('properties').setOrigin(origin);
+      this.showProperties();
+      return this.getSelected();
+    },
+
+    /**
+     * @param node {Element} setting that is not part of the config yet
+     * @return {Boolean} true if it has been added
+     */
+    _insertSetting(node) {
       const { MetaFields } = cv.ui.manager.editor.visual;
       const doc = this._isWriteable() ? this._root.getNode().ownerDocument : null;
       if (!doc || !MetaFields.canAdd(doc, node.nodeName)) {
-        return null;
+        return false;
       }
       const createElement = (newNode, parent) => {
         const schemaElement = parent.getSchemaElement().getSchemaElementForElementName(newNode.nodeName);
@@ -712,14 +790,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         metaNode.appendChild(node);
         success = this._root.insertChild(createElement(metaNode, this._root), 0, false, 'added');
       }
-      if (!success) {
-        return null;
-      }
-      this.clearReDos();
-      const element = this._getXmlElement(node);
-      this._afterChange(element, element.getParent());
-      this.showProperties();
-      return element;
+      return !!success;
     },
 
     /*
@@ -899,6 +970,26 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
+     * Widgets have to be in a group in the areas around the pages, but there might be none yet
+     * @param name {String} name of the new element
+     * @return {Map|null} the place for a new group that can contain it, see {@link #_findPlace}
+     */
+    _findPlaceForNewGroup(name) {
+      const element = this.getSelected();
+      const area = element && !this._isSetting(element) && element.getNode().closest('header, footer, aside');
+      if (!area || !cv.ui.manager.editor.visual.SourceMap.isArea(area)) {
+        return null;
+      }
+      const target = this._getXmlElement(area);
+      const place = { target, position: 'inside' };
+      if (!this._canInsert('cv-group', place)) {
+        return null;
+      }
+      const group = target.getSchemaElement().getSchemaElementForElementName('cv-group');
+      return group && group.isChildElementAllowed(name) ? place : null;
+    },
+
+    /**
      * Add an element that is not part of the config yet
      * @param element {cv.ui.manager.model.XmlElement}
      * @param place {Map} see {@link #_findPlace}
@@ -1007,7 +1098,23 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      * @return {Map|null} see {@link cv.ui.manager.editor.visual.PropertyPanel#hintProvider}
      */
     _getHint(element) {
-      if (element.getName() !== 'cv-page' || !this._isWriteable()) {
+      if (!this._isWriteable()) {
+        return null;
+      }
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      if (SourceMap.isArea(element.getNode()) || SourceMap.isNavigation(element.getNode())) {
+        // these elements have no settings beginners would need
+        return {
+          message:
+            '' +
+            this.tr(
+              'The content of this area is selected in the preview. For example a menu, a heading or a group with small status displays can be added.'
+            ),
+          label: '' + this.tr('Add'),
+          action: 'create'
+        };
+      }
+      if (element.getName() !== 'cv-page') {
         return null;
       }
       const root = this._root.getNode();
@@ -1091,8 +1198,32 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (value === cv.ui.manager.editor.visual.TemplateChooser.OTHER) {
         this.createOther();
       } else if (this._isWriteable()) {
-        this._addNode(this._createNode(template), this._findPlace(template.element));
+        this.addTemplate(template);
       }
+    },
+
+    /**
+     * Add a template at the best place for it, together with a group if that is needed there
+     * @param template {Map} see {@link cv.ui.manager.editor.visual.Templates}
+     * @return {cv.ui.manager.model.XmlElement|null} the new element
+     */
+    addTemplate(template) {
+      const node = this._createNode(template);
+      const place = this._findPlace(template.element);
+      if (place) {
+        return this._addNode(node, place);
+      }
+      const group = this._root.getNode().ownerDocument.createElement('cv-group');
+      // it has no title that could be used to open it
+      group.setAttribute('open', 'true');
+      group.appendChild(node);
+      if (!this._addNode(group, this._findPlaceForNewGroup(template.element))) {
+        return null;
+      }
+      const element = this._getXmlElement(node);
+      this.setSelected(element);
+      this.showProperties();
+      return element;
     },
 
     /**
@@ -1886,11 +2017,14 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         element ? cv.ui.manager.editor.visual.ElementNames.getTitle(element.getNode()) : ''
       );
       const { TOOLBAR, ACTIONS } = cv.ui.manager.editor.Visual;
+      const isFormOpen = this.getChildControl('properties').getVisibility() === 'visible';
       for (const name of TOOLBAR) {
         const enabled = this._isActionEnabled(name);
+        // the form already is open, only some elements are edited in a dialog
+        const isNeeded = name !== 'edit' || !isFormOpen || (!!element && !this._hasProperties(element));
         this.getChildControl(name + '-button').set({
           enabled,
-          visibility: enabled || !ACTIONS[name].optional ? 'visible' : 'excluded'
+          visibility: isNeeded && (enabled || !ACTIONS[name].optional) ? 'visible' : 'excluded'
         });
       }
       this.getChildControl('delete-button').set({
@@ -2254,7 +2388,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           const { TemplateChooser } = cv.ui.manager.editor.visual;
           control = new TemplateChooser();
           control.set({
-            validator: ({ element }) => !!this._findPlace(element),
+            validator: ({ element }) => !!this._findPlace(element) || !!this._findPlaceForNewGroup(element),
             // pages are not shown next to each other, so there is no place to drop them
             // the header and the footer have a fixed place, others belong to the selected element
             dragValidator: ({ element }) => !['cv-page', 'header', 'footer', 'summary', 'cv-popup'].includes(element)
@@ -2368,7 +2502,22 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             documentProvider: () => (this._root ? this._root.getNode().ownerDocument : null)
           });
           control.setHintProvider(this._getHint.bind(this));
-          control.addListener('hintAction', () => this.addMenu());
+          control.addListener('hintAction', ev => (ev.getData() === 'create' ? this.create() : this.addMenu()));
+          control.addListener('editReference', ev => {
+            const { field, isNew } = ev.getData();
+            this.editReference(field.element, field.name, isNew);
+          });
+          control.addListener('showOrigin', () => {
+            const origin = control.getOrigin();
+            this._whenSourceApplied(() => {
+              if (this._root.getNode().contains(origin.getNode())) {
+                this._openElement(origin);
+              } else {
+                this.showSettings();
+              }
+            });
+          });
+          control.addListener('changeVisibility', () => this._updateActions());
           control.addListener('leave', () => this.getChildControl('canvas').focusLayer());
           control.addListener('reloadPreview', () => {
             if (this._root) {
