@@ -29,11 +29,23 @@ describe('testing cv.io.BackendConnections', () => {
   let createdClients = [];
   let oldDefaultBackendName;
 
+  /**
+   * @param prefix {String}
+   * @return {String} name that is not used by any other test
+   */
   function getUniqueClientName(prefix) {
     testCounter++;
     return `${prefix}-${testCounter}-${Date.now()}`;
   }
 
+  /**
+   * Add a client that is removed again after the test
+   * @param name {String}
+   * @param type {String}
+   * @param url {String?}
+   * @param source {String?}
+   * @return {cv.io.IClient}
+   */
   function createAndTrackClient(name, type, url, source) {
     const client = cv.io.BackendConnections.addBackendClient(name, type, url, source);
     createdClients.push(name);
@@ -86,6 +98,7 @@ describe('testing cv.io.BackendConnections', () => {
       const typeName = getUniqueClientName('type');
       const mockClass = function() {};
       cv.io.BackendConnections.registerClientClass(typeName, mockClass);
+
       expect(cv.io.BackendConnections.isRegistered(typeName)).toBe(true);
     });
 
@@ -113,6 +126,7 @@ describe('testing cv.io.BackendConnections', () => {
     it('should return true for registered type', () => {
       const typeName = getUniqueClientName('regtype');
       cv.io.BackendConnections.registerClientClass(typeName, function() {});
+
       expect(cv.io.BackendConnections.isRegistered(typeName)).toBe(true);
     });
   });
@@ -139,6 +153,7 @@ describe('testing cv.io.BackendConnections', () => {
     it('should return true after adding a client', () => {
       const clientName = getUniqueClientName('client');
       createAndTrackClient(clientName, 'simulated');
+
       expect(cv.io.BackendConnections.hasClient(clientName)).toBe(true);
     });
   });
@@ -146,6 +161,7 @@ describe('testing cv.io.BackendConnections', () => {
   describe('getClient', () => {
     it('should return system client for "system" name', () => {
       const client = cv.io.BackendConnections.getClient('system');
+
       expect(client).toBeDefined();
       expect(client instanceof cv.io.System).toBe(true);
     });
@@ -156,6 +172,7 @@ describe('testing cv.io.BackendConnections', () => {
       cv.data.Model.getInstance().setDefaultBackendName(clientName);
       
       const client = cv.io.BackendConnections.getClient();
+
       expect(client).toBeDefined();
     });
 
@@ -164,6 +181,7 @@ describe('testing cv.io.BackendConnections', () => {
       createAndTrackClient(clientName, 'simulated');
       
       const client = cv.io.BackendConnections.getClient(clientName);
+
       expect(client).toBeDefined();
       expect(client.getName()).toBe(clientName);
     });
@@ -171,6 +189,7 @@ describe('testing cv.io.BackendConnections', () => {
     it('should return null for non-existent client in non-test mode', () => {
       cv.Config.testMode = false;
       const client = cv.io.BackendConnections.getClient('non-existent-client-xyz789');
+
       expect(client).toBeNull();
     });
   });
@@ -178,12 +197,14 @@ describe('testing cv.io.BackendConnections', () => {
   describe('getClientByType', () => {
     it('should return system client for "system" type', () => {
       const client = cv.io.BackendConnections.getClientByType('system');
+
       expect(client).toBeDefined();
       expect(client instanceof cv.io.System).toBe(true);
     });
 
     it('should return null for non-existent type', () => {
       const client = cv.io.BackendConnections.getClientByType('non-existent-type-abc999');
+
       expect(client).toBeNull();
     });
   });
@@ -191,6 +212,7 @@ describe('testing cv.io.BackendConnections', () => {
   describe('getClients', () => {
     it('should return an object', () => {
       const clients = cv.io.BackendConnections.getClients();
+
       expect(typeof clients).toBe('object');
     });
 
@@ -199,6 +221,7 @@ describe('testing cv.io.BackendConnections', () => {
       createAndTrackClient(clientName, 'simulated');
       
       const clients = cv.io.BackendConnections.getClients();
+
       expect(clients[clientName]).toBeDefined();
     });
   });
@@ -207,6 +230,7 @@ describe('testing cv.io.BackendConnections', () => {
     it('should add a new client', () => {
       const clientName = getUniqueClientName('new');
       const client = createAndTrackClient(clientName, 'simulated');
+
       expect(client).toBeDefined();
       expect(cv.io.BackendConnections.hasClient(clientName)).toBe(true);
     });
@@ -229,12 +253,14 @@ describe('testing cv.io.BackendConnections', () => {
     it('should set the name on the client', () => {
       const clientName = getUniqueClientName('named');
       const client = createAndTrackClient(clientName, 'simulated');
+
       expect(client.getName()).toBe(clientName);
     });
 
     it('should set configuredIn property when source is provided', () => {
       const clientName = getUniqueClientName('source');
       const client = createAndTrackClient(clientName, 'simulated', null, 'config');
+
       expect(client.configuredIn).toBe('config');
     });
   });
@@ -264,6 +290,7 @@ describe('testing cv.io.BackendConnections', () => {
   describe('initSystemBackend', () => {
     it('should create system backend', () => {
       cv.io.BackendConnections.initSystemBackend();
+
       expect(cv.io.BackendConnections.hasClient('system')).toBe(true);
     });
 
@@ -397,6 +424,7 @@ describe('testing cv.io.BackendConnections', () => {
       cv.io.BackendConnections._checkBackendConnection(clientName);
       
       const call = cv.core.notifications.Router.dispatchMessage.calls.first();
+
       expect(call.args[1].message).toContain('test-url');
     });
   });
