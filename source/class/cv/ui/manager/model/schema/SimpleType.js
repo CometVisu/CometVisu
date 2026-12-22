@@ -33,7 +33,7 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
   construct(node, schema) {
     super(node, schema);
     this.__enumerations = [];
-    this.__enumerationAppinfo = {};
+    this.__enumerationNodes = {};
     this.__pattern = [];
     this.__regexCache = {};
     this.__bases = [];
@@ -75,8 +75,8 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
     // list of patterns for every restriction
     __pattern: null,
     __enumerations: null,
-    // value => appinfo texts
-    __enumerationAppinfo: null,
+    // value => its definition in the schema
+    __enumerationNodes: null,
     __bases: null,
     __regexCache: null,
 
@@ -147,9 +147,7 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
         Array.from(subNode.querySelectorAll(':scope > enumeration')).forEach(enumerationNode => {
           const value = enumerationNode.getAttribute('value');
           this.__enumerations.push(value);
-          this.__enumerationAppinfo[value] = Array.from(
-            enumerationNode.querySelectorAll(':scope > annotation > appinfo')
-          ).map(node => node.textContent.trim());
+          this.__enumerationNodes[value] = enumerationNode;
         });
       });
 
@@ -283,7 +281,18 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
      * @return {String[]} the appinfo texts of this value
      */
     getEnumerationAppinfo(value) {
-      return this.__enumerationAppinfo[value] || [];
+      const node = this.getEnumerationNode(value);
+      return node
+        ? Array.from(node.querySelectorAll(':scope > annotation > appinfo')).map(info => info.textContent.trim())
+        : [];
+    },
+
+    /**
+     * @param value {String} one of the enumeration
+     * @return {Element|null} its definition in the schema
+     */
+    getEnumerationNode(value) {
+      return this.__enumerationNodes[value] || null;
     }
   },
 

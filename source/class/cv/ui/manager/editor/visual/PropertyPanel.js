@@ -44,6 +44,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     this._setLayout(new qx.ui.layout.VBox());
     this.set({ width: cv.ui.manager.editor.visual.PropertyPanel.WIDTH, backgroundColor: 'surface' });
     this.__inputs = new Map();
+    this.__openHelp = new Set();
     this._createChildControl('header');
     this._createChildControl('tabs');
     this.protectTextFields(this);
@@ -233,7 +234,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     __updating: false,
     __chooserInput: null,
     __flushing: false,
-    // menus and tool tips are not children of this panel
+    // IDs of the fields whose explanation is shown
+    __openHelp: null,
+    // menus are not children of this panel
     __popups: null,
     // element whose XML is shown
     __sourceElement: null,
@@ -245,6 +248,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
 
     _applyElement() {
       this.flush();
+      this.__openHelp.clear();
       this._showContent();
     },
 
@@ -304,6 +308,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         if (input) {
           input.field = field;
           input.update(field);
+          input.updateHelp(field);
         }
       }
       this.__updating = false;
@@ -596,6 +601,10 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         form.add(hint);
         return;
       }
+      const explanation = this._createExplanation(element);
+      if (explanation) {
+        form.add(explanation);
+      }
       const editable = element.isEditable();
       const add = field => {
         const input = this._createInput(field, editable);
@@ -745,7 +754,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /**
      * @param field {Map}
      * @param editable {Boolean}
-     * @return {Map} with the keys widget, update(field), focus() and for text fields also textField and commitText()
+     * @return {Map} with the keys widget, update(field), updateHelp(field), focus() and for text fields also textField and commitText()
      */
     _createInput(field, editable) {
       let input;
@@ -779,27 +788,90 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           break;
       }
       const container = new qx.ui.container.Composite(new qx.ui.layout.VBox(2));
-      const label = new qx.ui.basic.Label(field.label);
-      if (field.help) {
-        const toolTip = new qx.ui.tooltip.ToolTip(field.help);
-        toolTip.setRich(true);
-        label.setToolTip(toolTip);
-        this.__popups.push(toolTip);
-      }
-      if (field.label) {
-        container.add(label);
-      } else {
-        label.destroy();
-      }
+      input.updateHelp = () => {};
+      const help = field.label ? this._addLabel(container, field, input) : null;
       container.add(input.widget);
+      if (help) {
+        container.add(help);
+      }
       if (field.type === 'address') {
         // everything inside belongs to this address
-        label.setFont('bold');
         container.set({ decorator: 'cv-visual-address', padding: [6, 8, 8, 10] });
       }
       container.setEnabled(editable);
       input.widget = container;
       return input;
+    },
+
+    /**
+     * Add the label of a field, with a button that shows its explanation
+     * @param container {qx.ui.container.Composite}
+     * @param field {Map}
+     * @param input {Map} gets the method updateHelp
+     * @return {qx.ui.basic.Label} the explanation, it is shown below the field
+     */
+    _addLabel(container, { id, label: text, type }, input) {
+      const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+      const label = new qx.ui.basic.Label(text);
+      label.set({ alignY: 'middle', font: type === 'address' ? 'bold' : 'default' });
+      row.add(label);
+      const help = this._createHelpLabel('');
+      help.set({ marginTop: 4, opacity: 0.85 });
+      const button = this._createSmallButton('help', null, () => {
+        if (!this.__openHelp.delete(id)) {
+          this.__openHelp.add(id);
+        }
+        showHelp();
+      });
+      const showHelp = () => {
+        const isOpen = this.__openHelp.has(id) && !!help.getValue();
+        help.setVisibility(isOpen ? 'visible' : 'excluded');
+        button.getContentElement().setAttribute('aria-expanded', '' + isOpen);
+      };
+      // it can also be read if the config cannot be changed, and what has been typed is not applied by a click
+      button.set({ icon: cv.theme.dark.Images.getIcon('help', 16), enabled: true, keepFocus: true });
+      button.resetPadding();
+      button.setAppearance('cv-visual-help-button');
+      // a tool tip would cover the field
+      button.getContentElement().setAttribute('aria-label', '' + this.tr('Explain this setting'));
+      row.add(button);
+      container.add(row);
+      input.updateHelp = ({ help: html }) => {
+        help.setValue(html || '');
+        button.setVisibility(html ? 'visible' : 'excluded');
+        showHelp();
+      };
+      return help;
+    },
+
+    _createHelpLabel(html) {
+      const label = new qx.ui.basic.Label(html);
+      // links can be used and the text can be copied
+      label.set({ rich: true, font: 'small', enabled: true, selectable: true, allowGrowX: true });
+      return label;
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {qx.ui.basic.Label|null} describes what the element is used for, with a link to the manual
+     */
+    _createExplanation(element) {
+      const { ElementFields } = cv.ui.manager.editor.visual;
+      const parts = [];
+      const text = ElementFields.getExplanation(element);
+      if (text) {
+        parts.push(text);
+      }
+      const url = ElementFields.getManualUrl(element);
+      if (url) {
+        parts.push(`<a class="doclink" target="_blank" rel="noopener" href="${url}">${this.tr('More in the manual')}</a>`);
+      }
+      if (parts.length === 0) {
+        return null;
+      }
+      const label = this._createHelpLabel(parts.join('<br/>'));
+      label.setUserData('explanation', true);
+      return label;
     },
 
     /**

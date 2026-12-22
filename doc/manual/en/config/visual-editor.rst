@@ -38,6 +38,15 @@ Properties
     to it. The list of data types only contains those of the backend the address belongs to. Every change is shown in the preview immediately. The tab "Source code" shows the XML of
     the element instead, see :ref:`visual-editor-source`.
 
+The form starts with a short explanation of the selected element. "More in the manual" opens the matching page of this
+manual in a new tab. The question mark next to the name of a setting shows and hides its description.
+
+.. figure:: _static/visual-editor-help.webp
+    :alt: Settings of a dimmer with the description of the address for the brightness
+    :align: center
+
+    The description of an address.
+
 Changes are written to the file with "Save" (:kbd:`Ctrl+S`). Until then they can be undone with :kbd:`Ctrl+Z` and
 redone with :kbd:`Ctrl+Y`.
 

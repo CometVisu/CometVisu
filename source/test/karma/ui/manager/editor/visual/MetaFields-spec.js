@@ -174,6 +174,25 @@ describe('testing the settings of the visu in the visual editor', () => {
     expect(root().querySelectorAll('cv-burn-in')).toHaveSize(1);
   });
 
+  it('should explain every type of setting and its fields', async () => {
+    const { ElementFields } = cv.ui.manager.editor.visual;
+    await open(ALL);
+    for (const name of Object.keys(MetaFields.DEFINITIONS)) {
+      add(name);
+      openSetting(name);
+      const element = editor.getSelected();
+
+      expect(panel.getChildControl('form').getChildren()[0].getUserData('explanation')).withContext(name).toBeTrue();
+      expect(ElementFields.getExplanation(element)).withContext(name).not.toBe('');
+      expect(ElementFields.getManualUrl(element)).withContext(name).toMatch(/\/manual\/config\/.+\.html#/);
+
+      const missing = MetaFields.getFields(element).filter(field => field.label && !field.help);
+
+      // the rules are described by the explanation of the element
+      expect(missing.map(field => field.id)).withContext(name).toEqual(name === 'style' ? ['text'] : []);
+    }
+  });
+
   it('should edit a backend', async () => {
     await open(ALL);
     openSetting('cv-backend');

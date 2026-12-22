@@ -488,6 +488,50 @@ describe('testing the visual editor', () => {
     expect([...new Set(values(transforms).filter(value => value).map(value => value.split(':')[0]))]).toEqual(['OH']);
   });
 
+  it('should show the explanations of the fields', () => {
+    select('a');
+    const form = properties().getChildControl('form');
+    const parts = id => {
+      const [row, , help] = properties().getInput(id).widget.getChildren();
+      return { button: row.getChildren()[1], help };
+    };
+    const isOpen = id => parts(id).help.getVisibility() === 'visible';
+
+    expect(form.getChildren()[0].getUserData('explanation')).toBeTrue();
+    expect(form.getChildren()[0].getValue()).toContain('Switches something on and off');
+    expect(form.getChildren()[0].getValue()).toContain('More in the manual</a>');
+    expect(isOpen('cv-address:address:0')).toBeFalse();
+
+    parts('cv-address:address:0').button.execute();
+
+    expect(isOpen('cv-address:address:0')).toBeTrue();
+    expect(parts('cv-address:address:0').help.getValue()).toContain('Address that is switched by a click');
+    expect(isOpen('span:primaryLabel')).toBeFalse();
+
+    // still open when the form is created again
+    properties().toggleAdvanced();
+
+    expect(isOpen('cv-address:address:0')).toBeTrue();
+    parts('cv-address:address:0').button.execute();
+
+    expect(isOpen('cv-address:address:0')).toBeFalse();
+
+    parts('span:primaryLabel').button.execute();
+    select('b');
+    select('a');
+
+    expect(isOpen('span:primaryLabel')).toBeFalse();
+  });
+
+  it('should also explain the fields that cannot be changed', () => {
+    file.setWriteable(false);
+    select('a');
+    const { widget } = properties().getInput('span:primaryLabel');
+
+    expect(widget.isEnabled()).toBeFalse();
+    expect(widget.getChildren()[0].getChildren()[1].isEnabled()).toBeTrue();
+  });
+
   it('should add and remove addresses', () => {
     select('a');
     properties().fireDataEvent('addAddress', 'tileAddress');

@@ -2136,10 +2136,6 @@ msgid "Formula"
 msgstr "Formel"
 
 #: cv/ui/manager/editor/visual/MetaFields.js
-msgid "JavaScript that calculates the result y from the value x, e.g. y = x * 1000. It is used for all values that are not listed below, ranges are ignored then."
-msgstr "JavaScript, das aus dem Wert x das Ergebnis y berechnet, z.B. y = x * 1000. Die Formel gilt für alle Werte, die nicht in der Liste stehen, Wertebereiche werden dann ignoriert."
-
-#: cv/ui/manager/editor/visual/MetaFields.js
 msgid "Styles"
 msgstr "Farben"
 
@@ -2236,6 +2232,22 @@ msgstr "Einbrennschutz"
 #: cv/ui/manager/editor/visual/ElementNames.js
 msgid "Additional file"
 msgstr "Zusätzliche Datei"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Explain this setting"
+msgstr "Diese Einstellung erklären"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "More in the manual"
+msgstr "Mehr im Handbuch"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Access"
+msgstr "Zugriff"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "\"Only read\" shows the value of the address, \"Only write\" sends values to it, \"Read and write\" does both."
+msgstr "„Nur Lesen“ zeigt den Wert der Adresse an, „Nur Schreiben“ sendet Werte an sie, „Lesen und Schreiben“ macht beides."
 
 #: cv/ui/manager/editor/visual/PropertyPanel.js
 msgid "Choose a file from the media folder"

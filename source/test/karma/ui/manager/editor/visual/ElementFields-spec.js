@@ -111,6 +111,79 @@ describe('testing the fields of the visual editor', () => {
     expect(map['@size'].section).toBe('advanced');
   });
 
+  it('should explain the widgets and their fields', () => {
+    const element = get('cv-switch');
+    const map = fields(element);
+
+    expect(Fields.getExplanation(element)).toContain('Switches something on and off');
+    expect(map['span:primaryLabel'].help).toContain('translation');
+    expect(map['span:secondaryLabel'].help).toContain('Second line of text');
+    expect(map['cv-icon:icon'].help).toContain('Icon that is always shown');
+    expect(map['cv-address:address:0'].help).toContain('Address that is switched by a click');
+    // the data type and the mode have no label of their own
+    expect(map['cv-address:address:0'].help).toContain('<code>DPT:1.001</code>');
+    // described by the type of the attribute
+    expect(map['@size'].help).toContain('{columns}x{rows}');
+    expect(map['@button-size'].help).toBe('Defines the button size.');
+  });
+
+  it('should not explain the data type of an address that does not exist yet', () => {
+    const map = fields(get('cv-shutter'));
+
+    expect(map['cv-address:downAddress:0'].help).toBe('Address for the button that moves the shutter down.');
+  });
+
+  it('should have a text for every field of the most important widgets', () => {
+    const page = get('cv-page');
+    for (const name of ['cv-switch', 'cv-dimmer', 'cv-shutter', 'cv-rtc', 'cv-info', 'cv-status']) {
+      const node = root.getNode().ownerDocument.createElement(name);
+      const element = new cv.ui.manager.model.XmlElement(
+        node,
+        page.getSchemaElement().getSchemaElementForElementName(name),
+        null,
+        page
+      );
+
+      expect(Fields.getExplanation(element)).withContext(name).not.toBe('');
+      expect(Fields.getManualUrl(element)).withContext(name).toContain('/config/structure-tile/widgets/');
+      expect(Fields.getFields(element).filter(field => !field.help).map(field => field.id)).withContext(name).toEqual([]);
+    }
+  });
+
+  it('should link to the online manual', () => {
+    const { DocumentationMapping } = cv.ui.manager.model.schema;
+
+    expect(Fields.getManualUrl(get('cv-switch'))).toMatch(
+      /^https:\/\/www\.cometvisu\.org\/docs\/en\/[^/]+\/manual\/config\/structure-tile\/widgets\/switch\.html#tile-switch$/
+    );
+    // also with another prefix in the manual
+    expect(Fields.getManualUrl(get('cv-page'))).toContain('#tile-component-page');
+    expect(Fields.getManualUrl(get('h1'))).toBeNull();
+    expect(DocumentationMapping.getUrl('_base', 'en')).toBeNull();
+    expect(DocumentationMapping.getUrl('toString', 'en')).toBeNull();
+  });
+
+  it('should convert the texts of the schema to HTML and to plain text', () => {
+    const { mapping, mode } = get('cv-switch').getSchemaElement().getSchemaElementForElementName('cv-address').getAllowedAttributes();
+
+    expect(mapping.getDocumentation()[0]).toMatch(/See also <a class="doclink"[^>]* href="https:[^"]*#tile-element-mapping">Mapping<\/a>\./);
+    expect(mapping.getPlainDocumentation()[0]).toMatch(/See also Mapping\.$/);
+    expect(mode.getDocumentation()[0]).toContain('<code>read</code>');
+    expect(mode.getPlainDocumentation()[0]).not.toMatch(/[<`]/);
+
+    // everything else is not HTML
+    const node = mode.getNode().cloneNode(true);
+    node.removeAttribute('ref');
+    node.setAttribute('name', 'test');
+    node.innerHTML =
+      '<xsd:annotation xmlns:xsd="http://www.w3.org/2001/XMLSchema"><xsd:documentation xml:lang="en">an &lt;ul&gt;</xsd:documentation></xsd:annotation>';
+    const attribute = new cv.ui.manager.model.schema.Attribute(node, schema);
+
+    expect(attribute.getDocumentation()).toEqual(['an &lt;ul&gt;']);
+    expect(attribute.getPlainDocumentation()).toEqual(['an <ul>']);
+    attribute.dispose();
+  });
+
   it('should know the backends and their data types', () => {
     const doc = root.getNode().ownerDocument;
     const meta = doc.querySelector('cv-meta');
