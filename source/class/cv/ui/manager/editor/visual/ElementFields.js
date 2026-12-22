@@ -170,7 +170,176 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       'show-labels': qx.locale.Manager.tr('Show the names'),
       depth: qx.locale.Manager.tr('Levels'),
       action: qx.locale.Manager.tr('Action'),
-      'hide-on-scroll': qx.locale.Manager.tr('Hide while scrolling')
+      'hide-on-scroll': qx.locale.Manager.tr('Hide while scrolling'),
+      design: qx.locale.Manager.tr('Design'),
+      version: qx.locale.Manager.tr('Version'),
+      theme: qx.locale.Manager.tr('Theme'),
+      'visible-on': qx.locale.Manager.tr('Visible on'),
+      class: qx.locale.Manager.tr('CSS class'),
+      style: qx.locale.Manager.tr('CSS rules'),
+      id: qx.locale.Manager.tr('ID'),
+      modal: qx.locale.Manager.tr('Block the background'),
+      fullscreen: qx.locale.Manager.tr('Fill the screen'),
+      closeable: qx.locale.Manager.tr('Show close button'),
+      'auto-close-timeout': qx.locale.Manager.tr('Close automatically after (seconds)'),
+      wrap: qx.locale.Manager.tr('Break lines'),
+      'progress-mapping': qx.locale.Manager.tr('Mapping of the progress'),
+      format: qx.locale.Manager.tr('Format of the value'),
+      'value-format': qx.locale.Manager.tr('Format of the upper value'),
+      'whole-tile': qx.locale.Manager.tr('React on the whole tile'),
+      'doc-link': qx.locale.Manager.tr('Link to the manual'),
+      'on-value': qx.locale.Manager.tr('Value for on'),
+      'off-value': qx.locale.Manager.tr('Value for off'),
+      row: qx.locale.Manager.tr('Row'),
+      column: qx.locale.Manager.tr('Column'),
+      rowspan: qx.locale.Manager.tr('Number of occupied rows'),
+      colspan: qx.locale.Manager.tr('Number of occupied columns'),
+      transform: qx.locale.Manager.tr('Data type'),
+      mode: qx.locale.Manager.tr('Usage of the address'),
+      value: qx.locale.Manager.tr('Value'),
+      on: qx.locale.Manager.tr('Send on'),
+      target: qx.locale.Manager.tr('Target'),
+      'format-pos': qx.locale.Manager.tr('Position of the format'),
+      qos: qx.locale.Manager.tr('MQTT: quality of service'),
+      retain: qx.locale.Manager.tr('MQTT: retain the value'),
+      'ignore-error': qx.locale.Manager.tr('MQTT: ignore errors'),
+      selector: qx.locale.Manager.tr('MQTT: JSON selector'),
+      backend: qx.locale.Manager.tr('Backend'),
+      delay: qx.locale.Manager.tr('Delay (milliseconds)'),
+      'send-mode': qx.locale.Manager.tr('Notify the element'),
+      variant: qx.locale.Manager.tr('Encoding of the color'),
+      color: qx.locale.Manager.tr('Color'),
+      'value-size': qx.locale.Manager.tr('Font size of the value'),
+      operator: qx.locale.Manager.tr('Operator'),
+      round: qx.locale.Manager.tr('Round the result'),
+      factor: qx.locale.Manager.tr('Factor'),
+      min: qx.locale.Manager.tr('Minimum'),
+      max: qx.locale.Manager.tr('Maximum'),
+      radius: qx.locale.Manager.tr('Radius'),
+      stroke: qx.locale.Manager.tr('Width of the border'),
+      type: qx.locale.Manager.tr('Type'),
+      'foreground-color': qx.locale.Manager.tr('Color of the bar'),
+      'background-color': qx.locale.Manager.tr('Background color'),
+      'no-background': qx.locale.Manager.tr('Hide the background bar'),
+      show: qx.locale.Manager.tr('Displayed content'),
+      key: qx.locale.Manager.tr('Key'),
+      'step-width': qx.locale.Manager.tr('Step width'),
+      'throttle-interval': qx.locale.Manager.tr('Interval while sliding (milliseconds)'),
+      send_on_finish: qx.locale.Manager.tr('Only send on release'),
+      'hide-value': qx.locale.Manager.tr('Hide the value'),
+      refresh: qx.locale.Manager.tr('Refresh interval (seconds)'),
+      proxy: qx.locale.Manager.tr('Load via the server'),
+      'auth-type': qx.locale.Manager.tr('Type of authentication'),
+      'config-section': qx.locale.Manager.tr('Section of the hidden configuration'),
+      username: qx.locale.Manager.tr('User name'),
+      password: qx.locale.Manager.tr('Password'),
+      'self-signed': qx.locale.Manager.tr('Allow self-signed certificates'),
+      series: qx.locale.Manager.tr('Time range'),
+      selection: qx.locale.Manager.tr('Selectable time ranges'),
+      'allow-fullscreen': qx.locale.Manager.tr('Allow fullscreen'),
+      'show-grid': qx.locale.Manager.tr('Grid lines'),
+      background: qx.locale.Manager.tr('Show in the background'),
+      'dataset-opacity': qx.locale.Manager.tr('Opacity of the data (%)'),
+      'tooltip-time-format': qx.locale.Manager.tr('Time format of the tooltips'),
+      'chart-type': qx.locale.Manager.tr('Type of the chart'),
+      curve: qx.locale.Manager.tr('Shape of the line'),
+      'show-area': qx.locale.Manager.tr('Fill the area'),
+      gradient: qx.locale.Manager.tr('Color gradient'),
+      'aggregation-interval': qx.locale.Manager.tr('Combine data (minutes)'),
+      'show-value': qx.locale.Manager.tr('Show the value'),
+      'value-color': qx.locale.Manager.tr('Color of the value'),
+      hide: qx.locale.Manager.tr('Hide the axis'),
+      'show-line': qx.locale.Manager.tr('Show the axis line'),
+      'tick-size': qx.locale.Manager.tr('Size of the ticks'),
+      when: qx.locale.Manager.tr('Condition'),
+      limit: qx.locale.Manager.tr('Maximum number of entries'),
+      'sort-by': qx.locale.Manager.tr('Sort by'),
+      'sort-mode': qx.locale.Manager.tr('Sort order'),
+      filter: qx.locale.Manager.tr('Filter'),
+      parameters: qx.locale.Manager.tr('Parameters'),
+      controls: qx.locale.Manager.tr('Controls'),
+      'y-format': qx.locale.Manager.tr('Format of the values'),
+      'x-format': qx.locale.Manager.tr('Format of date and time'),
+      'popup-title': qx.locale.Manager.tr('Title of the popup'),
+      pagination: qx.locale.Manager.tr('Page through at the border'),
+      'mobile-size': qx.locale.Manager.tr('Size on mobile devices'),
+      'view-box': qx.locale.Manager.tr('Visible section'),
+      'mobile-view-box': qx.locale.Manager.tr('Visible section on mobile devices'),
+      'fullscreen-view-box': qx.locale.Manager.tr('Visible section in fullscreen'),
+      pan: qx.locale.Manager.tr('Section can be moved'),
+      rows: qx.locale.Manager.tr('Number of rows'),
+      columns: qx.locale.Manager.tr('Number of columns'),
+      'cell-width': qx.locale.Manager.tr('Width of a cell'),
+      'cell-height': qx.locale.Manager.tr('Height of a cell'),
+      'outer-padding': qx.locale.Manager.tr('Outer distance'),
+      spacing: qx.locale.Manager.tr('Distance between the cells'),
+      x: qx.locale.Manager.tr('Horizontal position'),
+      y: qx.locale.Manager.tr('Vertical position'),
+      'connect-to': qx.locale.Manager.tr('Connection to'),
+      'connect-from': qx.locale.Manager.tr('Connection from'),
+      'connection-points': qx.locale.Manager.tr('Connection points'),
+      direction: qx.locale.Manager.tr('Direction'),
+      lang: qx.locale.Manager.tr('Language'),
+      appid: qx.locale.Manager.tr('Access key'),
+      description: qx.locale.Manager.tr('Description'),
+      detailItems: qx.locale.Manager.tr('Show details'),
+      forecast24hItems: qx.locale.Manager.tr('Entries of the 24-hour forecast'),
+      forecastDailyItems: qx.locale.Manager.tr('Entries of the daily forecast'),
+      showSunrise: qx.locale.Manager.tr('Show sunrise and sunset'),
+      owID: qx.locale.Manager.tr('ID of the city'),
+      q: qx.locale.Manager.tr('City and country'),
+      lat: qx.locale.Manager.tr('Latitude'),
+      lon: qx.locale.Manager.tr('Longitude'),
+      'data-src': qx.locale.Manager.tr('Source (loaded later)'),
+      'modify-selector': qx.locale.Manager.tr('Element to change (CSS selector)'),
+      'modify-attribute': qx.locale.Manager.tr('New value of an attribute'),
+      'button-size': qx.locale.Manager.tr('Size of the button'),
+      header: qx.locale.Manager.tr('Show the title bar'),
+      'mobile-header': qx.locale.Manager.tr('Show the title bar on mobile devices'),
+      'background-image': qx.locale.Manager.tr('Background image'),
+      'allow-column-layout': qx.locale.Manager.tr('Next to each other on small screens'),
+      'house-row': qx.locale.Manager.tr('Row of the house'),
+      'house-column': qx.locale.Manager.tr('Column of the house'),
+      'center-x': qx.locale.Manager.tr('Center horizontally'),
+      'center-y': qx.locale.Manager.tr('Center vertically'),
+      menu: qx.locale.Manager.tr('Show in the menu'),
+      mobile: qx.locale.Manager.tr('Show on small screens'),
+      r_x: qx.locale.Manager.tr('Red: x coordinate'),
+      r_y: qx.locale.Manager.tr('Red: y coordinate'),
+      r_wavelength: qx.locale.Manager.tr('Red: wavelength (nm)'),
+      r_strength: qx.locale.Manager.tr('Red: maximum strength'),
+      r_curve: qx.locale.Manager.tr('Red: dimming curve'),
+      r_scale: qx.locale.Manager.tr('Red: scale of the dimming curve'),
+      g_x: qx.locale.Manager.tr('Green: x coordinate'),
+      g_y: qx.locale.Manager.tr('Green: y coordinate'),
+      g_wavelength: qx.locale.Manager.tr('Green: wavelength (nm)'),
+      g_strength: qx.locale.Manager.tr('Green: maximum strength'),
+      g_curve: qx.locale.Manager.tr('Green: dimming curve'),
+      g_scale: qx.locale.Manager.tr('Green: scale of the dimming curve'),
+      b_x: qx.locale.Manager.tr('Blue: x coordinate'),
+      b_y: qx.locale.Manager.tr('Blue: y coordinate'),
+      b_wavelength: qx.locale.Manager.tr('Blue: wavelength (nm)'),
+      b_strength: qx.locale.Manager.tr('Blue: maximum strength'),
+      b_curve: qx.locale.Manager.tr('Blue: dimming curve'),
+      b_scale: qx.locale.Manager.tr('Blue: scale of the dimming curve'),
+      w_x: qx.locale.Manager.tr('White: x coordinate'),
+      w_y: qx.locale.Manager.tr('White: y coordinate'),
+      w_strength: qx.locale.Manager.tr('White: maximum strength'),
+      w_curve: qx.locale.Manager.tr('White: dimming curve'),
+      w_scale: qx.locale.Manager.tr('White: scale of the dimming curve')
+    },
+
+    // names that fit better for some elements
+    ELEMENT_ATTRIBUTE_LABELS: {
+      'cv-web': {
+        src: qx.locale.Manager.tr('Web address')
+      }
+    },
+
+    // names of several addresses of a widget that are used for different events, see the attribute "on"
+    EVENT_LABELS: {
+      down: qx.locale.Manager.tr('Address when pressing'),
+      up: qx.locale.Manager.tr('Address when releasing')
     },
 
     // names of the values that can be selected, all others are shown like they are in the config. Values with the same
@@ -803,7 +972,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       const fields = [];
       const existing = children.filter(child => child.getName() === name);
       const slots = this.__getSlots(element, name);
-      for (const slot of slots) {
+      // the title is the first field of all widgets
+      const sortedSlots = slots.includes('title') ? ['title', ...slots.filter(slot => slot !== 'title')] : slots;
+      for (const slot of sortedSlots) {
         if (type === 'text' && slot === 'value') {
           // it is filled with the value of the address
           continue;
@@ -926,16 +1097,38 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           }
           addresses.push(null);
         }
+        const eventLabels = slot ? null : this.__getEventLabels(addresses);
         addresses.forEach((child, index) => {
           handled.add(child);
           let label = this.getSlotLabel(slot || 'address');
-          if (addresses.length > 1) {
+          if (eventLabels) {
+            label = eventLabels[index];
+          } else if (addresses.length > 1) {
             label += ' ' + (index + 1);
           }
           fields.push(this.__getAddressField(element, child, slot, label, index));
         });
       }
       return fields;
+    },
+
+    /**
+     * @param addresses {cv.ui.manager.model.XmlElement[]} addresses of the same widget
+     * @return {String[]|null} what they are used for, null if that is not clear for all of them
+     */
+    __getEventLabels(addresses) {
+      if (addresses.length < 2) {
+        return null;
+      }
+      const labels = addresses.map(address => {
+        const event = this.EVENT_LABELS[address.getAttribute('on')];
+        if (event) {
+          return this.translate(event);
+        }
+        return address.getAttribute('mode') === 'read' ? '' + qx.locale.Manager.tr('Address for the state') : null;
+      });
+      const hasEvent = addresses.some(address => this.EVENT_LABELS[address.getAttribute('on')]);
+      return hasEvent && !labels.includes(null) && new Set(labels).size === labels.length ? labels : null;
     },
 
     __getAddressField(element, child, slot, label, index) {
@@ -973,7 +1166,12 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
      * @return {Map[]}
      */
     getAttributeFields(element, generalNames, labels) {
-      const allLabels = Object.assign({}, this.ATTRIBUTE_LABELS, labels);
+      const allLabels = Object.assign(
+        {},
+        this.ATTRIBUTE_LABELS,
+        this.ELEMENT_ATTRIBUTE_LABELS[element.getName()],
+        labels
+      );
       const attributes = element.getSchemaElement().getAllowedAttributes();
       const names = Object.keys(attributes).filter(name => !this.HIDDEN_ATTRIBUTES.includes(name));
       const general = (generalNames || this.GENERAL_ATTRIBUTES).filter(name => names.includes(name));

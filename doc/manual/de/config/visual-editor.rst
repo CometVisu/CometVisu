@@ -17,6 +17,10 @@ Standard-Editor für Konfigurationsdateien. Konfigurationen der Pure-Struktur we
 :ref:`grafischen Editor <editor>` oder dem Texteditor bearbeitet, der visuelle Editor bietet dafür den Button
 „Öffnen mit XML-Editor“ an.
 
+Eine neue Konfiguration wird mit „Datei“ → „Neu“ → „Neue Konfigurationsdatei“ oder dem Button neben „Konfigurationen“ auf
+der Startseite des Managers angelegt. Mit der Auswahl „Kacheln“ enthält sie bereits ein Menü und eine leere Seite und wird
+direkt im visuellen Editor geöffnet.
+
 .. figure:: _static/visual-editor.webp
     :alt: Visueller Editor mit einem ausgewählten Schalter und seinen Einstellungen
     :align: center
@@ -28,8 +32,10 @@ Aufbau
 
 Werkzeugleiste
     Links wird die angezeigte Seite ausgewählt. Daneben stehen das Menü „Seiten“, die
-    :ref:`Visu-Einstellungen <visual-editor-settings>` und die Aktionen für das ausgewählte Element. Der Name des ausgewählten Elements steht rechts daneben. Rechts wird
+    :ref:`Visu-Einstellungen <visual-editor-settings>`, die Buttons für Speichern, Rückgängig und Wiederholen und die
+    Aktionen für das ausgewählte Element. Der Name des ausgewählten Elements steht rechts daneben. Rechts wird
     zwischen „Test“ und „Live“ gewechselt, siehe :ref:`visual-editor-operate`, und die Breite der Vorschau gewählt.
+    In schmalen Fenstern zeigen die Buttons nur ihre Icons.
 
 Vorschau
     Die Visu wird so angezeigt, wie sie im Browser aussieht. Ein Klick wählt ein Element aus. Nur das
@@ -53,7 +59,9 @@ aus.
     Die eingeblendete Beschreibung einer Adresse.
 
 Änderungen werden erst mit „Speichern“ (:kbd:`Strg+S`) in die Datei geschrieben. Bis dahin können sie mit
-:kbd:`Strg+Z` rückgängig gemacht und mit :kbd:`Strg+Y` wiederholt werden.
+:kbd:`Strg+Z` rückgängig gemacht und mit :kbd:`Strg+Y` wiederholt werden. Während der Eingabe in einem Textfeld bezieht
+sich :kbd:`Strg+Z` auf den gerade getippten Text. Mit :kbd:`Esc` wird eine noch nicht übernommene Eingabe verworfen, ein
+weiteres :kbd:`Esc` führt vom Formular zurück zur Vorschau.
 
 Elemente hinzufügen
 -------------------
@@ -67,7 +75,9 @@ Elemente hinzufügen
     Vorlagen zum Hinzufügen.
 
 Mit einem Klick wird die Vorlage nach dem ausgewählten Element eingefügt, in eine ausgewählte Gruppe oder Seite an
-deren Ende. Alternativ wird die Vorlage mit der Maus an die gewünschte Stelle in der Vorschau gezogen. Die Vorlagen
+deren Ende. Alternativ wird die Vorlage mit der Maus an die gewünschte Stelle in der Vorschau gezogen. Eine
+neue Gruppe wird nicht in, sondern nach der ausgewählten Gruppe eingefügt. Um Gruppen zu verschachteln, wird sie mit der
+Maus in die andere Gruppe gezogen. Die Vorlagen
 enthalten bereits Titel, Icons und die benötigten Adressen. Nicht eingerichtete Adressen enthalten den Platzhalter
 ``-`` und werden in den Eigenschaften eingetragen oder über die Lupe aus der Liste des Backends ausgewählt.
 Adressen, ohne die ein Widget nicht funktioniert, sind als erforderlich gekennzeichnet und können nicht entfernt werden.
@@ -270,7 +280,8 @@ Seiten
 Das Menü „Seiten“ bezieht sich auf die gerade angezeigte Seite:
 
 Neue Seite, Neue Unterseite
-    Fügt eine leere Seite nach der aktuellen Seite oder als ihre Unterseite ein.
+    Fügt eine leere Seite nach der aktuellen Seite oder als ihre Unterseite ein. Fehlt der Visu noch ein Menü, mit dem die
+    Seiten geöffnet werden, bieten die Eigenschaften der Seite „Menü hinzufügen“ an.
 
 Name und Einstellungen
     Zeigt Name, Icon und weitere Einstellungen der Seite.

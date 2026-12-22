@@ -118,6 +118,14 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         icon: 'flash_on'
       }
     },
+    // buttons without a label, the actions are also in the menu of the manager
+    FILE_ACTIONS: {
+      save: { label: qx.locale.Manager.tr('Save'), icon: 'save' },
+      undo: { label: qx.locale.Manager.tr('Undo'), icon: 'undo' },
+      redo: { label: qx.locale.Manager.tr('Redo'), icon: 'redo' }
+    },
+    // the toolbar only shows icons if there is less space, otherwise there would be no room for the properties
+    COMPACT_WIDTH: 1300,
     TOOLBAR: ['create', 'edit', 'replace', 'duplicate', 'delete'],
     MENU: ['edit', 'replace', 'duplicate', 'delete', '-', 'cut', 'copy', 'paste', '-', 'create'],
 
@@ -827,6 +835,13 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           ? { target: element, position: 'inside' }
           : null;
       }
+      if (name === 'cv-group') {
+        // groups in groups are rarely needed, they still can be moved there
+        const place = this._findPlaceAfterGroup(node);
+        if (place) {
+          return place;
+        }
+      }
       const isInside =
         SourceMap.isContainer(node) || (SourceMap.isComposed(node) && !['cv-widget-pair', 'cv-widget'].includes(node.nodeName));
       if (isInside && isAllowed(element)) {
@@ -865,6 +880,22 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         element = parent;
       }
       return ['nav', 'cv-breadcrumbs'].includes(name) ? this._findPlaceInAreas(name) : null;
+    },
+
+    /**
+     * @param node {Element} selected element
+     * @return {Map|null} the place after the outermost group that contains this element, see {@link #_findPlace}
+     */
+    _findPlaceAfterGroup(node) {
+      const area = node.closest('cv-popup, cv-page, header, footer, aside');
+      let group = null;
+      for (let parent = node; parent && parent !== area; parent = parent.parentElement) {
+        if (parent.nodeName === 'cv-group') {
+          group = parent;
+        }
+      }
+      const place = group && { target: this._getXmlElement(group), position: 'after' };
+      return place && this._canInsert('cv-group', place) ? place : null;
     },
 
     /**
@@ -968,6 +999,55 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (place) {
         this._onCreate(place.target, place.position);
       }
+    },
+
+    /**
+     * What is still missing to use the selected element
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {Map|null} see {@link cv.ui.manager.editor.visual.PropertyPanel#hintProvider}
+     */
+    _getHint(element) {
+      if (element.getName() !== 'cv-page' || !this._isWriteable()) {
+        return null;
+      }
+      const root = this._root.getNode();
+      if (root.querySelectorAll('main cv-page').length < 2 || root.querySelector('cv-menu, [href^="#"]')) {
+        return null;
+      }
+      const hint = { message: '' + this.tr('The visu has several pages, but no menu to open them.') };
+      if (this._findMenuPlace()) {
+        Object.assign(hint, { label: '' + this.tr('Add menu'), action: 'menu' });
+      }
+      return hint;
+    },
+
+    /**
+     * @return {Map|null} the place for a menu: a new header, or the existing one. See {@link #_findPlace}
+     */
+    _findMenuPlace() {
+      return this._findAreaPlace('header') || this._findPlaceInAreas('nav');
+    },
+
+    /**
+     * Add a menu with all pages
+     * @return {cv.ui.manager.model.XmlElement|null} the new element
+     */
+    addMenu() {
+      const place = this._findMenuPlace();
+      if (!place) {
+        return null;
+      }
+      const doc = this._root.getNode().ownerDocument;
+      const menu = doc.createElement('cv-menu');
+      menu.setAttribute('model', 'pages');
+      let node = doc.createElement('nav');
+      node.appendChild(menu);
+      if (place.position !== 'inside') {
+        const header = doc.createElement('header');
+        header.appendChild(node);
+        node = header;
+      }
+      return this._addNode(node, place);
     },
 
     /**
@@ -1813,6 +1893,49 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           visibility: enabled || !ACTIONS[name].optional ? 'visible' : 'excluded'
         });
       }
+      this.getChildControl('delete-button').set({
+        toolTipText:
+          element && this._isWriteable() && this._containsAllPages(element)
+            ? this.tr('A config needs at least one page.')
+            : ACTIONS.delete.label.translate(),
+        showToolTipWhenDisabled: true
+      });
+    },
+
+    /**
+     * Show the buttons of the toolbar without labels if there is not enough space for them
+     * @param width {Number} of the toolbar
+     */
+    _updateToolbar(width) {
+      const { COMPACT_WIDTH, TOOLBAR } = cv.ui.manager.editor.Visual;
+      const show = width < COMPACT_WIDTH ? 'icon' : 'both';
+      const buttons = ['page-menu', 'settings', ...TOOLBAR].map(name => this.getChildControl(name + '-button'));
+      this.getChildControl('operation-modes')
+        .getChildren()
+        .forEach(button => buttons.push(button));
+      buttons.forEach(button => button.setShow(show));
+      this.getChildControl('pages').setWidth(width < COMPACT_WIDTH + 150 ? 180 : 250);
+    },
+
+    /**
+     * The buttons in the toolbar for the actions that are also in the menu of the manager
+     */
+    _updateFileActions() {
+      const file = this.getFile();
+      const enabled = {
+        save: !!file && file.isModified() && file.isWriteable(),
+        undo: this.getUnDos().length > 0,
+        redo: this.getReDos().length > 0
+      };
+      const { FILE_ACTIONS } = cv.ui.manager.editor.Visual;
+      const history = { undo: this.getUnDos(), redo: this.getReDos() };
+      for (const [name, { label }] of Object.entries(FILE_ACTIONS)) {
+        const last = enabled[name] && history[name] ? history[name].getItem(history[name].length - 1).getTitle() : '';
+        this.getChildControl(name + '-button').set({
+          enabled: enabled[name],
+          toolTipText: label.translate() + (last ? ': ' + last : '')
+        });
+      }
     },
 
     _openMenu(position) {
@@ -2007,14 +2130,22 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
     // overridden
     _createChildControlImpl(id) {
-      const { ACTIONS, TOOLBAR, MENU, PAGE_ACTIONS, PAGE_MENU } = cv.ui.manager.editor.Visual;
+      const { ACTIONS, FILE_ACTIONS, TOOLBAR, MENU, PAGE_ACTIONS, PAGE_MENU } = cv.ui.manager.editor.Visual;
       let control;
 
       const [action, type] = id.split('-');
       if (type === 'button' && ACTIONS[action]) {
         const { label, icon } = ACTIONS[action];
         control = new qx.ui.toolbar.Button(label.translate(), cv.theme.dark.Images.getIcon(icon, 18));
-        control.setEnabled(false);
+        control.set({ enabled: false, toolTipText: label.translate() });
+        control.addListener('execute', () => this.handleAction(action));
+        return control;
+      }
+
+      if (type === 'button' && FILE_ACTIONS[action]) {
+        const { label, icon } = FILE_ACTIONS[action];
+        control = new qx.ui.toolbar.Button(null, cv.theme.dark.Images.getIcon(icon, 18));
+        control.set({ enabled: false, toolTipText: label.translate() });
         control.addListener('execute', () => this.handleAction(action));
         return control;
       }
@@ -2024,9 +2155,24 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control = new qx.ui.toolbar.ToolBar();
           control.setPadding(4);
           control.setSpacing(10);
+          control.setMinWidth(0);
+          control.addListener('resize', ev => this._updateToolbar(ev.getData().width));
           control.add(this.getChildControl('pages'));
           control.add(this.getChildControl('page-menu-button'));
           control.add(this.getChildControl('settings-button'));
+          Object.keys(FILE_ACTIONS).forEach(name => control.add(this.getChildControl(name + '-button')));
+          this.getUnDos().addListener('changeLength', this._updateFileActions, this);
+          this.getReDos().addListener('changeLength', this._updateFileActions, this);
+          this.addListener('changeFile', ev => {
+            const old = ev.getOldData();
+            if (old && old.removeListener) {
+              old.removeListener('changeModified', this._updateFileActions, this);
+            }
+            if (ev.getData()) {
+              ev.getData().addListener('changeModified', this._updateFileActions, this);
+            }
+            this._updateFileActions();
+          });
           TOOLBAR.forEach(name => control.add(this.getChildControl(name + '-button')));
           control.add(this.getChildControl('selection'), { flex: 1 });
           control.add(this.getChildControl('operation-modes'));
@@ -2092,7 +2238,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             cv.theme.dark.Images.getIcon('menu', 18),
             this.getChildControl('page-menu')
           );
-          control.setEnabled(false);
+          control.set({ enabled: false, toolTipText: this.tr('Pages') });
           break;
 
         case 'settings-button':
@@ -2221,6 +2367,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             sourceContext: this.getElementContext.bind(this),
             documentProvider: () => (this._root ? this._root.getNode().ownerDocument : null)
           });
+          control.setHintProvider(this._getHint.bind(this));
+          control.addListener('hintAction', () => this.addMenu());
+          control.addListener('leave', () => this.getChildControl('canvas').focusLayer());
           control.addListener('reloadPreview', () => {
             if (this._root) {
               this._reloadPreview();
@@ -2314,6 +2463,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
   ***********************************************
   */
   destruct() {
+    const file = this.getFile();
+    if (file) {
+      file.removeListener('changeModified', this._updateFileActions, this);
+    }
     this._disposeObjects('_sourceMap');
     this._root = null;
   }

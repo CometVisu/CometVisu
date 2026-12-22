@@ -15,6 +15,10 @@ configuration file. With "Preferences" → "Use visual editor" it becomes the de
 Configurations of the pure structure are edited with the :ref:`graphical editor <editor>` or the text editor, the
 visual editor offers the button "Open with Xml-editor" for them.
 
+A new configuration is created with "File" → "New" → "New config file" or the button next to "Configurations" on the start
+page of the manager. With the option "Tiles" it already contains a menu and an empty page, and it is opened directly in the
+visual editor.
+
 .. figure:: _static/visual-editor.webp
     :alt: Visual editor with a selected switch and its settings
     :align: center
@@ -26,9 +30,10 @@ Overview
 
 Toolbar
     The page that is shown is selected on the left. Next to it are the "Pages" menu, the
-    :ref:`settings of the visu <visual-editor-settings>` and the actions for the selected element. The name of the selected
+    :ref:`settings of the visu <visual-editor-settings>`, the buttons to save, undo and redo, and the actions for the
+    selected element. The name of the selected
     element follows. On the right, the mode is switched between "Test" and "Live", see :ref:`visual-editor-operate`, and
-    the width of the preview is chosen.
+    the width of the preview is chosen. In narrow windows the buttons only show their icons.
 
 Preview
     The visu is shown as it looks in the browser. A click selects an element. Only the selected widget can be
@@ -50,7 +55,8 @@ manual in a new tab. The question mark next to the name of a setting shows and h
     The description of an address.
 
 Changes are written to the file with "Save" (:kbd:`Ctrl+S`). Until then they can be undone with :kbd:`Ctrl+Z` and
-redone with :kbd:`Ctrl+Y`.
+redone with :kbd:`Ctrl+Y`. While typing in a text field, :kbd:`Ctrl+Z` refers to the text that is being typed. :kbd:`Esc`
+discards an input that has not been applied yet, another :kbd:`Esc` leads from the form back to the preview.
 
 Adding elements
 ---------------
@@ -64,7 +70,8 @@ Adding elements
     Templates that can be added.
 
 A click adds the template after the selected element, or at the end of a selected group or page. Alternatively the
-template is dragged with the mouse to the wanted place in the preview. The templates already contain titles, icons and
+template is dragged with the mouse to the wanted place in the preview. A new group is added after the
+selected group, not in it. To nest groups, it is dragged into the other group with the mouse. The templates already contain titles, icons and
 the required addresses. Addresses that are not configured yet contain the placeholder ``-``. They are entered in the
 properties or chosen from the list of the backend with the magnifier.
 Addresses a widget does not work without are marked as required and cannot be removed.
@@ -261,7 +268,8 @@ Pages
 The "Pages" menu refers to the page that is currently shown:
 
 New page, New sub page
-    Adds an empty page after the current page or as its sub page.
+    Adds an empty page after the current page or as its sub page. If the visu has no menu to open the pages yet, the
+    properties of the page offer "Add menu".
 
 Name and settings
     Shows the name, icon and further settings of the page.

@@ -99,6 +99,12 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /** A file that is used by the config has another content now */
     reloadPreview: 'qx.event.type.Event',
 
+    /** The user wants to add what is missing, data is the action of the hint, see {@link #hintProvider} */
+    hintAction: 'qx.event.type.Data',
+
+    /** The user wants to leave the form with the keyboard */
+    leave: 'qx.event.type.Event',
+
     /** The user wants to hide this panel */
     close: 'qx.event.type.Event'
   },
@@ -219,6 +225,16 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       check: 'Function',
       nullable: true,
       init: null
+    },
+
+    /**
+     * Function that gets the element and returns what is still missing to use it, or null. This is a map with the keys
+     * message, label (of the button) and action (what the button does, there is none without it).
+     */
+    hintProvider: {
+      check: 'Function',
+      nullable: true,
+      init: null
     }
   },
 
@@ -317,6 +333,8 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const addable = element ? ElementFields.getAddableAddresses(element) : [];
       const children = element ? ElementFields.getAddableElements(element) : [];
       const settings = this._isSettingsList() ? this._getSettings() : null;
+      const getHint = this.getHintProvider();
+      const hint = element && getHint ? getHint(element) : null;
       // it is not necessary to create everything again if only the values have changed, that would also take the focus
       const signature = JSON.stringify([
         element && element.toHashCode(),
@@ -326,6 +344,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         fields.map(field => [field.id, field.type, field.label, field.section]),
         addable,
         children,
+        hint,
         settings && settings.map(({ id, title, usage }) => [id, title, usage])
       ]);
       this.__updating = true;
@@ -336,7 +355,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           title = cv.ui.manager.editor.visual.ElementNames.getTypeName(element.getName());
         }
         this.getChildControl('title').setValue(title);
-        this._rebuild(element, fields, addable, settings, children);
+        this._rebuild(element, fields, addable, settings, children, hint);
       }
       for (const field of fields) {
         const input = this.__inputs.get(field.id);
@@ -598,10 +617,12 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
-     * Set the focus to the first field
+     * Set the focus to the first text, so that the one of a template can be replaced by typing. Without any text it is the
+     * first field.
      */
     focusFirst() {
-      const [first] = this.__inputs.values();
+      const inputs = this.getInputs();
+      const first = inputs.find(({ field }) => field.type === 'text' && field.value) || inputs[0];
       if (first) {
         first.focus();
       }
@@ -628,7 +649,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     ***********************************************
     */
 
-    _rebuild(element, fields, addable, settings, children = []) {
+    _rebuild(element, fields, addable, settings, children = [], hint = null) {
       const form = this.getChildControl('form');
       this.__inputs.clear();
       this._destroyPopups();
@@ -646,6 +667,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const explanation = this._createExplanation(element);
       if (explanation) {
         form.add(explanation);
+      }
+      if (hint) {
+        form.add(this._createHint(hint));
       }
       const editable = element.isEditable();
       const addresses = fields.filter(field => field.section === 'addresses');
@@ -666,7 +690,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         form.add(this._createTitle(this.tr('Addresses')));
         addresses.forEach(add);
         if (addable.length > 0) {
-          form.add(this._createAddButton(addable));
+          form.add(this._createAddButton(addable, addresses.length > 0));
         }
       }
 
@@ -755,7 +779,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           button = new qx.ui.form.MenuButton(add.translate(), icon, menu);
           this.__popups.push(menu);
         }
-        button.set({ alignX: 'left', enabled: !!doc && this.isEditable() });
+        button.set({ alignX: 'left', iconPosition: 'left', enabled: !!doc && this.isEditable() });
         button.setUserData('add', names[0]);
         widgets.push(button);
       }
@@ -791,10 +815,10 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /**
      * @param slots {String[]} slots another address can be added to
      */
-    _createAddButton(slots) {
+    _createAddButton(slots, hasAddresses) {
       const { ElementFields } = cv.ui.manager.editor.visual;
       const icon = cv.theme.dark.Images.getIcon('add', 18);
-      const label = this.tr('Add another address');
+      const label = hasAddresses ? this.tr('Add another address') : this.tr('Add address');
       let button;
       if (slots.length === 1) {
         button = new qx.ui.form.Button(label, icon);
@@ -809,7 +833,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         button = new qx.ui.form.MenuButton(label, icon, menu);
         this.__popups.push(menu);
       }
-      button.setAlignX('left');
+      button.set({ alignX: 'left', iconPosition: 'left' });
       return button;
     },
 
@@ -829,7 +853,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           button.addListener('execute', () => this.fireDataEvent('addChild', name));
           menu.add(button);
         });
-      return new qx.ui.form.MenuButton(this.tr('Add element'), cv.theme.dark.Images.getIcon('add', 18), menu);
+      const button = new qx.ui.form.MenuButton(this.tr('Add element'), cv.theme.dark.Images.getIcon('add', 18), menu);
+      button.setIconPosition('left');
+      return button;
     },
 
     /**
@@ -995,6 +1021,26 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
+     * @param hint {Map} see {@link #hintProvider}
+     * @return {qx.ui.container.Composite} box that tells the user what is still missing, with a button to add it
+     */
+    _createHint({ message, label, action }) {
+      const box = new qx.ui.container.Composite(new qx.ui.layout.VBox(8));
+      box.set({ decorator: 'cv-visual-address', padding: [6, 8, 8, 10], marginTop: 4 });
+      box.setUserData('hint', true);
+      const text = new qx.ui.basic.Label(message);
+      text.set({ rich: true, allowGrowX: true });
+      box.add(text);
+      if (action) {
+        const button = new qx.ui.form.Button(label, cv.theme.dark.Images.getIcon('add', 18));
+        button.setAlignX('left');
+        button.addListener('execute', () => this.fireDataEvent('hintAction', action));
+        box.add(button);
+      }
+      return box;
+    },
+
+    /**
      * Tell the editor about a new value
      * @param id {String} ID of the field
      * @param value {String|Map}
@@ -1044,6 +1090,53 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
 
     _setText(textField, value) {
       textField.set({ value, valid: true, invalidMessage: '' });
+      textField.setUserData('applied', value || '');
+    },
+
+    /**
+     * @param target {Element} DOM element
+     * @return {qx.ui.form.AbstractField|null} text field of the form that shows a value of the config
+     */
+    _getTextField(target) {
+      const widget = qx.ui.core.Widget.getWidgetByElement(target);
+      return widget instanceof qx.ui.form.AbstractField && typeof widget.getUserData('applied') === 'string'
+        ? widget
+        : null;
+    },
+
+    /**
+     * The history of the browser only knows what has been typed in this field, but not that it has been applied. So it
+     * is only used until then. Escape discards the text.
+     * @param ev {qx.event.type.KeySequence}
+     * @return {Boolean} true if the shortcut of the editor should be used
+     */
+    _onFieldKey(ev) {
+      const target = ev.getOriginalTarget();
+      const textField = this._getTextField(target);
+      if (!textField) {
+        return false;
+      }
+      const applied = textField.getUserData('applied');
+      const isChanged = target.value !== applied;
+      const key = ev.getKeyIdentifier();
+      if (key === 'Escape') {
+        if (ev.getType() === 'keydown') {
+          if (isChanged) {
+            this.__updating = true;
+            this._setText(textField, applied);
+            target.value = applied;
+            this.__updating = false;
+          } else {
+            this.fireEvent('leave');
+          }
+        }
+        ev.preventDefault();
+        ev.stopPropagation();
+      } else if (ev.isCtrlOrCommandPressed() && ['Z', 'Y'].includes(key) && !isChanged) {
+        ev.preventDefault();
+        return true;
+      }
+      return false;
     },
 
     _createTextInput({ id, attribute, password }) {
@@ -1556,6 +1649,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     protectTextFields(widget) {
       const onKey = ev => {
         const target = ev.getOriginalTarget();
+        if (this._onFieldKey(ev)) {
+          return;
+        }
         if (
           ev.isCtrlOrCommandPressed() &&
           ['Z', 'Y', 'X', 'C', 'V'].includes(ev.getKeyIdentifier()) &&

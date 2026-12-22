@@ -547,4 +547,82 @@ describe('testing the fields of the visual editor', () => {
 
     expect(text.getText()).toBe('ri-link');
   });
+
+  it('should have a name for every attribute', () => {
+    const found = new Set();
+    const missing = new Set();
+    const duplicates = new Set();
+    const check = schemaElement => {
+      const names = Object.keys(schemaElement.getAllowedAttributes()).filter(
+        name => !Fields.HIDDEN_ATTRIBUTES.includes(name)
+      );
+      const key = schemaElement.getName() + '|' + names.join();
+      if (found.has(key)) {
+        return;
+      }
+      found.add(key);
+      const labels = Object.assign(
+        {},
+        Fields.ATTRIBUTE_LABELS,
+        Fields.ELEMENT_ATTRIBUTE_LABELS[schemaElement.getName()]
+      );
+      const used = new Map();
+      for (const name of names) {
+        if (!labels[name]) {
+          missing.add(schemaElement.getName() + '@' + name);
+          continue;
+        }
+        const label = Fields.translate(labels[name]);
+        if (used.has(label)) {
+          duplicates.add(`${schemaElement.getName()}: ${used.get(label)}, ${name}`);
+        }
+        used.set(label, name);
+      }
+      for (const child of Object.values(schemaElement.getAllowedElements())) {
+        // the settings have names of their own
+        if (child && child.getAllowedAttributes && child.getName() !== 'cv-meta') {
+          check(child);
+        }
+      }
+    };
+    check(root.getSchemaElement());
+
+    expect(found.size).toBeGreaterThan(50);
+    expect(Array.from(missing)).toEqual([]);
+    expect(Array.from(duplicates)).toEqual([]);
+  });
+
+  it('should start with the title and use names that fit to the widget', () => {
+    const add = (name, content) => {
+      const { documentElement } = qx.xml.Document.fromString(
+        `<config><main><cv-page id="p" name="P">${content}</cv-page></main></config>`
+      );
+      root = new cv.ui.manager.model.XmlElement(documentElement, schema.getElementNode('config'));
+      return get(name);
+    };
+    const labels = element =>
+      Fields.getFields(element)
+        .filter(({ section }) => section !== 'advanced')
+        .map(({ label }) => label);
+
+    expect(labels(add('cv-info', '<cv-info><cv-address slot="address">1/4/0</cv-address></cv-info>'))[0]).toBe('Title');
+    expect(labels(add('cv-web', '<cv-web src="https://example.org"/>'))).toContain('Web address');
+    const button = addresses =>
+      labels(add('cv-button', `<cv-widget><cv-tile><cv-button>${addresses}</cv-button></cv-tile></cv-widget>`)).filter(label =>
+        /Address/.test(label)
+      );
+
+    expect(
+      button(
+        '<cv-address mode="write" on="down" value="1">1/4/0</cv-address>' +
+          '<cv-address mode="write" on="up" value="0">1/4/0</cv-address>' +
+          '<cv-address mode="read">1/4/1</cv-address>'
+      )
+    ).toEqual(['Address when pressing', 'Address when releasing', 'Address for the state']);
+    // the purpose is not clear
+    expect(button('<cv-address>1/4/0</cv-address><cv-address mode="read">1/4/1</cv-address>')).toEqual([
+      'Address 1',
+      'Address 2'
+    ]);
+  });
 });
