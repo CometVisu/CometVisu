@@ -179,6 +179,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         this._sourceMap.dispose();
         this._sourceMap = null;
       }
+      // e.g. nothing can be added to a config of the pure structure
+      this._updateActions();
     },
 
     async _applyContent(value) {
@@ -579,8 +581,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      * @return {Map|null} see {@link #_findPlace}
      */
     _findPagePlace() {
+      if (!this._isWriteable()) {
+        return null;
+      }
       const page = this._getPageElement();
-      const main = this._isWriteable() && this._root.getNode().querySelector(':scope > main');
+      const main = this._root.getNode().querySelector(':scope > main');
       const place = page
         ? { target: page, position: 'after' }
         : main && { target: this._getXmlElement(main), position: 'inside' };

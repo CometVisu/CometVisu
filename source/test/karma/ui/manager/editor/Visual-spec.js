@@ -836,6 +836,10 @@ describe('testing the visual editor', () => {
     expect(editor._root).toBeNull();
     expect(editor.getChildControl('message').isVisible()).toBeTrue();
     expect(editor.getCurrentContent()).toBeNull();
+    // nothing can be done with it
+    for (const name of cv.ui.manager.editor.Visual.TOOLBAR) {
+      expect(editor.getChildControl(name + '-button').isEnabled()).withContext(name).toBeFalse();
+    }
     // it can be the default editor, so the user needs a way to get to the right one
     const button = editor.getChildControl('open-with');
     spyOn(qx.event.message.Bus, 'dispatchByName');
