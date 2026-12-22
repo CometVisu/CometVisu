@@ -125,8 +125,13 @@ qx.Class.define('cv.io.System', {
           }
         }
         if (!themeApplied) {
-          // No manual/backend override: follow the operating system preference.
-          this._initThemeFallback();
+          // No manual/backend override: use the theme of the config, or follow the operating system preference.
+          const { theme } = cv.Config.configSettings;
+          if (theme && theme !== 'system') {
+            this._applyTheme(theme);
+          } else {
+            this._initThemeFallback();
+          }
         }
       }
     },
@@ -219,7 +224,7 @@ qx.Class.define('cv.io.System', {
     /**
      * Follow the operating system light/dark preference as long as no explicit
      * theme has been selected. This is the lowest priority in the theme
-     * cascade (manual override -> backend address -> prefers-color-scheme).
+     * cascade (manual override -> backend address -> config -> prefers-color-scheme).
      */
     _initThemeFallback() {
       if (!window.matchMedia) {

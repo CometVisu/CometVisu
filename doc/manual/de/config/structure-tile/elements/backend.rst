@@ -217,8 +217,9 @@ Sofern das Design Light & Dark-Themes unterstützt, kann über das System Backen
     </cv-switch>
 
 Das Theme folgt dieser Reihenfolge: eine gespeicherte manuelle Auswahl (z.B. über
-den Schalter oben) hat Vorrang vor einem Wert aus einer Adresse, der wiederum
-Vorrang vor der Betriebssystem-Einstellung (``prefers-color-scheme``) hat.
+den Schalter oben) hat Vorrang vor einem Wert aus einer Adresse. Danach folgt das
+Attribut ``theme`` im ``<config>``-Element (``light`` oder ``dark``). Fehlt es oder
+steht es auf ``system``, gilt die Betriebssystem-Einstellung (``prefers-color-scheme``).
 
 Design per Adresse umschalten
 .............................

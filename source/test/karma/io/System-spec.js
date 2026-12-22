@@ -119,6 +119,55 @@ describe('testing cv.io.System', () => {
     });
   });
 
+  describe('theme of the config', () => {
+    let oldTheme;
+    let mediaQuery;
+
+    beforeEach(() => {
+      oldTheme = cv.Config.configSettings.theme;
+      localStorage.removeItem('system:theme');
+      mediaQuery = {
+        matches: false,
+        addEventListener: jasmine.createSpy('addEventListener'),
+        removeEventListener: jasmine.createSpy('removeEventListener')
+      };
+      spyOn(window, 'matchMedia').and.returnValue(mediaQuery);
+      spyOn(cv.data.Model.getInstance(), 'onUpdate');
+      document.documentElement.removeAttribute('data-theme');
+    });
+
+    afterEach(() => {
+      cv.Config.configSettings.theme = oldTheme;
+      document.documentElement.removeAttribute('data-theme');
+    });
+
+    const subscribe = theme => {
+      cv.Config.configSettings.theme = theme;
+      systemClient.subscribe(['theme']);
+      return document.documentElement.getAttribute('data-theme');
+    };
+
+    it('should win over the operating system preference', () => {
+      expect(subscribe('dark')).toBe('dark');
+      expect(cv.data.Model.getInstance().onUpdate).toHaveBeenCalledOnceWith('theme', 'dark', 'system');
+      expect(mediaQuery.addEventListener).not.toHaveBeenCalled();
+    });
+
+    it('should not win over a persisted choice', () => {
+      localStorage.setItem('system:theme', 'light');
+
+      expect(subscribe('dark')).toBe('light');
+    });
+
+    it('should follow the operating system when the config wants it or has no theme', () => {
+      expect(subscribe('system')).toBe('light');
+      mediaQuery.matches = true;
+
+      expect(subscribe(null)).toBe('dark');
+      expect(mediaQuery.addEventListener).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('addSubscription', () => {
     it('should add address to addresses array', () => {
       systemClient.addSubscription('new-address');
