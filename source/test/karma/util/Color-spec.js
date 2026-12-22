@@ -790,4 +790,13 @@ describe('checking color class', function() {
     expect(answer[0]+answer[1]).toBeCloseTo(3, 5);
     expect(answer[0]+answer[2]).toBeCloseTo(4, 5);
   });
+
+  it('should add the opacity to colors', function() {
+    expect(cv.util.Color.opacify('#ff8000', 50)).toBe('#ff80007f');
+    expect(cv.util.Color.opacify('#ff800011', 50)).toBe('#ff80007f');
+    expect(cv.util.Color.opacify('#f80', 50)).toBe('#ff88007f');
+    expect(cv.util.Color.opacify('#f801', 50)).toBe('#ff88007f');
+    expect(cv.util.Color.opacify('rgb(1,2,3)', 50)).toBe('rgba(1,2,3, 0.50)');
+    expect(cv.util.Color.opacify('#f80', null)).toBe('#f80');
+  });
 });
