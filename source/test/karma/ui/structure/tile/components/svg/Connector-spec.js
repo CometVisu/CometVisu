@@ -543,7 +543,9 @@ describe('testing the cv.ui.structure.tile.components.svg.Connector class', () =
   });
 
   describe('_applyShowDirection method', () => {
-    let connector, svg, path;
+    let connector;
+    let svg;
+    let path;
     const ns = 'http://www.w3.org/2000/svg';
 
     beforeEach(() => {
@@ -592,7 +594,9 @@ describe('testing the cv.ui.structure.tile.components.svg.Connector class', () =
   });
 
   describe('marker ID retrieval (tested via showDirection)', () => {
-    let connector, svg, path;
+    let connector;
+    let svg;
+    let path;
     const ns = 'http://www.w3.org/2000/svg';
 
     beforeEach(() => {
