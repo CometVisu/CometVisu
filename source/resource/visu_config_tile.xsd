@@ -372,7 +372,7 @@
       <xsd:simpleType>
         <xsd:restriction base="xsd:token">
           <!-- allow everything except the reserved 'system' -->
-          <xsd:pattern value="[^s]*((s([^y])?)|(sy([^s])?)|(sys([^t])?)|(syste([^m])?))*"/>
+          <xsd:pattern value="([^s].*|s|s[^y].*|sy|sy[^s].*|sys|sys[^t].*|syst|syst[^e].*|syste|syste[^m].*|system.+)?"/>
         </xsd:restriction>
       </xsd:simpleType>
     </xsd:attribute>
