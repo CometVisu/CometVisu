@@ -58,7 +58,15 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementNames', {
       h3: qx.locale.Manager.tr('Heading'),
       h4: qx.locale.Manager.tr('Heading'),
       p: qx.locale.Manager.tr('Text'),
-      label: qx.locale.Manager.tr('Text')
+      label: qx.locale.Manager.tr('Text'),
+      'cv-backend': qx.locale.Manager.tr('Backend'),
+      'cv-mapping': qx.locale.Manager.tr('Mapping'),
+      'cv-styling': qx.locale.Manager.tr('Styling'),
+      'cv-state-notification': qx.locale.Manager.tr('Notification'),
+      'cv-screensaver': qx.locale.Manager.tr('Screen saver'),
+      'cv-burn-in': qx.locale.Manager.tr('Burn-in protection'),
+      style: qx.locale.Manager.tr('CSS rules'),
+      'cv-loader': qx.locale.Manager.tr('Additional file')
     },
 
     // slots with a text that identifies a widget, the best one first
@@ -94,6 +102,10 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementNames', {
      * @return {String} the name or title the user has given to it, empty if there is none
      */
     getOwnTitle(node) {
+      const { MetaFields } = cv.ui.manager.editor.visual;
+      if (MetaFields.isSupported(node.nodeName)) {
+        return MetaFields.getTitle(node);
+      }
       const candidates = [node.getAttribute('name')];
       if (node.children.length === 0) {
         candidates.push(node.textContent);

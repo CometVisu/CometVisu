@@ -20,7 +20,8 @@
 /**
  * Editor that shows the rendered config and allows to edit it there.
  *
- * Pages, groups and widgets can be added, edited, moved, copied and deleted. It only supports the tile structure.
+ * Pages, groups and widgets can be added, edited, moved, copied and deleted. The settings of the visu, e.g. backends and
+ * mappings, are not visible there, they are edited in the panel next to it. It only supports the tile structure.
  *
  * @since 0.13.0
  */
@@ -168,9 +169,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       this.__loadCounter++;
       this.__scrollPosition = 0;
       this.resetSelected();
+      this.getChildControl('properties').setSettings(false);
       this.getChildControl('canvas').unload();
       this.getChildControl('pages').setEnabled(false);
       this.getChildControl('page-menu-button').setEnabled(false);
+      this.getChildControl('settings-button').setEnabled(false);
       this._root = null;
       this._structure = null;
       this._savedContent = null;
@@ -232,6 +235,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         this._structure = schema.getStructure();
         this._sourceMap = new cv.ui.manager.editor.visual.SourceMap();
         this._savedContent = this.getCurrentContent();
+        this.getChildControl('properties').setEditable(this._isWriteable());
         this._fillPages();
 
         this.getChildControl('canvas').setSourceMap(this._sourceMap);
@@ -489,6 +493,14 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       this._onModified();
       const node = element.getNode();
       const exists = this._root.getNode().contains(node);
+      const { MetaFields } = cv.ui.manager.editor.visual;
+      if (MetaFields.isMeta(node) || MetaFields.isMeta(parent.getNode())) {
+        // it might change every widget
+        this._reloadPreview();
+        this._selectSetting(MetaFields.getEntry(exists ? node : parent.getNode()));
+        this.getChildControl('properties').refresh();
+        return;
+      }
       if (!this._updatePreview(node, parent.getNode(), exists && contentChanged)) {
         this._reloadPreview();
       }
@@ -552,6 +564,84 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
     /*
     ***********************************************
+      SETTINGS OF THE VISU
+    ***********************************************
+    */
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement|null}
+     * @return {Boolean} true if the element is not shown in the preview, because it is one of the settings of the visu
+     */
+    _isSetting(element) {
+      return !!element && cv.ui.manager.editor.visual.MetaFields.isMeta(element.getNode());
+    },
+
+    /**
+     * Show the list of all settings
+     */
+    showSettings() {
+      if (this._root) {
+        this._whenSourceApplied(() => {
+          this._selectSetting(null);
+          this.getChildControl('properties').show();
+        });
+      }
+    },
+
+    /**
+     * @param node {Element|null} setting, null for the list of all settings
+     */
+    _selectSetting(node) {
+      const element = this._getXmlElement(node);
+      this.getChildControl('properties').setSettings(true);
+      this.setSelected(element);
+      this._updateActions();
+    },
+
+    /**
+     * Add a setting and let the user edit it
+     * @param node {Element} setting that is not part of the config yet
+     * @return {cv.ui.manager.model.XmlElement|null} the new element
+     */
+    addSetting(node) {
+      const { MetaFields } = cv.ui.manager.editor.visual;
+      const doc = this._isWriteable() ? this._root.getNode().ownerDocument : null;
+      if (!doc || !MetaFields.canAdd(doc, node.nodeName)) {
+        return null;
+      }
+      const createElement = (newNode, parent) => {
+        const schemaElement = parent.getSchemaElement().getSchemaElementForElementName(newNode.nodeName);
+        const element = new cv.ui.manager.model.XmlElement(newNode, schemaElement, this, parent);
+        // needed to find out later if it has been modified
+        element.load();
+        return element;
+      };
+      let metaNode = this._root.getNode().querySelector(':scope > cv-meta');
+      let success;
+      if (metaNode) {
+        const meta = this._getXmlElement(metaNode);
+        meta.load();
+        const siblings = MetaFields.getAll(doc, [node.nodeName]);
+        const last = siblings.length > 0 ? this._getXmlElement(siblings[siblings.length - 1]) : null;
+        const index = last ? meta.getChildren().indexOf(last) + 1 : meta.getChildren().length;
+        success = meta.insertChild(createElement(node, meta), index, false, 'added');
+      } else {
+        metaNode = doc.createElement('cv-meta');
+        metaNode.appendChild(node);
+        success = this._root.insertChild(createElement(metaNode, this._root), 0, false, 'added');
+      }
+      if (!success) {
+        return null;
+      }
+      this.clearReDos();
+      const element = this._getXmlElement(node);
+      this._afterChange(element, element.getParent());
+      this.showProperties();
+      return element;
+    },
+
+    /*
+    ***********************************************
       ADD, EDIT, COPY AND DELETE ELEMENTS
     ***********************************************
     */
@@ -610,7 +700,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         (name
           ? parent.getAddableChildren().includes(name)
           : this._filterCreatable(parent.getAddableChildren()).length > 0);
-      let element = this.getSelected() || this._getXmlElement(this._getCurrentPage());
+      let element = this.getSelected();
+      if (!element || this._isSetting(element)) {
+        element = this._getXmlElement(this._getCurrentPage());
+      }
       if (!element) {
         return null;
       }
@@ -668,6 +761,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           node.setAttribute('id', this._getUniqueId(node.getAttribute('id'), copy.getNode()));
         }
       }
+      cv.ui.manager.editor.visual.MetaFields.initName(copy.getNode(), this._root.getNode().ownerDocument);
       return copy;
     },
 
@@ -1171,16 +1265,25 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (!this._canRemove(element)) {
         return;
       }
-      if (element.getName() !== 'cv-page' || element.getNode().children.length === 0) {
+      const { ElementNames, MetaFields } = cv.ui.manager.editor.visual;
+      const node = element.getNode();
+      const isPage = element.getName() === 'cv-page';
+      const usage = MetaFields.isSupported(node.nodeName) ? MetaFields.getUsageCount(node) : 0;
+      if (isPage ? node.children.length === 0 : usage === 0) {
         this._onDelete(null, element);
         return;
       }
-      const { ElementNames } = cv.ui.manager.editor.visual;
+      const title = '<br/><b>' + qx.bom.String.escape(ElementNames.getTitle(node)) + '</b>';
       qxl.dialog.Dialog.confirm(
-        this.tr(
-          'Do you really want to delete this page with everything on it? %1',
-          '<br/><b>' + qx.bom.String.escape(ElementNames.getTitle(element.getNode())) + '</b>'
-        ),
+        isPage
+          ? this.tr('Do you really want to delete this page with everything on it? %1', title)
+          : this.trn(
+              'This setting is still used in one place. Do you really want to delete it? %2',
+              'This setting is still used in %1 places. Do you really want to delete it? %2',
+              usage,
+              usage,
+              title
+            ),
         confirmed => {
           if (this.isDisposed()) {
             return;
@@ -1191,7 +1294,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           this.getChildControl('canvas').focusLayer();
         },
         this,
-        this.tr('Delete page')
+        isPage ? this.tr('Delete page') : this.tr('Delete setting')
       );
     },
 
@@ -1239,7 +1342,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         } else {
           // the canvas has already shown the new selection
           const selected = this.getSelected();
-          this.getChildControl('canvas').setSelected(selected ? selected.getNode() : null);
+          this.getChildControl('canvas').setSelected(selected && !this._isSetting(selected) ? selected.getNode() : null);
           cv.ui.manager.snackbar.Controller.error(this.tr('Please fix the errors in the XML first.'));
         }
       });
@@ -1263,10 +1366,16 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (!this._isWriteable() || !this._root.getNode().contains(element.getNode())) {
         return;
       }
-      if (this._groupChanges(element, callback)) {
+      const isSetting = this._isSetting(element);
+      // e.g. the widgets that use a mapping need its new name
+      const change = isSetting
+        ? () =>
+            cv.ui.manager.editor.visual.MetaFields.change(element, callback, node => this._getXmlElement(node))
+        : callback;
+      if (this._groupChanges(element, change)) {
         // the selection is not changed here, because the user might be selecting something else right now
         this._onModified();
-        if (!this._updatePreview(element.getNode(), element.getParent().getNode(), true)) {
+        if (isSetting || !this._updatePreview(element.getNode(), element.getParent().getNode(), true)) {
           this._reloadPreview();
         }
         this._updateActions();
@@ -1280,6 +1389,12 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      * @return {String|null} error message
      */
     _validateProperty(field, value) {
+      const error = this._isSetting(field.element)
+        ? cv.ui.manager.editor.visual.MetaFields.validate(field, value)
+        : null;
+      if (error) {
+        return error;
+      }
       if (!cv.ui.manager.editor.visual.ElementFields.isValid(field, value)) {
         return this.tr('This is not a valid value.');
       }
@@ -1324,7 +1439,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         }
         // makes it possible to delete several elements one after another
         const next = siblings.getItem(Math.min(index, siblings.length - 1));
-        if (next && next.isElement() && element.getName() !== 'cv-page') {
+        if (next && next.isElement() && element.getName() !== 'cv-page' && !this._isSetting(next)) {
           this.setSelected(next);
         }
       }
@@ -1335,6 +1450,13 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     _onPaste() {
       const element = this.getClipboard();
       if (!element || this._editing) {
+        return;
+      }
+      const { MetaFields } = cv.ui.manager.editor.visual;
+      if (MetaFields.isSupported(element.getName())) {
+        if (this._isActionEnabled('paste')) {
+          this.addSetting(this._root.getNode().ownerDocument.importNode(this._createCopy(element).getNode(), true));
+        }
         return;
       }
       const place = this._findPlace(element.getName());
@@ -1350,11 +1472,21 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     duplicate() {
       const element = this.getSelected();
       if (this._canDuplicate(element)) {
+        if (this._isSetting(element)) {
+          this.addSetting(this._createCopy(element).getNode());
+          return;
+        }
         this._insert(this._createCopy(element), { target: element, position: 'after' });
       }
     },
 
     _canDuplicate(element) {
+      if (this._isSetting(element)) {
+        return (
+          this._isWriteable() &&
+          cv.ui.manager.editor.visual.MetaFields.canAdd(this._root.getNode().ownerDocument, element.getName())
+        );
+      }
       return (
         !!element &&
         this._isWriteable() &&
@@ -1471,6 +1603,15 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         case 'copy':
           return !!element;
         case 'paste':
+          if (this.getClipboard() && cv.ui.manager.editor.visual.MetaFields.isSupported(this.getClipboard().getName())) {
+            return (
+              this._isWriteable() &&
+              cv.ui.manager.editor.visual.MetaFields.canAdd(
+                this._root.getNode().ownerDocument,
+                this.getClipboard().getName()
+              )
+            );
+          }
           return !!this.getClipboard() && !!this._findPlace(this.getClipboard().getName());
       }
       if (cv.ui.manager.editor.Visual.PAGE_ACTIONS[actionName]) {
@@ -1544,8 +1685,13 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           this._showPage(page);
         }
       }
-      this.getChildControl('canvas').setSelected(element ? element.getNode() : null);
-      this.getChildControl('properties').setElement(element);
+      const isSetting = this._isSetting(element);
+      this.getChildControl('canvas').setSelected(element && !isSetting ? element.getNode() : null);
+      const properties = this.getChildControl('properties');
+      if (element) {
+        properties.setSettings(isSetting);
+      }
+      properties.setElement(element);
       this._updateActions();
     },
 
@@ -1595,7 +1741,12 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         const selected = this.getSelected();
         const properties = this.getChildControl('properties');
         // the XML that is being fixed stays where it is
-        if (selected && selected.getNode().closest('cv-page') !== item.getModel() && properties.isSourceApplied()) {
+        if (
+          selected &&
+          !this._isSetting(selected) &&
+          selected.getNode().closest('cv-page') !== item.getModel() &&
+          properties.isSourceApplied()
+        ) {
           this.resetSelected();
         }
       }
@@ -1652,9 +1803,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const pages = this.getChildControl('pages');
       pages.setEnabled(true);
       this.getChildControl('page-menu-button').setEnabled(true);
+      this.getChildControl('settings-button').setEnabled(true);
       const page = this._getCurrentPage();
       const canvas = this.getChildControl('canvas');
-      const selected = this.getSelected();
+      const selected = this._isSetting(this.getSelected()) ? null : this.getSelected();
       if (page) {
         canvas.showPage(page.getAttribute('id'));
       }
@@ -1687,6 +1839,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control.setSpacing(10);
           control.add(this.getChildControl('pages'));
           control.add(this.getChildControl('page-menu-button'));
+          control.add(this.getChildControl('settings-button'));
           TOOLBAR.forEach(name => control.add(this.getChildControl(name + '-button')));
           control.add(this.getChildControl('selection'), { flex: 1 });
           control.add(this.getChildControl('devices'));
@@ -1736,6 +1889,15 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             this.getChildControl('page-menu')
           );
           control.setEnabled(false);
+          break;
+
+        case 'settings-button':
+          control = new qx.ui.toolbar.Button(
+            this.tr('Settings of the visu'),
+            cv.theme.dark.Images.getIcon('settings', 18)
+          );
+          control.set({ enabled: false, toolTipText: this.tr('Backends, mappings, stylings and more') });
+          control.addListener('execute', () => this.showSettings());
           break;
 
         case 'template-chooser': {
@@ -1843,8 +2005,21 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             sourceProvider: this.getElementSource.bind(this),
             sourceApplier: this.applyElementSource.bind(this),
             sourceChecker: this.checkElementSource.bind(this),
-            sourceContext: this.getElementContext.bind(this)
+            sourceContext: this.getElementContext.bind(this),
+            documentProvider: () => (this._root ? this._root.getNode().ownerDocument : null)
           });
+          control.addListener('showSettings', this.showSettings, this);
+          control.addListener('openSetting', ev => {
+            this._selectSetting(ev.getData());
+            this.showProperties();
+          });
+          control.addListener('addSetting', ev => {
+            if (this._isWriteable()) {
+              const { MetaFields } = cv.ui.manager.editor.visual;
+              this.addSetting(MetaFields.createNode(ev.getData(), this._root.getNode().ownerDocument));
+            }
+          });
+          control.addListener('deleteSetting', ev => this.delete(this._getXmlElement(ev.getData())));
           control.addListener('change', ev => {
             const { field, value } = ev.getData();
             this._changeProperties(field.element, () => ElementFields.setValue(field, value));
@@ -1876,6 +2051,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control.addListener('close', () => {
             this._whenSourceApplied(() => {
               control.exclude();
+              if (!this.getSelected()) {
+                control.setSettings(false);
+              }
               this.getChildControl('canvas').focusLayer();
             });
           });
