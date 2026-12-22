@@ -483,6 +483,15 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         const sizes = this.getSizes(element.getNode());
         def.options = def.options.filter(({ value }) => !value || sizes.includes(value));
       }
+      if (def.options) {
+        def.options = def.options.map(option =>
+          option.value && option.label === option.value
+            ? Object.assign({}, option, {
+                label: cv.ui.manager.editor.visual.ElementFields.getValueLabel(attribute.getName(), option.value)
+              })
+            : option
+        );
+      }
       return def;
     },
 

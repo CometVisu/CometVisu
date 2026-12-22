@@ -351,7 +351,7 @@
       <xsd:attribute name="type">
         <xsd:annotation>
           <xsd:documentation xml:lang="en">Visualization type.</xsd:documentation>
-          <xsd:documentation xml:lang="de">Darstellungsart (Kreis: ``circle`` (default) oder Halbkreis: ``semiCircle``).</xsd:documentation>
+          <xsd:documentation xml:lang="de">Form der Anzeige: ``circle`` (Standard) oder ``semiCircle``.</xsd:documentation>
         </xsd:annotation>
         <xsd:simpleType>
           <xsd:restriction base="xsd:string">
@@ -1252,8 +1252,8 @@
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attribute name="show">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Defines which content of the selection option should be shown ("both": icon and label, "icon": only the icon, "label": only the label).</xsd:documentation>
-        <xsd:documentation xml:lang="de">Gibt an was von der selektierten Option angezeigt werden soll ("both": Icon und Text, "icon": nur das Icon, "label": nur der Text).</xsd:documentation>
+        <xsd:documentation xml:lang="en">What is shown of the selected option: ``icon`` = without its text, ``label`` = without its icon, ``both`` = next to each other.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Was von der ausgewählten Option angezeigt wird: ``icon`` = ohne ihren Text, ``label`` = ohne ihr Icon, ``both`` = nebeneinander.</xsd:documentation>
       </xsd:annotation>
       <xsd:simpleType>
       <xsd:restriction base="xsd:string">
@@ -4062,8 +4062,8 @@
 
   <xsd:attribute name="row" default="1">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Row number or position (first, middle, last)</xsd:documentation>
-      <xsd:documentation xml:lang="de">Zeilennummer oder Position (first, middle, last)</xsd:documentation>
+      <xsd:documentation xml:lang="en">Row number or position (``first``, ``middle``, ``last``)</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeilennummer oder Position (``first``, ``middle``, ``last``)</xsd:documentation>
     </xsd:annotation>
     <xsd:simpleType>
       <xsd:restriction base="xsd:string">
@@ -4078,8 +4078,8 @@
   </xsd:attribute>
   <xsd:attribute name="column" default="1">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Column number or position (first, middle, last)</xsd:documentation>
-      <xsd:documentation xml:lang="de">Spaltennummer oder Position (first, middle, last)</xsd:documentation>
+      <xsd:documentation xml:lang="en">Column number or position (``first``, ``middle``, ``last``)</xsd:documentation>
+      <xsd:documentation xml:lang="de">Spaltennummer oder Position (``first``, ``middle``, ``last``)</xsd:documentation>
     </xsd:annotation>
     <xsd:simpleType>
       <xsd:restriction base="xsd:string">

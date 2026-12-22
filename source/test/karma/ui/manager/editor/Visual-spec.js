@@ -1408,6 +1408,13 @@ describe('testing the visual editor', () => {
 
       expect(field.section).toBe('general');
       expect(fields.find(({ name }) => name === 'appearance').section).toBe('general');
+      const { model } = editor.getSelected().getSchemaElement().getAllowedAttributes();
+      const { options } = editor._getAttributeFormDefinition(editor.getSelected(), model);
+
+      expect(options.slice(1)).toEqual([
+        { label: 'Pages of the visu', value: 'pages' },
+        { label: 'Entries of its own', value: 'menuItems' }
+      ]);
       properties().fireDataEvent('edit', field);
 
       expect(editor.getSelected().getNode()).toBe(find('cv-menu-item'));

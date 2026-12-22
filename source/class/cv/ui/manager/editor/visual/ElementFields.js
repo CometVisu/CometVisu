@@ -173,6 +173,212 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       'hide-on-scroll': qx.locale.Manager.tr('Hide while scrolling')
     },
 
+    // names of the values that can be selected, all others are shown like they are in the config. Values with the same
+    // name mean the same for all elements that have this attribute.
+    VALUE_LABELS: {
+      action: {
+        popup: qx.locale.Manager.tr('Open the popup'),
+        toggleState: qx.locale.Manager.tr('Switch on and off')
+      },
+      align: {
+        left: qx.locale.Manager.tr('Left'),
+        right: qx.locale.Manager.tr('Right'),
+        center: qx.locale.Manager.tr('Centered')
+      },
+      appearance: {
+        text: qx.locale.Manager.tr('Text'),
+        icons: qx.locale.Manager.tr('Icons'),
+        dock: qx.locale.Manager.tr('Floating bar')
+      },
+      'button-size': {
+        button: qx.locale.Manager.tr('Button'),
+        small: qx.locale.Manager.tr('Small'),
+        medium: qx.locale.Manager.tr('Medium'),
+        normal: qx.locale.Manager.tr('Normal'),
+        large: qx.locale.Manager.tr('Large'),
+        'x-large': qx.locale.Manager.tr('Very large'),
+        'xx-large': qx.locale.Manager.tr('Extra large'),
+        'xxx-large': qx.locale.Manager.tr('Huge')
+      },
+      'chart-type': {
+        line: qx.locale.Manager.tr('Line'),
+        bar: qx.locale.Manager.tr('Bars'),
+        'stacked-bar': qx.locale.Manager.tr('Stacked bars')
+      },
+      column: {
+        first: qx.locale.Manager.tr('First'),
+        middle: qx.locale.Manager.tr('Middle'),
+        last: qx.locale.Manager.tr('Last')
+      },
+      curve: {
+        linear: qx.locale.Manager.tr('Straight'),
+        step: qx.locale.Manager.tr('Steps'),
+        natural: qx.locale.Manager.tr('Rounded')
+      },
+      direction: {
+        none: qx.locale.Manager.tr('No direction'),
+        incoming: qx.locale.Manager.tr('Incoming'),
+        outgoing: qx.locale.Manager.tr('Outgoing')
+      },
+      header: {
+        'auto-hide': qx.locale.Manager.tr('Only when needed'),
+        visible: qx.locale.Manager.tr('Always')
+      },
+      lang: {
+        en: qx.locale.Manager.tr('English'),
+        de: qx.locale.Manager.tr('German'),
+        fr: qx.locale.Manager.tr('French')
+      },
+      'mobile-header': {
+        'auto-hide': qx.locale.Manager.tr('Only when needed'),
+        visible: qx.locale.Manager.tr('Always')
+      },
+      'mobile-size': {
+        button: qx.locale.Manager.tr('Button')
+      },
+      mode: {
+        disable: qx.locale.Manager.tr('Not used'),
+        read: qx.locale.Manager.tr('Only read'),
+        write: qx.locale.Manager.tr('Only write'),
+        readwrite: qx.locale.Manager.tr('Read and write')
+      },
+      model: {
+        pages: qx.locale.Manager.tr('Pages of the visu'),
+        menuItems: qx.locale.Manager.tr('Entries of its own')
+      },
+      on: {
+        click: qx.locale.Manager.tr('Click'),
+        down: qx.locale.Manager.tr('Press'),
+        up: qx.locale.Manager.tr('Release')
+      },
+      pagination: {
+        none: qx.locale.Manager.tr('Off'),
+        horizontal: qx.locale.Manager.tr('Horizontal'),
+        vertical: qx.locale.Manager.tr('Vertical'),
+        both: qx.locale.Manager.tr('Horizontal and vertical')
+      },
+      row: {
+        first: qx.locale.Manager.tr('First'),
+        middle: qx.locale.Manager.tr('Middle'),
+        last: qx.locale.Manager.tr('Last')
+      },
+      'send-mode': {
+        'on-change': qx.locale.Manager.tr('When the value changes'),
+        always: qx.locale.Manager.tr('Always')
+      },
+      series: {
+        hour: qx.locale.Manager.tr('Hour'),
+        day: qx.locale.Manager.tr('Day'),
+        week: qx.locale.Manager.tr('Week'),
+        month: qx.locale.Manager.tr('Month'),
+        year: qx.locale.Manager.tr('Year')
+      },
+      show: {
+        both: qx.locale.Manager.tr('Icon and text'),
+        icon: qx.locale.Manager.tr('Only the icon'),
+        label: qx.locale.Manager.tr('Only the text')
+      },
+      'show-grid': {
+        xy: qx.locale.Manager.tr('Horizontal and vertical'),
+        x: qx.locale.Manager.tr('Vertical lines'),
+        y: qx.locale.Manager.tr('Horizontal lines'),
+        false: qx.locale.Manager.tr('Off')
+      },
+      size: {
+        button: qx.locale.Manager.tr('Button'),
+        small: qx.locale.Manager.tr('Small'),
+        medium: qx.locale.Manager.tr('Medium'),
+        normal: qx.locale.Manager.tr('Normal'),
+        large: qx.locale.Manager.tr('Large'),
+        'x-large': qx.locale.Manager.tr('Very large'),
+        'xx-large': qx.locale.Manager.tr('Extra large'),
+        'xxx-large': qx.locale.Manager.tr('Huge')
+      },
+      'sort-mode': {
+        asc: qx.locale.Manager.tr('Ascending'),
+        desc: qx.locale.Manager.tr('Descending')
+      },
+      target: {
+        _blank: qx.locale.Manager.tr('New tab'),
+        _self: qx.locale.Manager.tr('Instead of the visu'),
+        parent: qx.locale.Manager.tr('Parent element')
+      },
+      type: {
+        circle: qx.locale.Manager.tr('Circle'),
+        semiCircle: qx.locale.Manager.tr('Semicircle'),
+        pv: qx.locale.Manager.tr('PV system'),
+        battery: qx.locale.Manager.tr('Battery'),
+        grid: qx.locale.Manager.tr('Power grid'),
+        consumer: qx.locale.Manager.tr('Consumer'),
+        charger: qx.locale.Manager.tr('Charger'),
+        heatpump: qx.locale.Manager.tr('Heat pump'),
+        house: qx.locale.Manager.tr('House'),
+        string: qx.locale.Manager.tr('Text'),
+        integer: qx.locale.Manager.tr('Whole number'),
+        float: qx.locale.Manager.tr('Decimal number'),
+        boolean: qx.locale.Manager.tr('Yes or no')
+      },
+      value: {
+        avg: qx.locale.Manager.tr('Average'),
+        min: qx.locale.Manager.tr('Minimum'),
+        max: qx.locale.Manager.tr('Maximum')
+      },
+      'value-size': {
+        button: qx.locale.Manager.tr('Button'),
+        small: qx.locale.Manager.tr('Small'),
+        medium: qx.locale.Manager.tr('Medium'),
+        normal: qx.locale.Manager.tr('Normal'),
+        large: qx.locale.Manager.tr('Large'),
+        'x-large': qx.locale.Manager.tr('Very large'),
+        'xx-large': qx.locale.Manager.tr('Extra large'),
+        'xxx-large': qx.locale.Manager.tr('Huge')
+      },
+      'visible-on': {
+        mobile: qx.locale.Manager.tr('Small screens'),
+        desktop: qx.locale.Manager.tr('Large screens')
+      },
+      when: {
+        empty: qx.locale.Manager.tr('List is empty')
+      }
+    },
+
+    /**
+     * @param name {String} name of an attribute
+     * @param value {String} one of its values
+     * @return {String} name that can be shown to the user
+     */
+    getValueLabel(name, value) {
+      const labels = Object.prototype.hasOwnProperty.call(this.VALUE_LABELS, name) ? this.VALUE_LABELS[name] : {};
+      if (Object.prototype.hasOwnProperty.call(labels, value)) {
+        return this.translate(labels[value]);
+      }
+      switch (value) {
+        case 'true':
+          return '' + qx.locale.Manager.tr('Yes');
+        case 'false':
+          return '' + qx.locale.Manager.tr('No');
+      }
+      return value;
+    },
+
+    /**
+     * Use the same names for the values as in the list the user can choose from
+     * @param help {String} HTML that explains an attribute
+     * @param getLabel {Function} gets the value as parameter and returns its name
+     * @return {String} HTML
+     */
+    nameValues(help, getLabel) {
+      return (
+        help
+          .replace(/<code>([^<]+)<\/code>/g, (match, value) => {
+            const label = getLabel(value);
+            return label === value ? match : `<i>${qx.bom.String.escape(label)}</i>`;
+          })
+          // the explanation of a value might be nothing else than its name
+          .replace(/<i>([^<]+)<\/i> = \1(?=[,.;)])/g, '<i>$1</i>')
+      );
+    },
+
     /**
      * @param element {cv.ui.manager.model.XmlElement} page, group or widget
      * @return {Map[]} the fields in the order they should be shown
@@ -694,7 +900,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           type: name === 'icon' ? 'icon' : 'attribute',
           section: general.includes(name) ? 'general' : 'advanced',
           label: allLabels[name] ? this.translate(allLabels[name]) : name,
-          help: this.getDocumentation(attributes[name]),
+          help: this.nameValues(this.getDocumentation(attributes[name]), value =>
+            attributes[name].getEnumeration().includes(value) ? this.getValueLabel(name, value) : value
+          ),
           value,
           translated: !!translation,
           element,

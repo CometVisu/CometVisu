@@ -214,6 +214,51 @@ describe('testing the fields of the visual editor', () => {
     expect(fields(create('cv-link'))['span:label'].label).toBe('Title');
   });
 
+  it('should have a name for all values that can be selected', () => {
+    // names of formats, classes and sizes, the slots are set by the editor
+    const technical = ['slot', 'class', 'variant', 'operator', 'theme', 'auth-type'];
+    const settings = ['cv-backend', 'cv-loader', 'cv-state-notification'];
+    const missing = new Set();
+    const visited = new Set();
+    const visit = element => {
+      const type = element && element.getNode();
+      // some elements can have any content
+      if (!type || visited.has(type)) {
+        return;
+      }
+      visited.add(type);
+      if (!settings.includes(element.getName())) {
+        for (const [name, attribute] of Object.entries(element.getAllowedAttributes())) {
+          attribute
+            .getEnumeration()
+            .filter(value => !technical.includes(name) && !/^[\d.x]+$/.test(value))
+            .filter(value => Fields.getValueLabel(name, value) === value)
+            .forEach(value => missing.add(`${element.getName()}@${name}=${value}`));
+        }
+      }
+      for (const child of Object.keys(element.getAllowedElements())) {
+        if (!child.startsWith('#') && child !== '*') {
+          visit(element.getSchemaElementForElementName(child));
+        }
+      }
+    };
+    visit(root.getSchemaElement());
+
+    expect(visited.size).toBeGreaterThan(50);
+    expect(Array.from(missing)).toEqual([]);
+    expect(Fields.getValueLabel('size', '2x1')).toBe('2x1');
+    expect(Fields.getValueLabel('toString', 'x')).toBe('x');
+  });
+
+  it('should use the names of the values in the explanations', () => {
+    expect(fields(get('cv-page'))['@visible-on'].help).toContain('<i>Small screens</i>');
+    const names = { a: 'First', b: 'b' };
+
+    expect(Fields.nameValues('<code>a</code> = First, <code>b</code> = <code>c</code>.', value => names[value] || value)).toBe(
+      '<i>First</i>, <code>b</code> = <code>c</code>.'
+    );
+  });
+
   it('should link to the online manual', () => {
     const { DocumentationMapping } = cv.ui.manager.model.schema;
 
