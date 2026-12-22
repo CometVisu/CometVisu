@@ -952,6 +952,61 @@ describe('testing the visual editor', () => {
     }
   });
 
+  describe('the width of the properties', () => {
+    const prefs = () => cv.ui.manager.model.Preferences.getInstance();
+    const panel = () => editor.getChildControl('properties');
+    const body = () => editor.getChildControl('body');
+    const splitter = 6;
+    let before;
+
+    const setBodyWidth = width => {
+      spyOn(body(), 'getBounds').and.returnValue({ left: 0, top: 0, width, height: 500 });
+      spyOn(body().getChildControl('splitter'), 'getSizeHint').and.returnValue({ width: splitter });
+      body().fireDataEvent('resize', { width, height: 500 });
+    };
+
+    beforeEach(() => {
+      before = prefs().getVisualEditorPropertiesWidth();
+    });
+
+    afterEach(() => {
+      prefs().setVisualEditorPropertiesWidth(before);
+    });
+
+    it('should be the same for the form and the source code', () => {
+      editor.setSelected(editor._getXmlElement(node('a')));
+
+      expect(panel().getWidth()).toBe(before);
+      panel().setMode('source');
+
+      expect(panel().getWidth()).toBe(before);
+      panel().setMode('form');
+
+      expect(panel().getWidth()).toBe(before);
+    });
+
+    it('should be saved when the user changes it', () => {
+      body().fireDataEvent('resizeByUser', 555);
+
+      expect(prefs().getVisualEditorPropertiesWidth()).toBe(555);
+      expect(panel().getWidth()).toBe(555);
+    });
+
+    it('should leave enough space for the preview without changing the preference', () => {
+      prefs().setVisualEditorPropertiesWidth(900);
+      setBodyWidth(1000);
+
+      expect(panel().getWidth()).toBe(1000 - splitter - cv.ui.manager.editor.Visual.MIN_PREVIEW_WIDTH);
+      expect(prefs().getVisualEditorPropertiesWidth()).toBe(900);
+    });
+
+    it('should never be too narrow for the form', () => {
+      setBodyWidth(500);
+
+      expect(panel().getWidth()).toBe(cv.ui.manager.editor.visual.PropertyPanel.MIN_WIDTH);
+    });
+  });
+
   describe('with a widget pair', () => {
     let other;
 

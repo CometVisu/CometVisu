@@ -72,6 +72,16 @@ qx.Class.define('cv.ui.manager.model.Preferences', {
       init: 'preview',
       event: 'changeStartViewMode',
       apply: '_savePreferences'
+    },
+
+    /**
+     * Width of the properties in the visual editor
+     */
+    visualEditorPropertiesWidth: {
+      check: 'Integer',
+      init: 400,
+      event: 'changeVisualEditorPropertiesWidth',
+      apply: '_savePreferences'
     }
   },
 

@@ -48,6 +48,7 @@ Eigenschaften
     stehen unter „Erweitert“, z.B. die Größe. Sind in der Config Backends definiert, wird bei jeder Adresse
     ihr Backend ausgewählt. Die Liste der Datentypen enthält nur die des Backends, zu dem die Adresse gehört. Jede Änderung wird sofort in der Vorschau angezeigt. Über den Reiter „Quelltext“ wird
     stattdessen das XML des Elements bearbeitet, siehe :ref:`visual-editor-source`.
+    Die Breite der Eigenschaften wird durch Ziehen der Trennlinie zur Vorschau geändert und bleibt im Browser gespeichert.
 
 Oben im Formular steht eine kurze Erklärung des ausgewählten Elements. „Mehr im Handbuch“ öffnet die passende Seite dieses
 Handbuchs in einem neuen Tab. Das Fragezeichen neben dem Namen einer Einstellung blendet ihre Beschreibung ein und wieder

@@ -51,6 +51,8 @@ Outside of this folder:
 - "Edit" is only shown in the toolbar if the form is closed, or if the element is edited in a dialog.
 - The title is always the first field. Every attribute has a readable name, also the advanced ones. Buttons that add
   something have the plus icon on the left.
+- The properties have the same width for the form and the source code. Only the user changes it by dragging the splitter
+  (`Preferences.visualEditorPropertiesWidth`), it is only limited while the window is too narrow.
 - Rules about the config belong into the schema whenever it can express them, so that all editors and the validation use
   them. Do not add special cases to the editor for that.
 
@@ -76,6 +78,7 @@ The config document (`XmlElement` around DOM nodes) is the only source of truth,
 | `MetaFields` | The same for the settings of the visu (`cv-meta` and the attributes of `config`) |
 | `ElementNames` | Readable names of the elements |
 | `PropertyPanel`, `EntryList`, `SourceEditor` | Form, table of a mapping or styling, XML of one element |
+| `SplitPane` | Preview and properties side by side, tells when the user has changed the width |
 | `Templates`, `TemplateChooser` | What can be added with one click |
 | `AddressChooser`, `IconChooser`, `MediaFiles` | Choosing addresses, icons and files |
 
@@ -170,8 +173,12 @@ they are used, because the language might have changed since then (`ElementField
   `entry:<n>`).
 - `Ctrl+Z` and `Ctrl+Y` in a text field belong to the browser only as long as its text has not been applied, after that to
   the editor (`PropertyPanel._onFieldKey`). Set the text of a field with `_setText`, otherwise this cannot be decided.
+- Qooxdoo releases a captured pointer when the window gets the focus. Dragging in the manager has to call `window.focus()`
+  first, because the iframe of the preview has the focus after a click in it (`SplitPane`).
 - The toolbar must not need more space than the window, or it moves the form out of it. New buttons with a label have to
   be added to `Visual._updateToolbar`.
+- The appearance of a child control is found by its path (`visual-editor/body/splitter`), the `appearance` of its own class
+  is ignored. The splitter of the theme has no width, without its own appearance it cannot be dragged.
 - While the source code of an element is invalid, nothing else can be selected. Wrap changes of the selection that are
   caused by the user in `_whenSourceApplied`.
 
