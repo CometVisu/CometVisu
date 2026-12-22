@@ -11,6 +11,8 @@ Medien-Dateien (z.B. Hintergrundbilder) verwaltet werden.
 .. hint::
     Der Manager kann geöffnet werden, indem man die Tasten-Kombination "Strg+M" in einer laufenden CometVisu Instanz drückt
     oder beim Laden der CometVisu den URL-Parameter `manager=1` hinzufügt.
+    In einer Visu der Tile-Struktur wird mit "Strg+E" direkt ihre Konfiguration im
+    :ref:`visuellen Editor <visual-editor>` geöffnet.
 
 .. figure:: _static/manager.webp
 

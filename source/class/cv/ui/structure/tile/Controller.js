@@ -167,6 +167,22 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
       }
     },
 
+    /**
+     * @return {String|null} ID of the page that is currently shown
+     */
+    getCurrentPageId() {
+      const page = document.querySelector('cv-page.active');
+      return page ? page.id || null : null;
+    },
+
+    /**
+     * @param pageId {String}
+     * @return {Boolean} true if there is a page with this ID
+     */
+    hasPage(pageId) {
+      return Array.from(document.querySelectorAll('cv-page')).some(page => page.id === pageId);
+    },
+
     scrollToPage(pageId, skipHistory) {
       if (!pageId) {
         return;

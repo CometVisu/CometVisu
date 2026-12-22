@@ -536,6 +536,23 @@ describe('testing the canvas of the visual editor', () => {
       expect(canvas._selected).toBeNull();
     });
 
+    it('should only leave the shortcuts to a text field that it needs itself', () => {
+      const actions = [];
+      canvas.addListener('action', ev => actions.push(ev.getData()));
+      operate('a');
+      rendered('a').insertAdjacentHTML('beforeend', '<input type="text"/>');
+      const press = key =>
+        rendered('a')
+          .querySelector('input')
+          .dispatchEvent(
+            new frame.contentWindow.KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true })
+          );
+      press('z');
+      press('e');
+
+      expect(actions).toEqual(['show-visu']);
+    });
+
     it('should close a popup before anything else', () => {
       rendered('a').insertAdjacentHTML(
         'beforeend',
@@ -647,8 +664,9 @@ describe('testing the canvas of the visual editor', () => {
     press('V', { metaKey: true });
     press('d');
     press('z', { ctrlKey: true, shiftKey: true });
+    press('e', { ctrlKey: true });
 
-    expect(actions).toEqual(['delete', 'edit', 'duplicate', 'paste']);
+    expect(actions).toEqual(['delete', 'edit', 'duplicate', 'paste', 'show-visu']);
     // the visu has its own shortcuts
     expect(outside).not.toHaveBeenCalled();
   });

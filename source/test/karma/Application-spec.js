@@ -201,6 +201,7 @@ describe('cv.Application manager-first startup', function () {
     cv.Config.loadManager = true;
     loaders = [];
     spyOn(engine, 'getConfigSource').and.returnValue(null);
+    spyOn(engine, 'isDomFinished').and.returnValue(false);
     spyOn(qx.bom.History.getInstance(), 'addToHistory');
     spyOn(cv.util, 'ConfigLoader').and.callFake(function () {
       const loader = {
@@ -262,6 +263,14 @@ describe('cv.Application manager-first startup', function () {
 
   it('does not load a configuration when the visualization is already present', function () {
     engine.getConfigSource.and.returnValue(new DOMParser().parseFromString('<config/>', 'text/xml'));
+    app._applyInManager(false);
+
+    expect(loaders.length).toBe(0);
+  });
+
+  it('does not load the configuration again when the manager is left another time', function () {
+    // the source is not kept after the visu has been created
+    engine.isDomFinished.and.returnValue(true);
     app._applyInManager(false);
 
     expect(loaders.length).toBe(0);
@@ -391,5 +400,102 @@ describe('cv.Application uncaught exception handling', function () {
     const event = new ErrorEvent('error', { message: 'Script error.' });
 
     expect(cv.Application._getUncaughtError(event)).toBeNull();
+  });
+});
+
+describe('switching between the visu and its editor', function () {
+  let app;
+  let engine;
+  let controller;
+  let oldController;
+  let oldConfig;
+
+  beforeEach(function () {
+    app = qx.core.Init.getApplication();
+    engine = cv.TemplateEngine.getInstance();
+    oldController = cv.Application.structureController;
+    oldConfig = { configSuffix: cv.Config.configSuffix, loadedStructure: cv.Config.loadedStructure };
+    cv.Config.configSuffix = 'test';
+    controller = {
+      getCurrentPageId: () => 'kitchen',
+      hasPage: id => ['kitchen', 'bath'].includes(id),
+      scrollToPage: jasmine.createSpy('scrollToPage')
+    };
+    cv.Application.structureController = controller;
+    spyOn(app, 'hideManager');
+    spyOn(app, 'isManagerDisabled').and.returnValue(false);
+    spyOn(engine, 'isDomFinished').and.returnValue(true);
+    spyOn(qx.bom.History.getInstance(), 'addToHistory');
+    spyOn(cv.util.Location, 'replaceAndReload');
+    spyOn(cv.util.Location, 'getHref').and.returnValue('http://localhost/cv/?config=test#manager');
+  });
+
+  afterEach(function () {
+    cv.Application.structureController = oldController;
+    Object.assign(cv.Config, oldConfig);
+  });
+
+  it('opens the current config at the current page', function () {
+    const manager = jasmine.createSpyObj('manager', ['setVisible', 'editConfig']);
+    spyOn(app, '_requireManager').and.callFake(callback => callback(manager, true));
+
+    app.editConfig();
+
+    expect(manager.setVisible).toHaveBeenCalledOnceWith(true);
+    expect(manager.editConfig).toHaveBeenCalledOnceWith('test', 'kitchen');
+  });
+
+  it('explains why the manager cannot be used', function () {
+    app.isManagerDisabled.and.returnValue(true);
+    spyOn(app, 'showManager');
+    spyOn(app, '_requireManager');
+
+    app.editConfig();
+
+    expect(app.showManager).toHaveBeenCalledTimes(1);
+    expect(app._requireManager).not.toHaveBeenCalled();
+  });
+
+  it('only shows the visu again when nothing has been changed', function () {
+    app.showVisu('bath', false);
+
+    expect(app.hideManager).toHaveBeenCalledTimes(1);
+    expect(controller.scrollToPage).toHaveBeenCalledOnceWith('bath');
+    expect(qx.bom.History.getInstance().addToHistory).toHaveBeenCalledWith('bath');
+    expect(cv.util.Location.replaceAndReload).not.toHaveBeenCalled();
+  });
+
+  it('stays on a page that only exists in the changed config', function () {
+    app.showVisu('new', false);
+
+    expect(controller.scrollToPage).not.toHaveBeenCalled();
+  });
+
+  it('loads a changed config and shows the page of the editor', function () {
+    app.showVisu('new', true);
+
+    expect(cv.util.Location.replaceAndReload).toHaveBeenCalledOnceWith('http://localhost/cv/?config=test#new');
+  });
+
+  it('keeps the page of the visu when the editor does not know it', function () {
+    app.showVisu(null, true);
+
+    expect(cv.util.Location.replaceAndReload).toHaveBeenCalledOnceWith('http://localhost/cv/?config=test#kitchen');
+  });
+
+  it('does not open the manager again after loading', function () {
+    cv.util.Location.getHref.and.returnValue('http://localhost/cv/?config=test&manager=1&open=visu_config.xml#manager');
+    app.showVisu('bath', true);
+
+    expect(cv.util.Location.replaceAndReload).toHaveBeenCalledOnceWith('http://localhost/cv/?config=test#bath');
+  });
+
+  it('leaves the loading to the application when there is no visu yet', function () {
+    engine.isDomFinished.and.returnValue(false);
+    spyOn(engine, 'getConfigSource').and.returnValue(null);
+    app.showVisu('bath', true);
+
+    expect(app.hideManager).toHaveBeenCalledTimes(1);
+    expect(cv.util.Location.replaceAndReload).not.toHaveBeenCalled();
   });
 });

@@ -17,6 +17,11 @@ Standard-Editor für Konfigurationsdateien. Konfigurationen der Pure-Struktur we
 :ref:`grafischen Editor <editor>` oder dem Texteditor bearbeitet, der visuelle Editor bietet dafür den Button
 „Öffnen mit XML-Editor“ an.
 
+In einer laufenden Visu der Tile-Struktur wird mit :kbd:`Strg+E` ihre Konfiguration geöffnet. Der Editor zeigt dann die
+Seite, die gerade in der Visu angezeigt wurde. Mit :kbd:`Strg+E` oder „Datei“ → „Zurück zur Visu“ geht es auf der im Editor
+angezeigten Seite zurück zur Visu. Wurden Änderungen gespeichert, wird sie dabei neu geladen. Gibt es noch
+nicht gespeicherte Änderungen, wird vorher gefragt, was mit ihnen geschehen soll.
+
 Eine neue Konfiguration wird mit „Datei“ → „Neu“ → „Neue Konfigurationsdatei“ oder dem Button neben „Konfigurationen“ auf
 der Startseite des Managers angelegt. Mit der Auswahl „Tile“ enthält sie bereits ein Menü und eine leere Seite und wird
 direkt im visuellen Editor geöffnet.

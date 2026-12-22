@@ -11,6 +11,8 @@ as well as media files (for example backdrops).
 .. hint::
     The manager can be opened by pressing the keys "Ctrl+M" together in a running CometVisu
     or by adding the url parameter ``manager=1`` to the CometVisu URL.
+    In a visu of the tile structure, "Ctrl+E" directly opens its configuration in the
+    :ref:`visual editor <visual-editor>`.
 
 .. figure:: _static/manager.webp
 

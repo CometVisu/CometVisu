@@ -3381,3 +3381,11 @@ msgstr "Neu anlegen..."
 #: cv/ui/manager
 msgid "The content of this area is selected in the preview. For example a menu, a heading or a group with small status displays can be added."
 msgstr "Der Inhalt dieses Bereichs wird in der Vorschau ausgewählt. Hinzugefügt werden kann z.B. ein Menü, eine Überschrift oder eine Gruppe mit kleinen Statusanzeigen."
+
+#: cv/ui/manager
+msgid "Back to the visu"
+msgstr "Zurück zur Visu"
+
+#: cv/ui/manager
+msgid "Not all files could be saved."
+msgstr "Es konnten nicht alle Dateien gespeichert werden."

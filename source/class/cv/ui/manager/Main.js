@@ -46,9 +46,11 @@ qx.Class.define('cv.ui.manager.Main', {
     this.__actionDispatcher.setMain(this);
 
     this.__initCommands();
+    this._savedFiles = new Set();
 
     this._draw();
     qx.event.message.Bus.subscribe('cv.manager.*', this._onManagerEvent, this);
+    qx.event.message.Bus.subscribe('cv.manager.fs.*', this._onFileChanged, this);
 
     this._initAuth();
 
@@ -68,6 +70,9 @@ qx.Class.define('cv.ui.manager.Main', {
   */
   statics: {
     ROOT: null,
+
+    // time in ms to wait until all files are saved
+    SAVE_TIMEOUT: 5000,
 
     // content of new configs
     CONFIG_TEMPLATES: [
@@ -154,6 +159,10 @@ qx.Class.define('cv.ui.manager.Main', {
     _openFilesController: null,
     _hiddenConfigFakeFile: null,
     __actionDispatcher: null,
+    // paths of the files that have been saved since the visu has been loaded
+    _savedFiles: null,
+    // true while the manager is about to be left
+    __leaving: false,
 
     _applyVisible(value) {
       const manager = qx.core.Init.getApplication().getCommandManager();
@@ -163,6 +172,11 @@ qx.Class.define('cv.ui.manager.Main', {
       } else {
         manager.setActive(this._oldCommandGroup);
         qx.bom.element.Style.set(this.__getRoot(), 'display', 'none');
+        // the visu gets no key events as long as something in here has the focus, e.g. the iframe of a preview
+        if (this.__getRoot().contains(document.activeElement)) {
+          document.activeElement.blur();
+        }
+        window.focus();
       }
     },
 
@@ -224,7 +238,7 @@ qx.Class.define('cv.ui.manager.Main', {
         // needs a writeable file
         return false;
       }
-      let actions = ['close', 'quit', 'about'];
+      let actions = ['close', 'quit', 'show-visu', 'about'];
       const currentFolder = this.getCurrentFolder();
       if (currentFolder.isWriteable()) {
         actions.push('new-file');
@@ -259,29 +273,21 @@ qx.Class.define('cv.ui.manager.Main', {
           unsavedFiles = this.getOpenFiles().filter(openFile => openFile.getFile().isModified());
 
           if (unsavedFiles.length > 0) {
-            const dialog = new qxl.dialog.Confirm({
-              message: qx.locale.Manager.tr('You have files opened with unsaved changes, you should save them now.'),
-
-              callback(confirmed) {
-                if (confirmed) {
-                  unsavedFiles.forEach(openFile => {
-                    openFile.save();
-                  });
-                }
-                dialog.dispose();
-                this._doClose();
-              },
-              context: this,
-              caption: qx.locale.Manager.tr('Unsaved changes'),
-              yesButtonLabel: qx.locale.Manager.tr('Save & quit'),
-              noButtonLabel: qx.locale.Manager.tr('Quit without saving'),
-              useBlocker: true
+            this._confirmUnsavedFiles(confirmed => {
+              if (confirmed) {
+                unsavedFiles.forEach(openFile => {
+                  openFile.save();
+                });
+              }
+              this._doClose();
             });
-
-            dialog.show();
           } else {
             this._doClose();
           }
+          break;
+
+        case 'show-visu':
+          this.showVisu();
           break;
 
         case 'new-file':
@@ -363,6 +369,169 @@ qx.Class.define('cv.ui.manager.Main', {
         default:
           this.warn(actionName + ' handling is not implemented yet!');
           break;
+      }
+    },
+
+    /**
+     * @param callback {Function} gets true to save the files, false to quit without saving them, or null if the user
+     *        has canceled it
+     * @param allowCancel {Boolean?}
+     * @return {qxl.dialog.Confirm}
+     */
+    _confirmUnsavedFiles(callback, allowCancel) {
+      const dialog = new qxl.dialog.Confirm({
+        message: qx.locale.Manager.tr('You have files opened with unsaved changes, you should save them now.'),
+
+        callback(confirmed) {
+          dialog.dispose();
+          callback.call(this, typeof confirmed === 'boolean' ? confirmed : null);
+        },
+        context: this,
+        caption: qx.locale.Manager.tr('Unsaved changes'),
+        yesButtonLabel: qx.locale.Manager.tr('Save & quit'),
+        noButtonLabel: qx.locale.Manager.tr('Quit without saving'),
+        useBlocker: true,
+        allowCancel: !!allowCancel
+      });
+
+      dialog.show();
+      return dialog;
+    },
+
+    /**
+     * Open the config of the visu in the visual editor
+     * @param configSuffix {String|null} name of the config, null for the default one
+     * @param pageId {String?} page that should be shown
+     */
+    editConfig(configSuffix, pageId) {
+      const name = this.__getConfigFilename(configSuffix);
+      const { ROOT } = cv.ui.manager.model.FileItem;
+      const open = file => {
+        if (!file) {
+          cv.ui.manager.snackbar.Controller.error(qx.locale.Manager.tr('Cannot open file: "%1"', name));
+          return;
+        }
+        const handlerId = 'cv.ui.manager.editor.Visual';
+        this.openFile(file, false, handlerId);
+        const { instance } = cv.ui.manager.control.FileHandlerRegistry.getInstance().getFileHandlerById(handlerId);
+        if (pageId) {
+          instance.showPage(pageId);
+        }
+      };
+      ROOT.load(() => {
+        const file = this.__findConfigFile(name);
+        const demoFolder = ROOT.getChildren().toArray().find(child => child.getName() === 'demo');
+        if (file || !demoFolder) {
+          open(file);
+        } else {
+          demoFolder.load(() => open(this.__findConfigFile(name)));
+        }
+      });
+    },
+
+    /**
+     * Leave the manager. The visu is loaded again if something has been saved that it uses.
+     * @return {Promise<Boolean>} true if the visu is shown
+     */
+    async showVisu() {
+      if (this.__leaving) {
+        return false;
+      }
+      this.__leaving = true;
+      try {
+        const editor = cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget();
+        // the last input might not be part of the file yet
+        if (editor instanceof cv.ui.manager.editor.AbstractEditor && !(await editor.applyPendingInput())) {
+          return false;
+        }
+        const unsavedFiles = this.getOpenFiles().filter(openFile => openFile.getFile().isModified());
+        if (unsavedFiles.length > 0) {
+          const save = await new Promise(resolve => this._confirmUnsavedFiles(resolve, true));
+          if (save === null) {
+            return false;
+          }
+          if (save && !(await this._saveFiles(unsavedFiles))) {
+            cv.ui.manager.snackbar.Controller.error(qx.locale.Manager.tr('Not all files could be saved.'));
+            return false;
+          }
+        }
+        const changed = this._isVisuOutdated();
+        if (changed) {
+          // The page is loaded again, the user has already decided what to do with these changes
+          unsavedFiles.forEach(openFile => openFile.getFile().resetModified());
+          this._savedFiles.clear();
+        }
+        const isVisuFile = editor && editor.getFile && this.__isVisuFile(editor.getFile());
+        const pageId = isVisuFile && editor.getCurrentPageId ? editor.getCurrentPageId() : null;
+        qx.core.Init.getApplication().showVisu(pageId, changed);
+        return true;
+      } finally {
+        this.__leaving = false;
+      }
+    },
+
+    /**
+     * @param openFiles {qx.data.Array|cv.ui.manager.model.OpenFile[]}
+     * @return {Promise<Boolean>} true if all files have been saved
+     */
+    async _saveFiles(openFiles) {
+      const saved = [];
+      openFiles.forEach(openFile => {
+        const file = openFile.getFile();
+        saved.push(
+          new Promise(resolve => {
+            let listenerId = null;
+            let timer = null;
+            const check = () => {
+              if (!file.isModified()) {
+                done(true);
+              }
+            };
+            const done = success => {
+              clearTimeout(timer);
+              file.removeListenerById(listenerId);
+              resolve(success);
+            };
+            listenerId = file.addListener('changeModified', check);
+            // the editors show why a file cannot be saved, but they do not tell it anybody else
+            timer = setTimeout(() => done(false), cv.ui.manager.Main.SAVE_TIMEOUT);
+            openFile.save();
+          })
+        );
+      });
+      return (await Promise.all(saved)).every(success => success);
+    },
+
+    __getConfigFilename(configSuffix) {
+      return `visu_config${configSuffix ? '_' + configSuffix : ''}.xml`;
+    },
+
+    /**
+     * @param file {cv.ui.manager.model.FileItem|null}
+     * @return {Boolean} true if this is the config of the visu
+     */
+    __isVisuFile(file) {
+      return !!file && this.__isVisuPath(file.getFullPath());
+    },
+
+    __isVisuPath(path) {
+      return path.replace(/^demo\//, '') === this.__getConfigFilename(cv.Config.configSuffix);
+    },
+
+    /**
+     * @return {Boolean} true if a file has been saved that might be used by the visu: its config, or anything else that is
+     *         not a config, e.g. an included file
+     */
+    _isVisuOutdated() {
+      return Array.from(this._savedFiles).some(
+        path => this.__isVisuPath(path) || !cv.ui.manager.model.FileItem.isConfigFile(path)
+      );
+    },
+
+    _onFileChanged(ev) {
+      const { file } = ev.getData() || {};
+      if (file) {
+        this._savedFiles.add(file.getFullPath());
       }
     },
 
@@ -849,6 +1018,8 @@ qx.Class.define('cv.ui.manager.Main', {
       group.add('new-file', new qx.ui.command.Command('Ctrl+N'));
       group.add('new-folder', new qx.ui.command.Command('Ctrl+Shift+N'));
       group.add('quit', new qx.ui.command.Command('Ctrl+Q'));
+      // the same shortcut opens the visual editor in the visu
+      group.add('show-visu', new qx.ui.command.Command('Ctrl+E'));
       // group.add('delete', new qx.ui.command.Command('Ctrl+Del'));
 
       const renameCommand = new qx.ui.command.Command('F2');
@@ -1280,6 +1451,7 @@ qx.Class.define('cv.ui.manager.Main', {
     this.__actionDispatcher = null;
 
     qx.event.message.Bus.unsubscribe('cv.manager.*', this._onManagerEvent, this);
+    qx.event.message.Bus.unsubscribe('cv.manager.fs.*', this._onFileChanged, this);
 
     // destroy the singleton instance
     delete cv.ui.manager.Main.$$instance;

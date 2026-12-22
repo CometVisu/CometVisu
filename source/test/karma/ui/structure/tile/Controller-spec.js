@@ -40,6 +40,15 @@ describe('testing the tile structure controller', () => {
     document.body.querySelectorAll('iframe[data-src], img[data-src]').forEach(elem => elem.remove());
   });
 
+  it('should know the pages and the current one', () => {
+    expect(controller.getCurrentPageId()).toBeNull();
+    main.innerHTML = '<cv-page id="first"></cv-page><cv-page id="second" class="active"></cv-page>';
+
+    expect(controller.getCurrentPageId()).toBe('second');
+    expect(controller.hasPage('first')).toBeTrue();
+    expect(controller.hasPage('third')).toBeFalse();
+  });
+
   it('should observe lazy-loaded media relative to the main scroll container', () => {
     const frame = document.createElement('iframe');
     frame.setAttribute('data-src', 'https://example.com');
