@@ -322,6 +322,7 @@ qx.Class.define('cv.ui.manager.editor.visual.EntryList', {
 
         case 'add':
           control = new qx.ui.form.MenuButton(this.tr('Add'), cv.theme.dark.Images.getIcon('add', 18));
+          control.setIconPosition('left');
           control.setAlignX('left');
           this._add(control);
           break;

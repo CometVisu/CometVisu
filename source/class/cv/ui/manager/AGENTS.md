@@ -38,6 +38,14 @@ Outside of this folder:
   advanced setting. The data types are limited to those of the selected backend.
 - An explanation is shown directly below its question mark. Fields are framed, addresses are marked additionally.
 - `cv-small-status` has no selectable size.
+- New configs are created with a choice between tiles (default, opened in the visual editor) and the pure structure. The
+  templates are in `source/resource/demo/templates/`, see `Main.CONFIG_TEMPLATES`.
+- A new group is added after the outermost group of the selected element, because groups in groups are rarely wanted.
+  Nesting them is done by dragging.
+- What is missing to use an element is shown as a hint with a button in its form (`Visual._getHint`), e.g. a menu for
+  several pages.
+- The title is always the first field. Every attribute has a readable name, also the advanced ones. Buttons that add
+  something have the plus icon on the left.
 - Rules about the config belong into the schema whenever it can express them, so that all editors and the validation use
   them. Do not add special cases to the editor for that.
 
@@ -155,6 +163,10 @@ they are used, because the language might have changed since then (`ElementField
   focus. Everything that changes the structure of the form has to be part of that signature.
 - IDs of fields are used by tests and choosers (`@name` for attributes, `cv-address:<slot>:<n>`, `element:<n>`,
   `entry:<n>`).
+- `Ctrl+Z` and `Ctrl+Y` in a text field belong to the browser only as long as its text has not been applied, after that to
+  the editor (`PropertyPanel._onFieldKey`). Set the text of a field with `_setText`, otherwise this cannot be decided.
+- The toolbar must not need more space than the window, or it moves the form out of it. New buttons with a label have to
+  be added to `Visual._updateToolbar`.
 - While the source code of an element is invalid, nothing else can be selected. Wrap changes of the selection that are
   caused by the user in `_whenSourceApplied`.
 
@@ -179,7 +191,7 @@ be split into several processes with different `--grep` expressions that run at 
 - `Visual-spec.js` tests the editor with a canvas that only records what is updated, `TileCanvas-spec.js` tests the canvas
   with a simple document in an iframe. A new feature in the preview usually needs a test in both.
 - `ElementFields-spec.js`, `MetaFields-spec.js` and `Templates-spec.js` check the widgets, settings and templates as a
-  whole. They fail if an explanation or the name of a value is missing, or if a template is not valid.
+  whole. They fail if an explanation or the name of an attribute or a value is missing, or if a template is not valid.
 - Dispose widgets, menus and popups in the tests. Call `flushDisposeQueue` (`source/test/karma/helper-spec.js`) before mocks
   like the application root are removed.
 

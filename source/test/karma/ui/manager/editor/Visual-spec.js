@@ -1666,4 +1666,182 @@ describe('testing the visual editor', () => {
       expect(xml).not.toMatch(/<cv-popup[^>]*data-cv-src/);
     });
   });
+
+  describe('help for beginners', () => {
+    const select = id => editor.setSelected(editor._getXmlElement(typeof id === 'string' ? node(id) : id));
+    const find = selector => editor._root.getNode().querySelector(selector);
+    const properties = () => editor.getChildControl('properties');
+    const create = xml => new DOMParser().parseFromString(xml, 'text/xml').documentElement;
+    const add = xml => {
+      const newNode = create(xml);
+      return editor._addNode(newNode, editor._findPlace(newNode.nodeName));
+    };
+    const button = name => editor.getChildControl(name + '-button');
+
+    it('should add new groups next to the outermost one', () => {
+      for (const id of ['a', 'g1']) {
+        select(id);
+
+        expect(editor._findPlace('cv-group')).toEqual({ target: editor._getXmlElement(node('g1')), position: 'after' });
+      }
+      // a widget still is added to the selected group
+      expect(editor._findPlace('cv-switch').position).toBe('inside');
+      add('<cv-group id="new"/>');
+
+      expect(node('new').parentNode.id).toBe('start');
+      expect(node('new').previousElementSibling.id).toBe('g1');
+      editor.move(node('g2'), node('g1'), 'inside');
+      select('g2');
+
+      expect(editor._findPlace('cv-group').target.getNode().id).toBe('g1');
+      select('sub');
+
+      expect(editor._findPlace('cv-group')).toEqual({ target: editor._getXmlElement(node('sub')), position: 'inside' });
+    });
+
+    it('should offer a menu if there are several pages without one', () => {
+      const getHint = () => editor._getHint(editor._getXmlElement(node('start')));
+
+      expect(getHint()).toEqual({ message: jasmine.any(String), label: 'Add menu', action: 'menu' });
+      expect(editor._getHint(editor._getXmlElement(node('g1')))).toBeNull();
+      select('start');
+      editor.showProperties();
+      const form = properties().getChildControl('form');
+      const getBox = () => form.getChildren().find(child => child.getUserData('hint'));
+      getBox().getChildren()[1].execute();
+
+      expect(find('config > header > nav > cv-menu').getAttribute('model')).toBe('pages');
+      expect(getHint()).toBeNull();
+      select('start');
+
+      expect(getBox()).toBeUndefined();
+      editor.undo();
+
+      expect(find('header')).toBeNull();
+      select('start');
+
+      expect(getBox()).toBeDefined();
+      // there already is a header
+      add('<header><nav><h1>Title</h1></nav></header>');
+      editor.addMenu();
+
+      expect(editor._root.getNode().querySelectorAll('header').length).toBe(1);
+      expect(find('header cv-menu')).not.toBeNull();
+    });
+
+    it('should not offer a menu if there is only one page', () => {
+      select('sub');
+      editor.delete();
+
+      expect(editor._getHint(editor._getXmlElement(node('start')))).toBeNull();
+      select('start');
+
+      expect(button('delete').isEnabled()).toBeFalse();
+      expect('' + button('delete').getToolTipText()).toBe('A config needs at least one page.');
+      select('g1');
+
+      expect('' + button('delete').getToolTipText()).toBe('Delete');
+    });
+
+    it('should have buttons to save, undo and redo', () => {
+      const enabled = () => ['save', 'undo', 'redo'].map(name => button(name).isEnabled());
+
+      expect(enabled()).toEqual([false, false, false]);
+      editor.move(node('c'), node('a'), 'before');
+
+      expect(enabled()).toEqual([true, true, false]);
+      expect(button('undo').getToolTipText()).toMatch(/^Undo: ./);
+      button('undo').execute();
+
+      expect(order('g1')).toBe('abc');
+      expect(enabled()).toEqual([false, false, true]);
+      button('redo').execute();
+
+      expect(order('g1')).toBe('cab');
+      file.setWriteable(false);
+      editor._updateFileActions();
+
+      expect(button('save').isEnabled()).toBeFalse();
+    });
+
+    it('should use the history of the editor in fields that have not been changed', () => {
+      select('g1');
+      editor.showProperties();
+      const { textField } = properties().getInput('@name');
+      const target = { value: 'One' };
+      spyOn(properties(), '_getTextField').and.returnValue(textField);
+      const press = (key, ctrl) => {
+        const ev = {
+          getOriginalTarget: () => target,
+          getKeyIdentifier: () => key,
+          getType: () => 'keydown',
+          isCtrlOrCommandPressed: () => ctrl,
+          preventDefault: jasmine.createSpy('preventDefault'),
+          stopPropagation: jasmine.createSpy('stopPropagation')
+        };
+        return { command: properties()._onFieldKey(ev), prevented: ev.preventDefault.calls.any() };
+      };
+      const left = jasmine.createSpy('leave');
+      properties().addListener('leave', left);
+
+      expect(press('Z', true)).toEqual({ command: true, prevented: true });
+      expect(press('C', true)).toEqual({ command: false, prevented: false });
+      expect(press('Z', false)).toEqual({ command: false, prevented: false });
+      target.value = 'Typing';
+
+      expect(press('Z', true)).toEqual({ command: false, prevented: false });
+      press('Escape', false);
+
+      expect(target.value).toBe('One');
+      expect(textField.getValue()).toBe('One');
+      expect(left).not.toHaveBeenCalled();
+      press('Escape', false);
+
+      expect(left).toHaveBeenCalledTimes(1);
+      expect(file.isModified()).toBeFalse();
+    });
+
+    it('should offer another address only if there already is one', () => {
+      const getLabel = slots => '' + properties()._createAddButton(['x'], slots).getLabel();
+
+      expect(getLabel(false)).toBe('Add address');
+      expect(getLabel(true)).toBe('Add another address');
+    });
+
+    it('should start with the text of a new widget', () => {
+      select('g1');
+      add('<cv-info><cv-address slot="address">-</cv-address><span slot="label">Value</span></cv-info>');
+      const input = properties().getInput('span:label');
+      spyOn(input, 'focus');
+      properties().focusFirst();
+
+      expect(properties().getInputs()[0].field.label).toBe('Title');
+      expect(input.focus).toHaveBeenCalled();
+    });
+
+    it('should only show icons in the toolbar if there is not enough space', () => {
+      const shown = () => ['create', 'delete', 'settings'].map(name => button(name).getShow());
+      editor._updateToolbar(1100);
+
+      expect(shown()).toEqual(['icon', 'icon', 'icon']);
+      expect(['create', 'delete', 'settings'].every(name => button(name).getToolTipText())).toBeTrue();
+      editor._updateToolbar(1600);
+
+      expect(shown()).toEqual(['both', 'both', 'both']);
+    });
+
+    it('should create new configs with a menu', async () => {
+      const response = await fetch('/source/resource/demo/templates/visu_config_tile.xml');
+      file.setContent(await response.text());
+      editor._loadFile(file);
+      await new Promise(resolve => {
+        setTimeout(resolve, 100);
+      });
+
+      expect(find('header cv-menu')).not.toBeNull();
+      expect(find('main > cv-page').getAttribute('id')).toBe('start');
+      expect(editor._root.isValid()).toBeTrue();
+      expect(editor._isActionEnabled('create')).toBeTrue();
+    });
+  });
 });

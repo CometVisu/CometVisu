@@ -497,6 +497,21 @@ qx.Theme.define('cv.theme.dark.Appearance', {
       }
     },
 
+    checkbox: {
+      base: true,
+      style(states) {
+        // the color of the icon, the one of the base theme can hardly be seen
+        return states.disabled || states.invalid ? {} : { textColor: 'text-on-primary' };
+      }
+    },
+
+    radiobutton: {
+      base: true,
+      style(states) {
+        return states.disabled || states.invalid ? {} : { textColor: 'text-on-primary' };
+      }
+    },
+
     'checkbox/label': {
       style(states) {
         return {

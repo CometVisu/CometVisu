@@ -2773,3 +2773,607 @@ msgstr "Hell"
 #: cv/ui/manager/editor/visual
 msgid "Like the device"
 msgstr "Wie das Gerät"
+
+#: cv/ui/manager
+msgid "Version"
+msgstr "Version"
+
+#: cv/ui/manager
+msgid "Visible on"
+msgstr "Sichtbar auf"
+
+#: cv/ui/manager
+msgid "CSS class"
+msgstr "CSS-Klasse"
+
+#: cv/ui/manager
+msgid "ID"
+msgstr "ID"
+
+#: cv/ui/manager
+msgid "Block the background"
+msgstr "Hintergrund sperren"
+
+#: cv/ui/manager
+msgid "Fill the screen"
+msgstr "Bildschirmfüllend"
+
+#: cv/ui/manager
+msgid "Show close button"
+msgstr "Schließen-Button anzeigen"
+
+#: cv/ui/manager
+msgid "Close automatically after (seconds)"
+msgstr "Automatisch schließen nach (Sekunden)"
+
+#: cv/ui/manager
+msgid "Break lines"
+msgstr "Zeilen umbrechen"
+
+#: cv/ui/manager
+msgid "Mapping of the progress"
+msgstr "Mapping des Fortschritts"
+
+#: cv/ui/manager
+msgid "Format of the value"
+msgstr "Format des Werts"
+
+#: cv/ui/manager
+msgid "Format of the upper value"
+msgstr "Format des oberen Werts"
+
+#: cv/ui/manager
+msgid "React on the whole tile"
+msgstr "Gesamte Kachel reagiert"
+
+#: cv/ui/manager
+msgid "Link to the manual"
+msgstr "Link ins Handbuch"
+
+#: cv/ui/manager
+msgid "Value for on"
+msgstr "Wert für An"
+
+#: cv/ui/manager
+msgid "Value for off"
+msgstr "Wert für Aus"
+
+#: cv/ui/manager
+msgid "Column"
+msgstr "Spalte"
+
+#: cv/ui/manager
+msgid "Number of occupied rows"
+msgstr "Belegte Zeilen"
+
+#: cv/ui/manager
+msgid "Number of occupied columns"
+msgstr "Belegte Spalten"
+
+#: cv/ui/manager
+msgid "Usage of the address"
+msgstr "Verwendung der Adresse"
+
+#: cv/ui/manager
+msgid "Send on"
+msgstr "Senden beim"
+
+#: cv/ui/manager
+msgid "Target"
+msgstr "Ziel"
+
+#: cv/ui/manager
+msgid "Position of the format"
+msgstr "Position des Formats"
+
+#: cv/ui/manager
+msgid "MQTT: quality of service"
+msgstr "MQTT: Dienstgüte (QoS)"
+
+#: cv/ui/manager
+msgid "MQTT: retain the value"
+msgstr "MQTT: Wert aufbewahren"
+
+#: cv/ui/manager
+msgid "MQTT: ignore errors"
+msgstr "MQTT: Fehler ignorieren"
+
+#: cv/ui/manager
+msgid "MQTT: JSON selector"
+msgstr "MQTT: JSON-Selektor"
+
+#: cv/ui/manager
+msgid "Delay (milliseconds)"
+msgstr "Verzögerung (Millisekunden)"
+
+#: cv/ui/manager
+msgid "Notify the element"
+msgstr "Element benachrichtigen"
+
+#: cv/ui/manager
+msgid "Encoding of the color"
+msgstr "Kodierung der Farbe"
+
+#: cv/ui/manager
+msgid "Font size of the value"
+msgstr "Schriftgröße des Werts"
+
+#: cv/ui/manager
+msgid "Operator"
+msgstr "Rechenoperation"
+
+#: cv/ui/manager
+msgid "Round the result"
+msgstr "Ergebnis runden"
+
+#: cv/ui/manager
+msgid "Factor"
+msgstr "Faktor"
+
+#: cv/ui/manager
+msgid "Radius"
+msgstr "Radius"
+
+#: cv/ui/manager
+msgid "Width of the border"
+msgstr "Randbreite"
+
+#: cv/ui/manager
+msgid "Color of the bar"
+msgstr "Farbe des Balkens"
+
+#: cv/ui/manager
+msgid "Background color"
+msgstr "Hintergrundfarbe"
+
+#: cv/ui/manager
+msgid "Hide the background bar"
+msgstr "Hintergrundbalken ausblenden"
+
+#: cv/ui/manager
+msgid "Displayed content"
+msgstr "Angezeigter Inhalt"
+
+#: cv/ui/manager
+msgid "Step width"
+msgstr "Schrittweite"
+
+#: cv/ui/manager
+msgid "Interval while sliding (milliseconds)"
+msgstr "Sendeabstand beim Schieben (Millisekunden)"
+
+#: cv/ui/manager
+msgid "Only send on release"
+msgstr "Nur beim Loslassen senden"
+
+#: cv/ui/manager
+msgid "Hide the value"
+msgstr "Wert ausblenden"
+
+#: cv/ui/manager
+msgid "Refresh interval (seconds)"
+msgstr "Neu laden alle (Sekunden)"
+
+#: cv/ui/manager
+msgid "Load via the server"
+msgstr "Über den Server laden"
+
+#: cv/ui/manager
+msgid "Type of authentication"
+msgstr "Art der Anmeldung"
+
+#: cv/ui/manager
+msgid "Section of the hidden configuration"
+msgstr "Sektion der versteckten Konfiguration"
+
+#: cv/ui/manager
+msgid "Allow self-signed certificates"
+msgstr "Selbst-signierte Zertifikate erlauben"
+
+#: cv/ui/manager
+msgid "Time range"
+msgstr "Zeitraum"
+
+#: cv/ui/manager
+msgid "Selectable time ranges"
+msgstr "Auswählbare Zeiträume"
+
+#: cv/ui/manager
+msgid "Allow fullscreen"
+msgstr "Vollbild erlauben"
+
+#: cv/ui/manager
+msgid "Grid lines"
+msgstr "Gitterlinien"
+
+#: cv/ui/manager
+msgid "Show in the background"
+msgstr "Im Hintergrund anzeigen"
+
+#: cv/ui/manager
+msgid "Opacity of the data (%)"
+msgstr "Deckkraft der Daten (%)"
+
+#: cv/ui/manager
+msgid "Time format of the tooltips"
+msgstr "Zeitformat der Tooltips"
+
+#: cv/ui/manager
+msgid "Type of the chart"
+msgstr "Art des Diagramms"
+
+#: cv/ui/manager
+msgid "Shape of the line"
+msgstr "Form der Linie"
+
+#: cv/ui/manager
+msgid "Fill the area"
+msgstr "Fläche füllen"
+
+#: cv/ui/manager
+msgid "Color gradient"
+msgstr "Farbverlauf"
+
+#: cv/ui/manager
+msgid "Combine data (minutes)"
+msgstr "Daten zusammenfassen (Minuten)"
+
+#: cv/ui/manager
+msgid "Show the value"
+msgstr "Wert anzeigen"
+
+#: cv/ui/manager
+msgid "Color of the value"
+msgstr "Farbe des Werts"
+
+#: cv/ui/manager
+msgid "Hide the axis"
+msgstr "Achse ausblenden"
+
+#: cv/ui/manager
+msgid "Show the axis line"
+msgstr "Achsenlinie anzeigen"
+
+#: cv/ui/manager
+msgid "Size of the ticks"
+msgstr "Größe der Teilstriche"
+
+#: cv/ui/manager
+msgid "Condition"
+msgstr "Bedingung"
+
+#: cv/ui/manager
+msgid "Maximum number of entries"
+msgstr "Maximale Anzahl an Einträgen"
+
+#: cv/ui/manager
+msgid "Sort by"
+msgstr "Sortieren nach"
+
+#: cv/ui/manager
+msgid "Sort order"
+msgstr "Sortierreihenfolge"
+
+#: cv/ui/manager
+msgid "Filter"
+msgstr "Filter"
+
+#: cv/ui/manager
+msgid "Parameters"
+msgstr "Parameter"
+
+#: cv/ui/manager
+msgid "Controls"
+msgstr "Bedienelemente"
+
+#: cv/ui/manager
+msgid "Format of the values"
+msgstr "Format der Werte"
+
+#: cv/ui/manager
+msgid "Format of date and time"
+msgstr "Format von Datum und Uhrzeit"
+
+#: cv/ui/manager
+msgid "Page through at the border"
+msgstr "Blättern am Rand"
+
+#: cv/ui/manager
+msgid "Size on mobile devices"
+msgstr "Größe auf Mobilgeräten"
+
+#: cv/ui/manager
+msgid "Visible section"
+msgstr "Sichtbarer Ausschnitt"
+
+#: cv/ui/manager
+msgid "Visible section on mobile devices"
+msgstr "Sichtbarer Ausschnitt auf Mobilgeräten"
+
+#: cv/ui/manager
+msgid "Visible section in fullscreen"
+msgstr "Sichtbarer Ausschnitt im Vollbild"
+
+#: cv/ui/manager
+msgid "Section can be moved"
+msgstr "Ausschnitt verschiebbar"
+
+#: cv/ui/manager
+msgid "Number of rows"
+msgstr "Anzahl der Zeilen"
+
+#: cv/ui/manager
+msgid "Number of columns"
+msgstr "Anzahl der Spalten"
+
+#: cv/ui/manager
+msgid "Width of a cell"
+msgstr "Breite einer Zelle"
+
+#: cv/ui/manager
+msgid "Height of a cell"
+msgstr "Höhe einer Zelle"
+
+#: cv/ui/manager
+msgid "Outer distance"
+msgstr "Abstand zum Rand"
+
+#: cv/ui/manager
+msgid "Distance between the cells"
+msgstr "Abstand zwischen den Zellen"
+
+#: cv/ui/manager
+msgid "Horizontal position"
+msgstr "Waagerechte Position"
+
+#: cv/ui/manager
+msgid "Vertical position"
+msgstr "Senkrechte Position"
+
+#: cv/ui/manager
+msgid "Connection to"
+msgstr "Verbindung zu"
+
+#: cv/ui/manager
+msgid "Connection from"
+msgstr "Verbindung von"
+
+#: cv/ui/manager
+msgid "Connection points"
+msgstr "Verbindungspunkte"
+
+#: cv/ui/manager
+msgid "Direction"
+msgstr "Richtung"
+
+#: cv/ui/manager
+msgid "Language"
+msgstr "Sprache"
+
+#: cv/ui/manager
+msgid "Access key"
+msgstr "Zugriffsschlüssel"
+
+#: cv/ui/manager
+msgid "Description"
+msgstr "Beschreibung"
+
+#: cv/ui/manager
+msgid "Show details"
+msgstr "Details anzeigen"
+
+#: cv/ui/manager
+msgid "Entries of the 24-hour forecast"
+msgstr "Einträge der 24-Stunden-Vorhersage"
+
+#: cv/ui/manager
+msgid "Entries of the daily forecast"
+msgstr "Einträge der Tagesvorhersage"
+
+#: cv/ui/manager
+msgid "Show sunrise and sunset"
+msgstr "Sonnenauf- und -untergang anzeigen"
+
+#: cv/ui/manager
+msgid "ID of the city"
+msgstr "ID der Stadt"
+
+#: cv/ui/manager
+msgid "City and country"
+msgstr "Ort und Land"
+
+#: cv/ui/manager
+msgid "Latitude"
+msgstr "Breitengrad"
+
+#: cv/ui/manager
+msgid "Longitude"
+msgstr "Längengrad"
+
+#: cv/ui/manager
+msgid "Size of the button"
+msgstr "Größe des Buttons"
+
+#: cv/ui/manager
+msgid "Show the title bar"
+msgstr "Titelleiste anzeigen"
+
+#: cv/ui/manager
+msgid "Show the title bar on mobile devices"
+msgstr "Titelleiste auf Mobilgeräten anzeigen"
+
+#: cv/ui/manager
+msgid "Background image"
+msgstr "Hintergrundbild"
+
+#: cv/ui/manager
+msgid "Next to each other on small screens"
+msgstr "Auf kleinen Bildschirmen nebeneinander"
+
+#: cv/ui/manager
+msgid "Row of the house"
+msgstr "Zeile des Hauses"
+
+#: cv/ui/manager
+msgid "Column of the house"
+msgstr "Spalte des Hauses"
+
+#: cv/ui/manager
+msgid "Center horizontally"
+msgstr "Waagerecht zentrieren"
+
+#: cv/ui/manager
+msgid "Center vertically"
+msgstr "Senkrecht zentrieren"
+
+#: cv/ui/manager
+msgid "Show in the menu"
+msgstr "Im Menü anzeigen"
+
+#: cv/ui/manager
+msgid "Show on small screens"
+msgstr "Auf kleinen Bildschirmen anzeigen"
+
+#: cv/ui/manager
+msgid "Red: x coordinate"
+msgstr "Rot: x-Koordinate"
+
+#: cv/ui/manager
+msgid "Red: y coordinate"
+msgstr "Rot: y-Koordinate"
+
+#: cv/ui/manager
+msgid "Red: wavelength (nm)"
+msgstr "Rot: Wellenlänge (nm)"
+
+#: cv/ui/manager
+msgid "Red: maximum strength"
+msgstr "Rot: maximale Stärke"
+
+#: cv/ui/manager
+msgid "Red: dimming curve"
+msgstr "Rot: Dimmkurve"
+
+#: cv/ui/manager
+msgid "Red: scale of the dimming curve"
+msgstr "Rot: Skalierung der Dimmkurve"
+
+#: cv/ui/manager
+msgid "Green: x coordinate"
+msgstr "Grün: x-Koordinate"
+
+#: cv/ui/manager
+msgid "Green: y coordinate"
+msgstr "Grün: y-Koordinate"
+
+#: cv/ui/manager
+msgid "Green: wavelength (nm)"
+msgstr "Grün: Wellenlänge (nm)"
+
+#: cv/ui/manager
+msgid "Green: maximum strength"
+msgstr "Grün: maximale Stärke"
+
+#: cv/ui/manager
+msgid "Green: dimming curve"
+msgstr "Grün: Dimmkurve"
+
+#: cv/ui/manager
+msgid "Green: scale of the dimming curve"
+msgstr "Grün: Skalierung der Dimmkurve"
+
+#: cv/ui/manager
+msgid "Blue: x coordinate"
+msgstr "Blau: x-Koordinate"
+
+#: cv/ui/manager
+msgid "Blue: y coordinate"
+msgstr "Blau: y-Koordinate"
+
+#: cv/ui/manager
+msgid "Blue: wavelength (nm)"
+msgstr "Blau: Wellenlänge (nm)"
+
+#: cv/ui/manager
+msgid "Blue: maximum strength"
+msgstr "Blau: maximale Stärke"
+
+#: cv/ui/manager
+msgid "Blue: dimming curve"
+msgstr "Blau: Dimmkurve"
+
+#: cv/ui/manager
+msgid "Blue: scale of the dimming curve"
+msgstr "Blau: Skalierung der Dimmkurve"
+
+#: cv/ui/manager
+msgid "White: x coordinate"
+msgstr "Weiß: x-Koordinate"
+
+#: cv/ui/manager
+msgid "White: y coordinate"
+msgstr "Weiß: y-Koordinate"
+
+#: cv/ui/manager
+msgid "White: maximum strength"
+msgstr "Weiß: maximale Stärke"
+
+#: cv/ui/manager
+msgid "White: dimming curve"
+msgstr "Weiß: Dimmkurve"
+
+#: cv/ui/manager
+msgid "White: scale of the dimming curve"
+msgstr "Weiß: Skalierung der Dimmkurve"
+
+#: cv/ui/manager
+msgid "Web address"
+msgstr "Internetadresse"
+
+#: cv/ui/manager
+msgid "Address when pressing"
+msgstr "Adresse beim Drücken"
+
+#: cv/ui/manager
+msgid "Address when releasing"
+msgstr "Adresse beim Loslassen"
+
+#: cv/ui/manager
+msgid "Address for the state"
+msgstr "Adresse für den Zustand"
+
+#: cv/ui/manager
+msgid "Add address"
+msgstr "Adresse hinzufügen"
+
+#: cv/ui/manager
+msgid "Add menu"
+msgstr "Menü hinzufügen"
+
+#: cv/ui/manager
+msgid "The visu has several pages, but no menu to open them."
+msgstr "Die Visu hat mehrere Seiten, aber kein Menü, mit dem sie geöffnet werden können."
+
+#: cv/ui/manager
+msgid "A config needs at least one page."
+msgstr "Eine Konfiguration benötigt mindestens eine Seite."
+
+#: cv/ui/manager
+msgid "Tiles (can be edited in the visual editor)"
+msgstr "Kacheln (mit dem visuellen Editor bearbeitbar)"
+
+#: cv/ui/manager
+msgid "Classic (pure structure)"
+msgstr "Klassisch (Pure-Struktur)"
+
+#: cv/ui/manager
+msgid "Source (loaded later)"
+msgstr "Quelle (wird später geladen)"
+
+#: cv/ui/manager
+msgid "Element to change (CSS selector)"
+msgstr "Zu änderndes Element (CSS-Selektor)"
+
+#: cv/ui/manager
+msgid "New value of an attribute"
+msgstr "Neuer Wert eines Attributs"

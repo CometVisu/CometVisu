@@ -67,7 +67,20 @@ qx.Class.define('cv.ui.manager.Main', {
   ***********************************************
   */
   statics: {
-    ROOT: null
+    ROOT: null,
+
+    // content of new configs
+    CONFIG_TEMPLATES: [
+      {
+        label: qx.locale.Manager.tr('Tiles (can be edited in the visual editor)'),
+        path: 'demo/templates/visu_config_tile.xml',
+        handlerId: 'cv.ui.manager.editor.Visual'
+      },
+      {
+        label: qx.locale.Manager.tr('Classic (pure structure)'),
+        path: 'demo/templates/visu_config.xml'
+      }
+    ]
   },
 
   /*
@@ -276,18 +289,7 @@ qx.Class.define('cv.ui.manager.Main', {
           break;
 
         case 'new-config-file':
-          cv.io.rest.Client.getFsClient().readSync(
-            { path: 'demo/templates/visu_config.xml' },
-            function (err, res) {
-              if (err) {
-                cv.ui.manager.snackbar.Controller.error(qx.locale.Manager.tr('Cannot load config template'));
-              } else {
-                this._onCreate('config', res, cv.ui.manager.model.FileItem.ROOT);
-              }
-            },
-            this
-          );
-
+          this._onCreate('config', null, cv.ui.manager.model.FileItem.ROOT, null, null, cv.ui.manager.Main.CONFIG_TEMPLATES);
           break;
 
         case 'clone':
@@ -895,7 +897,7 @@ qx.Class.define('cv.ui.manager.Main', {
       this._openFilesController.getSelection().replace(openFiles);
     },
 
-    __getFileNamePrompt(message, callback, context, value, caption) {
+    __getFileNamePrompt(message, callback, context, value, caption, options) {
       const prompt = new cv.ui.manager.dialog.Prompt({
         message: message,
         callback: callback || null,
@@ -905,11 +907,23 @@ qx.Class.define('cv.ui.manager.Main', {
         filter: /[\w\d_\-\.\s]/
       });
 
+      if (options) {
+        prompt.setOptions(options);
+      }
       prompt.show();
       return prompt;
     },
 
-    _onCreate(type, content, folder, handlerId, suggestedName) {
+    /**
+     * Ask the user for a name and create a new file or folder
+     * @param type {String} 'config', 'file' or 'dir'
+     * @param content {String|null} content of the new file
+     * @param folder {cv.ui.manager.model.FileItem?} default is the current one
+     * @param handlerId {String?} classname of the editor
+     * @param suggestedName {String?}
+     * @param templates {Map[]?} the user can choose one of them as content, see {@link #CONFIG_TEMPLATES}
+     */
+    _onCreate(type, content, folder, handlerId, suggestedName, templates) {
       const currentFolder = folder || this.getCurrentFolder();
       if (!currentFolder) {
         return;
@@ -929,11 +943,14 @@ qx.Class.define('cv.ui.manager.Main', {
         message = qx.locale.Manager.tr('Please enter the folder name.');
         existsMessage = qx.locale.Manager.tr('A folder with this name already exists.');
       }
+      let prompt;
+      let options = templates && templates.map(({ label }, index) => ({ label: label.translate(), selected: index === 0 }));
       const handlePrompt = function (name) {
         if (!name) {
           // canceled
           return;
         }
+        const selected = templates ? prompt.getSelectedOption() : -1;
         let filename = name;
         // add visu_config_..-xml
         if (type === 'config') {
@@ -950,65 +967,87 @@ qx.Class.define('cv.ui.manager.Main', {
 
         if (exists) {
           cv.ui.manager.snackbar.Controller.error(existsMessage);
-          this.__getFileNamePrompt(message, handlePrompt, this, name);
-        } else {
-          const item = new cv.ui.manager.model.FileItem(filename, currentFolder.getFullPath(), currentFolder);
-
-          item.set({
-            type: type === 'config' ? 'file' : type,
-            readable: true,
-            writeable: true,
-            loaded: true,
-            modified: true,
-            temporary: true,
-            parentFolder: currentFolder.getFullPath(),
-            content: content || ''
+          options = options && options.map(({ label }, index) => ({ label, selected: index === selected }));
+          prompt = this.__getFileNamePrompt(message, handlePrompt, this, name, null, options);
+        } else if (templates) {
+          const { path, handlerId: templateHandlerId } = templates[selected];
+          cv.io.rest.Client.getFsClient().readSync({ path }, (err, res) => {
+            if (err) {
+              cv.ui.manager.snackbar.Controller.error(qx.locale.Manager.tr('Cannot load config template'));
+            } else {
+              this._createFile(type, filename, currentFolder, res, templateHandlerId);
+            }
           });
-
-          if (type === 'dir') {
-            // create directory directly
-            cv.io.rest.Client.getFsClient().createSync(
-              {
-                path: item.getFullPath(),
-                type: type
-              },
-
-              null,
-              function (err) {
-                if (err) {
-                  cv.ui.manager.snackbar.Controller.error(err);
-                } else {
-                  cv.ui.manager.snackbar.Controller.info(qx.locale.Manager.tr('Folder has been created'));
-
-                  item.set({
-                    modified: false,
-                    temporary: false
-                  });
-
-                  qx.event.message.Bus.dispatchByName(item.getBusTopic(), {
-                    type: 'created',
-                    file: item,
-                    data: '',
-                    source: this
-                  });
-                }
-              },
-              this
-            );
-          }
-          currentFolder.addChild(item);
-          currentFolder.sortElements();
-          this._tree.refresh();
-          this._tree.setSelection(item);
-          // do not open new folders
-          if (type !== 'dir') {
-            // open the file in an editor
-            this.openFile(item, false, handlerId, 'edit');
-          }
+        } else {
+          this._createFile(type, filename, currentFolder, content, handlerId);
         }
       };
 
-      this.__getFileNamePrompt(message, handlePrompt, this, suggestedName);
+      prompt = this.__getFileNamePrompt(message, handlePrompt, this, suggestedName, null, options);
+    },
+
+    /**
+     * Create a new file and open it, or a new folder
+     * @param type {String} 'config', 'file' or 'dir'
+     * @param filename {String}
+     * @param currentFolder {cv.ui.manager.model.FileItem}
+     * @param content {String|null} content of the new file
+     * @param handlerId {String?} classname of the editor
+     */
+    _createFile(type, filename, currentFolder, content, handlerId) {
+      const item = new cv.ui.manager.model.FileItem(filename, currentFolder.getFullPath(), currentFolder);
+
+      item.set({
+        type: type === 'config' ? 'file' : type,
+        readable: true,
+        writeable: true,
+        loaded: true,
+        modified: true,
+        temporary: true,
+        parentFolder: currentFolder.getFullPath(),
+        content: content || ''
+      });
+
+      if (type === 'dir') {
+        // create directory directly
+        cv.io.rest.Client.getFsClient().createSync(
+          {
+            path: item.getFullPath(),
+            type: type
+          },
+
+          null,
+          function (err) {
+            if (err) {
+              cv.ui.manager.snackbar.Controller.error(err);
+            } else {
+              cv.ui.manager.snackbar.Controller.info(qx.locale.Manager.tr('Folder has been created'));
+
+              item.set({
+                modified: false,
+                temporary: false
+              });
+
+              qx.event.message.Bus.dispatchByName(item.getBusTopic(), {
+                type: 'created',
+                file: item,
+                data: '',
+                source: this
+              });
+            }
+          },
+          this
+        );
+      }
+      currentFolder.addChild(item);
+      currentFolder.sortElements();
+      this._tree.refresh();
+      this._tree.setSelection(item);
+      // do not open new folders
+      if (type !== 'dir') {
+        // open the file in an editor
+        this.openFile(item, false, handlerId, 'edit');
+      }
     },
 
     /**
