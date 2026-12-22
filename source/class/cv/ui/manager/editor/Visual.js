@@ -42,6 +42,24 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     this._createChildControl('message');
     this._createChildControl('open-with');
     this._createChildControl('body');
+    cv.ui.manager.model.Preferences.getInstance().addListener(
+      'changeVisualEditorPropertiesWidth',
+      this._updatePropertiesWidth,
+      this
+    );
+  },
+
+  /*
+  ***********************************************
+    PROPERTIES
+  ***********************************************
+  */
+  properties: {
+    // overridden
+    appearance: {
+      refine: true,
+      init: 'visual-editor'
+    }
   },
 
   /*
@@ -126,6 +144,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
     // the toolbar only shows icons if there is less space, otherwise there would be no room for the properties
     COMPACT_WIDTH: 1300,
+    // the preview must not become narrower when the properties are resized
+    MIN_PREVIEW_WIDTH: 320,
     // the last one is only shown when it is needed, this does not move the others
     TOOLBAR: ['create', 'replace', 'duplicate', 'delete', 'edit'],
     MENU: ['edit', 'replace', 'duplicate', 'delete', '-', 'cut', 'copy', 'paste', '-', 'create'],
@@ -2037,6 +2057,22 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
+     * The properties have the width chosen by the user, as long as there is enough space left for the preview
+     */
+    _updatePropertiesWidth() {
+      const { MIN_PREVIEW_WIDTH } = cv.ui.manager.editor.Visual;
+      const { MIN_WIDTH } = cv.ui.manager.editor.visual.PropertyPanel;
+      const body = this.getChildControl('body');
+      const bounds = body.getBounds();
+      let width = cv.ui.manager.model.Preferences.getInstance().getVisualEditorPropertiesWidth();
+      if (bounds) {
+        const splitter = body.getChildControl('splitter').getSizeHint().width;
+        width = Math.min(width, bounds.width - splitter - MIN_PREVIEW_WIDTH);
+      }
+      this.getChildControl('properties').setWidth(Math.max(width, MIN_WIDTH));
+    },
+
+    /**
      * Show the buttons of the toolbar without labels if there is not enough space for them
      * @param width {Number} of the toolbar
      */
@@ -2479,13 +2515,21 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         case 'stage':
           // the canvas is smaller when another device is selected
           control = new qx.ui.container.Composite(new qx.ui.layout.HBox(0, 'center'));
+          control.setMinWidth(cv.ui.manager.editor.Visual.MIN_PREVIEW_WIDTH);
           control.add(this.getChildControl('canvas'), { flex: 1 });
           break;
 
         case 'body':
-          control = new qx.ui.container.Composite(new qx.ui.layout.HBox());
-          control.add(this.getChildControl('stage'), { flex: 1 });
-          control.add(this.getChildControl('properties'));
+          control = new cv.ui.manager.editor.visual.SplitPane();
+          // the splitter must not cover the scrollbar of the preview
+          control.setOffset(2);
+          control.add(this.getChildControl('stage'), 1);
+          control.add(this.getChildControl('properties'), 0);
+          control.addListener('resizeByUser', ev => {
+            cv.ui.manager.model.Preferences.getInstance().setVisualEditorPropertiesWidth(ev.getData());
+            this._updatePropertiesWidth();
+          });
+          control.addListener('resize', this._updatePropertiesWidth, this);
           this._add(control, { flex: 1 });
           break;
 
@@ -2502,6 +2546,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             documentProvider: () => (this._root ? this._root.getNode().ownerDocument : null)
           });
           control.setHintProvider(this._getHint.bind(this));
+          control.setWidth(cv.ui.manager.model.Preferences.getInstance().getVisualEditorPropertiesWidth());
           control.addListener('hintAction', ev => (ev.getData() === 'create' ? this.create() : this.addMenu()));
           control.addListener('editReference', ev => {
             const { field, isNew } = ev.getData();
@@ -2612,6 +2657,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
   ***********************************************
   */
   destruct() {
+    cv.ui.manager.model.Preferences.getInstance().removeListener(
+      'changeVisualEditorPropertiesWidth',
+      this._updatePropertiesWidth,
+      this
+    );
     const file = this.getFile();
     if (file) {
       file.removeListener('changeModified', this._updateFileActions, this);

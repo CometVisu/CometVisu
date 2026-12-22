@@ -30,6 +30,25 @@ qx.Theme.define('cv.theme.dark.Appearance', {
       }
     },
 
+    // between the preview and the properties in the visual editor
+    'visual-editor': 'widget',
+    'visual-editor/body': 'splitpane',
+    'visual-editor/body/splitter': {
+      style() {
+        return { width: 6, backgroundColor: 'primary' };
+      }
+    },
+    'visual-editor/body/splitter/knob': {
+      style() {
+        return { width: 2, height: 40, backgroundColor: 'button-border' };
+      }
+    },
+    'visual-editor/body/slider': {
+      style() {
+        return { backgroundColor: 'visual-selection', opacity: 0.6 };
+      }
+    },
+
     // explains a setting, less noticeable than the other buttons
     'cv-visual-help-button': {
       include: 'button',

@@ -45,6 +45,7 @@ Properties
     found under "Advanced", e.g. the size. If the config defines backends, the backend of each address is chosen next
     to it. The list of data types only contains those of the backend the address belongs to. Every change is shown in the preview immediately. The tab "Source code" shows the XML of
     the element instead, see :ref:`visual-editor-source`.
+    The width of the properties is changed by dragging the line between them and the preview, and is stored in the browser.
 
 The form starts with a short explanation of the selected element. "More in the manual" opens the matching page of this
 manual in a new tab. The question mark next to the name of a setting shows and hides its description.

@@ -42,7 +42,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
   construct() {
     super();
     this._setLayout(new qx.ui.layout.VBox());
-    this.set({ width: cv.ui.manager.editor.visual.PropertyPanel.WIDTH, backgroundColor: 'surface' });
+    this.set({ minWidth: cv.ui.manager.editor.visual.PropertyPanel.MIN_WIDTH, backgroundColor: 'surface' });
     this.__inputs = new Map();
     this.__openHelp = new Set();
     this._createChildControl('header');
@@ -265,8 +265,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
   statics: {
     // time in ms without typing until the XML is applied
     SOURCE_DELAY: 500,
-    WIDTH: 330,
-    SOURCE_WIDTH: 520,
+    MIN_WIDTH: 330,
     // value of the option that creates a new mapping or styling
     NEW_REFERENCE: '#new'
   },
@@ -458,9 +457,6 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
 
     _applyMode(mode) {
       const source = mode === 'source';
-      // the XML needs more space than the form
-      const { WIDTH, SOURCE_WIDTH } = cv.ui.manager.editor.visual.PropertyPanel;
-      this.setWidth(source ? SOURCE_WIDTH : WIDTH);
       this.__switching = true;
       this.getChildControl('tabs').setSelection([this.getTab(mode)]);
       this.__switching = false;
