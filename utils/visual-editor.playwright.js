@@ -60,6 +60,14 @@ const scenes = {
     });
     await expect(page.locator('[data-template="switch"]')).toBeVisible();
   },
+  'visual-editor-source': async page => {
+    await page.evaluate(() => {
+      const editor = cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget();
+      editor.setSelected(editor._getXmlElement(editor._getRootElement().getNode().querySelector('cv-shutter')));
+      editor.getChildControl('properties').setMode('source');
+    });
+    await expect(page.locator('.monaco-editor .view-line').first()).toBeVisible();
+  },
   'visual-editor-mobile': async page => {
     await page.evaluate(() => {
       const editor = cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget();

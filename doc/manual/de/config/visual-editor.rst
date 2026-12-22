@@ -110,6 +110,12 @@ Schema der Konfiguration geprüft und, wenn es gültig ist, übernommen und in d
 Änderung kann mit „Rückgängig“ zurückgenommen werden. Wie im Texteditor schlägt :kbd:`Strg+Leertaste` die an dieser
 Stelle erlaubten Elemente, Attribute und Werte vor.
 
+.. figure:: _static/visual-editor-source.webp
+    :alt: Reiter Quelltext mit dem XML eines ausgewählten Rollladens
+    :align: center
+
+    Der Quelltext eines Rollladens.
+
 Ungültiges XML wird nicht übernommen. Die Fehler werden im Quelltext markiert und unter dem Editor beschrieben.
 Solange sie nicht behoben sind, kann weder zum Formular gewechselt noch ein anderes Element ausgewählt werden. Der Name
 des Elements kann im Quelltext nicht geändert werden.
