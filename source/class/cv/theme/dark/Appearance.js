@@ -21,6 +21,15 @@ qx.Theme.define('cv.theme.dark.Appearance', {
   extend: qx.theme.tangible.Appearance,
 
   appearances: {
+    // tabs of the properties in the visual editor, marked like the selection in the preview
+    'cv-visual-tab': 'tabview-page',
+    'cv-visual-tab/button': {
+      include: 'tabview-page/button',
+      style(states) {
+        return states.checked && states.barTop ? { decorator: 'cv-visual-tab-checked' } : {};
+      }
+    },
+
     menubar: {
       style(states) {
         return {
