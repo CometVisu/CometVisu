@@ -398,11 +398,29 @@ describe('testing cv.io.BackendConnections', () => {
   });
   
   describe('_onActiveChanged', () => {
-    it('should handle being called without throwing', () => {
-      // _onActiveChanged should not throw
-      expect(() => {
-        cv.io.BackendConnections._onActiveChanged();
-      }).not.toThrow();
+    it('should check the connections with a delay after the application became active', () => {
+      const Timer = qx.event.Timer;
+      let timer;
+      // called with new, which is not possible with an arrow function
+      spyOn(qx.event, 'Timer').and.callFake(function (interval) {
+        timer = new Timer(interval);
+        return timer;
+      });
+      spyOn(qx.core.Init.getApplication(), 'isActive').and.returnValue(true);
+      const check = spyOn(cv.io.BackendConnections, '_checkBackendConnection');
+      const clientName = getUniqueClientName('active');
+      createAndTrackClient(clientName, 'simulated');
+
+      cv.io.BackendConnections._onActiveChanged();
+
+      expect(timer.getInterval()).toBe(3000);
+      expect(check).not.toHaveBeenCalled();
+
+      // do not wait for it: a timer that is still running would send its messages in the middle of another test
+      timer.fireEvent('interval');
+
+      expect(check.calls.allArgs().map(([name]) => name)).toContain(clientName);
+      expect(timer.isDisposed()).toBeTrue();
     });
   });
 });
