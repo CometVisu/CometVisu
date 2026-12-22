@@ -41,6 +41,16 @@ Eigenschaften
     ihr Backend ausgewählt. Die Liste der Datentypen enthält nur die des Backends, zu dem die Adresse gehört. Jede Änderung wird sofort in der Vorschau angezeigt. Über den Reiter „Quelltext“ wird
     stattdessen das XML des Elements bearbeitet, siehe :ref:`visual-editor-source`.
 
+Oben im Formular steht eine kurze Erklärung des ausgewählten Elements. „Mehr im Handbuch“ öffnet die passende Seite dieses
+Handbuchs in einem neuen Tab. Das Fragezeichen neben dem Namen einer Einstellung blendet ihre Beschreibung ein und wieder
+aus.
+
+.. figure:: _static/visual-editor-help.webp
+    :alt: Einstellungen eines Dimmers mit eingeblendeter Beschreibung der Adresse für die Helligkeit
+    :align: center
+
+    Die eingeblendete Beschreibung einer Adresse.
+
 Änderungen werden erst mit „Speichern“ (:kbd:`Strg+S`) in die Datei geschrieben. Bis dahin können sie mit
 :kbd:`Strg+Z` rückgängig gemacht und mit :kbd:`Strg+Y` wiederholt werden.
 

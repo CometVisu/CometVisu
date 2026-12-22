@@ -470,6 +470,7 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
      * @return {Map[]} see {@link cv.ui.manager.editor.visual.ElementFields#getFields}
      */
     getFields(element) {
+      const { ElementFields } = cv.ui.manager.editor.visual;
       element.load();
       const children = element
         .getChildren()
@@ -489,7 +490,7 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
 
         case 'cv-screensaver':
           fields.push(...this.__getAttributes(element));
-          fields.push(...cv.ui.manager.editor.visual.ElementFields.getAddressFields(element, children, handled));
+          fields.push(...ElementFields.getAddressFields(element, children, handled));
           break;
 
         case 'style':
@@ -523,7 +524,7 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
             type: 'element',
             section: 'advanced',
             label: child.getName(),
-            help: child.getSchemaElement().getDocumentation().join('<br/>'),
+            help: ElementFields.getDocumentation(child.getSchemaElement()),
             value: child.getDisplayName().replace(/ \*$/, ''),
             element,
             child,
@@ -602,6 +603,12 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
       return { id: 'usage', type: 'info', section: 'general', label: '', help: '', value: '' + value, element, child: null };
     },
 
+    __getChildHelp(element, name) {
+      return cv.ui.manager.editor.visual.ElementFields.getDocumentation(
+        element.getSchemaElement().getSchemaElementForElementName(name)
+      );
+    },
+
     __getEntryFields(element, children, handled) {
       const fields = [];
       const isStyling = element.getName() === 'cv-styling';
@@ -613,11 +620,7 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
           type: 'code',
           section: 'general',
           label: '' + qx.locale.Manager.tr('Formula'),
-          help: qx.locale
-            .Manager.tr(
-              'JavaScript that calculates the result y from the value x, e.g. y = x * 1000. It is used for all values that are not listed below, ranges are ignored then.'
-            )
-            .toString(),
+          help: this.__getChildHelp(element, 'formula'),
           value: this.__trimLines(formula.getNode().textContent),
           element,
           child: formula,
@@ -641,7 +644,7 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
         type: 'entries',
         section: 'general',
         label: '' + (isStyling ? qx.locale.Manager.tr('Styles') : qx.locale.Manager.tr('Values')),
-        help: '',
+        help: this.__getChildHelp(element, 'entry'),
         value,
         entries,
         addable,
@@ -691,11 +694,7 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
           type: 'text',
           section: 'general',
           label: this.__translate(label),
-          help: element
-            .getSchemaElement()
-            .getSchemaElementForElementName(name)
-            .getDocumentation()
-            .join('<br/>'),
+          help: this.__getChildHelp(element, name),
           value: child ? child.getNode().textContent.trim() : '',
           element,
           child,

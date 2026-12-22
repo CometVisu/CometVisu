@@ -26,7 +26,8 @@
  *   <li>id {String} unique and still the same after other fields have been changed</li>
  *   <li>type {String} one of 'attribute', 'text', 'icon', 'address' or 'element'</li>
  *   <li>section {String} one of 'general', 'addresses' or 'advanced'</li>
- *   <li>label {String} and help {String}</li>
+ *   <li>label {String}</li>
+ *   <li>help {String} explains the field, HTML, might be empty</li>
  *   <li>value {String|Map} what is currently configured, empty if there is nothing</li>
  *   <li>element {cv.ui.manager.model.XmlElement} the page, group or widget</li>
  *   <li>child {cv.ui.manager.model.XmlElement|null} the child element, null if it does not exist yet</li>
@@ -64,6 +65,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       mqtt: 'MQTT',
       iobroker: 'IOB'
     },
+
+    // labels in the manual are one of these prefixes followed by the name of the element
+    MANUAL_PREFIXES: ['tile-', 'tile-element-', 'tile-component-', 'xml-format-'],
 
     // slots that are not listed in the schema
     SLOTS: {
@@ -191,7 +195,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
               type: 'element',
               section: 'advanced',
               label: child.getName(),
-              help: child.getSchemaElement().getDocumentation().join('<br/>'),
+              help: this.getDocumentation(child.getSchemaElement()),
               value: child.getDisplayName().replace(/ \*$/, ''),
               element,
               child,
@@ -250,6 +254,73 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
      */
     getSlotLabel(slot) {
       return this.LABELS[slot] ? this.translate(this.LABELS[slot]) : slot;
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {String} HTML that explains what this element is used for, might be empty
+     */
+    getExplanation(element) {
+      return this.getDocumentation(element.getSchemaElement());
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {String|null} URL of the page in the online manual that describes this element
+     */
+    getManualUrl(element) {
+      const { DocumentationMapping } = cv.ui.manager.model.schema;
+      const language = qx.locale.Manager.getInstance().getLanguage() === 'de' ? 'de' : 'en';
+      const name = element.getName().replace(/^cv-/, '');
+      for (const prefix of this.MANUAL_PREFIXES) {
+        const url = DocumentationMapping.getUrl(prefix + name, language);
+        if (url) {
+          return url;
+        }
+      }
+      return null;
+    },
+
+    /**
+     * @param schema {cv.ui.manager.model.schema.Element|cv.ui.manager.model.schema.Attribute}
+     * @return {String} HTML
+     */
+    getDocumentation(schema) {
+      return schema.getDocumentation().join('<br/>');
+    },
+
+    // what a slot of the element is used for
+    __getSlotHelp(element, name, slot) {
+      const child = element.getSchemaElement().getSchemaElementForElementName(name);
+      const attribute = child && child.getAllowedAttributes().slot;
+      return attribute ? attribute.getEnumerationDocumentation(slot).join('<br/>') : '';
+    },
+
+    // explains also the inputs for the data type and the mode, they are part of the address
+    __getAddressHelp(element, child, slot) {
+      const schemaElement =
+        child === element
+          ? element.getSchemaElement()
+          : element.getSchemaElement().getSchemaElementForElementName('cv-address');
+      const help = [];
+      const text = slot ? this.__getSlotHelp(element, 'cv-address', slot) : this.getDocumentation(schemaElement);
+      if (text && child !== element) {
+        help.push(text);
+      }
+      if (child) {
+        const { transform } = schemaElement.getAllowedAttributes();
+        const add = (label, content) => help.push(`<b>${label}:</b> ${content}`);
+        if (transform) {
+          add(qx.locale.Manager.tr('Data type'), this.getDocumentation(transform));
+        }
+        add(
+          qx.locale.Manager.tr('Access'),
+          qx.locale.Manager.tr(
+            '"Only read" shows the value of the address, "Only write" sends values to it, "Read and write" does both.'
+          )
+        );
+      }
+      return help.join('<br/>');
     },
 
     __isMeta(element) {
@@ -434,7 +505,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           type,
           section: this.ADVANCED_SLOTS.includes(slot) ? 'advanced' : 'general',
           label: this.getSlotLabel(slot),
-          help: translated ? this.__getTranslationHelp() : '',
+          help: translated ? this.__getTranslationHelp() : this.__getSlotHelp(element, name, slot),
           value: child ? (type === 'icon' ? this.__getIcon(child) : child.getNode().textContent.trim()) : '',
           translated,
           element,
@@ -554,7 +625,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         type: 'address',
         section: 'addresses',
         label,
-        help: '',
+        help: this.__getAddressHelp(element, child, slot),
         value: {
           address: address === this.NO_ADDRESS ? '' : address,
           transform: (child && child.getAttribute('transform')) || '',
@@ -597,7 +668,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           type: name === 'icon' ? 'icon' : 'attribute',
           section: general.includes(name) ? 'general' : 'advanced',
           label: allLabels[name] ? this.translate(allLabels[name]) : name,
-          help: (translation ? [this.__getTranslationHelp()] : attributes[name].getDocumentation()).join('<br/>'),
+          help: translation ? this.__getTranslationHelp() : this.getDocumentation(attributes[name]),
           value,
           translated: !!translation,
           element,

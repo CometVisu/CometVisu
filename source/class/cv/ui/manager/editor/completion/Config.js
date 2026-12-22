@@ -329,7 +329,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
               insertText: this.getElementString(childElem, '', ''),
               kind: window.monaco.languages.CompletionItemKind.Field,
               detail: childElem.getType(),
-              documentation: childElem.getDocumentation().join('\n')
+              documentation: childElem.getPlainDocumentation().join('\n')
             });
           }
         }, this);
@@ -351,7 +351,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
             insertText: attr.getName() + '=""',
             kind: window.monaco.languages.CompletionItemKind.Property,
             detail: attr.getTypeString(),
-            documentation: attr.getDocumentation().join('\n')
+            documentation: attr.getPlainDocumentation().join('\n')
           });
         }
       }, this);
@@ -650,7 +650,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
               insertText: entry,
               kind: window.monaco.languages.CompletionItemKind.Value,
               detail: type,
-              documentation: attribute.getDocumentation().join('\n')
+              documentation: attribute.getPlainDocumentation().join('\n')
             });
           });
         }
@@ -837,7 +837,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
               insertText: entry,
               kind: window.monaco.languages.CompletionItemKind.Value,
               detail: type,
-              documentation: attribute.getDocumentation().join('\n')
+              documentation: attribute.getPlainDocumentation().join('\n')
             });
           });
         }

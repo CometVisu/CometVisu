@@ -69,6 +69,15 @@ const scenes = {
       editor.setSelected(editor._getXmlElement(editor._getRootElement().getNode().querySelector('cv-switch')));
     });
   },
+  'visual-editor-help': async page => {
+    await page.evaluate(() => {
+      const editor = cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget();
+      editor.setSelected(editor._getXmlElement(editor._getRootElement().getNode().querySelector('cv-dimmer')));
+      const { widget } = editor.getChildControl('properties').getInput('cv-address:brightnessAddress:0');
+      const [label] = widget.getChildren();
+      label.getChildren()[1].execute();
+    });
+  },
   'visual-editor-templates': async page => {
     await page.evaluate(() => {
       cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget().create();

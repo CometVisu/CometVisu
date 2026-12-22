@@ -30,6 +30,15 @@ qx.Theme.define('cv.theme.dark.Appearance', {
       }
     },
 
+    // explains a setting, less noticeable than the other buttons
+    'cv-visual-help-button': {
+      include: 'button',
+      alias: 'button',
+      style(states) {
+        return { padding: 1, decorator: null, backgroundColor: 'transparent', opacity: states.hovered || states.focused ? 1 : 0.6 };
+      }
+    },
+
     menubar: {
       style(states) {
         return {
