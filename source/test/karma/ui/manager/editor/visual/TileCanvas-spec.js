@@ -348,6 +348,221 @@ describe('testing the canvas of the visual editor', () => {
 
   const ids = parent => Array.from(rendered(parent).children).map(child => child.id).join('');
 
+  describe('operating the selected widget', () => {
+    let client;
+    let connections;
+    let written;
+
+    beforeEach(() => {
+      rendered('a').innerHTML =
+        '<cv-button style="display: block; height: 40px"><cv-address>1/4/0</cv-address></cv-button>';
+      written = [];
+      client = {
+        write: (...args) => written.push(args.slice(0, 2)),
+        isConnected: () => true,
+        getName: () => 'main',
+        getType: () => 'knxd'
+      };
+      connections = { getClient: () => client };
+      canvas._interceptWrites({ cv: { io: { BackendConnections: connections } } });
+    });
+
+    const address = () => rendered('a').querySelector('cv-address');
+    const send = (value, encoded, source) => {
+      address().dispatchEvent(new frame.contentWindow.CustomEvent('sendState', { detail: { value, source } }));
+      connections.getClient().write('1/4/0', encoded, address());
+    };
+    const operate = id => {
+      canvas.setSelected(node(id));
+      canvas._startOperation();
+      canvas._paint();
+      return !!canvas._operation;
+    };
+
+    it('should only be possible for widgets that send something', () => {
+      expect(operate('a')).toBeTrue();
+      expect(operate('b')).toBeFalse();
+      expect(operate('g1')).toBeFalse();
+      address().setAttribute('mode', 'read');
+
+      expect(operate('a')).toBeFalse();
+      address().removeAttribute('mode');
+      address().textContent = '-';
+
+      expect(operate('a')).toBeFalse();
+      rendered('b').innerHTML = '<cv-popup></cv-popup>';
+
+      expect(operate('b')).toBeTrue();
+    });
+
+    it('should start after a delay, a double click must not operate the widget', () => {
+      jasmine.clock().install();
+      try {
+        const { OPERATION_DELAY } = cv.ui.manager.editor.visual.TileCanvas;
+        fire('pointerdown', 50, 50);
+        jasmine.clock().tick(OPERATION_DELAY + 1);
+
+        // still pressed
+        expect(canvas._operation).toBeNull();
+        fire('pointerup', 50, 50);
+        jasmine.clock().tick(OPERATION_DELAY - 50);
+        fire('pointerdown', 50, 50);
+        fire('pointerup', 50, 50);
+        jasmine.clock().tick(OPERATION_DELAY - 50);
+
+        expect(canvas._operation).toBeNull();
+        jasmine.clock().tick(100);
+
+        expect(canvas._operation.element).toBe(rendered('a'));
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('should only release the selected widget', () => {
+      const doc = frame.contentDocument;
+      operate('a');
+
+      expect(rendered('a').contains(doc.elementFromPoint(50, 50))).toBeTrue();
+      expect(doc.elementFromPoint(190, 50)).toBe(canvas._layer);
+      expect(doc.body.inert).toBeFalse();
+      expect(rendered('b').inert).toBeTrue();
+      expect(rendered('g2').inert).toBeTrue();
+      expect(rendered('g1').inert).toBeFalse();
+      canvas.setSelected(null);
+
+      expect(doc.elementFromPoint(50, 50)).toBe(canvas._layer);
+      expect(doc.body.inert).toBeTrue();
+      expect(rendered('b').inert).toBeFalse();
+    });
+
+    it('should only show the values in the test mode', async () => {
+      operate('a');
+      const source = jasmine.createSpyObj('button', ['confirmCommand']);
+      send(1, '81', source);
+      canvas._paint();
+
+      expect(written).toEqual([]);
+      expect(canvas._boxes.sent.style.display).toBe('block');
+      expect(canvas._boxes.sent.textContent).toContain('1/4/0 = 1 (81)');
+      expect(canvas._boxes.sent.classList.contains('live')).toBeFalse();
+      // the button does not wait for an answer
+      await Promise.resolve();
+
+      expect(source.confirmCommand).toHaveBeenCalled();
+      canvas.setSelected(null);
+      canvas._paint();
+
+      expect(canvas._boxes.sent.style.display).toBe('none');
+    });
+
+    it('should send the values in the live mode', () => {
+      operate('a');
+      send(1, '81');
+      address().lastSentValue = '81';
+      canvas.setOperationMode('live');
+      send(1, '81');
+      canvas._paint();
+
+      // the same value has not been sent before
+      expect(address().lastSentValue).toBeNull();
+      expect(written).toEqual([['1/4/0', '81']]);
+      expect(canvas._boxes.sent.classList.contains('live')).toBeTrue();
+      expect(canvas._boxes.selection.classList.contains('live')).toBeTrue();
+    });
+
+    it('should not send a delayed value of the test mode', () => {
+      operate('a');
+      address().dispatchEvent(new frame.contentWindow.CustomEvent('sendState', { detail: { value: 1 } }));
+      canvas.setOperationMode('live');
+      connections.getClient().write('1/4/0', '81', address());
+
+      expect(written).toEqual([]);
+    });
+
+    it('should let the editor show other pages', () => {
+      const pages = [];
+      canvas.addListener('pageRequest', ev => pages.push(ev.getData()));
+      client.getType = () => 'system';
+      connections.getClient('system').write('nav:current-page', 'p');
+
+      expect(pages).toEqual([]);
+      canvas.setOperationMode('live');
+      connections.getClient('system').write('nav:current-page', 'p');
+
+      expect(pages).toEqual(['p']);
+      expect(written).toEqual([]);
+    });
+
+    it('should move the widget with the handle', () => {
+      const moved = [];
+      canvas.addListener('moveElement', ev => moved.push(ev.getData()));
+      operate('a');
+      canvas._layer.setPointerCapture = () => {};
+      canvas._boxes.move.dispatchEvent(
+        new frame.contentWindow.PointerEvent('pointerdown', {
+          clientX: 20,
+          clientY: 20,
+          button: 0,
+          pointerId: 1,
+          bubbles: true,
+          composed: true
+        })
+      );
+
+      expect(canvas._operation).toBeNull();
+      fire('pointermove', 230, 50);
+      fire('pointerup', 230, 50);
+
+      expect(moved).toEqual([{ node: node('a'), target: node('b'), position: 'after' }]);
+    });
+
+    it('should handle the shortcuts of the editor in the widget', () => {
+      const actions = [];
+      canvas.addListener('action', ev => actions.push(ev.getData()));
+      operate('a');
+      const press = (key, options) =>
+        rendered('a').dispatchEvent(
+          new frame.contentWindow.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options })
+        );
+      press('z', { ctrlKey: true });
+      press('Delete');
+      // operates the widget
+      press('Enter');
+
+      expect(actions).toEqual(['undo', 'delete']);
+      press('Escape');
+
+      expect(canvas._selected).toBeNull();
+    });
+
+    it('should close a popup before anything else', () => {
+      rendered('a').insertAdjacentHTML(
+        'beforeend',
+        '<cv-popup open style="position: fixed; left: 300px; top: 300px; width: 100px; height: 100px"></cv-popup>'
+      );
+      const popup = rendered('a').querySelector('cv-popup');
+      popup.addEventListener('close', () => popup.removeAttribute('open'));
+      operate('a');
+
+      expect(frame.contentDocument.elementFromPoint(350, 350)).toBe(popup);
+      fire('pointerdown', 190, 50);
+
+      expect(popup.hasAttribute('open')).toBeFalse();
+      expect(canvas._selected).toBe(node('a'));
+    });
+
+    it('should support overlapping holes', () => {
+      const { getClipPath } = cv.ui.manager.editor.visual.TileCanvas;
+      const outside = 'M0 0H100000V100000H0Z';
+
+      expect(getClipPath([])).toBe(outside);
+      expect(getClipPath([new DOMRect(0, 0, 10, 10), new DOMRect(5, 5, 10, 10), new DOMRect(1, 1, 0, 0)])).toBe(
+        outside + 'M0 0H10V5H0ZM0 5H10V10H0ZM10 5H15V10H10ZM5 10H15V15H5Z'
+      );
+    });
+  });
+
   it('should render added elements and remove deleted ones', () => {
     const copy = node('a').cloneNode(true);
     copy.setAttribute('id', 'new');

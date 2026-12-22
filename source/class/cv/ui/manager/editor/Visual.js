@@ -104,6 +104,19 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       tablet: { label: qx.locale.Manager.tr('Tablet'), icon: 'tablet_mac', width: 800 },
       mobile: { label: qx.locale.Manager.tr('Mobile phone'), icon: 'smartphone', width: 412 }
     },
+    // what happens with the values that are sent by the selected widget
+    OPERATION_MODES: {
+      test: {
+        label: qx.locale.Manager.tr('Test'),
+        hint: qx.locale.Manager.tr('The selected widget can be operated. Its values are only shown and not sent.'),
+        icon: 'view'
+      },
+      live: {
+        label: qx.locale.Manager.tr('Live'),
+        hint: qx.locale.Manager.tr('The selected widget can be operated. Its values are really sent to the backend.'),
+        icon: 'flash_on'
+      }
+    },
     TOOLBAR: ['create', 'edit', 'replace', 'duplicate', 'delete'],
     MENU: ['edit', 'replace', 'duplicate', 'delete', '-', 'cut', 'copy', 'paste', '-', 'create'],
 
@@ -171,6 +184,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       this.resetSelected();
       this.getChildControl('properties').setSettings(false);
       this.getChildControl('canvas').unload();
+      // nobody should send something by accident after opening another file
+      this.getChildControl('canvas').resetOperationMode();
       this.getChildControl('pages').setEnabled(false);
       this.getChildControl('page-menu-button').setEnabled(false);
       this.getChildControl('settings-button').setEnabled(false);
@@ -1842,6 +1857,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control.add(this.getChildControl('settings-button'));
           TOOLBAR.forEach(name => control.add(this.getChildControl(name + '-button')));
           control.add(this.getChildControl('selection'), { flex: 1 });
+          control.add(this.getChildControl('operation-modes'));
           control.add(this.getChildControl('devices'));
           this._add(control);
           break;
@@ -1870,6 +1886,22 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             group.add(button);
           }
           group.addListener('changeSelection', () => this.setDevice(group.getModelSelection().getItem(0)));
+          break;
+        }
+
+        case 'operation-modes': {
+          const { OPERATION_MODES } = cv.ui.manager.editor.Visual;
+          control = new qx.ui.toolbar.Part();
+          const group = new qx.ui.form.RadioGroup();
+          const canvas = this.getChildControl('canvas');
+          for (const [name, { label, icon }] of Object.entries(OPERATION_MODES)) {
+            const button = new qx.ui.toolbar.RadioButton(label.translate(), cv.theme.dark.Images.getIcon(icon, 18));
+            button.set({ toolTipText: OPERATION_MODES[name].hint.translate(), model: name });
+            control.add(button);
+            group.add(button);
+          }
+          group.addListener('changeSelection', () => canvas.setOperationMode(group.getModelSelection().getItem(0)));
+          canvas.addListener('changeOperationMode', ev => group.setModelSelection([ev.getData()]));
           break;
         }
 
@@ -1972,6 +2004,14 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             this._whenSourceApplied(() => this.setSelected(element));
           });
           control.addListener('menu', ev => this._openMenu(ev.getData()));
+          control.addListener('pageRequest', ev => {
+            const page = Array.from(this._root.getNode().querySelectorAll('main cv-page')).find(
+              page => page.getAttribute('id') === ev.getData()
+            );
+            if (page) {
+              this._showPage(page);
+            }
+          });
           control.addListener('moveElement', ev => {
             const { node, target, position } = ev.getData();
             this.move(node, target, position);

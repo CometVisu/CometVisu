@@ -61,6 +61,17 @@ const getConfig = german => `<?xml version="1.0" encoding="UTF-8"?>
   </main>
 </config>`;
 
+/**
+ * The selected widget can be operated after a short delay, that changes its frame
+ * @param {import('@playwright/test').Page} page
+ */
+async function waitForOperation(page) {
+  await page.waitForFunction(() => {
+    const canvas = cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget().getChildControl('canvas');
+    return !canvas._selected || canvas._operation;
+  });
+}
+
 // what is shown in the figures
 const scenes = {
   'visual-editor': async page => {
@@ -76,6 +87,17 @@ const scenes = {
       const { widget } = editor.getChildControl('properties').getInput('cv-address:brightnessAddress:0');
       const [label] = widget.getChildren();
       label.getChildren()[1].execute();
+    });
+  },
+  'visual-editor-operate': async page => {
+    await page.evaluate(() => {
+      const editor = cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget();
+      editor.setSelected(editor._getXmlElement(editor._getRootElement().getNode().querySelector('cv-switch')));
+    });
+    await waitForOperation(page);
+    await page.evaluate(() => {
+      const canvas = cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget().getChildControl('canvas');
+      canvas.getDocument().querySelector('cv-switch cv-button').click();
     });
   },
   'visual-editor-templates': async page => {
@@ -198,6 +220,7 @@ function registerVisualEditorScreenshots(config) {
               { timeout: 30000 }
             );
             await prepare(page);
+            await waitForOperation(page);
             // the icon fonts are loaded when they are needed
             await page.evaluate(async () => {
               await cv.ui.manager.editor.visual.IconChooser.getIcons();

@@ -21,7 +21,8 @@
  * Shows the rendered config of a tile structure and lets the user select and move elements in it.
  *
  * The config is rendered in an iframe. A transparent layer on top of it receives all events, so that nothing can be
- * operated while editing. This class does not change the config: it only tells the editor what the user wants to do
+ * operated while editing. Only the selected widget can be operated: the layer has a hole there. What the widget sends is
+ * only shown, it does not reach the backend unless the operation mode is 'live'. This class does not change the config: it only tells the editor what the user wants to do
  * and updates the rendered elements afterwards. All elements in its public methods and events are config elements.
  *
  * @since 0.13.0
@@ -38,6 +39,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     super();
     this.setNativeContextMenu(true);
     this.__toggled = new Map();
+    this.__sentBy = new WeakMap();
     this.addListener('load', this._onFrameLoad, this);
   },
 
@@ -69,7 +71,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     action: 'qx.event.type.Data',
 
     /** The user wants to open the context menu, data is the position in the window of the manager (left and top) */
-    menu: 'qx.event.type.Data'
+    menu: 'qx.event.type.Data',
+
+    /** A widget wants to show another page, data is the ID of the page */
+    pageRequest: 'qx.event.type.Data'
   },
 
   /*
@@ -106,6 +111,17 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     sizeProvider: {
       check: 'Function',
       nullable: true
+    },
+
+    /**
+     * What happens with the values that are sent by the selected widget: they are only shown ('test') or also sent to the
+     * backend ('live')
+     */
+    operationMode: {
+      check: ['test', 'live'],
+      init: 'test',
+      event: 'changeOperationMode',
+      apply: '_applyOperationMode'
     },
 
     /**
@@ -152,14 +168,32 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     // distance (in px) to the upper and lower border, where the page is scrolled while dragging
     SCROLL_EDGE: 40,
 
+    // time (in ms) between the selection of a widget and its operation, a double click must not operate it
+    OPERATION_DELAY: 500,
+
+    // values that are sent within this time (in ms) are shown together
+    SENT_INTERVAL: 300,
+
+    // components that send values
+    CONTROLS: 'cv-button, cv-slider, cv-spinner, cv-select, cv-color',
+
     LAYER_STYLE: `
-      :host { position: fixed; inset: 0; z-index: 2147483647; outline: none; touch-action: none; user-select: none; }
+      :host { position: fixed; inset: 0; z-index: 2147483647; outline: none; pointer-events: none; user-select: none; }
+      .catcher { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
       :host(.dragging) { cursor: grabbing; }
       :host(.dragging.forbidden) { cursor: not-allowed; }
       :host(.resizing) { cursor: nwse-resize; }
       .box { position: fixed; display: none; box-sizing: border-box; pointer-events: none; border-radius: 6px; }
       .hover { border: 1px dashed #4ea1ff; }
       .selection { border: 2px solid #4ea1ff; }
+      .selection.live { border-color: #ff9800; }
+      .move { width: 28px; height: 28px; pointer-events: auto; cursor: grab; touch-action: none; border-radius: 50%;
+        border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); background: #4ea1ff center / 18px no-repeat
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l4 4h-3v5h5V8l4 4-4 4v-3h-5v5h3l-4 4-4-4h3v-5H6v3l-4-4 4-4v3h5V6H8z'/%3E%3C/svg%3E"); }
+      .sent { padding: 6px 10px; border-radius: 4px; background: #4ea1ff; color: #000; font: 14px sans-serif;
+        max-width: calc(100% - 16px); overflow-wrap: anywhere; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+      .sent.live { background: #ff9800; }
+      .sent b { display: block; }
       .handle { width: 32px; height: 32px; pointer-events: auto; cursor: nwse-resize; touch-action: none; }
       .handle::after { content: ''; position: absolute; left: 9px; top: 9px; width: 14px; height: 14px; box-sizing: border-box;
         border-radius: 50%; background: #4ea1ff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
@@ -167,7 +201,33 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       .hint { padding: 20px; text-align: center; color: #888; font: 16px sans-serif; }
       .indicator { background: #37c871; border-radius: 2px; }
       .indicator.inside { background: rgba(55, 200, 113, 0.25); border: 2px solid #37c871; border-radius: 6px; }
-    `
+    `,
+
+    /**
+     * @param holes {DOMRect[]} might overlap each other
+     * @return {String} SVG path of a large area with holes, for the fill rule evenodd
+     */
+    getClipPath(holes) {
+      const rects = holes.filter(({ width, height }) => width > 0 && height > 0);
+      const edges = [...new Set(rects.flatMap(({ top, bottom }) => [top, bottom]))].sort((a, b) => a - b);
+      let path = 'M0 0H100000V100000H0Z';
+      // overlapping holes would be closed again, so they are split into rows
+      edges.slice(1).forEach((bottom, i) => {
+        const top = edges[i];
+        let end = Number.NEGATIVE_INFINITY;
+        rects
+          .filter(rect => rect.top <= top && rect.bottom >= bottom)
+          .sort((a, b) => a.left - b.left)
+          .forEach(rect => {
+            const left = Math.max(rect.left, end);
+            if (rect.right > left) {
+              path += `M${left} ${top}H${rect.right}V${bottom}H${left}Z`;
+              end = rect.right;
+            }
+          });
+      });
+      return path;
+    }
   },
 
   /*
@@ -191,6 +251,14 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     __paintRequested: false,
     __resizeObserver: null,
     __styleObserver: null,
+    // the widget that can be operated, map with the keys element, observer, inert and tested
+    _operation: null,
+    __operationTimer: null,
+    _pressed: false,
+    // the last values that have been sent, map with the keys time, live, connected and values
+    _sent: null,
+    // address elements => how their last value has been sent
+    __sentBy: null,
 
     /**
      * Render a config
@@ -213,11 +281,13 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
 
     unload() {
       clearInterval(this.__readyTimer);
+      // not needed anymore, but it also stops everything that is still running
+      this._selected = null;
       this._cancelDrag();
+      this._stopOperation();
       this._disconnectObservers();
       this._layer = null;
       this._boxes = null;
-      this._selected = null;
       this._hovered = null;
       this.setSource('about:blank');
     },
@@ -225,6 +295,12 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _applySourceMap() {
       // another config has been loaded
       this.__toggled.clear();
+    },
+
+    _applyOperationMode() {
+      // these values have been sent in the other mode
+      this._sent = null;
+      this._schedulePaint();
     },
 
     /**
@@ -245,6 +321,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      */
     setSelected(node) {
       this._selected = node;
+      this._updateOperation();
       this._schedulePaint();
     },
 
@@ -325,6 +402,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this._updateEmptyState(oldParent);
       this._updateEmptyState(parent);
       this._hovered = null;
+      this._updateOperation();
       this._schedulePaint();
       return true;
     },
@@ -343,6 +421,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       element.replaceWith(newElement);
       this._afterRender(node, newElement);
       this._hovered = null;
+      this._updateOperation();
       this._schedulePaint();
       return true;
     },
@@ -499,27 +578,39 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _createLayer(doc) {
       // no keyboard access to the visu
       doc.body.inert = true;
+      // the visu might have reloaded itself
+      clearTimeout(this.__operationTimer);
+      this._operation = null;
+      this._sent = null;
 
       const layer = doc.createElement('div');
       layer.id = 'visual-editor-layer';
       layer.tabIndex = -1;
       const root = layer.attachShadow({ mode: 'open' });
+      const catcher = doc.createElement('div');
+      catcher.className = 'catcher';
       const style = doc.createElement('style');
       style.textContent = cv.ui.manager.editor.visual.TileCanvas.LAYER_STYLE;
-      root.appendChild(style);
+      root.append(style, catcher);
       this._boxes = {};
-      for (const name of ['hover', 'selection', 'indicator', 'hint', 'size', 'handle']) {
+      for (const name of ['hover', 'selection', 'indicator', 'hint', 'size', 'handle', 'move', 'sent']) {
         const box = doc.createElement('div');
         box.className = 'box ' + name;
         root.appendChild(box);
         this._boxes[name] = box;
       }
+      this._boxes.sent.setAttribute('role', 'status');
+      this._boxes.catcher = catcher;
       this._layer = layer;
+      this._pressed = false;
 
       layer.addEventListener('pointerdown', ev => this._onPointerDown(ev));
       layer.addEventListener('pointermove', ev => this._onPointerMove(ev));
       layer.addEventListener('pointerup', ev => this._onPointerUp(ev));
-      layer.addEventListener('pointercancel', () => this._cancelDrag());
+      layer.addEventListener('pointercancel', () => {
+        this._pressed = false;
+        this._cancelDrag();
+      });
       layer.addEventListener('pointerleave', () => this._setHovered(null));
       layer.addEventListener('dblclick', ev => this._onDoubleClick(ev));
       layer.addEventListener('wheel', ev => this._onWheel(ev), { passive: false });
@@ -528,6 +619,13 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
 
       const repaint = () => this._schedulePaint();
       doc.addEventListener('scroll', repaint, { capture: true, passive: true });
+      // e.g. when a popup is opened
+      doc.addEventListener('transitionend', repaint, true);
+      doc.addEventListener('animationend', repaint, true);
+      doc.addEventListener('keydown', ev => this._onWidgetKeyDown(ev), true);
+      doc.addEventListener('contextmenu', ev => this._onWidgetContextMenu(ev), true);
+      doc.addEventListener('sendState', ev => this._onSendState(ev), true);
+      this._interceptWrites(doc.defaultView);
       doc.defaultView.addEventListener('resize', repaint);
       // an observer of this window reports errors ("ResizeObserver loop completed...") for elements inside of the iframe
       this.__resizeObserver = new doc.defaultView.ResizeObserver(repaint);
@@ -743,20 +841,32 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       if (ev.button !== 0) {
         return;
       }
+      if (this._operation && this._getPopups().length > 0) {
+        // a click next to a popup closes it
+        this._closePopups();
+        return;
+      }
+      this._pressed = true;
+      // all events until the button is released belong to the layer, even if the widget can be operated by then
+      this._layer.setPointerCapture(ev.pointerId);
       // the user might have changed something in another input field, that is applied now
       this._layer.focus();
       if (ev.composedPath()[0] === this._boxes.handle) {
         this._startResize(ev);
         return;
       }
-      const element = this._findSelectable(ev.clientX, ev.clientY);
+      const isMove = ev.composedPath()[0] === this._boxes.move;
+      const element = isMove ? this._findRendered(this._selected) : this._findSelectable(ev.clientX, ev.clientY);
       const node = this._getNode(element);
-      this.setSelected(node);
-      this.fireDataEvent('select', node);
+      if (isMove) {
+        this._stopOperation();
+      } else {
+        this.setSelected(node);
+        this.fireDataEvent('select', node);
+      }
       const validator = this.getDragValidator();
       if (node && (!validator || validator(node))) {
         this._drag = { node, element, startX: ev.clientX, startY: ev.clientY, active: false, target: null };
-        this._layer.setPointerCapture(ev.pointerId);
       }
     },
 
@@ -799,6 +909,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     _onPointerUp() {
+      this._pressed = false;
       if (this._resize) {
         const { node, original, size } = this._resize;
         this._cancelDrag();
@@ -845,6 +956,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
           this._schedulePaint();
         }
       }
+      this._updateOperation();
     },
 
     /**
@@ -921,7 +1033,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
           x: ev.clientX,
           y: ev.clientY
         };
-        this._layer.setPointerCapture(ev.pointerId);
+        this._stopOperation();
         this._layer.classList.add('resizing');
         this._setHovered(null);
         this._schedulePaint();
@@ -956,6 +1068,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       if (!this._layer) {
         return;
       }
+      this._stopOperation();
       const ghost = document.createElement('div');
       ghost.className = 'cv-visual-editor-ghost';
       ghost.textContent = label;
@@ -1083,6 +1196,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       if (ev.key === 'Escape') {
         if (this._drag || this._resize) {
           this._cancelDrag();
+        } else if (this._operation && this._getPopups().length > 0) {
+          this._closePopups();
         } else {
           // from a widget in a widget pair to the pair
           const parent = this._selected && this._selected.parentNode;
@@ -1113,6 +1228,270 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
 
     /*
     ***********************************************
+      OPERATE THE SELECTED WIDGET
+    ***********************************************
+    */
+
+    /**
+     * @param element {HTMLElement|null} rendered element
+     * @return {Boolean} true if it can send a value or open a popup
+     */
+    _isOperable(element) {
+      const { SourceMap, TileCanvas } = cv.ui.manager.editor.visual;
+      if (!element || element.localName === 'cv-page' || SourceMap.hasEditableChildren(element)) {
+        return false;
+      }
+      return (
+        !!element.querySelector('cv-popup') ||
+        Array.from(element.querySelectorAll('cv-address')).some(
+          address =>
+            address.getAttribute('mode') !== 'read' &&
+            // placeholder of the templates
+            !['', '-'].includes(address.textContent.trim()) &&
+            !!address.closest(TileCanvas.CONTROLS)
+        )
+      );
+    },
+
+    /**
+     * Has to be called when another element is selected or rendered
+     */
+    _updateOperation() {
+      const element = this._findRendered(this._selected);
+      if (this._operation && this._operation.element === element && !this._drag && !this._resize) {
+        return;
+      }
+      this._stopOperation();
+      if (element) {
+        this.__operationTimer = setTimeout(
+          () => this._startOperation(),
+          cv.ui.manager.editor.visual.TileCanvas.OPERATION_DELAY
+        );
+      }
+    },
+
+    _startOperation() {
+      const element = this._findRendered(this._selected);
+      // it is called again when the pointer is released
+      if (this._operation || this._pressed || this._drag || this._resize || !this._isOperable(element)) {
+        return;
+      }
+      const observer = new (this.getWindow().MutationObserver)(() => this._schedulePaint());
+      observer.observe(element, { subtree: true, attributes: true, attributeFilter: ['class', 'open', 'style'] });
+      // modal popups are moved to the body
+      observer.observe(this.getDocument().body, { childList: true });
+      this._operation = { element, observer, inert: [], tested: false };
+      this._hovered = null;
+      this._schedulePaint();
+    },
+
+    _stopOperation() {
+      clearTimeout(this.__operationTimer);
+      const operation = this._operation;
+      if (!operation) {
+        return;
+      }
+      operation.observer.disconnect();
+      if (!this.getDocument()) {
+        // the iframe has already been removed
+        this._operation = null;
+        return;
+      }
+      this._closePopups();
+      this._operation = null;
+      this._sent = null;
+      operation.inert.forEach(elem => (elem.inert = false));
+      this.getDocument().body.inert = true;
+      this._boxes.catcher.style.clipPath = '';
+      if (operation.tested) {
+        this._restoreValues(operation.element);
+      }
+      this._schedulePaint();
+    },
+
+    /**
+     * Show the values of the backend again, e.g. after a slider has been moved in the test mode
+     * @param element {HTMLElement}
+     */
+    _restoreValues(element) {
+      for (const address of element.querySelectorAll('cv-address')) {
+        // these would open the popup
+        if (address.parentElement.localName !== 'cv-popup' && typeof address.getInstance === 'function') {
+          const instance = address.getInstance();
+          if (instance && instance.isRead()) {
+            instance.resend();
+          }
+        }
+      }
+    },
+
+    /**
+     * @return {HTMLElement[]} open popups of the operated widget
+     */
+    _getPopups() {
+      const { element } = this._operation;
+      return Array.from(this.getDocument().querySelectorAll('cv-popup[open]')).filter(
+        popup => element.contains(popup) || popup.parentElement === popup.ownerDocument.body
+      );
+    },
+
+    _closePopups() {
+      const { element } = this._operation;
+      const popups = this._getPopups();
+      if ([element, ...popups].some(elem => elem.querySelector('.popup.open'))) {
+        // the list of a cv-select is closed by a click anywhere else
+        this.getDocument().body.click();
+      }
+      popups.forEach(popup => popup.dispatchEvent(new (this.getWindow().CustomEvent)('close')));
+      this._schedulePaint();
+    },
+
+    /**
+     * Everything else must not get the focus
+     * @param elements {HTMLElement[]}
+     */
+    _setOperable(elements) {
+      const inert = [];
+      const visit = parent => {
+        for (const child of parent.children) {
+          if (!elements.includes(child)) {
+            if (elements.some(element => child.contains(element))) {
+              visit(child);
+            } else {
+              inert.push(child);
+            }
+          }
+        }
+      };
+      const { body } = this.getDocument();
+      visit(body);
+      this._operation.inert.filter(elem => !inert.includes(elem)).forEach(elem => (elem.inert = false));
+      inert.forEach(elem => (elem.inert = true));
+      this._operation.inert = inert;
+      body.inert = false;
+    },
+
+    /**
+     * The shortcuts of the editor also work when something in the operated widget has the focus
+     * @param ev {KeyboardEvent}
+     */
+    _onWidgetKeyDown(ev) {
+      if (!this._operation || ev.target === this._layer) {
+        return;
+      }
+      const isInput = ev.target.matches('textarea, input:not([type="range"])');
+      const { CTRL_KEYS } = cv.ui.manager.editor.visual.TileCanvas;
+      const isShortcut = ev.key === 'Delete' || ((ev.ctrlKey || ev.metaKey) && !!CTRL_KEYS[ev.key.toLowerCase()]);
+      if (ev.key === 'Escape' || (isShortcut && !isInput)) {
+        this._layer.focus();
+        this._onKeyDown(ev);
+      }
+    },
+
+    _onWidgetContextMenu(ev) {
+      if (this._operation && ev.target !== this._layer) {
+        ev.stopPropagation();
+        if (this._getPopups().length > 0) {
+          ev.preventDefault();
+        } else {
+          this._onContextMenu(ev);
+        }
+      }
+    },
+
+    /**
+     * All values have to pass this canvas before they are sent to a backend
+     * @param win {Window} window of the visu
+     */
+    _interceptWrites(win) {
+      const connections = win.cv && win.cv.io && win.cv.io.BackendConnections;
+      if (!connections) {
+        return;
+      }
+      const intercepted = new WeakSet();
+      const getClient = connections.getClient;
+      connections.getClient = name => {
+        const client = getClient.call(connections, name);
+        if (client && !intercepted.has(client)) {
+          intercepted.add(client);
+          const write = client.write;
+          client.write = (address, value, options) => {
+            if (this._onWrite(client, address, value, options)) {
+              write.call(client, address, value, options);
+            }
+          };
+        }
+        return client;
+      };
+    },
+
+    /**
+     * A widget tells its address to send a value
+     * @param ev {CustomEvent}
+     */
+    _onSendState(ev) {
+      const address = ev.target;
+      if (address.localName !== 'cv-address') {
+        return;
+      }
+      const mode = this.getOperationMode();
+      const last = this.__sentBy.get(address);
+      if (mode === 'test' || (last && last.mode === 'test')) {
+        // the backend does not know the last value, so the same one has to be sent again
+        address.lastSentValue = null;
+      }
+      const detail = ev.detail || {};
+      this.__sentBy.set(address, { mode, value: address.getAttribute('value') ?? detail.value });
+      const { source } = detail;
+      if (mode === 'test' && source && typeof source.confirmCommand === 'function') {
+        // there is no answer the button could wait for
+        Promise.resolve().then(() => source.confirmCommand());
+      }
+    },
+
+    /**
+     * @param client {cv.io.IClient}
+     * @param address {String}
+     * @param value {var} encoded value
+     * @param options {Element|Map} address element, or the settings of the address
+     * @return {Boolean} true if the value should be sent
+     */
+    _onWrite(client, address, value, options) {
+      if (this.isDisposed()) {
+        return false;
+      }
+      const sent = this.__sentBy.get(options);
+      // with a delay the mode might have been changed in the meantime
+      const live = this.getOperationMode() === 'live' && (!sent || sent.mode === 'live');
+      const toString = val => (val !== null && typeof val === 'object' ? JSON.stringify(val) : '' + val);
+      const encoded = toString(value);
+      const original = sent ? toString(sent.value) : encoded;
+      const backend = sent && options.getAttribute('backend');
+      const now = Date.now();
+      const { SENT_INTERVAL } = cv.ui.manager.editor.visual.TileCanvas;
+      if (!this._sent || this._sent.live !== live || now - this._sent.time > SENT_INTERVAL) {
+        this._sent = { live, values: new Map() };
+      }
+      this._sent.time = now;
+      this._sent.connected = client.isConnected();
+      this._sent.values.set(
+        client.getName() + ' ' + address,
+        `${backend ? backend + ': ' : ''}${address} = ${original}${original === encoded ? '' : ` (${encoded})`}`
+      );
+      if (this._operation && !live) {
+        this._operation.tested = true;
+      }
+      this._schedulePaint();
+      if (live && client.getType() === 'system' && address === 'nav:current-page') {
+        // the editor has to know which page is shown
+        this.fireDataEvent('pageRequest', encoded);
+        return false;
+      }
+      return live;
+    },
+
+    /*
+    ***********************************************
       PAINT
     ***********************************************
     */
@@ -1132,11 +1511,78 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         return;
       }
       const selected = this._findRendered(this._selected);
-      this._paintBox('selection', selected);
+      const popups = this._operation ? this._getPopups() : [];
+      this._boxes.selection.classList.toggle('live', !!this._operation && this.getOperationMode() === 'live');
+      this._paintBox('selection', popups.length > 0 ? null : selected);
       this._paintBox('hover', this._hovered === selected ? null : this._hovered);
       this._paintIndicator();
-      this._paintHandle(selected);
+      this._paintHandle(popups.length > 0 ? null : selected);
       this._paintHint();
+      this._paintOperation(popups);
+    },
+
+    /**
+     * Only the operated widget and its popups get the events of the user
+     * @param popups {HTMLElement[]}
+     */
+    _paintOperation(popups) {
+      const { catcher, move, sent } = this._boxes;
+      const operation = this._operation;
+      if (!operation) {
+        catcher.style.clipPath = '';
+        move.style.display = 'none';
+        sent.style.display = 'none';
+        return;
+      }
+      const { element } = operation;
+      // the list of a cv-select is larger than the widget
+      const lists = [element, ...popups].flatMap(elem => Array.from(elem.querySelectorAll('.popup.open')));
+      const holes = [element, ...popups, ...lists].map(elem => elem.getBoundingClientRect());
+      const path = cv.ui.manager.editor.visual.TileCanvas.getClipPath(holes);
+      catcher.style.clipPath = `path(evenodd, "${path}")`;
+      this._setOperable([element, ...popups]);
+
+      const rect = element.getBoundingClientRect();
+      const validator = this.getDragValidator();
+      if (popups.length === 0 && rect.width > 0 && (!validator || validator(this._selected))) {
+        this._place(move.style, Math.max(rect.left - 14, 0), Math.max(rect.top - 14, 0), 28, 28);
+      } else {
+        move.style.display = 'none';
+      }
+      this._paintSent(rect, popups.length > 0);
+    },
+
+    _paintSent(rect, hasPopup) {
+      const { sent } = this._boxes;
+      if (!this._sent) {
+        sent.style.display = 'none';
+        return;
+      }
+      const { live, connected, values } = this._sent;
+      const title = !live
+        ? this.tr('Test, not sent:')
+        : connected
+        ? this.tr('Sent to the backend:')
+        : this.tr('The backend is not connected:');
+      const heading = this.getDocument().createElement('b');
+      heading.textContent = title.toString();
+      sent.replaceChildren(
+        heading,
+        ...Array.from(values.values(), text => {
+          const line = this.getDocument().createElement('div');
+          line.textContent = text;
+          return line;
+        })
+      );
+      sent.classList.toggle('live', live);
+      sent.style.display = 'block';
+      const { innerWidth, innerHeight } = this.getWindow();
+      const { offsetWidth, offsetHeight } = sent;
+      // below the widget, or above if there is no space left
+      const below = hasPopup ? innerHeight : rect.bottom + 8;
+      const top = below + offsetHeight > innerHeight && !hasPopup ? rect.top - offsetHeight - 8 : below;
+      sent.style.left = Math.max(8, Math.min(rect.left, innerWidth - offsetWidth - 8)) + 'px';
+      sent.style.top = Math.max(8, Math.min(top, innerHeight - offsetHeight - 8)) + 'px';
     },
 
     _paintHandle(selected) {
@@ -1218,11 +1664,14 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
   */
   destruct() {
     clearInterval(this.__readyTimer);
+    this._selected = null;
     this._cancelDrag();
+    this._stopOperation();
     this._disconnectObservers();
     this._layer = null;
     this._boxes = null;
-    this._selected = null;
+    this._sent = null;
+    this.__sentBy = null;
     this._hovered = null;
     this._drag = null;
     this._resize = null;

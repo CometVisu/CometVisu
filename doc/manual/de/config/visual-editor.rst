@@ -28,11 +28,12 @@ Aufbau
 
 Werkzeugleiste
     Links wird die angezeigte Seite ausgewählt. Daneben stehen das Menü „Seiten“, die
-    :ref:`Visu-Einstellungen <visual-editor-settings>` und die Aktionen für das ausgewählte Element. Der Name des ausgewählten Elements steht rechts daneben, ganz rechts wird die Breite der Vorschau gewählt.
+    :ref:`Visu-Einstellungen <visual-editor-settings>` und die Aktionen für das ausgewählte Element. Der Name des ausgewählten Elements steht rechts daneben. Rechts wird
+    zwischen „Test“ und „Live“ gewechselt, siehe :ref:`visual-editor-operate`, und die Breite der Vorschau gewählt.
 
 Vorschau
-    Die Visu wird so angezeigt, wie sie im Browser aussieht. Ein Klick wählt ein Element aus, das Bedienen der Widgets
-    ist im Editor nicht möglich. Ein Doppelklick auf den Titel einer Gruppe öffnet oder schließt sie, ein Doppelklick auf
+    Die Visu wird so angezeigt, wie sie im Browser aussieht. Ein Klick wählt ein Element aus. Nur das
+    ausgewählte Widget kann bedient werden, siehe :ref:`visual-editor-operate`. Ein Doppelklick auf den Titel einer Gruppe öffnet oder schließt sie, ein Doppelklick auf
     ein Widget zeigt seine Einstellungen.
 
 Eigenschaften
@@ -79,7 +80,8 @@ Unter „Für Experten“ → „Anderes Element“ stehen alle Elemente zur Aus
 Elemente bearbeiten
 -------------------
 
-Ausgewählte Elemente werden mit der Maus an eine andere Stelle gezogen. Eine grüne Linie zeigt, wo das Element
+Elemente werden mit der Maus an eine andere Stelle gezogen. Ein ausgewähltes Widget, das bedient werden kann, wird dafür
+an dem Anfasser an seiner linken oberen Ecke gezogen. Eine grüne Linie zeigt, wo das Element
 abgelegt wird. Wenn das an dieser Stelle nicht erlaubt ist, wird das durch den Mauszeiger angezeigt.
 
 In einem Widget-Paar (``cv-widget-pair``) wählt der erste Klick das Paar aus, ein zweiter Klick eines der beiden
@@ -109,6 +111,31 @@ Löschen (:kbd:`Entf`)
 
 Ausschneiden, Kopieren, Einfügen (:kbd:`Strg+X`, :kbd:`Strg+C`, :kbd:`Strg+V`)
     Ein kopiertes Element kann mehrfach an der ausgewählten Stelle eingefügt werden.
+
+.. _visual-editor-operate:
+
+Widgets bedienen
+----------------
+
+Kurz nach dem Auswählen kann ein Widget in der Vorschau bedient werden, wenn es Werte sendet oder ein Popup öffnet. Alle
+anderen Widgets bleiben gesperrt. In der Werkzeugleiste wird festgelegt, was mit den Werten passiert:
+
+Test
+    Die Werte werden nicht gesendet. Unter dem Widget wird angezeigt, welcher Wert an welche Adresse gesendet würde, in
+    Klammern steht der Wert in der Form, die das Backend erhält. Da das Backend nicht antwortet, ändert sich der
+    angezeigte Zustand des Widgets nicht dauerhaft. Dieser Modus ist nach dem Öffnen einer Datei immer aktiv.
+
+Live
+    Die Werte werden wirklich an das Backend gesendet und zusätzlich angezeigt. Der Rahmen des Widgets ist in diesem
+    Modus orange.
+
+.. figure:: _static/visual-editor-operate.webp
+    :alt: Ausgewählter Schalter mit der Anzeige des Werts, der gesendet würde
+    :align: center
+
+    Ein Schalter im Test-Modus.
+
+Ein geöffnetes Popup wird mit :kbd:`Esc` oder einem Klick daneben geschlossen. Links werden im Editor nicht geöffnet.
 
 .. _visual-editor-source:
 

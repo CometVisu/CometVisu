@@ -2268,3 +2268,31 @@ msgstr "Im Media-Ordner gibt es noch keine %1-Datei."
 #: cv/ui/manager/editor/visual/PropertyPanel.js
 msgid "Please choose a %1 file."
 msgstr "Bitte eine %1-Datei auswählen."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Test"
+msgstr "Test"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Live"
+msgstr "Live"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "The selected widget can be operated. Its values are only shown and not sent."
+msgstr "Das ausgewählte Widget kann bedient werden. Seine Werte werden nur angezeigt und nicht gesendet."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "The selected widget can be operated. Its values are really sent to the backend."
+msgstr "Das ausgewählte Widget kann bedient werden. Seine Werte werden wirklich an das Backend gesendet."
+
+#: cv/ui/manager/editor/visual/TileCanvas.js
+msgid "Test, not sent:"
+msgstr "Test, nicht gesendet:"
+
+#: cv/ui/manager/editor/visual/TileCanvas.js
+msgid "Sent to the backend:"
+msgstr "An das Backend gesendet:"
+
+#: cv/ui/manager/editor/visual/TileCanvas.js
+msgid "The backend is not connected:"
+msgstr "Das Backend ist nicht verbunden:"
