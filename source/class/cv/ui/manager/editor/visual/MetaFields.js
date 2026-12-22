@@ -560,6 +560,10 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
             value,
             label: this.__translate(label)
           }));
+          field.help = ElementFields.nameValues(field.help, value => {
+            const option = field.options.find(option => option.value === value);
+            return option ? option.label : value;
+          });
           if (field.attribute.isOptional()) {
             field.options.unshift({ value: '', label: '' + qx.locale.Manager.tr('Default') });
           }

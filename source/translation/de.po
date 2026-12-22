@@ -2348,3 +2348,283 @@ msgstr "Aktion"
 #: cv/ui/manager/editor/visual/ElementFields.js
 msgid "Hide while scrolling"
 msgstr "Beim Scrollen ausblenden"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Open the popup"
+msgstr "Popup öffnen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Switch on and off"
+msgstr "Ein- und ausschalten"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Left"
+msgstr "Links"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Right"
+msgstr "Rechts"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Centered"
+msgstr "Zentriert"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Icons"
+msgstr "Icons"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Floating bar"
+msgstr "Schwebende Leiste"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Small"
+msgstr "Klein"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Medium"
+msgstr "Mittel"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Large"
+msgstr "Groß"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Very large"
+msgstr "Sehr groß"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Extra large"
+msgstr "Extragroß"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Huge"
+msgstr "Riesig"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Line"
+msgstr "Linie"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Bars"
+msgstr "Balken"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Stacked bars"
+msgstr "Gestapelte Balken"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "First"
+msgstr "Erste"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Middle"
+msgstr "Mitte"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Last"
+msgstr "Letzte"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Straight"
+msgstr "Gerade"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Steps"
+msgstr "Stufen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Rounded"
+msgstr "Abgerundet"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "No direction"
+msgstr "Keine Richtung"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Incoming"
+msgstr "Eingehend"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Outgoing"
+msgstr "Ausgehend"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Only when needed"
+msgstr "Nur bei Bedarf"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "English"
+msgstr "Englisch"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "German"
+msgstr "Deutsch"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "French"
+msgstr "Französisch"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Button"
+msgstr "Button"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Not used"
+msgstr "Nicht benutzt"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Pages of the visu"
+msgstr "Seiten der Visu"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Entries of its own"
+msgstr "Eigene Einträge"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Click"
+msgstr "Klick"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Press"
+msgstr "Drücken"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Release"
+msgstr "Loslassen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Off"
+msgstr "Aus"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Horizontal"
+msgstr "Horizontal"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Vertical"
+msgstr "Vertikal"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Horizontal and vertical"
+msgstr "Horizontal und vertikal"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "When the value changes"
+msgstr "Bei geändertem Wert"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Always"
+msgstr "Immer"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Icon and text"
+msgstr "Icon und Text"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Only the icon"
+msgstr "Nur das Icon"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Only the text"
+msgstr "Nur der Text"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Vertical lines"
+msgstr "Senkrechte Linien"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Horizontal lines"
+msgstr "Waagerechte Linien"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Ascending"
+msgstr "Aufsteigend"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Descending"
+msgstr "Absteigend"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "New tab"
+msgstr "Neuer Tab"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Instead of the visu"
+msgstr "Anstelle der Visu"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Parent element"
+msgstr "Übergeordnetes Element"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Circle"
+msgstr "Kreis"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Semicircle"
+msgstr "Halbkreis"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "PV system"
+msgstr "PV-Anlage"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Battery"
+msgstr "Batterie"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power grid"
+msgstr "Stromnetz"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Consumer"
+msgstr "Verbraucher"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Charger"
+msgstr "Wallbox"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Heat pump"
+msgstr "Wärmepumpe"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "House"
+msgstr "Haus"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Whole number"
+msgstr "Ganze Zahl"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Decimal number"
+msgstr "Kommazahl"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Yes or no"
+msgstr "Ja oder nein"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Average"
+msgstr "Durchschnitt"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Minimum"
+msgstr "Minimum"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Maximum"
+msgstr "Maximum"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Small screens"
+msgstr "Kleine Bildschirme"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Large screens"
+msgstr "Große Bildschirme"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "List is empty"
+msgstr "Liste ist leer"
