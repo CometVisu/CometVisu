@@ -349,6 +349,97 @@ describe('testing the settings of the visu in the visual editor', () => {
     expect(panel.getInput('cv-address::0').field.removable).toBeFalse();
   });
 
+  it('should choose an additional file from the media folder', async () => {
+    await open('<cv-meta><cv-loader type="css"/></cv-meta>');
+    const file = (name, more) => Object.assign({ name, type: 'file', readable: true, hasChildren: false }, more);
+    const read = spyOn(cv.io.rest.Client.getFsClient(), 'readSync').and.callFake((params, callback) =>
+      callback(null, [
+        file('b.css'),
+        file('image.png'),
+        file('a.js'),
+        file('secret.css', { readable: false }),
+        { name: 'sub', type: 'dir', readable: true, hasChildren: true, children: [file('my style.CSS')] },
+        { name: 'empty', type: 'dir', readable: true, hasChildren: false }
+      ])
+    );
+    openSetting('cv-loader');
+    const { field, widget } = panel.getInput('@src');
+    const open_ = spyOn(qx.ui.menu.Menu.prototype, 'open');
+    const button = widget.getChildren()[1].getChildren()[1];
+    await panel._openMediaMenu(field, button);
+
+    expect(read.calls.mostRecent().args[0]).toEqual({ path: 'media', recursive: true });
+
+    const items = open_.calls.mostRecent().object.getChildren();
+
+    expect(items.map(item => item.getLabel())).toEqual(['b.css', 'sub/my style.CSS']);
+
+    items[1].execute();
+
+    expect(query('cv-loader').getAttribute('src')).toBe('resource/config/media/sub/my%20style.CSS');
+    expect(MetaFields.getTitle(query('cv-loader'))).toBe('my style.CSS');
+
+    // other types have other files
+    panel._commit('@type', 'js');
+    await panel._openMediaMenu(panel.getInput('@src').field, button);
+
+    expect(open_.calls.mostRecent().object.getChildren().map(item => item.getLabel())).toEqual(['a.js']);
+
+    panel._commit('@type', 'templates');
+    await panel._openMediaMenu(panel.getInput('@src').field, button);
+    const [hint] = open_.calls.mostRecent().object.getChildren();
+
+    expect(hint.isEnabled()).toBeFalse();
+  });
+
+  it('should handle a missing media folder and errors', async () => {
+    await open('');
+    const { MediaFiles } = cv.ui.manager.editor.visual;
+    let error = { status: 404, statusText: 'Not found' };
+    spyOn(cv.io.rest.Client.getFsClient(), 'readSync').and.callFake((params, callback) => callback(error, null));
+
+    expect(await MediaFiles.list('css')).toEqual([]);
+
+    error = { status: 403, statusText: 'Forbidden' };
+    await expectAsync(MediaFiles.list('css')).toBeRejected();
+  });
+
+  it('should upload an additional file', async () => {
+    await open('<cv-meta><cv-loader type="css"/></cv-meta>');
+    openSetting('cv-loader');
+    const upload = spyOn(cv.ui.manager.upload.UploadMgr.prototype, 'uploadFile');
+    const error = spyOn(cv.ui.manager.snackbar.Controller, 'error');
+    const uploaded = path => qx.event.message.Bus.dispatchByName('cv.manager.file', { action: 'uploaded', path });
+    const src = () => query('cv-loader').getAttribute('src');
+
+    panel.uploadMedia(panel.getInput('@src').field, new File(['a'], 'image.png'));
+
+    expect(upload).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(1);
+
+    panel.uploadMedia(panel.getInput('@src').field, new File(['a'], 'new.css'));
+
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(upload.calls.mostRecent().object.getFolder().getFullPath()).toBe('media');
+
+    // somebody else has uploaded something
+    uploaded('media/other.css');
+
+    expect(src()).toBeNull();
+
+    uploaded('media/new.css');
+
+    expect(src()).toBe('resource/config/media/new.css');
+
+    // the file has been replaced
+    editor._reloadPreview.calls.reset();
+    panel.uploadMedia(panel.getInput('@src').field, new File(['b'], 'new.css'));
+    uploaded('media/new.css');
+
+    expect(editor._reloadPreview).toHaveBeenCalledTimes(1);
+    expect(editor.getUnDos()).toHaveSize(1);
+  });
+
   it('should edit CSS rules without their indentation in the file', async () => {
     await open('<cv-meta><style>\n      :root {\n        --a: 1;\n      }\n    </style></cv-meta>');
     openSetting('style');

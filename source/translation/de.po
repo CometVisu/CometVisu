@@ -2236,3 +2236,23 @@ msgstr "Einbrennschutz"
 #: cv/ui/manager/editor/visual/ElementNames.js
 msgid "Additional file"
 msgstr "Zusätzliche Datei"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Choose a file from the media folder"
+msgstr "Datei aus dem Media-Ordner auswählen"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Upload a file to the media folder"
+msgstr "Datei in den Media-Ordner hochladen"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "The files in the media folder could not be loaded."
+msgstr "Die Dateien im Media-Ordner konnten nicht geladen werden."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "There is no %1 file in the media folder yet."
+msgstr "Im Media-Ordner gibt es noch keine %1-Datei."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Please choose a %1 file."
+msgstr "Bitte eine %1-Datei auswählen."

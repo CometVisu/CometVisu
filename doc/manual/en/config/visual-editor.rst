@@ -146,7 +146,9 @@ Stylings
 
 More settings
     :ref:`Notifications <tile-element-state-notification>`, :doc:`screen savers and burn-in protection
-    <screensavers>`, :ref:`CSS rules <tile-element-style>` and :ref:`additional files <tile-element-loader>`.
+    <screensavers>`, :ref:`CSS rules <tile-element-style>` and :ref:`additional files <tile-element-loader>`. An
+    additional file is chosen from the media folder or uploaded to it. The list contains the files that fit to the
+    selected type (``.css``, ``.js`` or ``.xml`` for templates).
 
 Mappings and stylings are edited as a table. "Add" extends the table by a single value, a range of values, an entry for
 "No value" or for "All other values". A range without an end applies to all values from its start on. In a mapping there

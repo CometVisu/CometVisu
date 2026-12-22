@@ -152,6 +152,8 @@ Stylings
 Weitere Einstellungen
     :ref:`Benachrichtigungen <tile-element-state-notification>`, :doc:`Bildschirmschoner und Einbrennschutz
     <screensavers>`, :ref:`CSS-Regeln <tile-element-style>` und :ref:`zusätzliche Dateien <tile-element-loader>`.
+    Eine zusätzliche Datei wird aus dem Media-Ordner ausgewählt oder dorthin hochgeladen. Zur Auswahl stehen die Dateien,
+    die zum eingestellten Typ passen (``.css``, ``.js`` oder ``.xml`` für Templates).
 
 Mappings und Stylings werden als Tabelle bearbeitet. Mit „Hinzufügen“ wird die Tabelle um einen einzelnen Wert, einen
 Wertebereich, einen Eintrag für „Kein Wert“ oder für „Alle anderen“ Werte ergänzt. Ein Wertebereich ohne Ende gilt für
