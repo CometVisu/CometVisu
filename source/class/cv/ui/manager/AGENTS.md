@@ -48,7 +48,8 @@ Outside of this folder:
 - Mappings and stylings are created and edited directly from the attribute that refers to them (`Visual.editReference`).
   Creating one and using it is one step in the history, and the arrow leads back to the widget (`PropertyPanel.origin`).
 - Widgets that are added to an area without a group get one automatically (`Visual.addTemplate`).
-- "Edit" is only shown in the toolbar if the form is closed, or if the element is edited in a dialog.
+- "Edit" is only shown in the toolbar if the form is closed, or if the element is edited in a dialog. The round button at
+  the selected element is always shown, it leads to the first field of the form.
 - The title is always the first field. Every attribute has a readable name, also the advanced ones. Buttons that add
   something have the plus icon on the left.
 - The properties have the same width for the form and the source code. Only the user changes it by dragging the splitter

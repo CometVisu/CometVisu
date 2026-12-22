@@ -2057,7 +2057,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         case 'create':
           return !!this._findPlace() || !!this._findPagePlace();
         case 'edit':
-          return !!element && this._isWriteable() && element.isShowEditButton();
+          // the form also shows what is in an element that has no attributes
+          return !!element && this._isWriteable() && (this._hasProperties(element) || element.isShowEditButton());
         case 'duplicate':
           return this._canDuplicate(element);
         case 'cut':
@@ -2555,6 +2556,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control = new cv.ui.manager.editor.visual.TileCanvas();
           control.set({
             dragValidator: this.canMove.bind(this),
+            editValidator: () => this._isActionEnabled('edit'),
             dropValidator: this.canDrop.bind(this),
             sizeProvider: this.getSizes.bind(this),
             emptyHint: this.tr('This page is still empty. Click on "Add" to choose something for it.').toString()

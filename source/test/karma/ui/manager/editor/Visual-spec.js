@@ -952,6 +952,24 @@ describe('testing the visual editor', () => {
     }
   });
 
+  it('should be possible to edit elements without attributes', () => {
+    const dynamic = node('g2').ownerDocument.createElement('cv-dynamic');
+    dynamic.setAttribute('id', 'd');
+    node('a').replaceWith(dynamic);
+    const element = new cv.ui.manager.model.XmlElement(
+      dynamic,
+      editor._getXmlElement(node('g1')).getSchemaElement().getSchemaElementForElementName('cv-dynamic')
+    );
+    spyOn(editor, 'getSelected').and.returnValue(element);
+
+    expect(element.isShowEditButton()).toBeFalse();
+    expect(editor._isActionEnabled('edit')).toBeTrue();
+    file.setWriteable(false);
+
+    expect(editor._isActionEnabled('edit')).toBeFalse();
+    element.dispose();
+  });
+
   it('should lead from the copy in a cv-dynamic to the original', () => {
     const doc = node('g2').ownerDocument;
     const dynamic = doc.createElement('cv-dynamic');
