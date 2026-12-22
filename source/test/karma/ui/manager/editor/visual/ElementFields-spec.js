@@ -50,7 +50,9 @@ describe('testing the fields of the visual editor', () => {
     Fields = cv.ui.manager.editor.visual.ElementFields;
     schema = new cv.ui.manager.model.Schema('/source/resource/visu_config_tile.xsd');
     const loadXml = schema.loadXml;
-    schema.loadXml = path => loadXml.call(schema, '/source/' + path);
+    // there are no texts for the custom widgets of the developer, always use the default file
+    schema.loadXml = path =>
+      loadXml.call(schema, '/source/' + path.replace('config/custom_visu_config.xsd', 'custom_visu_config.xsd'));
     await new Promise(resolve => {
       schema.onLoaded(resolve);
     });
