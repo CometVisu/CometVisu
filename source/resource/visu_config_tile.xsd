@@ -2166,8 +2166,8 @@
     <xsd:attribute ref="series" />
     <xsd:attribute name="popup-title" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Title of the popup.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Überschrift des Popups.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Deprecated: has no effect, use a span element with slot="popup-title" instead.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Veraltet: hat keine Wirkung, stattdessen ein span-Element mit slot="popup-title" verwenden.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute ref="min" />
@@ -2424,6 +2424,17 @@
         </xsd:restriction>
       </xsd:simpleType>
     </xsd:attribute>
+    <xsd:attribute name="mobile-view-box">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Viewbox of the grid on mobile devices (start-column start-row columns rows).</xsd:documentation>
+        <xsd:documentation xml:lang="de">Viewbox des Grids auf Mobilgeräten (start-column start-row columns rows).</xsd:documentation>
+      </xsd:annotation>
+      <xsd:simpleType>
+        <xsd:restriction base="xsd:token">
+          <xsd:pattern value="\d+ \d+ \d+ \d+"/>
+        </xsd:restriction>
+      </xsd:simpleType>
+    </xsd:attribute>
     <xsd:attribute name="fullscreen-view-box">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Viewbox of the grid in fullscreen(start-column start-row columns rows).</xsd:documentation>
@@ -2671,8 +2682,8 @@
         </xsd:attribute>
         <xsd:attribute name="format-pos" type="xsd:decimal">
           <xsd:annotation>
-            <xsd:documentation xml:lang="en">Position for format string when multiple addresses are used.</xsd:documentation>
-            <xsd:documentation xml:lang="de">Position für Format-String wenn mehrere Adressen gleichzeitig genutzt werden.</xsd:documentation>
+            <xsd:documentation xml:lang="en">Deprecated: has no effect in the tile structure.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Veraltet: hat in der Tile-Struktur keine Wirkung.</xsd:documentation>
           </xsd:annotation>
         </xsd:attribute>
         <xsd:attribute name="qos" type="xsd:decimal">
@@ -3142,8 +3153,8 @@
     <xsd:attribute ref="max" />
     <xsd:attribute name="hide" type="xsd:boolean" default="false">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Hide this axis</xsd:documentation>
-        <xsd:documentation xml:lang="de">Diese Achse nicht anzeigen</xsd:documentation>
+        <xsd:documentation xml:lang="en">Hides this axis with its labels and grid lines, all other settings are still used.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Blendet diese Achse mit Beschriftung und Gitterlinien aus, alle anderen Einstellungen werden weiterhin verwendet.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="show-line" type="xsd:boolean" default="false">

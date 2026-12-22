@@ -262,7 +262,12 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
     __updateAttributes() {
       const isMobile = document.body.classList.contains('mobile');
       for (const entry of this.__mobileReplacements) {
-        entry.target.setAttribute(entry.name, isMobile ? entry.mobile : entry.desktop);
+        const value = isMobile ? entry.mobile : entry.desktop;
+        if (value === null) {
+          entry.target.removeAttribute(entry.name);
+        } else {
+          entry.target.setAttribute(entry.name, value);
+        }
       }
     },
 

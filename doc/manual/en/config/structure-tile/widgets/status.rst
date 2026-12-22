@@ -27,7 +27,7 @@ The status widget only occupies half the height of a standard widget.
     </cv-status>
 
 It must be specified with a ``<cv-address slot="address">`` over which the value to be displayed is transmitted.
-In addition, a label can be added via ``<span slot="label">``.
+In addition, a label can be added via ``<span slot="label">`` and a unit for the value via ``<span slot="unit">``.
 The value can be :ref:`formatted <format>` and supplemented with additional text via the ``format`` attribute.
 
 It is also possible to adapt the icon via a mapping to display an icon for open or closed windows, depending on the value.
