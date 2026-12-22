@@ -105,6 +105,12 @@ does not offer. As soon as nothing is typed for a moment, the XML is checked aga
 and, if it is valid, applied and shown in the preview. Every applied change can be undone. Like in the text editor, :kbd:`Ctrl+Space`
 suggests the elements, attributes and values that are allowed at this place.
 
+.. figure:: _static/visual-editor-source.webp
+    :alt: Tab source code with the XML of a selected shutter
+    :align: center
+
+    The source code of a shutter.
+
 Invalid XML is not applied. The errors are marked in the source code and described below the editor. As long as they
 are not fixed, neither the form can be shown nor another element can be selected. The name of the element cannot be
 changed in the source code.
