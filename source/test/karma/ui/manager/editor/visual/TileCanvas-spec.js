@@ -748,6 +748,101 @@ describe('testing the canvas of the visual editor', () => {
     });
   });
 
+  describe('with a title bar, a popup and a tile', () => {
+    beforeAll(() => {
+      source = `<config><main><cv-page id="p">
+        <cv-group id="g1" open="true"><summary id="sum"><cv-button id="b1"/></summary><cv-switch id="a"/></cv-group>
+        <cv-group id="g2"><summary id="sum2"><cv-button id="b2"/></summary><cv-switch id="c"/></cv-group>
+        <cv-widget id="w"><cv-tile id="t"><cv-button id="b3"/></cv-tile></cv-widget>
+        <cv-status id="s"><cv-popup id="pop"><cv-switch id="in"/></cv-popup></cv-status>
+      </cv-page></main></config>`;
+    });
+
+    afterAll(() => {
+      source = CONFIG;
+    });
+
+    beforeEach(() => {
+      const doc = frame.contentDocument;
+      const style = doc.createElement('style');
+      style.textContent = `cv-group { flex-wrap: wrap; height: auto; margin: 0 } cv-group > summary, cv-group:not([open]) > summary { display: block;
+        width: 600px; height: 40px } cv-button { display: block; width: 40px; height: 40px }
+        cv-switch { display: block; margin: 0 } cv-widget, cv-tile { display: block; width: 100px; height: 60px }
+        cv-status { display: block; width: 100px; height: 60px } cv-popup:not([open]) { display: none }
+        cv-popup { position: fixed; left: 300px; top: 300px; width: 200px; height: 150px }`;
+      doc.head.appendChild(style);
+      rendered('pop').addEventListener('close', () => rendered('pop').removeAttribute('open'));
+    });
+
+    const press = (x, y) => {
+      fire('pointerdown', x, y);
+      fire('pointerup', x, y);
+      return canvas._selected && canvas._selected.id;
+    };
+    const center = id => {
+      const rect = rendered(id).getBoundingClientRect();
+      return [rect.left + rect.width / 2, rect.top + rect.height / 2];
+    };
+
+    it('should select what is in the title bar, also of closed groups', () => {
+      expect(press(...center('b1'))).toBe('b1');
+      expect(press(...center('b2'))).toBe('b2');
+      // the title bar itself belongs to the group
+      expect(press(...center('sum'))).toBe('g1');
+      expect(press(...center('sum2'))).toBe('g2');
+    });
+
+    it('should only drop elements in the title bar that are allowed there', () => {
+      canvas.setDropValidator((elem, target) => elem.nodeName === 'cv-button' && target.closest('summary') !== null);
+      const [x, y] = center('sum');
+      canvas._drag = { node: node('b2'), element: rendered('b2') };
+
+      expect(canvas._findDropTarget(x, y, rendered('b2')).element).toBe(rendered('b1'));
+      canvas._drag = { node: node('c'), element: rendered('c') };
+
+      expect(canvas._findDropTarget(x, y, rendered('c')).element).toBe(rendered('a'));
+      canvas._drag = null;
+    });
+
+    it('should select the parts of a tile after the widget', () => {
+      expect(press(...center('b3'))).toBe('w');
+      expect(press(...center('b3'))).toBe('b3');
+      canvas._onKeyDown(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(canvas._selected.id).toBe('t');
+    });
+
+    it('should show the popup while it is edited', () => {
+      canvas.setSelected(node('pop'));
+
+      expect(rendered('pop').hasAttribute('open')).toBeTrue();
+      const outside = jasmine.createSpy('pointerup');
+      frame.contentDocument.addEventListener('pointerup', outside);
+
+      expect(press(...center('in'))).toBe('in');
+      // would close a modal popup
+      expect(outside).not.toHaveBeenCalled();
+      expect(rendered('pop').hasAttribute('open')).toBeTrue();
+      // everything else is behind of it
+      expect(canvas._hitTest(...center('a'))).toBeNull();
+      canvas._onKeyDown(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(canvas._selected.id).toBe('pop');
+      expect(press(...center('a'))).toBe('s');
+      expect(rendered('pop').hasAttribute('open')).toBeFalse();
+      expect(press(...center('a'))).toBe('a');
+    });
+
+    it('should keep the popup open when it is rendered again', () => {
+      canvas.setSelected(node('in'));
+      const old = rendered('pop');
+      canvas.refresh(node('s'));
+
+      expect(rendered('pop')).not.toBe(old);
+      expect(rendered('pop').hasAttribute('open')).toBeTrue();
+    });
+  });
+
   describe('with a widget pair', () => {
     beforeAll(() => {
       source = `<config><main><cv-page id="p">

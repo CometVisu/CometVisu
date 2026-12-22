@@ -401,7 +401,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       // pages are not shown next to each other, so there is no place to drop them, and the areas have a fixed place
       return (
         this._isWriteable() &&
-        node.nodeName !== 'cv-page' &&
+        !['cv-page', 'cv-popup', 'summary'].includes(node.nodeName) &&
         !cv.ui.manager.editor.visual.SourceMap.isArea(node) &&
         !!this._getXmlElement(node)
       );
@@ -426,7 +426,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (parent !== element.getParent()) {
         return (
           this._canRemove(element) &&
-          !cv.ui.manager.editor.visual.SourceMap.isComposed(parent.getNode()) &&
+          !cv.ui.manager.editor.visual.SourceMap.isPair(parent.getNode()) &&
           parent.getAddableChildren().includes(element.getName())
         );
       }
@@ -524,10 +524,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const node = element.getNode();
       const exists = this._root.getNode().contains(node);
       const { MetaFields } = cv.ui.manager.editor.visual;
-      if (MetaFields.isMeta(node) || MetaFields.isMeta(parent.getNode())) {
+      if (MetaFields.isMeta(node) || (parent !== this._root && MetaFields.isMeta(parent.getNode()))) {
         // it might change every widget
         this._reloadPreview();
-        this._selectSetting(MetaFields.getEntry(exists ? node : parent.getNode()));
+        this._selectSetting(node === this._root.getNode() ? node : MetaFields.getEntry(exists ? node : parent.getNode()));
         this.getChildControl('properties').refresh();
         return;
       }
@@ -535,7 +535,21 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         this._reloadPreview();
       }
       const visible = this._getVisibleNode(exists ? node : parent.getNode());
-      this.setSelected(visible ? this._getXmlElement(visible) : null);
+      const selected = this.getSelected();
+      const selectedNode = selected && selected.getNode();
+      if (
+        !visible ||
+        !selected ||
+        this._isSetting(selected) ||
+        !this._root.getNode().contains(selectedNode) ||
+        this._getVisibleNode(selectedNode) !== visible
+      ) {
+        // stay as close as possible to what has been removed
+        const next = exists || !visible || !visible.contains(parent.getNode()) ? visible : parent.getNode();
+        this.setSelected(next ? this._getXmlElement(next) : null);
+      } else {
+        this.getChildControl('canvas').setSelected(visible);
+      }
       if (visible) {
         this.getChildControl('canvas').reveal(visible);
       }
@@ -563,12 +577,32 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         return false;
       }
       const canvas = this.getChildControl('canvas');
-      if (cv.ui.manager.editor.visual.SourceMap.hasEditableChildren(parentNode)) {
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      const isElement = node.nodeType === Node.ELEMENT_NODE;
+      const isPart =
+        (isElement && (node.nodeName === 'cv-popup' || node.nodeName === 'summary')) || this._isRenderedWithParent(parentNode);
+      if (SourceMap.hasEditableChildren(parentNode) && isElement && !isPart) {
         return contentChanged ? canvas.refresh(node) : canvas.sync(node);
       }
+      if (isElement && !contentChanged && SourceMap.hasEditableChildren(parentNode) && !canvas.sync(node)) {
+        // it would still be shown at its former place
+        return false;
+      }
       // something inside of a widget
-      const visible = this._getVisibleNode(parentNode);
-      return !!visible && visible.nodeName !== 'cv-page' && canvas.refresh(visible);
+      let visible = this._getVisibleNode(parentNode);
+      while (visible && visible.parentNode && this._isRenderedWithParent(visible)) {
+        visible = this._getVisibleNode(visible.parentNode);
+      }
+      return !!visible && visible.nodeName !== 'cv-page' && !SourceMap.isArea(visible) && canvas.refresh(visible);
+    },
+
+    /**
+     * @param node {Element}
+     * @return {Boolean} true for the parts of a widget or group that is only initialized as a whole
+     */
+    _isRenderedWithParent(node) {
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      return SourceMap.isSummary(node) || (SourceMap.isComposed(node) && !['cv-widget-pair', 'cv-widget'].includes(node.nodeName));
     },
 
     /**
@@ -578,17 +612,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     _getVisibleNode(node) {
       const { SourceMap } = cv.ui.manager.editor.visual;
       while (node && node.nodeType !== Node.DOCUMENT_NODE) {
-        const parent = node.parentNode;
-        if (node.nodeType === Node.ELEMENT_NODE && parent) {
-          if (
-            SourceMap.hasEditableChildren(parent) ||
-            SourceMap.isArea(node) ||
-            (parent.nodeName === 'main' && SourceMap.isContainer(node))
-          ) {
-            return node;
-          }
+        if (node.nodeType === Node.ELEMENT_NODE && SourceMap.isEditable(node)) {
+          return node;
         }
-        node = parent;
+        node = node.parentNode;
       }
       return null;
     },
@@ -699,7 +726,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (
         !this._isWriteable() ||
         !parent ||
-        cv.ui.manager.editor.visual.SourceMap.isComposed(parent.getNode()) ||
+        cv.ui.manager.editor.visual.SourceMap.isPair(parent.getNode()) ||
         !parent.getAddableChildren().includes(name)
       ) {
         return false;
@@ -767,7 +794,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         return this._findAreaPlace(name);
       }
       const isAllowed = parent =>
-        !cv.ui.manager.editor.visual.SourceMap.isComposed(parent.getNode()) &&
+        !cv.ui.manager.editor.visual.SourceMap.isPair(parent.getNode()) &&
         (name
           ? parent.getAddableChildren().includes(name)
           : this._filterCreatable(parent.getAddableChildren()).length > 0);
@@ -778,8 +805,34 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (!element) {
         return null;
       }
-      if (cv.ui.manager.editor.visual.SourceMap.isContainer(element.getNode()) && isAllowed(element)) {
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      const node = element.getNode();
+      if (name === 'summary') {
+        // it has to be the first element
+        const group = node.closest('cv-group');
+        if (!group || group.querySelector(':scope > summary')) {
+          return null;
+        }
+        const target = this._getXmlElement(group.firstElementChild);
+        return target ? { target, position: 'before' } : { target: this._getXmlElement(group), position: 'inside' };
+      }
+      if (name === 'cv-popup' && !SourceMap.isContainer(node)) {
+        // it is opened by this widget
+        return cv.ui.manager.editor.visual.ElementFields.isAddable(element, name) && !node.querySelector(':scope > cv-popup')
+          ? { target: element, position: 'inside' }
+          : null;
+      }
+      const isInside =
+        SourceMap.isContainer(node) || (SourceMap.isComposed(node) && !['cv-widget-pair', 'cv-widget'].includes(node.nodeName));
+      if (isInside && isAllowed(element)) {
         return { target: element, position: 'inside' };
+      }
+      if (name && node.nodeName === 'cv-group') {
+        // buttons and values are only allowed in its title bar
+        const summary = this._getXmlElement(node.querySelector(':scope > summary'));
+        if (summary && isAllowed(summary)) {
+          return { target: summary, position: 'inside' };
+        }
       }
       if (name && cv.ui.manager.editor.visual.SourceMap.isArea(element.getNode())) {
         // widgets have to be in a group there
@@ -832,8 +885,16 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (success) {
         this.clearReDos();
         this._afterChange(element, element.getParent());
+        this._selectNew(element);
       }
       return !!success;
+    },
+
+    // elements that are not visible in the preview can be selected, too
+    _selectNew(element) {
+      if (element.isElement() && this._hasProperties(element) && !this._isSetting(element)) {
+        this.setSelected(element);
+      }
     },
 
     /**
@@ -916,6 +977,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       }
       const parent = place.position === 'inside' ? place.target : place.target.getParent();
       const schemaElement = parent.getSchemaElement().getSchemaElementForElementName(node.nodeName);
+      // e.g. the slot of a popup
+      cv.ui.manager.editor.visual.ElementFields.initRequiredAttributes(node, schemaElement);
       const element = new cv.ui.manager.model.XmlElement(node, schemaElement, this, parent);
       // needed to find out later if it has been modified
       element.load();
@@ -1388,6 +1451,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     _onCreated(element) {
       this.clearReDos();
       this._afterChange(element, element.getParent());
+      this._selectNew(element);
       if (this._hasProperties(element)) {
         this.showProperties();
       } else {
@@ -1428,10 +1492,22 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         } else {
           // the canvas has already shown the new selection
           const selected = this.getSelected();
-          this.getChildControl('canvas').setSelected(selected && !this._isSetting(selected) ? selected.getNode() : null);
+          this.getChildControl('canvas').setSelected(this._getCanvasNode(selected));
           cv.ui.manager.snackbar.Controller.error(this.tr('Please fix the errors in the XML first.'));
         }
       });
+    },
+
+    /**
+     * Show the properties of an element around or inside of the selected one
+     * @param element {cv.ui.manager.model.XmlElement}
+     */
+    _openElement(element) {
+      this.setSelected(element);
+      const node = this._getCanvasNode(element);
+      if (node) {
+        this.getChildControl('canvas').reveal(node);
+      }
     },
 
     /**
@@ -1531,7 +1607,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           element.getName() !== 'cv-page' &&
           !this._isSetting(next) &&
           // nothing next to the header or footer can be selected
-          parent !== this._root
+          parent !== this._root &&
+          !['cv-popup', 'summary'].includes(next.getName()) &&
+          cv.ui.manager.editor.visual.SourceMap.isEditable(next.getNode())
         ) {
           this.setSelected(next);
         }
@@ -1596,6 +1674,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       return (
         !!element &&
         this._isWriteable() &&
+        !!element.getParent() &&
         element.isDeletable() &&
         !this._isPartOfWidget(element) &&
         !this._containsAllPages(element)
@@ -1613,7 +1692,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       return (
         !!parent &&
         element.getName() !== 'cv-address' &&
-        cv.ui.manager.editor.visual.SourceMap.isComposed(parent.getNode())
+        cv.ui.manager.editor.visual.SourceMap.isPair(parent.getNode())
       );
     },
 
@@ -1779,13 +1858,21 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         }
       }
       const isSetting = this._isSetting(element);
-      this.getChildControl('canvas').setSelected(element && !isSetting ? element.getNode() : null);
+      this.getChildControl('canvas').setSelected(this._getCanvasNode(element));
       const properties = this.getChildControl('properties');
       if (element) {
         properties.setSettings(isSetting);
       }
       properties.setElement(element);
       this._updateActions();
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement|null}
+     * @return {Element|null} what is marked in the preview when this element is selected
+     */
+    _getCanvasNode(element) {
+      return element && !this._isSetting(element) ? this._getVisibleNode(element.getNode()) : null;
     },
 
     /**
@@ -1905,9 +1992,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         canvas.showPage(page.getAttribute('id'));
       }
       canvas.setScrollPosition(this.__scrollPosition);
-      canvas.setSelected(selected ? selected.getNode() : null);
-      if (selected && selected.getName() !== 'cv-page') {
-        canvas.reveal(selected.getNode());
+      const node = this._getCanvasNode(selected);
+      canvas.setSelected(node);
+      if (node && node.nodeName !== 'cv-page') {
+        canvas.reveal(node);
       }
       this._updateActions();
     },
@@ -2017,8 +2105,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control.set({
             validator: ({ element }) => !!this._findPlace(element),
             // pages are not shown next to each other, so there is no place to drop them
-            // the header and the footer have a fixed place
-            dragValidator: ({ element }) => !['cv-page', 'header', 'footer'].includes(element)
+            // the header and the footer have a fixed place, others belong to the selected element
+            dragValidator: ({ element }) => !['cv-page', 'header', 'footer', 'summary', 'cv-popup'].includes(element)
           });
           control.addListener('select', this._onTemplateSelected, this);
           control.addListener('dragTemplate', this._onTemplateDragged, this);
@@ -2165,15 +2253,19 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           });
           control.addListener('edit', ev => {
             const { child } = ev.getData();
-            if (
-              child.getName() === 'cv-menu-item' ||
-              cv.ui.manager.editor.visual.SourceMap.isComposed(child.getParent().getNode())
-            ) {
-              // e.g. the widgets of a widget pair are edited like all others
-              this.setSelected(child);
-              this.getChildControl('canvas').reveal(child.getNode());
+            if (!this._isSetting(child) && this._hasProperties(child)) {
+              this._whenSourceApplied(() => this._openElement(child));
             } else {
               this._onEdit(null, child);
+            }
+          });
+          control.addListener('showParent', () => {
+            const element = control.getElement();
+            this._whenSourceApplied(() => this._openElement(element.getParent()));
+          });
+          control.addListener('addChild', ev => {
+            if (this._isWriteable()) {
+              this._onCreate(control.getElement(), 'inside', ev.getData());
             }
           });
           control.addListener('close', () => {

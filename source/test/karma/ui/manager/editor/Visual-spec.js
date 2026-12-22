@@ -339,28 +339,32 @@ describe('testing the visual editor', () => {
     expect(editor._getUniqueId('page')).toBe('page-2');
   });
 
-  it('should edit child elements in a form', async () => {
-    answer([{ delay: '5' }, null]);
+  it('should edit child elements like all others', () => {
     select('a');
     const { field } = properties().getInput('cv-address:address:0');
     properties().fireDataEvent('edit', field);
-    await wait();
+
+    expect(editor.getSelected()).toBe(field.child);
+    // that is what the user sees in the preview
+    expect(editor.getChildControl('canvas')._selected).toBe(node('a'));
+    properties().setAdvanced(true);
+    properties()._commit('@delay', '5');
 
     expect(field.child.getAttribute('delay')).toBe('5');
     expect(updates).toEqual(['refresh a']);
-    // still the widget, not the address
-    expect(editor.getSelected()).toBe(element('a'));
-
     editor.handleAction('undo');
 
     expect(node('a').firstElementChild.hasAttribute('delay')).toBeFalse();
     expect(updates).toEqual(['refresh a', 'refresh a']);
+    expect(editor.getSelected()).toBe(field.child);
 
-    // cancelled
-    properties().fireDataEvent('edit', field);
-    await wait();
+    expect(properties().getChildControl('back').getVisibility()).toBe('visible');
+    properties().getChildControl('back').execute();
 
-    expect(updates.length).toBe(2);
+    expect(editor.getSelected()).toBe(element('a'));
+    properties().getChildControl('back').execute();
+
+    expect(editor.getSelected()).toBe(element('g1'));
   });
 
   it('should apply every change of the properties as one step', () => {
@@ -1401,7 +1405,8 @@ describe('testing the visual editor', () => {
       editor.getSelected().setAttributes({ model: 'menuItems' });
       add('menu-item');
 
-      expect(editor.getSelected().getName()).toBe('cv-menu');
+      expect(editor.getSelected().getName()).toBe('cv-menu-item');
+      pick('cv-menu');
       const { ElementFields } = cv.ui.manager.editor.visual;
       const fields = ElementFields.getFields(editor.getSelected());
       const field = fields.find(({ child }) => child && child.getName() === 'cv-menu-item');
@@ -1418,6 +1423,126 @@ describe('testing the visual editor', () => {
       properties().fireDataEvent('edit', field);
 
       expect(editor.getSelected().getNode()).toBe(find('cv-menu-item'));
+    });
+  });
+
+  describe('the content of widgets', () => {
+    const find = selector => editor._root.getNode().querySelector(selector);
+    const pick = selector => editor.setSelected(editor._getXmlElement(find(selector)));
+    const templates = {};
+
+    beforeEach(async () => {
+      for (const template of await cv.ui.manager.editor.visual.Templates.getTemplates()) {
+        templates[template.id] = template;
+      }
+    });
+
+    const add = id => {
+      const { element: name } = templates[id];
+      if (!editor._findPlace(name)) {
+        return false;
+      }
+      editor._onTemplateSelected({ getData: () => ({ value: id, template: templates[id] }) });
+      return true;
+    };
+    const isMarked = selector => {
+      const xml = editor._sourceMap.getMarkedContent(editor._root.getNode().ownerDocument);
+      return new DOMParser().parseFromString(xml, 'text/xml').querySelector(selector).hasAttribute('data-cv-src');
+    };
+
+    it('should add elements to the title bar of a group', () => {
+      select('g1');
+
+      // needs a title bar
+      expect(editor._findPlace('cv-button')).toBeNull();
+      expect(add('summary')).toBeTrue();
+      expect(node('g1').firstElementChild.nodeName).toBe('summary');
+      expect(updates.pop()).toBe('refresh g1');
+      select('g1');
+
+      expect(add('summary')).toBeFalse();
+      expect(add('component-button')).toBeTrue();
+      expect(find('summary').lastElementChild.nodeName).toBe('cv-button');
+      expect(isMarked('summary > cv-button')).toBeTrue();
+      expect(editor.canDrop(find('summary > cv-value'), node('b'), 'before')).toBeFalse();
+      expect(editor.canDrop(find('summary > cv-value'), find('summary > cv-button'), 'after')).toBeTrue();
+    });
+
+    it('should add a popup to a widget and fill it', () => {
+      select('a');
+
+      // a switch cannot open a popup, and the user would not find it on the page
+      expect(add('popup')).toBeFalse();
+      select('g2');
+      add('status');
+
+      expect(add('popup')).toBeTrue();
+      expect(editor.getSelected().getNode()).toBe(find('cv-status > cv-popup'));
+      expect(find('cv-popup').getAttribute('slot')).toBe('popup');
+      expect(editor.getChildControl('canvas')._selected).toBe(find('cv-popup'));
+      expect(updates.pop()).toBe('refresh cv-status');
+      pick('cv-popup');
+      add('switch');
+
+      expect(find('cv-popup').lastElementChild.nodeName).toBe('cv-switch');
+      expect(isMarked('cv-popup > cv-switch')).toBeTrue();
+      expect(updates.pop()).toBe('sync cv-switch');
+      // listed in the properties of its widget
+      pick('cv-status');
+
+      expect(properties().getInput('element:0').field.child.getName()).toBe('cv-popup');
+      expect(add('popup')).toBeFalse();
+    });
+
+    it('should edit everything in a tile', () => {
+      select('g2');
+      editor._addNode(
+        new DOMParser().parseFromString('<cv-widget><cv-tile><cv-list><model/></cv-list></cv-tile></cv-widget>', 'text/xml')
+          .documentElement,
+        editor._findPlace('cv-widget')
+      );
+
+      expect(isMarked('cv-list')).toBeTrue();
+      expect(isMarked('model')).toBeFalse();
+      const open = name => {
+        const field = Array.from({ length: 5 }, (_, i) => properties().getInput('element:' + i))
+          .map(input => input && input.field)
+          .find(value => value && value.child.getName() === name);
+        properties().fireDataEvent('edit', field);
+      };
+      ['cv-tile', 'cv-list', 'model'].forEach(open);
+
+      expect(editor.getSelected().getNode()).toBe(find('model'));
+      expect(editor.getChildControl('canvas')._selected).toBe(find('cv-list'));
+      const { ElementFields } = cv.ui.manager.editor.visual;
+
+      expect(ElementFields.getAddableElements(editor.getSelected())).toContain('cv-data');
+      properties().fireDataEvent('addChild', 'cv-data');
+
+      return wait().then(() => {
+        expect(editor.getSelected().getNode()).toBe(find('cv-data'));
+        expect(updates.pop()).toBe('refresh cv-list');
+        editor.delete();
+
+        expect(find('cv-data')).toBeNull();
+        expect(editor.getSelected().getNode()).toBe(find('model'));
+      });
+    });
+
+    it('should not mark templates', () => {
+      select('g2');
+      editor._addNode(
+        new DOMParser().parseFromString(
+          '<cv-widget><cv-tile><cv-list><template><cv-popup/></template></cv-list></cv-tile></cv-widget>',
+          'text/xml'
+        ).documentElement,
+        editor._findPlace('cv-widget')
+      );
+
+      expect(editor._getVisibleNode(find('cv-popup'))).toBe(find('cv-list'));
+      const xml = editor._sourceMap.getMarkedContent(editor._root.getNode().ownerDocument);
+
+      expect(xml).not.toMatch(/<cv-popup[^>]*data-cv-src/);
     });
   });
 });

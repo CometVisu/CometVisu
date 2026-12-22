@@ -60,6 +60,29 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementNames', {
       'cv-menu': qx.locale.Manager.tr('Menu'),
       'cv-menu-item': qx.locale.Manager.tr('Menu entry'),
       'cv-breadcrumbs': qx.locale.Manager.tr('Path to the current page'),
+      'cv-button': qx.locale.Manager.tr('Button'),
+      'cv-value': qx.locale.Manager.tr('Value display'),
+      'cv-select': qx.locale.Manager.tr('Selection list'),
+      'cv-slider': qx.locale.Manager.tr('Slider'),
+      'cv-spinner': qx.locale.Manager.tr('Number input'),
+      'cv-image': qx.locale.Manager.tr('Image'),
+      'cv-chart': qx.locale.Manager.tr('Chart'),
+      'cv-list': qx.locale.Manager.tr('List'),
+      'cv-color': qx.locale.Manager.tr('Color selection'),
+      'cv-icon': qx.locale.Manager.tr('Icon'),
+      'cv-flow': qx.locale.Manager.tr('Flow diagram'),
+      'cv-plugin': qx.locale.Manager.tr('Plugin'),
+      'cv-round-progress': qx.locale.Manager.tr('Round gauge'),
+      'cv-tile': qx.locale.Manager.tr('Tile'),
+      'cv-row': qx.locale.Manager.tr('Row'),
+      summary: qx.locale.Manager.tr('Title bar'),
+      dataset: qx.locale.Manager.tr('Data series'),
+      'cv-option': qx.locale.Manager.tr('Option'),
+      model: qx.locale.Manager.tr('Data of the list'),
+      template: qx.locale.Manager.tr('Template'),
+      'cv-data': qx.locale.Manager.tr('Entry'),
+      'cv-address': qx.locale.Manager.tr('Address'),
+      config: qx.locale.Manager.tr('Look of the visu'),
       h1: qx.locale.Manager.tr('Heading'),
       h2: qx.locale.Manager.tr('Heading'),
       h3: qx.locale.Manager.tr('Heading'),
@@ -113,7 +136,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementNames', {
       if (MetaFields.isSupported(node.nodeName)) {
         return MetaFields.getTitle(node);
       }
-      const candidates = [node.getAttribute('name')];
+      const candidates = [node.getAttribute(node.nodeName === 'cv-popup' ? 'title' : 'name')];
       if (node.children.length === 0) {
         candidates.push(node.textContent);
       }

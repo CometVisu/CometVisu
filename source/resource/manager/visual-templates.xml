@@ -205,6 +205,29 @@
                 <cv-group name="{name}" open="true"/>
             </content>
         </template>
+        <template id="summary" icon="ri-layout-top-line">
+            <name lang="en">Value in the title bar</name>
+            <name lang="de">Wert in der Titelzeile</name>
+            <description lang="en">Shows a value in the title of a group, even if it is closed</description>
+            <description lang="de">Zeigt einen Wert im Titel einer Gruppe, auch wenn sie geschlossen ist</description>
+            <content>
+                <summary>
+                    <cv-value format="%.1f °C">
+                        <cv-address transform="DPT:9.001" mode="read" openhab="number">-</cv-address>
+                        <label class="value"/>
+                    </cv-value>
+                </summary>
+            </content>
+        </template>
+        <template id="popup" icon="ri-window-line">
+            <name lang="en">Popup</name>
+            <name lang="de">Popup</name>
+            <description lang="en">Window with more details, opened by the selected widget</description>
+            <description lang="de">Fenster mit weiteren Details, das ausgewählte Widget öffnet es</description>
+            <content>
+                <cv-popup modal="true" title="{name}"/>
+            </content>
+        </template>
         <template id="pair" icon="ri-layout-row-line">
             <name lang="en">Two small switches</name>
             <name lang="de">Zwei kleine Schalter</name>
@@ -241,6 +264,54 @@
             <description lang="de">Erklärung oder Hinweis</description>
             <content>
                 <p>{name}</p>
+            </content>
+        </template>
+    </category>
+    <category>
+        <name lang="en">Parts for popups, title bars and tiles</name>
+        <name lang="de">Bausteine für Popups, Titelzeilen und Kacheln</name>
+        <template id="component-button" icon="ri-radio-button-line">
+            <name lang="en">Button</name>
+            <name lang="de">Button</name>
+            <description lang="en">Switches something on and off</description>
+            <description lang="de">Schaltet etwas ein und aus</description>
+            <content>
+                <cv-button class="round-button">
+                    <cv-address transform="DPT:1.001" openhab="switch">-</cv-address>
+                    <cv-icon class="value">ri-lightbulb-line</cv-icon>
+                </cv-button>
+            </content>
+        </template>
+        <template id="component-value" icon="ri-file-text-line">
+            <name lang="en">Value display</name>
+            <name lang="de">Wertanzeige</name>
+            <description lang="en">Shows the value of an address</description>
+            <description lang="de">Zeigt den Wert einer Adresse</description>
+            <content>
+                <cv-value format="%.1f °C">
+                    <cv-address transform="DPT:9.001" mode="read" openhab="number">-</cv-address>
+                    <label class="value"/>
+                </cv-value>
+            </content>
+        </template>
+        <template id="component-slider" icon="ri-equalizer-line">
+            <name lang="en">Slider</name>
+            <name lang="de">Schieberegler</name>
+            <description lang="en">Changes a value between a minimum and a maximum</description>
+            <description lang="de">Ändert einen Wert zwischen Minimum und Maximum</description>
+            <content>
+                <cv-slider min="0" max="100">
+                    <cv-address transform="DPT:5.001" openhab="dimmer">-</cv-address>
+                </cv-slider>
+            </content>
+        </template>
+        <template id="component-image" icon="ri-image-line">
+            <name lang="en">Image</name>
+            <name lang="de">Bild</name>
+            <description lang="en">Shows an image, e.g. of a camera</description>
+            <description lang="de">Zeigt ein Bild, z.B. von einer Kamera</description>
+            <content>
+                <cv-image src="icons/comet_128_ff8000.png"/>
             </content>
         </template>
     </category>

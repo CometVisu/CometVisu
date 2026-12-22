@@ -161,7 +161,7 @@ Settings of the visu
 --------------------
 
 "Settings of the visu" in the toolbar shows everything that does not belong to a single widget and is found in the
-section ``cv-meta`` of the config file. A click on an entry opens its settings, the arrow next to the title leads back to
+section ``cv-meta`` or at the element ``config`` of the config file. A click on an entry opens its settings, the arrow next to the title leads back to
 the list.
 
 .. figure:: _static/visual-editor-settings.webp
@@ -179,6 +179,9 @@ Mappings
 
 Stylings
     Change the color of a widget depending on its value, see :ref:`tile-element-styling`.
+
+Look
+    The color scheme of the visu.
 
 More settings
     :ref:`Notifications <tile-element-state-notification>`, :doc:`screen savers and burn-in protection
@@ -200,6 +203,28 @@ is a button next to each text that chooses an icon instead, in a styling there i
 Below the table is shown in how many places the entry is used. In a widget the mapping and styling are chosen in the
 properties under "Advanced". When a backend, a mapping or a styling gets another name, it is adapted everywhere it is
 used. Entries that are still used are only deleted after a confirmation.
+
+Title bars, popups and tiles
+----------------------------
+
+Elements inside of other elements are selected and edited in the preview, too:
+
+Title bar of a group
+    Buttons and values in the title bar (``summary``) are clicked directly, a click next to them selects the group. If the
+    title bar of the group has no elements yet, the first one is added with "Add" → "Value in the title bar".
+
+Popup
+    A popup is opened by a click on the selected widget. "Edit the popup" above the popup makes its content editable.
+    Alternatively the popup is selected with the pencil in the properties of the widget. It stays open as long as it is
+    edited, and new elements are added to it. A click next to the popup closes it.
+
+Custom widgets and tiles
+    In a ``cv-widget`` the first click selects the whole widget, a second click the element in it that has been clicked,
+    e.g. a button or a text.
+
+Elements that are not visible on their own in the preview, e.g. the datasets of a chart or the entries of a list, are
+found in the properties of the element they belong to and are opened there with the pencil. "Add element" adds more of
+them. The arrow next to the title or :kbd:`Esc` in the preview leads back to the surrounding element.
 
 Header, footer and menu
 -----------------------
@@ -257,6 +282,8 @@ Limitations
 * Only the tile structure is supported.
 * Custom widgets from ``cv-meta`` and custom tiles are shown, moved, copied and deleted, but their content is changed
   as XML with "Edit".
+* The order of elements that are not visible on their own in the preview is changed in the source code of the
+  surrounding element.
 * Translations (``cv-translations``) are not shown in the settings of the visu.
 * When the ID of a page is changed, references to this page have to be adapted manually.
 * On touch devices new elements are added by tapping, dragging from the list of templates is not possible there.
