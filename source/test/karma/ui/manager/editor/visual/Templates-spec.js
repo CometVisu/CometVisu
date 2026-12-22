@@ -72,7 +72,17 @@ describe('testing the templates of the visual editor', () => {
   };
 
   it('should only contain valid elements', () => {
-    const page = schema.getElementNode('config').getSchemaElementForElementName('main').getSchemaElementForElementName('cv-page');
+    const find = path =>
+      path.split(' ').reduce((elem, name) => elem.getSchemaElementForElementName(name), schema.getElementNode('config'));
+    const page = find('main cv-page');
+    // everything else can be added to a page
+    const parents = {
+      header: schema.getElementNode('config'),
+      footer: schema.getElementNode('config'),
+      nav: find('header'),
+      'cv-breadcrumbs': find('header'),
+      'cv-menu-item': find('header nav cv-menu')
+    };
     const transforms = cv.ui.manager.editor.data.Provider.get('cv-address@transform').data.map(({ value }) => value);
 
     expect(templates.length).toBeGreaterThan(15);
@@ -81,7 +91,9 @@ describe('testing the templates of the visual editor', () => {
       for (const config of [doc(), doc('<main><cv-address transform="OH:switch"/></main>')]) {
         const node = TemplatesClass.createNode(template, config);
 
-        expect(check(node, page.getSchemaElementForElementName(node.nodeName))).withContext(template.id).toEqual([]);
+        expect(check(node, (parents[node.nodeName] || page).getSchemaElementForElementName(node.nodeName)))
+          .withContext(template.id)
+          .toEqual([]);
         expect(node.outerHTML).not.toContain('{name}');
         for (const address of node.querySelectorAll('cv-address')) {
           const transform = address.getAttribute('transform');

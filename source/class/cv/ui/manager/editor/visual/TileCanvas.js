@@ -177,6 +177,16 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     // components that send values
     CONTROLS: 'cv-button, cv-slider, cv-spinner, cv-select, cv-color',
 
+    // areas and menus without content would not be visible
+    DOCUMENT_STYLE: `
+      :is(body > header, body > footer, main > aside, :is(body > header, body > footer, main > aside) > nav):not(:has(> *)) {
+        min-height: 40px; outline: 1px dashed #888; outline-offset: -4px;
+      }
+    `,
+
+    // the entries of a menu with the pages of the visu, those without a link only open their sub menu
+    MENU_ENTRIES: '.link[data-page-id], .summary > p',
+
     LAYER_STYLE: `
       :host { position: fixed; inset: 0; z-index: 2147483647; outline: none; pointer-events: none; user-select: none; }
       .catcher { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
@@ -247,6 +257,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     __resizable: null,
     // groups that have been opened or closed in the preview only
     __toggled: null,
+    // what should be shown, the source is changed to the page that has really been loaded
+    __url: null,
     __readyTimer: null,
     __paintRequested: false,
     __resizeObserver: null,
@@ -266,6 +278,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      */
     load(url) {
       this.unload();
+      this.__url = url;
       this.setSource(url);
     },
 
@@ -281,6 +294,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
 
     unload() {
       clearInterval(this.__readyTimer);
+      this.__url = null;
       // not needed anymore, but it also stops everything that is still running
       this._selected = null;
       this._cancelDrag();
@@ -538,6 +552,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       clearInterval(this.__readyTimer);
       const source = this.getSource();
       if (!source || source === 'about:blank') {
+        if (this.__url) {
+          // The visu was still loading when it should be loaded again. The browser only opened the empty page then.
+          this.setSource(this.__url);
+        }
         return;
       }
       // the visu continues to load its parts and the config after the load event
@@ -629,12 +647,16 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       doc.defaultView.addEventListener('resize', repaint);
       // an observer of this window reports errors ("ResizeObserver loop completed...") for elements inside of the iframe
       this.__resizeObserver = new doc.defaultView.ResizeObserver(repaint);
-      for (const page of doc.querySelectorAll('cv-page')) {
-        this.__resizeObserver.observe(page);
+      for (const element of [...doc.querySelectorAll('cv-page'), ...this._getAreas()]) {
+        this.__resizeObserver.observe(element);
       }
       // the visu changes the size of the tiles after the window has been resized, that does not affect the pages
       this.__styleObserver = new doc.defaultView.MutationObserver(repaint);
       this.__styleObserver.observe(doc.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+
+      const documentStyle = doc.createElement('style');
+      documentStyle.textContent = cv.ui.manager.editor.visual.TileCanvas.DOCUMENT_STYLE;
+      doc.head.appendChild(documentStyle);
 
       // outside of the body, because everything in there is inert
       doc.documentElement.appendChild(layer);
@@ -674,6 +696,9 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      * @return {Element|null} config element
      */
     _getNode(element) {
+      if (element && element.matches(cv.ui.manager.editor.visual.TileCanvas.MENU_ENTRIES)) {
+        return this._getNode(this._getMenuEntryPage(element));
+      }
       return element
         ? this.getSourceMap().getNode(element.getAttribute(cv.ui.manager.editor.visual.SourceMap.ATTRIBUTE))
         : null;
@@ -685,7 +710,74 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
-     * @param container {HTMLElement} rendered page or group
+     * @return {HTMLElement[]} the header, the footer and the sidebars
+     */
+    _getAreas() {
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      const selector = ['body > header', 'body > footer', 'main > aside'].map(name => `${name}[${SourceMap.ATTRIBUTE}]`);
+      return Array.from(this.getDocument().querySelectorAll(selector.join(', ')));
+    },
+
+    /**
+     * @param x {Number}
+     * @param y {Number}
+     * @return {HTMLElement|null} the area at this position, they are in front of the pages
+     */
+    _getAreaAt(x, y) {
+      return this._getAreas().find(area => this._isHit(area, x, y)) || null;
+    },
+
+    /**
+     * @param element {HTMLElement}
+     * @return {Boolean} true if it might be smaller than its content, e.g. a menu that floats above the page
+     */
+    _isWrapper(element) {
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      return SourceMap.isArea(element) || SourceMap.isNavigation(element);
+    },
+
+    /**
+     * @param element {HTMLElement}
+     * @param x {Number}
+     * @param y {Number}
+     * @return {Boolean} true if the element or something editable in it is at this position
+     */
+    _isHit(element, x, y) {
+      return (
+        this._contains(element, x, y) ||
+        (this._isWrapper(element) && this._getEditableChildren(element).some(child => this._isHit(child, x, y)))
+      );
+    },
+
+    /**
+     * @param menu {HTMLElement}
+     * @param x {Number}
+     * @param y {Number}
+     * @return {HTMLElement|null} entry of a page
+     */
+    _getMenuEntryAt(menu, x, y) {
+      const entries = Array.from(menu.querySelectorAll(cv.ui.manager.editor.visual.TileCanvas.MENU_ENTRIES));
+      return entries.find(entry => entry.getClientRects().length > 0 && this._contains(entry, x, y)) || null;
+    },
+
+    /**
+     * @param entry {HTMLElement} entry of a menu
+     * @return {HTMLElement|null} the page it belongs to
+     */
+    _getMenuEntryPage(entry) {
+      const find = link =>
+        Array.from(this.getDocument().querySelectorAll('main cv-page')).find(page => page.id === link.dataset.pageId);
+      if (entry.dataset.pageId) {
+        return find(entry) || null;
+      }
+      // it has no ID, but its sub pages do
+      const link = entry.closest('.details').querySelector('.link[data-page-id]');
+      const page = link && find(link);
+      return page ? page.parentElement.closest('cv-page') : null;
+    },
+
+    /**
+     * @param container {HTMLElement} rendered page, group or area
      * @return {HTMLElement[]} all visible elements in it, that can be edited
      */
     _getEditableChildren(container) {
@@ -695,7 +787,9 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
           return false;
         }
         const rect = child.getBoundingClientRect();
-        return rect.width > 0 && rect.height > 0;
+        return (
+          (rect.width > 0 && rect.height > 0) || (this._isWrapper(child) && this._getEditableChildren(child).length > 0)
+        );
       });
     },
 
@@ -722,12 +816,12 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      * @return {HTMLElement|null}
      */
     _hitTest(x, y) {
-      let found = this._getActivePage();
+      let found = this._getAreaAt(x, y) || this._getActivePage();
       let next = found;
       while (next) {
         found = next;
         next = this._isOpenContainer(found)
-          ? this._getEditableChildren(found).find(child => this._contains(child, x, y))
+          ? this._getEditableChildren(found).find(child => this._isHit(child, x, y))
           : null;
       }
       return found;
@@ -735,13 +829,20 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
 
     /**
      * Find the element that is selected by a click at this position. The widgets inside of a widget pair are selected
-     * with a second click, the first one selects the whole pair.
+     * with a second click, the first one selects the whole pair. The entries of a menu select their page, the menu
+     * itself is selected with a second click.
      * @param x {Number}
      * @param y {Number}
-     * @return {HTMLElement|null}
+     * @param keepPage {Boolean?} true if the entry of the selected page should not select the menu
+     * @return {HTMLElement|null} might also be the entry of a menu, see {@link #_getNode}
      */
-    _findSelectable(x, y) {
+    _findSelectable(x, y, keepPage) {
       const element = this._hitTest(x, y);
+      if (element && element.localName === 'cv-menu') {
+        const entry = this._getMenuEntryAt(element, x, y);
+        const page = entry && this._getNode(entry);
+        return page && (keepPage || page !== this._selected) ? entry : element;
+      }
       const parent = element && element.parentElement;
       if (parent && cv.ui.manager.editor.visual.SourceMap.isComposed(parent)) {
         const selected = this._findRendered(this._selected);
@@ -761,10 +862,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      */
     _findDropTarget(x, y, dragged) {
       const edge = cv.ui.manager.editor.visual.TileCanvas.GROUP_EDGE;
-      let container = this._getActivePage();
+      let container = this._getAreaAt(x, y) || this._getActivePage();
       while (container) {
         const children = this._getEditableChildren(container);
-        const child = children.find(child => this._contains(child, x, y));
+        const child = children.find(child => this._isHit(child, x, y));
         if (child && child === dragged) {
           return null;
         }
@@ -1130,7 +1231,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       const edge = cv.ui.manager.editor.visual.TileCanvas.SCROLL_EDGE;
       const main = this.getDocument().querySelector('main');
       const rect = main.getBoundingClientRect();
-      const step = drag.outside ? 0 : drag.y < rect.top + edge ? -8 : drag.y > rect.bottom - edge ? 8 : 0;
+      const step = drag.outside || this._getAreaAt(drag.x, drag.y) ? 0 : drag.y < rect.top + edge ? -8 : drag.y > rect.bottom - edge ? 8 : 0;
       if (step) {
         this._scroll(this._getActivePage(), 0, step);
         this._updateDropTarget();
@@ -1182,7 +1283,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _onContextMenu(ev) {
       ev.preventDefault();
       this._cancelDrag();
-      const node = this._getNode(this._findSelectable(ev.clientX, ev.clientY));
+      const node = this._getNode(this._findSelectable(ev.clientX, ev.clientY, true));
       this.setSelected(node);
       this.fireDataEvent('select', node);
       const rect = this._getFrameRect();

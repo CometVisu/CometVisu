@@ -20,7 +20,8 @@
 /**
  * Editor that shows the rendered config and allows to edit it there.
  *
- * Pages, groups and widgets can be added, edited, moved, copied and deleted. The settings of the visu, e.g. backends and
+ * Pages, groups and widgets can be added, edited, moved, copied and deleted, also in the header, the footer and the
+ * sidebars. The settings of the visu, e.g. backends and
  * mappings, are not visible there, they are edited in the panel next to it. It only supports the tile structure.
  *
  * @since 0.13.0
@@ -397,8 +398,13 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      * @return {Boolean} true if this element can be moved
      */
     canMove(node) {
-      // pages are not shown next to each other, so there is no place to drop them
-      return this._isWriteable() && node.nodeName !== 'cv-page' && !!this._getXmlElement(node);
+      // pages are not shown next to each other, so there is no place to drop them, and the areas have a fixed place
+      return (
+        this._isWriteable() &&
+        node.nodeName !== 'cv-page' &&
+        !cv.ui.manager.editor.visual.SourceMap.isArea(node) &&
+        !!this._getXmlElement(node)
+      );
     },
 
     /**
@@ -539,6 +545,14 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (node.nodeName === 'cv-page' || (node.nodeType === Node.ELEMENT_NODE && node.querySelector('cv-page'))) {
         return false;
       }
+      const dynamic = 'cv-menu, cv-breadcrumbs';
+      if (
+        node.nodeType === Node.ELEMENT_NODE &&
+        (node.matches(dynamic) || node.querySelector(dynamic) || parentNode.closest('cv-menu'))
+      ) {
+        // they are filled while the visu is loaded
+        return false;
+      }
       const canvas = this.getChildControl('canvas');
       if (cv.ui.manager.editor.visual.SourceMap.hasEditableChildren(parentNode)) {
         return contentChanged ? canvas.refresh(node) : canvas.sync(node);
@@ -550,14 +564,18 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
     /**
      * @param node {Node|null} any node of the config
-     * @return {Element|null} the page, group or widget it belongs to
+     * @return {Element|null} the page, group, widget or area it belongs to
      */
     _getVisibleNode(node) {
       const { SourceMap } = cv.ui.manager.editor.visual;
       while (node && node.nodeType !== Node.DOCUMENT_NODE) {
         const parent = node.parentNode;
         if (node.nodeType === Node.ELEMENT_NODE && parent) {
-          if (SourceMap.hasEditableChildren(parent) || (parent.nodeName === 'main' && SourceMap.isContainer(node))) {
+          if (
+            SourceMap.hasEditableChildren(parent) ||
+            SourceMap.isArea(node) ||
+            (parent.nodeName === 'main' && SourceMap.isContainer(node))
+          ) {
             return node;
           }
         }
@@ -698,6 +716,32 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
+     * The header and the footer have a fixed place
+     * @param name {String} 'header' or 'footer'
+     * @return {Map|null} see {@link #_findPlace}, null if it already exists
+     */
+    _findAreaPlace(name) {
+      const main = this._getXmlElement(this._root.getNode().querySelector(':scope > main'));
+      const place = main && { target: main, position: name === 'header' ? 'before' : 'after' };
+      return place && this._canInsert(name, place) ? place : null;
+    },
+
+    /**
+     * Elements that are only allowed in one of the areas are added there, no matter what is selected
+     * @param name {String}
+     * @return {Map|null} see {@link #_findPlace}
+     */
+    _findPlaceInAreas(name) {
+      for (const area of this._root.getNode().querySelectorAll(':scope > header, :scope > footer')) {
+        const place = { target: this._getXmlElement(area), position: 'inside' };
+        if (this._canInsert(name, place)) {
+          return place;
+        }
+      }
+      return null;
+    },
+
+    /**
      * Find the place for new elements: inside of the selected page or group or after the selected widget.
      * If that is not allowed the surrounding elements are used.
      * @param name {String?} name of the new element, default is any element
@@ -709,6 +753,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       }
       if (name === 'cv-page') {
         return this._findPagePlace();
+      }
+      if (['header', 'footer'].includes(name)) {
+        return this._findAreaPlace(name);
       }
       const isAllowed = parent =>
         !cv.ui.manager.editor.visual.SourceMap.isComposed(parent.getNode()) &&
@@ -725,7 +772,22 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (cv.ui.manager.editor.visual.SourceMap.isContainer(element.getNode()) && isAllowed(element)) {
         return { target: element, position: 'inside' };
       }
-      while (element && element.getName() !== 'main') {
+      if (name && cv.ui.manager.editor.visual.SourceMap.isArea(element.getNode())) {
+        // widgets have to be in a group there
+        const groups = element.getNode().querySelectorAll(':scope > cv-group');
+        const group = groups.length > 0 ? this._getXmlElement(groups[groups.length - 1]) : null;
+        if (group && isAllowed(group)) {
+          return { target: group, position: 'inside' };
+        }
+      }
+      if (
+        element.getName() === 'cv-menu' &&
+        element.getNode().getAttribute('model') !== 'pages' &&
+        (!name || name === 'cv-menu-item')
+      ) {
+        return { target: element, position: 'inside' };
+      }
+      while (element && element.getParent() !== this._root) {
         const parent = element.getParent();
         if (parent && isAllowed(parent)) {
           const place = { target: element, position: 'after' };
@@ -735,7 +797,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         }
         element = parent;
       }
-      return null;
+      return ['nav', 'cv-breadcrumbs'].includes(name) ? this._findPlaceInAreas(name) : null;
     },
 
     /**
@@ -1454,7 +1516,14 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         }
         // makes it possible to delete several elements one after another
         const next = siblings.getItem(Math.min(index, siblings.length - 1));
-        if (next && next.isElement() && element.getName() !== 'cv-page' && !this._isSetting(next)) {
+        if (
+          next &&
+          next.isElement() &&
+          element.getName() !== 'cv-page' &&
+          !this._isSetting(next) &&
+          // nothing next to the header or footer can be selected
+          parent !== this._root
+        ) {
           this.setSelected(next);
         }
       }
@@ -1754,12 +1823,13 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (item && !this.__updatingPages) {
         this.getChildControl('canvas').showPage(item.getModel().getAttribute('id'));
         const selected = this.getSelected();
+        const selectedPage = selected && selected.getNode().closest('cv-page');
         const properties = this.getChildControl('properties');
-        // the XML that is being fixed stays where it is
+        // Settings and everything around the pages do not depend on the page.
+        // The XML that is being fixed stays where it is.
         if (
-          selected &&
-          !this._isSetting(selected) &&
-          selected.getNode().closest('cv-page') !== item.getModel() &&
+          selectedPage &&
+          selectedPage !== item.getModel() &&
           properties.isSourceApplied()
         ) {
           this.resetSelected();
@@ -1938,7 +2008,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control.set({
             validator: ({ element }) => !!this._findPlace(element),
             // pages are not shown next to each other, so there is no place to drop them
-            dragValidator: ({ element }) => element !== 'cv-page'
+            // the header and the footer have a fixed place
+            dragValidator: ({ element }) => !['cv-page', 'header', 'footer'].includes(element)
           });
           control.addListener('select', this._onTemplateSelected, this);
           control.addListener('dragTemplate', this._onTemplateDragged, this);
@@ -2085,7 +2156,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           });
           control.addListener('edit', ev => {
             const { child } = ev.getData();
-            if (cv.ui.manager.editor.visual.SourceMap.isComposed(child.getParent().getNode())) {
+            if (
+              child.getName() === 'cv-menu-item' ||
+              cv.ui.manager.editor.visual.SourceMap.isComposed(child.getParent().getNode())
+            ) {
               // e.g. the widgets of a widget pair are edited like all others
               this.setSelected(child);
               this.getChildControl('canvas').reveal(child.getNode());

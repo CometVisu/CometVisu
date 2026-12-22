@@ -245,6 +245,83 @@
         </template>
     </category>
     <category>
+        <name lang="en">Around the pages</name>
+        <name lang="de">Rund um die Seiten</name>
+        <template id="header" icon="ri-layout-top-line">
+            <name lang="en">Header</name>
+            <name lang="de">Kopfzeile</name>
+            <description lang="en">Shown above all pages, e.g. for the outside temperature</description>
+            <description lang="de">Steht über allen Seiten, z.B. für die Außentemperatur</description>
+            <content>
+                <header>
+                    <cv-group open="true" wrap="false">
+                        <cv-small-status format="%.1f °C">
+                            <cv-icon slot="icon">ri-temp-cold-line</cv-icon>
+                            <cv-address slot="address" transform="DPT:9.001" mode="read" openhab="number">-</cv-address>
+                        </cv-small-status>
+                    </cv-group>
+                </header>
+            </content>
+        </template>
+        <template id="header-menu" icon="ri-layout-top-2-line">
+            <name lang="en">Header with menu</name>
+            <name lang="de">Kopfzeile mit Menü</name>
+            <description lang="en">Menu with all pages at the upper border</description>
+            <description lang="de">Menü mit allen Seiten am oberen Rand</description>
+            <content>
+                <header>
+                    <nav>
+                        <cv-menu model="pages"/>
+                    </nav>
+                </header>
+            </content>
+        </template>
+        <template id="footer-menu" icon="ri-layout-bottom-2-line">
+            <name lang="en">Footer with menu</name>
+            <name lang="de">Fußzeile mit Menü</name>
+            <description lang="en">Floating menu with all pages at the lower border</description>
+            <description lang="de">Schwebendes Menü mit allen Seiten am unteren Rand</description>
+            <content>
+                <footer>
+                    <nav>
+                        <cv-menu model="pages" appearance="dock"/>
+                    </nav>
+                </footer>
+            </content>
+        </template>
+        <template id="menu" icon="ri-menu-line">
+            <name lang="en">Menu</name>
+            <name lang="de">Menü</name>
+            <description lang="en">All pages of the visu, for the header or footer</description>
+            <description lang="de">Alle Seiten der Visu, für die Kopf- oder Fußzeile</description>
+            <content>
+                <nav>
+                    <cv-menu model="pages"/>
+                </nav>
+            </content>
+        </template>
+        <template id="breadcrumbs" icon="ri-arrow-right-s-line">
+            <name lang="en">Path to the current page</name>
+            <name lang="de">Pfad zur aktuellen Seite</name>
+            <description lang="en">Leads from a sub page back to the pages above, for the header or footer</description>
+            <description lang="de">Führt von einer Unterseite zu den Seiten darüber, für die Kopf- oder Fußzeile</description>
+            <content>
+                <cv-breadcrumbs/>
+            </content>
+        </template>
+        <template id="menu-item" icon="ri-menu-add-line">
+            <name lang="en">Menu entry</name>
+            <name lang="de">Menüeintrag</name>
+            <description lang="en">Switches something on and off, for menus with entries of their own</description>
+            <description lang="de">Schaltet etwas ein und aus, für Menüs mit eigenen Einträgen</description>
+            <content>
+                <cv-menu-item name="{name}" action="toggleState">
+                    <cv-address transform="DPT:1.001" openhab="switch">-</cv-address>
+                </cv-menu-item>
+            </content>
+        </template>
+    </category>
+    <category>
         <name lang="en">Web</name>
         <name lang="de">Web</name>
         <template id="link" icon="ri-external-link-line">

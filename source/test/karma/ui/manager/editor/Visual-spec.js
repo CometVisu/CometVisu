@@ -1301,4 +1301,116 @@ describe('testing the visual editor', () => {
       expect(node('a').querySelector('cv-address').textContent).toBe('1/4/7');
     });
   });
+
+  describe('the areas around the pages', () => {
+    const root = () => editor._root.getNode();
+    const find = selector => root().querySelector(selector);
+    const pick = selector => editor.setSelected(editor._getXmlElement(find(selector)));
+    const templates = {};
+
+    beforeEach(async () => {
+      for (const template of await cv.ui.manager.editor.visual.Templates.getTemplates()) {
+        templates[template.id] = template;
+      }
+    });
+
+    const add = id => {
+      editor._onTemplateSelected({ getData: () => ({ value: id, template: templates[id] }) });
+    };
+
+    it('should add them and mark their content', () => {
+      expect(editor._findPlace('nav')).toBeNull();
+      add('header');
+      add('footer-menu');
+
+      expect(Array.from(root().children).map(child => child.nodeName)).toEqual(['header', 'main', 'footer']);
+      // there can only be one of them
+      expect(editor._findPlace('header')).toBeNull();
+      expect(editor._findPlace('footer')).toBeNull();
+      const marked = new DOMParser().parseFromString(editor._sourceMap.getMarkedContent(root().ownerDocument), 'text/xml');
+      for (const name of ['header', 'header > cv-group', 'cv-small-status', 'footer', 'nav', 'cv-menu']) {
+        expect(marked.querySelector(name).hasAttribute('data-cv-src')).withContext(name).toBeTrue();
+      }
+
+      expect(marked.querySelector('cv-small-status > cv-icon').hasAttribute('data-cv-src')).toBeFalse();
+      expect(editor.canMove(find('header'))).toBeFalse();
+      expect(editor.canMove(find('cv-small-status'))).toBeTrue();
+    });
+
+    it('should add a menu, no matter what is selected', () => {
+      add('header');
+      select('a');
+      add('menu');
+
+      expect(find('header').lastElementChild.nodeName).toBe('nav');
+      expect(editor.getSelected().getNode()).toBe(find('nav'));
+    });
+
+    it('should add widgets to the group in the header', () => {
+      add('header');
+      pick('header');
+      add('switch');
+
+      expect(find('header > cv-group').lastElementChild.nodeName).toBe('cv-switch');
+    });
+
+    it('should update the preview', () => {
+      spyOn(editor, '_loadPreview').and.resolveTo();
+      add('header');
+      add('menu');
+      // the visu fills the menu only once
+      expect(editor._loadPreview).toHaveBeenCalledTimes(2);
+      updates = [];
+      editor.move(find('cv-small-status'), node('a'), 'before');
+
+      expect(editor._loadPreview).toHaveBeenCalledTimes(2);
+      expect(updates).toEqual(['sync cv-small-status']);
+    });
+
+    it('should delete them and undo that', () => {
+      add('header');
+      pick('header');
+      editor.delete();
+
+      expect(find('header')).toBeNull();
+      expect(editor.getSelected()).toBeNull();
+      editor.undo();
+
+      expect(root().firstElementChild.nodeName).toBe('header');
+      expect(editor.getSelected().getName()).toBe('header');
+    });
+
+    it('should keep the selection when another page is shown', () => {
+      add('header');
+      pick('cv-small-status');
+      editor._showPage(node('sub'));
+
+      expect(editor.getSelected().getName()).toBe('cv-small-status');
+      select('a');
+      editor._showPage(node('sub'));
+
+      expect(editor.getSelected()).toBeNull();
+    });
+
+    it('should edit the entries of a menu', () => {
+      add('header-menu');
+      pick('cv-menu');
+
+      // it shows the pages
+      expect(editor._findPlace('cv-menu-item')).toBeNull();
+      editor.getSelected().setAttributes({ model: 'menuItems' });
+      add('menu-item');
+
+      expect(editor.getSelected().getName()).toBe('cv-menu');
+      const { ElementFields } = cv.ui.manager.editor.visual;
+      const fields = ElementFields.getFields(editor.getSelected());
+      const field = fields.find(({ child }) => child && child.getName() === 'cv-menu-item');
+
+      expect(field.section).toBe('general');
+      expect(fields.find(({ name }) => name === 'appearance').section).toBe('general');
+      properties().fireDataEvent('edit', field);
+
+      expect(editor.getSelected().getNode()).toBe(find('cv-menu-item'));
+    });
+  });
 });

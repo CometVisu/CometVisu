@@ -38,6 +38,8 @@ qx.Class.define('cv.ui.manager.snackbar.Controller', {
     this._listController = new qx.data.controller.List(this.getMessages(), this.getChildControl('list'));
 
     this._initDelegate();
+    // without messages it is invisible, but it would still catch the clicks on everything below it
+    this.exclude();
   },
 
   /*
