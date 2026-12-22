@@ -320,7 +320,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         element && element.isEditable(),
         this.isEditable(),
         this.isAdvanced(),
-        fields.map(field => [field.id, field.label, field.section]),
+        fields.map(field => [field.id, field.type, field.label, field.section]),
         addable,
         children,
         settings && settings.map(({ id, title, usage }) => [id, title, usage])
@@ -872,6 +872,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         case 'address':
           input = this._createAddressInput(field);
           break;
+        case 'address-value':
+          input = this._createAddressValueInput(field);
+          break;
         case 'element':
           input = this._createElementInput(field);
           break;
@@ -1395,6 +1398,22 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         select: ({ value, hints }) => this._commit(id, Object.assign({ address: value }, this._getHints(hints))),
         focus: () => textField.focus()
       };
+    },
+
+    // An address in the value of an attribute, its data type and mode are defined elsewhere
+    _createAddressValueInput(field) {
+      const { id } = field;
+      const input = this._createTextInput(field);
+      const { textField } = input;
+      textField.setPlaceholder(this.tr('Not configured yet'));
+      const container = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+      container.add(textField, { flex: 1 });
+      container.add(
+        this._createSmallButton('search', this.tr('Choose an address'), () =>
+          this._openChooser('address-chooser', id, textField)
+        )
+      );
+      return Object.assign(input, { widget: container, select: ({ value }) => this._commit(id, value) });
     },
 
     /**
