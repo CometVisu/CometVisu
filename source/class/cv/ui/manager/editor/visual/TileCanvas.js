@@ -190,6 +190,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     __readyTimer: null,
     __paintRequested: false,
     __resizeObserver: null,
+    __styleObserver: null,
 
     /**
      * Render a config
@@ -200,13 +201,20 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this.setSource(url);
     },
 
+    _disconnectObservers() {
+      for (const observer of [this.__resizeObserver, this.__styleObserver]) {
+        if (observer) {
+          observer.disconnect();
+        }
+      }
+      this.__resizeObserver = null;
+      this.__styleObserver = null;
+    },
+
     unload() {
       clearInterval(this.__readyTimer);
       this._cancelDrag();
-      if (this.__resizeObserver) {
-        this.__resizeObserver.disconnect();
-        this.__resizeObserver = null;
-      }
+      this._disconnectObservers();
       this._layer = null;
       this._boxes = null;
       this._selected = null;
@@ -526,6 +534,9 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       for (const page of doc.querySelectorAll('cv-page')) {
         this.__resizeObserver.observe(page);
       }
+      // the visu changes the size of the tiles after the window has been resized, that does not affect the pages
+      this.__styleObserver = new doc.defaultView.MutationObserver(repaint);
+      this.__styleObserver.observe(doc.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
 
       // outside of the body, because everything in there is inert
       doc.documentElement.appendChild(layer);
@@ -1208,10 +1219,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
   destruct() {
     clearInterval(this.__readyTimer);
     this._cancelDrag();
-    if (this.__resizeObserver) {
-      this.__resizeObserver.disconnect();
-      this.__resizeObserver = null;
-    }
+    this._disconnectObservers();
     this._layer = null;
     this._boxes = null;
     this._selected = null;
