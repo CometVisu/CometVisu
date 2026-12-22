@@ -62,6 +62,10 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
         add: qx.locale.Manager.tr('Add styling')
       },
       {
+        names: ['config'],
+        label: qx.locale.Manager.tr('Look')
+      },
+      {
         names: ['cv-state-notification', 'cv-screensaver', 'cv-burn-in', 'style', 'cv-loader'],
         label: qx.locale.Manager.tr('More settings'),
         add: qx.locale.Manager.tr('Add setting')
@@ -73,10 +77,25 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
      * general: attributes that are not shown as advanced setting, in this order
      * labels: names of the attributes
      * options: names of the values of an attribute, a value that is not in the schema can be used as well
+     * hidden: names of attributes the user should not change
      * single: true if there can only be one
      * attributes and content: what a new element starts with
      */
     DEFINITIONS: {
+      // the attributes of the root element, everything in it is edited somewhere else
+      config: {
+        general: ['theme'],
+        labels: { theme: qx.locale.Manager.tr('Theme'), design: qx.locale.Manager.tr('Design') },
+        options: {
+          theme: {
+            dark: qx.locale.Manager.tr('Dark'),
+            light: qx.locale.Manager.tr('Light'),
+            system: qx.locale.Manager.tr('Like the device')
+          }
+        },
+        // is only changed by updates
+        hidden: ['version']
+      },
       'cv-backend': {
         general: ['type', 'name', 'uri', 'username', 'password', 'default'],
         labels: {
@@ -230,7 +249,7 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
      */
     isMeta(node) {
       const element = node && (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement);
-      return !!element && !!element.closest('cv-meta');
+      return !!element && (element === element.ownerDocument.documentElement || !!element.closest('cv-meta'));
     },
 
     /**
@@ -247,7 +266,7 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
     /**
      * @param doc {XMLDocument} config
      * @param names {String[]?} names of the elements, default is all
-     * @return {Element[]} all settings of this config
+     * @return {Element[]} all settings of this config, without the root element
      */
     getAll(doc, names) {
       return Array.from(doc.querySelectorAll(':root > cv-meta > *')).filter(node =>
@@ -261,7 +280,7 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
      * @return {Boolean} true if another one can be added
      */
     canAdd(doc, name) {
-      return this.isSupported(name) && !(this.DEFINITIONS[name].single && this.getAll(doc, [name]).length > 0);
+      return this.isSupported(name) && name !== 'config' && !(this.DEFINITIONS[name].single && this.getAll(doc, [name]).length > 0);
     },
 
     /**
@@ -472,6 +491,9 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
     getFields(element) {
       const { ElementFields } = cv.ui.manager.editor.visual;
       element.load();
+      if (element.getName() === 'config') {
+        return this.__getAttributes(element);
+      }
       const children = element
         .getChildren()
         .toArray()
@@ -537,9 +559,10 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
     __getAttributes(element) {
       const { ElementFields } = cv.ui.manager.editor.visual;
       const node = element.getNode();
-      const { general, labels, options } = this.DEFINITIONS[element.getName()];
+      const { general, labels, options, hidden = [] } = this.DEFINITIONS[element.getName()];
       const names = (general || []).filter(name => this.__isGeneral(node, name));
-      return ElementFields.getAttributeFields(element, names, labels).map(field => {
+      const fields = ElementFields.getAttributeFields(element, names, labels).filter(({ name }) => !hidden.includes(name));
+      return fields.map(field => {
         const { name } = field;
         // translations are not available here, and icons have other names than in the widgets
         Object.assign(field, { type: 'attribute', translated: false, value: element.getAttribute(name) || '' });

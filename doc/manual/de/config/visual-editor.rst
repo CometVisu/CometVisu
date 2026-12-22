@@ -167,7 +167,7 @@ Visu-Einstellungen
 ------------------
 
 „Visu-Einstellungen“ in der Werkzeugleiste zeigt alles, was nicht zu einem einzelnen Widget gehört und in der
-Konfigurationsdatei im Abschnitt ``cv-meta`` steht. Ein Klick auf einen Eintrag öffnet seine Einstellungen, der Pfeil
+Konfigurationsdatei im Abschnitt ``cv-meta`` oder am Element ``config`` steht. Ein Klick auf einen Eintrag öffnet seine Einstellungen, der Pfeil
 neben dem Titel führt zurück zur Liste.
 
 .. figure:: _static/visual-editor-settings.webp
@@ -185,6 +185,9 @@ Mappings
 
 Stylings
     Ändern die Farbe eines Widgets abhängig von seinem Wert, siehe :ref:`tile-element-styling`.
+
+Aussehen
+    Das Farbschema der Visu.
 
 Weitere Einstellungen
     :ref:`Benachrichtigungen <tile-element-state-notification>`, :doc:`Bildschirmschoner und Einbrennschutz
@@ -207,6 +210,30 @@ Unter der Tabelle steht, an wie vielen Stellen der Eintrag benutzt wird. In eine
 den Eigenschaften unter „Erweitert“ ausgewählt. Bekommt ein Backend, ein Mapping oder ein Styling einen anderen Namen,
 wird dieser überall angepasst, wo es benutzt wird. Einträge, die noch benutzt werden, werden erst nach einer Rückfrage
 gelöscht.
+
+Titelzeilen, Popups und Kacheln
+-------------------------------
+
+Auch Elemente, die in anderen Elementen stecken, werden in der Vorschau ausgewählt und bearbeitet:
+
+Titelzeile einer Gruppe
+    Buttons und Werte in der Titelzeile (``summary``) werden direkt angeklickt, ein Klick daneben wählt die Gruppe aus.
+    Hat die Gruppe noch keine Elemente in der Titelzeile, wird das erste mit „Hinzufügen“ → „Wert in der Titelzeile“
+    ergänzt.
+
+Popup
+    Ein Popup wird geöffnet, indem das ausgewählte Widget angeklickt wird. „Popup bearbeiten“ über dem Popup macht seinen
+    Inhalt bearbeitbar. Alternativ wird das Popup in den Eigenschaften des Widgets mit dem Stift ausgewählt. Solange es
+    bearbeitet wird, bleibt es geöffnet, und neue Elemente werden darin eingefügt. Ein Klick neben das Popup schließt es.
+
+Eigene Widgets und Kacheln
+    In einem ``cv-widget`` wählt der erste Klick das ganze Widget aus, ein zweiter Klick das angeklickte Element darin,
+    z.B. einen Button oder einen Text.
+
+Elemente, die in der Vorschau nicht einzeln zu sehen sind, z.B. die Datenreihen eines Diagramms oder die Einträge einer
+Liste, stehen in den Eigenschaften des Elements, zu dem sie gehören, und werden dort mit dem Stift geöffnet. „Element
+hinzufügen“ ergänzt weitere. Der Pfeil neben dem Titel oder :kbd:`Esc` in der Vorschau führt zum umgebenden Element
+zurück.
 
 Kopfzeile, Fußzeile und Menü
 ----------------------------
@@ -265,6 +292,8 @@ Einschränkungen
 * Es wird nur die Tile-Struktur unterstützt.
 * Eigene Widgets aus ``cv-meta`` und Custom-Tiles werden angezeigt, verschoben, kopiert und gelöscht, ihr Inhalt wird
   jedoch über „Bearbeiten“ als XML geändert.
+* Die Reihenfolge von Elementen, die in der Vorschau nicht einzeln zu sehen sind, wird im Quelltext des umgebenden
+  Elements geändert.
 * Übersetzungen (``cv-translations``) werden in den Visu-Einstellungen nicht angezeigt.
 * Wird die ID einer Seite geändert, müssen Verweise auf diese Seite selbst angepasst werden.
 * Neue Elemente werden auf Touch-Geräten angetippt, Ziehen aus der Liste der Vorlagen ist dort nicht möglich.

@@ -81,7 +81,12 @@ describe('testing the templates of the visual editor', () => {
       footer: schema.getElementNode('config'),
       nav: find('header'),
       'cv-breadcrumbs': find('header'),
-      'cv-menu-item': find('header nav cv-menu')
+      'cv-menu-item': find('header nav cv-menu'),
+      summary: find('main cv-page cv-group'),
+      'cv-button': find('main cv-page cv-popup'),
+      'cv-value': find('main cv-page cv-popup'),
+      'cv-slider': find('main cv-page cv-popup'),
+      'cv-image': find('main cv-page cv-popup')
     };
     const transforms = cv.ui.manager.editor.data.Provider.get('cv-address@transform').data.map(({ value }) => value);
 

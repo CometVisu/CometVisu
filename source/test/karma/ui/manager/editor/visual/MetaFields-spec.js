@@ -112,7 +112,7 @@ describe('testing the settings of the visu in the visual editor', () => {
     editor.showSettings();
 
     expect(panel.isSettings()).toBeTrue();
-    expect(titles()).toEqual(['main (knxd)', 'broker (mqtt)', 'light', 'color']);
+    expect(titles()).toEqual(['main (knxd)', 'broker (mqtt)', 'light', 'color', 'Look of the visu']);
     expect(panel.getChildControl('back').getVisibility()).toBe('excluded');
     expect(panel.getChildControl('tabs').getChildControl('bar').getVisibility()).toBe('excluded');
 
@@ -127,11 +127,31 @@ describe('testing the settings of the visu in the visual editor', () => {
     expect(panel.isSettings()).toBeFalse();
   });
 
+  it('should edit the look of the visu', async () => {
+    await open(ALL);
+    panel.fireDataEvent('openSetting', root());
+    panel.setAdvanced(true);
+
+    expect(panel.getInput('@theme')).toBeDefined();
+    expect(panel.getInput('@version')).toBeUndefined();
+    expect(panel.getChildControl('tabs').getChildControl('bar').getVisibility()).toBe('excluded');
+    expect(editor._isActionEnabled('delete')).toBeFalse();
+    expect(editor._isActionEnabled('duplicate')).toBeFalse();
+    panel._commit('@theme', 'light');
+
+    expect(root().getAttribute('theme')).toBe('light');
+    expect(editor._reloadPreview).toHaveBeenCalled();
+    editor.handleAction('undo');
+
+    expect(root().hasAttribute('theme')).toBeFalse();
+    expect(editor.getSelected().getName()).toBe('config');
+  });
+
   it('should create the section for the settings when it does not exist', async () => {
     await open('<!-- a comment -->');
     editor.showSettings();
 
-    expect(titles()).toEqual([]);
+    expect(titles()).toEqual(['Look of the visu']);
 
     add('cv-backend');
 
@@ -148,12 +168,12 @@ describe('testing the settings of the visu in the visual editor', () => {
 
     editor.handleAction('redo');
 
-    expect(titles()).toEqual(['main (knxd)']);
+    expect(titles()).toEqual(['main (knxd)', 'Look of the visu']);
   });
 
   it('should add every type of setting', async () => {
     await open(ALL);
-    for (const name of Object.keys(MetaFields.DEFINITIONS)) {
+    for (const name of Object.keys(MetaFields.DEFINITIONS).filter(name => name !== 'config')) {
       const count = MetaFields.getAll(root().ownerDocument, [name]).length;
       add(name);
 
@@ -177,7 +197,7 @@ describe('testing the settings of the visu in the visual editor', () => {
   it('should explain every type of setting and its fields', async () => {
     const { ElementFields } = cv.ui.manager.editor.visual;
     await open(ALL);
-    for (const name of Object.keys(MetaFields.DEFINITIONS)) {
+    for (const name of Object.keys(MetaFields.DEFINITIONS).filter(name => name !== 'config')) {
       add(name);
       openSetting(name);
       const element = editor.getSelected();
@@ -496,7 +516,7 @@ describe('testing the settings of the visu in the visual editor', () => {
     expect(query('cv-mapping')).toBeNull();
     // the list is shown again
     expect(editor.getSelected()).toBeNull();
-    expect(titles()).toEqual(['main (knxd)', 'broker (mqtt)', 'color']);
+    expect(titles()).toEqual(['main (knxd)', 'broker (mqtt)', 'color', 'Look of the visu']);
 
     query('#a').removeAttribute('styling');
     panel.fireDataEvent('deleteSetting', query('cv-styling'));

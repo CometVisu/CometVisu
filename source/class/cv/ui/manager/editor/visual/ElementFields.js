@@ -390,7 +390,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       element.load();
       const fields = [];
       const isContainer = cv.ui.manager.editor.visual.SourceMap.isContainer(element.getNode());
-      const isComposed = cv.ui.manager.editor.visual.SourceMap.isComposed(element.getNode());
+      const isPair = cv.ui.manager.editor.visual.SourceMap.isPair(element.getNode());
       const children = element
         .getChildren()
         .toArray()
@@ -406,25 +406,36 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         fields.push(...this.getAddressFields(element, children, handled));
       }
       fields.push(...this.getAttributeFields(element, this.ELEMENT_ATTRIBUTES[element.getName()]));
-      if (!isContainer) {
-        // e.g. the content of a popup, or everything inside of a chart
+      if (isContainer) {
+        // everything else can be selected in the preview
+        const hidden = children.filter(child => ['cv-popup', 'summary'].includes(child.getName()));
+        children.filter(child => !hidden.includes(child)).forEach(child => handled.add(child));
+        const addresses = children.filter(child => child.getName() === 'cv-address');
+        if (addresses.length > 0) {
+          fields.push(...this.getAddressFields(element, addresses, new Set()));
+        }
+      }
+      if (children.length > 0) {
+        const { ElementNames } = cv.ui.manager.editor.visual;
+        // e.g. the content of a tile, or everything inside of a chart
         children
           .filter(child => !handled.has(child))
           .forEach((child, index) => {
+            const displayName = child.getDisplayName().replace(/ \*$/, '');
             const field = {
               id: 'element:' + index,
               type: 'element',
-              section: 'advanced',
-              label: child.getName(),
+              // what is in a slot is an addition to a widget, everything else is its actual content
+              section: child.getAttribute('slot') && child.getName() !== 'cv-popup' ? 'advanced' : 'general',
+              label: ElementNames.getTypeName(child.getName()),
               help: this.getDocumentation(child.getSchemaElement()),
-              value: child.getDisplayName().replace(/ \*$/, ''),
+              value: ElementNames.getOwnTitle(child.getNode()) || (displayName === child.getName() ? '' : displayName),
               element,
               child,
               removable: child.isDeletable()
             };
-            if (isComposed && child.getName() !== 'cv-address') {
+            if (isPair && child.getName() !== 'cv-address') {
               // the widgets of a widget pair, they are selected to edit them
-              const { ElementNames } = cv.ui.manager.editor.visual;
               Object.assign(field, {
                 section: 'general',
                 label: ElementNames.getTypeName(child.getName()),
@@ -434,14 +445,6 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
                 value: ElementNames.getOwnTitle(child.getNode()),
                 removable: false,
                 replaceable: true
-              });
-            }
-            if (child.getName() === 'cv-menu-item') {
-              const { ElementNames } = cv.ui.manager.editor.visual;
-              Object.assign(field, {
-                section: 'general',
-                label: ElementNames.getTypeName(child.getName()),
-                value: ElementNames.getOwnTitle(child.getNode())
               });
             }
             fields.push(field);
@@ -467,14 +470,32 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         // the first one already has a field
         return hasAddress && element.isEditable() && this.isAddable(container, 'cv-address') ? [null] : [];
       }
-      if (
-        cv.ui.manager.editor.visual.SourceMap.isContainer(element.getNode()) ||
-        !element.isEditable() ||
-        !this.isAddable(element, 'cv-address')
-      ) {
+      if (!element.isEditable() || !this.isAddable(element, 'cv-address')) {
         return [];
       }
+      if (cv.ui.manager.editor.visual.SourceMap.isContainer(element.getNode())) {
+        return [null];
+      }
       return this.__getSlots(element, 'cv-address');
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {String[]} names of the elements that can be added to it, without those that already have a field and those
+     *   that are added in the preview
+     */
+    getAddableElements(element) {
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      const node = element.getNode();
+      if (this.__isMeta(element) || !element.isEditable() || SourceMap.isContainer(node) || SourceMap.isPair(node)) {
+        return [];
+      }
+      const hasField = name =>
+        name === 'cv-address' ||
+        ([...this.TEXT_ELEMENTS, 'cv-icon'].includes(name) && this.__getSlots(element, name).length > 0);
+      return element
+        .getAddableChildren()
+        .filter(name => !/^[#*]/.test(name) && !hasField(name) && this.isAddable(element, name));
     },
 
     /**
@@ -647,6 +668,13 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       const defaults = this.ADDRESS_DEFAULTS[slot];
       if (defaults) {
         return defaults;
+      }
+      if (element.getName() === 'cv-group') {
+        // shown in the title bar
+        return { mode: 'read', target: 'summary' };
+      }
+      if (element.getName() === 'cv-popup') {
+        return { mode: 'read', target: 'open' };
       }
       return this.READ_ONLY_WIDGETS.includes(element.getName()) ? { mode: 'read' } : {};
     },

@@ -25,7 +25,7 @@
  *
  * Only pages, groups and the widgets they contain are marked, but not the content of the widgets. The same applies to
  * the areas around the pages (header, footer and sidebars) and the navigation in them. Widgets that
- * consist of other widgets (e.g. a widget pair) also have their widgets marked.
+ * consist of other elements (e.g. a widget pair or a cv-widget) also have those marked, and all popups with their content.
  *
  * @since 0.13.0
  */
@@ -56,12 +56,17 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
     /**
      * Elements whose children can be edited
      */
-    CONTAINERS: ['cv-page', 'cv-group'],
+    CONTAINERS: ['cv-page', 'cv-group', 'cv-popup'],
 
     /**
-     * Widgets that consist of other widgets, which can be edited one by one
+     * Elements that consist of others, which can be edited one by one
      */
-    COMPOSED: ['cv-widget-pair'],
+    COMPOSED: ['cv-widget-pair', 'cv-widget', 'cv-tile', 'cv-row'],
+
+    /**
+     * Their content is only a template or anything else that is not known here
+     */
+    UNKNOWN_CONTENT: 'template, custom, cv-meta',
 
     /**
      * @param node {Element} element from the config or the rendered document
@@ -94,15 +99,56 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
      * @return {Boolean} true for pages, groups and the areas around the pages, new elements can be added to them
      */
     isContainer(node) {
-      return this.CONTAINERS.includes(node.nodeName.toLowerCase()) || this.isArea(node) || this.isNavigation(node);
+      return this.CONTAINERS.includes(node.nodeName.toLowerCase()) || this.isArea(node) || this.isNavigation(node) || this.isSummary(node);
     },
 
     /**
      * @param node {Element} element from the config or the rendered document
-     * @return {Boolean} true for widgets that consist of other widgets
+     * @return {Boolean} true for the title bar of a group
+     */
+    isSummary(node) {
+      return this.__isChildOf(node, ['summary'], 'cv-group');
+    },
+
+    /**
+     * @param node {Element} element from the config or the rendered document
+     * @return {Boolean} true if it always consists of exactly two widgets
+     */
+    isPair(node) {
+      return node.nodeName.toLowerCase() === 'cv-widget-pair';
+    },
+
+    __isChildOf(node, names, parentName) {
+      return (
+        names.includes(node.nodeName.toLowerCase()) &&
+        !!node.parentNode &&
+        node.parentNode.nodeName.toLowerCase() === parentName
+      );
+    },
+
+    /**
+     * @param node {Element} element from the config
+     * @return {Boolean} true if it can be selected in the preview
+     */
+    isEditable(node) {
+      const parent = node.parentNode;
+      if (!parent || parent.nodeType !== Node.ELEMENT_NODE || parent.closest(this.UNKNOWN_CONTENT)) {
+        return false;
+      }
+      return (
+        this.isArea(node) || parent.nodeName === 'main' || node.nodeName === 'cv-popup' || this.hasEditableChildren(parent)
+      );
+    },
+
+    /**
+     * @param node {Element} element from the config or the rendered document
+     * @return {Boolean} true for widgets, and parts of them, that consist of other elements
      */
     isComposed(node) {
-      return this.COMPOSED.includes(node.nodeName.toLowerCase());
+      return (
+        this.COMPOSED.includes(node.nodeName.toLowerCase()) ||
+        this.__isChildOf(node, ['header', 'footer'], 'cv-widget')
+      );
     },
 
     /**
@@ -179,6 +225,8 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
       copy.setAttribute(SourceMap.ATTRIBUTE, this.getId(node));
       if (SourceMap.hasEditableChildren(node)) {
         this.__markChildren(node, copy);
+      } else {
+        this.__markPopups(node, copy);
       }
       return copy;
     },
@@ -190,6 +238,20 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
         targets[i].setAttribute(SourceMap.ATTRIBUTE, this.getId(child));
         if (SourceMap.hasEditableChildren(child)) {
           this.__markChildren(child, targets[i]);
+        } else {
+          this.__markPopups(child, targets[i]);
+        }
+      });
+    },
+
+    // popups can be anywhere inside of a widget
+    __markPopups(source, target) {
+      const { ATTRIBUTE, UNKNOWN_CONTENT } = cv.ui.manager.editor.visual.SourceMap;
+      const targets = target.querySelectorAll('cv-popup');
+      source.querySelectorAll('cv-popup').forEach((popup, i) => {
+        if (!popup.closest(UNKNOWN_CONTENT)) {
+          targets[i].setAttribute(ATTRIBUTE, this.getId(popup));
+          this.__markChildren(popup, targets[i]);
         }
       });
     }

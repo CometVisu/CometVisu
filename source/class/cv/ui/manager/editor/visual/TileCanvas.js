@@ -40,6 +40,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     this.setNativeContextMenu(true);
     this.__toggled = new Map();
     this.__sentBy = new WeakMap();
+    this._editedPopups = [];
     this.addListener('load', this._onFrameLoad, this);
   },
 
@@ -177,11 +178,14 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     // components that send values
     CONTROLS: 'cv-button, cv-slider, cv-spinner, cv-select, cv-color',
 
-    // areas and menus without content would not be visible
+    // areas and menus without content and values that have not been received would not be visible
     DOCUMENT_STYLE: `
       :is(body > header, body > footer, main > aside, :is(body > header, body > footer, main > aside) > nav):not(:has(> *)) {
         min-height: 40px; outline: 1px dashed #888; outline-offset: -4px;
       }
+      cv-popup[data-cv-src]:not(:has(> [data-cv-src])) { min-height: 160px; }
+      cv-value[data-cv-src] { min-width: 16px; min-height: 16px; }
+      cv-value[data-cv-src] label.value:empty::before { content: '–'; }
     `,
 
     // the entries of a menu with the pages of the visu, those without a link only open their sub menu
@@ -204,6 +208,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         max-width: calc(100% - 16px); overflow-wrap: anywhere; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
       .sent.live { background: #ff9800; }
       .sent b { display: block; }
+      .edit-popup { padding: 6px 12px; pointer-events: auto; cursor: pointer; border-radius: 4px; background: #4ea1ff;
+        color: #000; font: 14px sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
       .handle { width: 32px; height: 32px; pointer-events: auto; cursor: nwse-resize; touch-action: none; }
       .handle::after { content: ''; position: absolute; left: 9px; top: 9px; width: 14px; height: 14px; box-sizing: border-box;
         border-radius: 50%; background: #4ea1ff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
@@ -262,11 +268,15 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     __readyTimer: null,
     __paintRequested: false,
     __resizeObserver: null,
+    // the popup with the button to edit it
+    __observedPopup: null,
     __styleObserver: null,
     // the widget that can be operated, map with the keys element, observer, inert and tested
     _operation: null,
     __operationTimer: null,
     _pressed: false,
+    // popups that are open because they or something in them is selected, the innermost one is the last
+    _editedPopups: null,
     // the last values that have been sent, map with the keys time, live, connected and values
     _sent: null,
     // address elements => how their last value has been sent
@@ -289,6 +299,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         }
       }
       this.__resizeObserver = null;
+      this.__observedPopup = null;
       this.__styleObserver = null;
     },
 
@@ -300,6 +311,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this._cancelDrag();
       this._stopOperation();
       this._disconnectObservers();
+      this._editedPopups = [];
       this._layer = null;
       this._boxes = null;
       this._hovered = null;
@@ -335,8 +347,64 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      */
     setSelected(node) {
       this._selected = node;
+      this._updateEditedPopups();
       this._updateOperation();
       this._schedulePaint();
+    },
+
+    /**
+     * Show the popups that contain the selected element, all others are closed
+     */
+    _updateEditedPopups() {
+      if (!this._layer) {
+        return;
+      }
+      const popups = [];
+      for (let node = this._selected; node && node.nodeType === Node.ELEMENT_NODE; node = node.parentNode) {
+        const element = node.nodeName === 'cv-popup' && this._findRendered(node);
+        if (element) {
+          popups.unshift(element);
+        }
+      }
+      const isSame = popups.length === this._editedPopups.length && popups.every((popup, i) => popup === this._editedPopups[i]);
+      if (isSame && popups.every(popup => popup.hasAttribute('open'))) {
+        return;
+      }
+      if (popups.length > 0) {
+        // it might be the popup that has been opened by the user
+        this._stopOperation();
+      }
+      this._closeEditedPopups();
+      const getInstance = popup => (typeof popup.getInstance === 'function' ? popup.getInstance() : null);
+      for (const popup of popups) {
+        const instance = getInstance(popup);
+        if (instance) {
+          instance.open();
+          if (instance._autoCloseTimer) {
+            instance._autoCloseTimer.stop();
+          }
+        } else {
+          popup.setAttribute('open', '');
+        }
+      }
+      this._editedPopups = popups;
+      // the size changes when the content has been rendered
+      popups.forEach(popup => this.__resizeObserver.observe(popup));
+    },
+
+    _closeEditedPopups() {
+      const popups = this._editedPopups;
+      this._editedPopups = [];
+      popups.forEach(popup => this.__resizeObserver && this.__resizeObserver.unobserve(popup));
+      // modal popups return to the element they belong to
+      popups.reverse().forEach(popup => popup.dispatchEvent(new (this.getWindow().CustomEvent)('close')));
+    },
+
+    /**
+     * @return {HTMLElement|null} the popup that is edited
+     */
+    _getEditedPopup() {
+      return this._editedPopups[this._editedPopups.length - 1] || null;
     },
 
     /**
@@ -416,6 +484,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this._updateEmptyState(oldParent);
       this._updateEmptyState(parent);
       this._hovered = null;
+      this._updateEditedPopups();
       this._updateOperation();
       this._schedulePaint();
       return true;
@@ -431,10 +500,15 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       if (!element) {
         return false;
       }
+      if (this._editedPopups.some(popup => !popup.contains(element))) {
+        // a modal popup of this element would stay where it is
+        this._closeEditedPopups();
+      }
       const newElement = this._render(node);
       element.replaceWith(newElement);
       this._afterRender(node, newElement);
       this._hovered = null;
+      this._updateEditedPopups();
       this._updateOperation();
       this._schedulePaint();
       return true;
@@ -611,20 +685,26 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       style.textContent = cv.ui.manager.editor.visual.TileCanvas.LAYER_STYLE;
       root.append(style, catcher);
       this._boxes = {};
-      for (const name of ['hover', 'selection', 'indicator', 'hint', 'size', 'handle', 'move', 'sent']) {
+      for (const name of ['hover', 'selection', 'indicator', 'hint', 'size', 'handle', 'move', 'edit-popup', 'sent']) {
         const box = doc.createElement('div');
         box.className = 'box ' + name;
         root.appendChild(box);
         this._boxes[name] = box;
       }
       this._boxes.sent.setAttribute('role', 'status');
+      this._boxes['edit-popup'].textContent = this.tr('Edit the popup').toString();
+      this._editedPopups = [];
       this._boxes.catcher = catcher;
       this._layer = layer;
       this._pressed = false;
 
       layer.addEventListener('pointerdown', ev => this._onPointerDown(ev));
       layer.addEventListener('pointermove', ev => this._onPointerMove(ev));
-      layer.addEventListener('pointerup', ev => this._onPointerUp(ev));
+      layer.addEventListener('pointerup', ev => {
+        // modal popups are closed when the button is released anywhere else in the document
+        ev.stopPropagation();
+        this._onPointerUp(ev);
+      });
       layer.addEventListener('pointercancel', () => {
         this._pressed = false;
         this._cancelDrag();
@@ -728,6 +808,26 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
+     * @param x {Number}
+     * @param y {Number}
+     * @return {HTMLElement|null} the element that contains everything that can be edited at this position: the popup that
+     *   is edited, one of the areas, a widget that is not on a page, or the current page
+     */
+    _getRootAt(x, y) {
+      const popup = this._getEditedPopup();
+      if (popup) {
+        return this._contains(popup, x, y) ? popup : null;
+      }
+      const main = this.getDocument().querySelector('main');
+      const loose = main
+        ? this._getEditableChildren(main).filter(child => child.localName !== 'aside')
+        : [];
+      return (
+        this._getAreaAt(x, y) || loose.find(child => this._contains(child, x, y)) || this._getActivePage()
+      );
+    },
+
+    /**
      * @param element {HTMLElement}
      * @return {Boolean} true if it might be smaller than its content, e.g. a menu that floats above the page
      */
@@ -783,7 +883,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _getEditableChildren(container) {
       const { SourceMap } = cv.ui.manager.editor.visual;
       return Array.from(container.children).filter(child => {
-        if (!child.hasAttribute(SourceMap.ATTRIBUTE) || child.localName === 'cv-page') {
+        if (!child.hasAttribute(SourceMap.ATTRIBUTE) || ['cv-page', 'cv-popup'].includes(child.localName)) {
           return false;
         }
         const rect = child.getBoundingClientRect();
@@ -816,15 +916,17 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      * @return {HTMLElement|null}
      */
     _hitTest(x, y) {
-      let found = this._getAreaAt(x, y) || this._getActivePage();
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      let found = this._getRootAt(x, y);
       let next = found;
       while (next) {
         found = next;
-        next = this._isOpenContainer(found)
-          ? this._getEditableChildren(found).find(child => this._isHit(child, x, y))
-          : null;
+        const children = SourceMap.hasEditableChildren(found) ? this._getEditableChildren(found) : [];
+        const isOpen = this._isOpenContainer(found);
+        next = children.find(child => (isOpen || SourceMap.isSummary(child)) && this._isHit(child, x, y));
       }
-      return found;
+      // the title bar stands for its group, only what is in it can be selected
+      return found && SourceMap.isSummary(found) ? found.parentElement : found;
     },
 
     /**
@@ -843,14 +945,18 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         const page = entry && this._getNode(entry);
         return page && (keepPage || page !== this._selected) ? entry : element;
       }
-      const parent = element && element.parentElement;
-      if (parent && cv.ui.manager.editor.visual.SourceMap.isComposed(parent)) {
-        const selected = this._findRendered(this._selected);
-        if (!selected || !parent.contains(selected)) {
-          return parent;
-        }
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      let outer = element;
+      while (
+        outer &&
+        outer.parentElement &&
+        SourceMap.isComposed(outer.parentElement) &&
+        outer.parentElement.hasAttribute(SourceMap.ATTRIBUTE)
+      ) {
+        outer = outer.parentElement;
       }
-      return element;
+      const selected = this._findRendered(this._selected);
+      return selected && outer && outer.contains(selected) ? element : outer;
     },
 
     /**
@@ -862,9 +968,15 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      */
     _findDropTarget(x, y, dragged) {
       const edge = cv.ui.manager.editor.visual.TileCanvas.GROUP_EDGE;
-      let container = this._getAreaAt(x, y) || this._getActivePage();
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      let container = this._getRootAt(x, y);
+      if (container && !SourceMap.hasEditableChildren(container)) {
+        return this._getSide(container.parentElement, container, x, y);
+      }
       while (container) {
-        const children = this._getEditableChildren(container);
+        const children = this._getEditableChildren(container).filter(
+          child => !SourceMap.isSummary(child) || this._isAllowedInSummary(child, dragged)
+        );
         const child = children.find(child => this._isHit(child, x, y));
         if (child && child === dragged) {
           return null;
@@ -874,7 +986,15 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         }
         const rect = child.getBoundingClientRect();
         // the widgets of a widget pair can only change their places with each other
-        const isComposed = cv.ui.manager.editor.visual.SourceMap.isComposed(child);
+        const isComposed = SourceMap.isComposed(child);
+        if (SourceMap.isSummary(child)) {
+          container = child;
+          continue;
+        }
+        if (this._isClosedWithSummary(child, x, y, dragged)) {
+          container = child;
+          continue;
+        }
         if (!this._isOpenContainer(child) || (isComposed && !(dragged && child.contains(dragged)))) {
           return this._getSide(container, child, x, y);
         }
@@ -890,6 +1010,30 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         container = child;
       }
       return null;
+    },
+
+    /**
+     * Only small elements like buttons fit in the title bar of a group, everything else is dropped in the group
+     * @param summary {HTMLElement}
+     * @param dragged {HTMLElement|null}
+     * @return {Boolean}
+     */
+    _isAllowedInSummary(summary, dragged) {
+      if (dragged && summary.contains(dragged)) {
+        return true;
+      }
+      const validator = this.getDropValidator();
+      return !!validator && !!this._drag && validator(this._drag.node, this._getNode(summary), 'inside');
+    },
+
+    _isClosedWithSummary(group, x, y, dragged) {
+      if (group.localName !== 'cv-group' || group.hasAttribute('open')) {
+        return false;
+      }
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      return this._getEditableChildren(group).some(
+        child => SourceMap.isSummary(child) && this._contains(child, x, y) && this._isAllowedInSummary(child, dragged)
+      );
     },
 
     _findNearest(container, children, x, y) {
@@ -942,9 +1086,19 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       if (ev.button !== 0) {
         return;
       }
+      if (ev.composedPath()[0] === this._boxes['edit-popup']) {
+        this._select(this._getNode(this._getMarkedPopup()));
+        return;
+      }
       if (this._operation && this._getPopups().length > 0) {
         // a click next to a popup closes it
         this._closePopups();
+        return;
+      }
+      const editedPopup = this._getEditedPopup();
+      const isControl = [this._boxes.handle, this._boxes.move].includes(ev.composedPath()[0]);
+      if (editedPopup && !isControl && !this._contains(editedPopup, ev.clientX, ev.clientY)) {
+        this._select(this._getOwner(this._getNode(editedPopup)));
         return;
       }
       this._pressed = true;
@@ -969,6 +1123,25 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       if (node && (!validator || validator(node))) {
         this._drag = { node, element, startX: ev.clientX, startY: ev.clientY, active: false, target: null };
       }
+    },
+
+    _select(node) {
+      this.setSelected(node);
+      this.fireDataEvent('select', node);
+    },
+
+    /**
+     * @param node {Element} config element
+     * @return {Element|null} the element around it that can be selected
+     */
+    _getOwner(node) {
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      for (let parent = node.parentNode; parent && parent.nodeType === Node.ELEMENT_NODE; parent = parent.parentNode) {
+        if (SourceMap.isEditable(parent)) {
+          return parent;
+        }
+      }
+      return null;
     },
 
     _onPointerMove(ev) {
@@ -1233,7 +1406,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       const rect = main.getBoundingClientRect();
       const step = drag.outside || this._getAreaAt(drag.x, drag.y) ? 0 : drag.y < rect.top + edge ? -8 : drag.y > rect.bottom - edge ? 8 : 0;
       if (step) {
-        this._scroll(this._getActivePage(), 0, step);
+        this._scroll(this._getEditedPopup() || this._getActivePage(), 0, step);
         this._updateDropTarget();
       }
       this.getWindow().requestAnimationFrame(() => {
@@ -1302,9 +1475,9 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         } else {
           // from a widget in a widget pair to the pair
           const parent = this._selected && this._selected.parentNode;
-          const node = parent && cv.ui.manager.editor.visual.SourceMap.isComposed(parent) ? parent : null;
-          this.setSelected(node);
-          this.fireDataEvent('select', node);
+          const isPart = parent && cv.ui.manager.editor.visual.SourceMap.isComposed(parent);
+          // the content of a popup leads to the popup and from there to its widget
+          this._select(isPart || this._getEditedPopup() ? this._getOwner(this._selected) : null);
         }
         return;
       }
@@ -1432,8 +1605,18 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _getPopups() {
       const { element } = this._operation;
       return Array.from(this.getDocument().querySelectorAll('cv-popup[open]')).filter(
-        popup => element.contains(popup) || popup.parentElement === popup.ownerDocument.body
+        popup =>
+          !this._editedPopups.includes(popup) &&
+          (element.contains(popup) || popup.parentElement === popup.ownerDocument.body)
       );
+    },
+
+    /**
+     * @return {HTMLElement|null} popup that has been opened by the operated widget and is part of the config
+     */
+    _getMarkedPopup() {
+      const { ATTRIBUTE } = cv.ui.manager.editor.visual.SourceMap;
+      return (this._operation && this._getPopups().reverse().find(popup => popup.hasAttribute(ATTRIBUTE))) || null;
     },
 
     _closePopups() {
@@ -1629,6 +1812,26 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _paintOperation(popups) {
       const { catcher, move, sent } = this._boxes;
       const operation = this._operation;
+      const editPopup = this._boxes['edit-popup'];
+      const marked = popups.length > 0 ? this._getMarkedPopup() : null;
+      if (marked !== this.__observedPopup) {
+        // the size changes when the content has been rendered
+        if (this.__observedPopup && !this._editedPopups.includes(this.__observedPopup)) {
+          this.__resizeObserver.unobserve(this.__observedPopup);
+        }
+        if (marked) {
+          this.__resizeObserver.observe(marked);
+        }
+        this.__observedPopup = marked;
+      }
+      if (marked) {
+        const { left, top } = marked.getBoundingClientRect();
+        editPopup.style.display = 'block';
+        editPopup.style.left = Math.max(left, 0) + 'px';
+        editPopup.style.top = Math.max(top - editPopup.offsetHeight - 6, 0) + 'px';
+      } else {
+        editPopup.style.display = 'none';
+      }
       if (!operation) {
         catcher.style.clipPath = '';
         move.style.display = 'none';
@@ -1769,6 +1972,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     this._cancelDrag();
     this._stopOperation();
     this._disconnectObservers();
+    this._editedPopups = null;
     this._layer = null;
     this._boxes = null;
     this._sent = null;

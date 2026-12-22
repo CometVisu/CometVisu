@@ -502,6 +502,9 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
         }
       }
       addable = this._filterCreatable(addable);
+      if (elementName) {
+        addable = addable.filter(name => name === elementName);
+      }
       if (addable.length > 0) {
         this._editing = true;
         let typeChooserForm;

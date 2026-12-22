@@ -84,6 +84,12 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /** The user wants to see the list of the settings again */
     showSettings: 'qx.event.type.Event',
 
+    /** The user wants to edit the element that contains the current one */
+    showParent: 'qx.event.type.Event',
+
+    /** The user wants to add an element to the current one, data is its name */
+    addChild: 'qx.event.type.Data',
+
     /** A file that is used by the config has another content now */
     reloadPreview: 'qx.event.type.Event',
 
@@ -262,9 +268,30 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         // the list has no XML
         this.setMode('form');
       }
-      this.getChildControl('tabs').getChildControl('bar').setVisibility(isList ? 'excluded' : 'visible');
-      this.getChildControl('back').setVisibility(this.isSettings() && !isList ? 'visible' : 'excluded');
+      const element = this.getElement();
+      const isRoot = !!element && !element.getParent();
+      if (isRoot && this.getMode() === 'source') {
+        // the whole file is edited in the text editor
+        this.setMode('form');
+      }
+      this.getChildControl('tabs').getChildControl('bar').setVisibility(isList || isRoot ? 'excluded' : 'visible');
+      const parent = this._getParent();
+      this.getChildControl('back').set({
+        visibility: (this.isSettings() && !isList) || parent ? 'visible' : 'excluded',
+        toolTipText: parent
+          ? cv.ui.manager.editor.visual.ElementNames.getTitle(parent.getNode())
+          : this.tr('All settings of the visu')
+      });
       this.refresh();
+    },
+
+    /**
+     * @return {cv.ui.manager.model.XmlElement|null} the element that contains the current one, if it can also be edited
+     */
+    _getParent() {
+      const element = this.getElement();
+      const parent = element && !this.isSettings() && element.getName() !== 'cv-page' ? element.getParent() : null;
+      return parent && !['config', 'main'].includes(parent.getName()) ? parent : null;
     },
 
     _isSettingsList() {
@@ -282,6 +309,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const element = this.getElement();
       const fields = element ? ElementFields.getFields(element) : [];
       const addable = element ? ElementFields.getAddableAddresses(element) : [];
+      const children = element ? ElementFields.getAddableElements(element) : [];
       const settings = this._isSettingsList() ? this._getSettings() : null;
       // it is not necessary to create everything again if only the values have changed, that would also take the focus
       const signature = JSON.stringify([
@@ -291,6 +319,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         this.isAdvanced(),
         fields.map(field => [field.id, field.label, field.section]),
         addable,
+        children,
         settings && settings.map(({ id, title, usage }) => [id, title, usage])
       ]);
       this.__updating = true;
@@ -301,7 +330,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           title = cv.ui.manager.editor.visual.ElementNames.getTypeName(element.getName());
         }
         this.getChildControl('title').setValue(title);
-        this._rebuild(element, fields, addable, settings);
+        this._rebuild(element, fields, addable, settings, children);
       }
       for (const field of fields) {
         const input = this.__inputs.get(field.id);
@@ -586,7 +615,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     ***********************************************
     */
 
-    _rebuild(element, fields, addable, settings) {
+    _rebuild(element, fields, addable, settings, children = []) {
       const form = this.getChildControl('form');
       this.__inputs.clear();
       this._destroyPopups();
@@ -606,6 +635,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         form.add(explanation);
       }
       const editable = element.isEditable();
+      const addresses = fields.filter(field => field.section === 'addresses');
       const add = field => {
         const input = this._createInput(field, editable);
         input.field = field;
@@ -613,8 +643,12 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         form.add(input.widget);
       };
       fields.filter(field => field.section === 'general').forEach(add);
+      // widgets work without additional elements
+      const isWidget = addable.some(slot => slot) || addresses.some(({ slot }) => slot);
+      if (children.length > 0 && !isWidget) {
+        form.add(this._createAddChildButton(children));
+      }
 
-      const addresses = fields.filter(field => field.section === 'addresses');
       if (addresses.length > 0 || addable.length > 0) {
         form.add(this._createTitle(this.tr('Addresses')));
         addresses.forEach(add);
@@ -623,8 +657,15 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         }
       }
 
+      if (fields.length === 0 && addable.length === 0 && children.length === 0) {
+        // e.g. the entries of a list can have any attribute
+        const hint = new qx.ui.basic.Label(this.tr('This element has no settings here. It can be edited in the source code.'));
+        hint.set({ rich: true });
+        form.add(hint);
+      }
+
       const advanced = fields.filter(field => field.section === 'advanced');
-      if (advanced.length > 0) {
+      if (advanced.length > 0 || (isWidget && children.length > 0)) {
         const button = new qx.ui.form.Button(
           this.tr('Advanced'),
           cv.theme.dark.Images.getIcon(this.isAdvanced() ? 'drop-up' : 'drop-down', 18)
@@ -634,6 +675,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         form.add(button);
         if (this.isAdvanced()) {
           advanced.forEach(add);
+          if (isWidget && children.length > 0) {
+            form.add(this._createAddChildButton(children));
+          }
         }
       }
     },
@@ -648,7 +692,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       if (!doc) {
         return [];
       }
-      return MetaFields.getAll(doc).map(node => ({
+      return [doc.documentElement, ...MetaFields.getAll(doc)].map(node => ({
         node,
         // the same node is still used after its content has been changed
         id: qx.core.ObjectRegistry.toHashCode(node),
@@ -677,6 +721,10 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           widgets.push(this._createSettingRow(setting, names.length > 1));
         }
 
+        if (!add) {
+          // always exists
+          continue;
+        }
         const icon = cv.theme.dark.Images.getIcon('add', 18);
         let button;
         if (names.length === 1) {
@@ -708,7 +756,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       button.set({ center: false, minWidth: 0 });
       button.addListener('execute', () => this.fireDataEvent('openSetting', node));
       const remove = this._createSmallButton('delete', this.tr('Delete'), () => this.fireDataEvent('deleteSetting', node));
-      remove.setEnabled(this.isEditable());
+      remove.set({ enabled: this.isEditable(), visibility: node.nodeName === 'config' ? 'excluded' : 'visible' });
       row.add(button, { flex: 1 });
       row.add(remove);
       row.setUserData('node', node);
@@ -749,6 +797,25 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       }
       button.setAlignX('left');
       return button;
+    },
+
+    /**
+     * @param names {String[]} names of the elements
+     * @return {qx.ui.form.MenuButton}
+     */
+    _createAddChildButton(names) {
+      const { ElementNames } = cv.ui.manager.editor.visual;
+      const menu = new qx.ui.menu.Menu();
+      this.__popups.push(menu);
+      names
+        .map(name => ({ name, label: ElementNames.getTypeName(name) }))
+        .sort((a, b) => a.label.localeCompare(b.label))
+        .forEach(({ name, label }) => {
+          const button = new qx.ui.menu.Button(label === name ? name : `${label} (${name})`);
+          button.addListener('execute', () => this.fireDataEvent('addChild', name));
+          menu.add(button);
+        });
+      return new qx.ui.form.MenuButton(this.tr('Add element'), cv.theme.dark.Images.getIcon('add', 18), menu);
     },
 
     /**
@@ -1421,7 +1488,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
 
         case 'back':
           control = this._createSmallButton('arrow_back', this.tr('All settings of the visu'), () =>
-            this.fireEvent('showSettings')
+            this.fireEvent(this._getParent() ? 'showParent' : 'showSettings')
           );
           control.set({ marginRight: 8, visibility: 'excluded' });
           break;

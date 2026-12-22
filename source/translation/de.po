@@ -1606,6 +1606,9 @@ msgid "Text"
 msgstr "Text"
 
 #: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "This element has no settings here. It can be edited in the source code."
+msgstr "Dieses Element hat hier keine Einstellungen. Es kann im Quelltext bearbeitet werden."
+
 msgid "Select an element in the preview to edit it."
 msgstr "Ein Element in der Vorschau auswählen, um es zu bearbeiten."
 
@@ -2628,3 +2631,115 @@ msgstr "Große Bildschirme"
 #: cv/ui/manager/editor/visual/ElementFields.js
 msgid "List is empty"
 msgstr "Liste ist leer"
+
+#: cv/ui/manager/editor/visual
+msgid "Value display"
+msgstr "Wertanzeige"
+
+#: cv/ui/manager/editor/visual
+msgid "Selection list"
+msgstr "Auswahlliste"
+
+#: cv/ui/manager/editor/visual
+msgid "Slider"
+msgstr "Schieberegler"
+
+#: cv/ui/manager/editor/visual
+msgid "Number input"
+msgstr "Zahleneingabe"
+
+#: cv/ui/manager/editor/visual
+msgid "Image"
+msgstr "Bild"
+
+#: cv/ui/manager/editor/visual
+msgid "Chart"
+msgstr "Diagramm"
+
+#: cv/ui/manager/editor/visual
+msgid "List"
+msgstr "Liste"
+
+#: cv/ui/manager/editor/visual
+msgid "Color selection"
+msgstr "Farbauswahl"
+
+#: cv/ui/manager/editor/visual
+msgid "Flow diagram"
+msgstr "Flussdiagramm"
+
+#: cv/ui/manager/editor/visual
+msgid "Plugin"
+msgstr "Plugin"
+
+#: cv/ui/manager/editor/visual
+msgid "Round gauge"
+msgstr "Runde Anzeige"
+
+#: cv/ui/manager/editor/visual
+msgid "Tile"
+msgstr "Kachel"
+
+#: cv/ui/manager/editor/visual
+msgid "Row"
+msgstr "Zeile"
+
+#: cv/ui/manager/editor/visual
+msgid "Title bar"
+msgstr "Titelzeile"
+
+#: cv/ui/manager/editor/visual
+msgid "Data series"
+msgstr "Datenreihe"
+
+#: cv/ui/manager/editor/visual
+msgid "Option"
+msgstr "Option"
+
+#: cv/ui/manager/editor/visual
+msgid "Data of the list"
+msgstr "Daten der Liste"
+
+#: cv/ui/manager/editor/visual
+msgid "Template"
+msgstr "Vorlage"
+
+#: cv/ui/manager/editor/visual
+msgid "Entry"
+msgstr "Eintrag"
+
+#: cv/ui/manager/editor/visual
+msgid "Look of the visu"
+msgstr "Darstellung der Visu"
+
+#: cv/ui/manager/editor/visual
+msgid "Edit the popup"
+msgstr "Popup bearbeiten"
+
+#: cv/ui/manager/editor/visual
+msgid "Add element"
+msgstr "Element hinzufügen"
+
+#: cv/ui/manager/editor/visual
+msgid "Look"
+msgstr "Aussehen"
+
+#: cv/ui/manager/editor/visual
+msgid "Theme"
+msgstr "Farbschema"
+
+#: cv/ui/manager/editor/visual
+msgid "Design"
+msgstr "Design"
+
+#: cv/ui/manager/editor/visual
+msgid "Dark"
+msgstr "Dunkel"
+
+#: cv/ui/manager/editor/visual
+msgid "Light"
+msgstr "Hell"
+
+#: cv/ui/manager/editor/visual
+msgid "Like the device"
+msgstr "Wie das Gerät"

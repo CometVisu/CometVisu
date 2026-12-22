@@ -274,7 +274,12 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
         const extendedElement = this.getExtendedElement();
         if (extendedElement) {
           // e.g. an icon that only gets some more attributes
-          allowedContent._text = extendedElement.getAllowedContent()._text;
+          const { _text, _grouping } = extendedElement.getAllowedContent();
+          allowedContent._text = _text;
+          if (!allowedContent._grouping) {
+            // the same content as the type it extends
+            allowedContent._grouping = _grouping;
+          }
         }
       } else if (
         this._type.querySelectorAll('complexType > choice, complexType > sequence, complexType > group').length > 0
@@ -570,7 +575,9 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
     getBoundsForElementName(childName) {
       const allowedContent = this.getAllowedContent();
 
-      return allowedContent._grouping ? allowedContent._grouping.getBoundsForElementName(childName) : undefined;
+      const bounds = allowedContent._grouping ? allowedContent._grouping.getBoundsForElementName(childName) : undefined;
+      const extendedElement = bounds ? null : this.getExtendedElement();
+      return extendedElement ? extendedElement.getBoundsForElementName(childName) : bounds;
     },
 
     /**
