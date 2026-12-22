@@ -1,0 +1,220 @@
+# CometVisu manager: instructions for AI coding agents
+
+Applies to `source/class/cv/ui/manager/` and everything that belongs to it. The general rules (build, code conventions,
+file headers, manual style) are in the `AGENTS.md` in the root of the repository and are not repeated here.
+
+## Where to find what
+
+| Path (relative to this folder) | Content |
+|---|---|
+| `Main.js`, `MenuBar.js`, `ToolBar.js`, `Start.js` | The manager itself |
+| `control/FileHandlerRegistry.js` | Registers all editors and viewers, and sets the default editor for configs from the preferences |
+| `editor/Source.js` | Text editor (Monaco), validates in `editor/Worker.js` |
+| `editor/AbstractXmlEditor.js` | Base of the tree and the visual editor: schema, forms, clipboard, undo/redo |
+| `editor/Tree.js` | Tree editor, for the pure and the tile structure |
+| `editor/Visual.js`, `editor/visual/` | Visual editor, only for the tile structure |
+| `editor/completion/`, `editor/data/Provider.js` | Suggestions in the text editor, data from the backend (addresses etc.) |
+| `model/XmlElement.js`, `model/ElementChange.js` | Elements of a config and their changes |
+| `model/schema/` | Parser for the XSD files |
+
+Outside of this folder:
+
+- `source/resource/visu_config_tile.xsd`: schema, also the source of the help texts in the forms
+- `source/resource/manager/`: `visual-templates.xml` (templates of the visual editor), `worker.js` (validation with
+  xmllint), `slot-rules.js` (rules XSD 1.0 cannot express)
+- `source/translation/de.po`: German texts of the user interface
+- `source/test/karma/ui/manager/`: tests
+- `doc/manual/{de,en}/config/visual-editor.rst`: manual, the figures are made by `utils/visual-editor.playwright.js`
+
+## Decisions about the visual editor
+
+- It is an editor of its own next to the text and the tree editor, not a mode of the tree editor.
+- It is made for beginners. Features for experts are welcome as long as they do not make it harder to use, they belong
+  below "Advanced" or into the tab "Source code". If in doubt, choose the simpler solution.
+- Only the tile structure is supported. Actions stay disabled for configs of the pure structure.
+- `cv-translations` is only used by the demo. It is not shown in the settings, and help texts must not mention
+  translations.
+- Everything that belongs to an address (backend, data type, mode) stays together with it. The backend is not an
+  advanced setting. The data types are limited to those of the selected backend.
+- An explanation is shown directly below its question mark. Fields are framed, addresses are marked additionally.
+- `cv-small-status` has no selectable size.
+- Rules about the config belong into the schema whenever it can express them, so that all editors and the validation use
+  them. Do not add special cases to the editor for that.
+
+## Architecture of the visual editor
+
+The config document (`XmlElement` around DOM nodes) is the only source of truth, the preview is derived from it.
+
+1. `SourceMap` creates a copy of the config, in which every element that can be selected has the attribute
+   `data-cv-src`. The original document is never marked.
+2. `Visual` writes this copy to `visu_config_previewtemp_visual.xml` on the server and loads it in an iframe.
+3. `TileCanvas` owns the iframe and a transparent layer above it that gets all events. It never changes the config, it
+   only fires events (`select`, `moveElement`, `insertElement`, `resizeElement`, `action`, ...). All nodes in its public
+   methods and events are nodes of the config, not rendered ones.
+4. `PropertyPanel` shows the form. It does not change anything either, it fires `change`, `remove`, `addAddress`,
+   `moveChild` etc.
+5. `Visual` applies the change, records it for undo and updates the preview.
+
+| Class in `editor/visual/` | Responsible for |
+|---|---|
+| `SourceMap` | What is marked: `isEditable`, `isContainer`, `isComposed`, `isPair`, `isArea`, `isSummary`, `isEntry` |
+| `TileCanvas` | Selection, dragging, resizing, operation, popups, painting the frames |
+| `ElementFields` | Which fields the form of an element has, and how their values are written |
+| `MetaFields` | The same for the settings of the visu (`cv-meta` and the attributes of `config`) |
+| `ElementNames` | Readable names of the elements |
+| `PropertyPanel`, `EntryList`, `SourceEditor` | Form, table of a mapping or styling, XML of one element |
+| `Templates`, `TemplateChooser` | What can be added with one click |
+| `AddressChooser`, `IconChooser`, `MediaFiles` | Choosing addresses, icons and files |
+
+### Updating the preview
+
+Use the cheapest update that is sufficient, `Visual._updatePreview` decides that:
+
+- `canvas.sync(node)`: the element has been added, moved or removed
+- `canvas.refresh(node)`: its content has changed, it is rendered again
+- `_reloadPreview()`: reloads everything, needed for pages, menus, breadcrumbs and the settings of the visu
+
+Elements that are not marked themselves (addresses, datasets, options) refresh the closest marked widget around them.
+
+### Selection levels
+
+- The first click selects the outermost composed element (`cv-widget`, `cv-widget-pair`), the next one the element that
+  has been clicked. In a list the second click selects the entry. `Esc` leads back to the surrounding element.
+- The title bar (`summary`) stands for its group, only what is in it can be selected.
+- A popup stays open as long as it or something in it is selected, and nothing outside of it can be hit.
+- Entries of a list (`cv-data`) are not marked, the list creates them from its template. They are found with
+  `data-row` and `$$model.index`. This is the position in the config, it differs from the shown one in sorted lists.
+  Entries from a script, a file or the backend cannot be selected.
+- A list with `sort-by` ignores the order of its entries, so they cannot be moved until the sorting is switched off.
+- Elements that cannot be selected in the preview are opened from the form of their parent (`element:<n>` fields).
+
+### Operating widgets
+
+The selected widget can be operated after a short delay, the layer has a hole there. In the mode "Test" the values are
+only shown, in "Live" they are sent to the backend. "Test" is always active after a file has been opened. Elements that
+contain other selectable elements are never operable, otherwise a click could not reach their content.
+
+## Recipes
+
+**New widget or attribute of the tile structure.** Mostly only the schema has to be changed:
+
+- Document it in English and German (`xsd:documentation`). The first sentence is for beginners: what it does and what it
+  is good for. ``` ``x`` ``` is shown as code, and values with a label are replaced by that label.
+- Mark addresses the widget needs with `<xsd:appinfo>use:required</xsd:appinfo>` or `use:at-least-one` at the value of
+  the slot. This is used by the forms, the validation (`slot-rules.js`) and the check whether an element can be deleted.
+- Add a readable name in `ElementNames`, labels in `ElementFields` (`LABELS`, `ATTRIBUTE_LABELS`, `VALUE_LABELS`) and,
+  if new addresses need them, `ADDRESS_DEFAULTS`. Attributes are advanced settings unless they are listed in
+  `GENERAL_ATTRIBUTES` or `ELEMENT_ATTRIBUTES`.
+- Add a template to `visual-templates.xml` if beginners should find it. Addresses are set to `-`, `openhab` contains the
+  data type for openHAB.
+
+**New element with content that can be selected.** Extend `SourceMap` first, then check the hit test and
+`_findDropTarget` in `TileCanvas`, and `_findPlace`, `canMove` and `canDrop` in `Visual`.
+
+**New setting in `cv-meta`.** Add it to `DEFINITIONS` and `GROUPS` in `MetaFields`. If other elements refer to it by name,
+renaming and the usage count have to know these references.
+
+**New text in the user interface.** Use `this.tr()` in instances and `qx.locale.Manager.tr()` in statics, and add the German
+text to `de.po`. There must be no empty `msgstr` and no duplicate `msgid`. Texts in statics have to be translated again when
+they are used, because the language might have changed since then (`ElementFields.translate`).
+
+## Rules and pitfalls
+
+### Model and undo
+
+- Change the config only with the methods of `XmlElement` and inside of `_groupChanges` (or `_changeProperties` in the
+  visual editor), otherwise the change cannot be undone or the file is not marked as modified. One action of the user is
+  one step in the history.
+- `XmlElement` loads its children on demand, call `load()` before `getChildren()`.
+- After undo and redo the nodes must be the same objects as before, because other changes and the source map refer to them.
+- A config can contain comments and text nodes. An index in `getChildren()` is not an index in `node.children`.
+- The schema classes only support what the CometVisu schemas need. Extended types inherit attributes, content, text and
+  the bounds of their children (`getExtendedElement`), `xsd:anyAttribute` is available as `isAnyAttributeAllowed`.
+- `-` (`NO_ADDRESS`) is the content of an address that is not configured yet, because it must not be empty. Show it as an
+  empty field.
+
+### Preview
+
+- The preview is a window of its own. Use its constructors (`getWindow().MutationObserver`, `ResizeObserver`,
+  `CustomEvent`) and never `instanceof` with classes of the manager.
+- The element names are lower case in the config and `localName` is the reliable one in the rendered document
+  (`nodeName` is upper case there).
+- Moving a custom element in the DOM disconnects and connects it. Use `_withoutReconnect` to keep its state.
+- Modal popups are moved to the `body` while they are open, and they close when the pointer is released outside of them.
+  The layer stops that event.
+- Widgets render parts of their content later (lists, charts, values). Frames have to be painted again then, and a
+  rendered element might not exist yet or be replaced. Do not keep references to rendered elements, look them up with
+  `_findRendered`.
+- Elements without a value or content can have no size and cannot be clicked. `DOCUMENT_STYLE` gives them a placeholder.
+- All visual editors share one file for the preview. The markers therefore have a prefix for each editor, and writes are
+  done one after another.
+
+### Form
+
+- `PropertyPanel` only creates the fields again if its signature has changed, otherwise it updates the values and keeps the
+  focus. Everything that changes the structure of the form has to be part of that signature.
+- IDs of fields are used by tests and choosers (`@name` for attributes, `cv-address:<slot>:<n>`, `element:<n>`,
+  `entry:<n>`).
+- While the source code of an element is invalid, nothing else can be selected. Wrap changes of the selection that are
+  caused by the user in `_whenSourceApplied`.
+
+### Security of the user's data
+
+- Never write markers, preview files or test values into the real config.
+- In the mode "Test" nothing may reach the backend.
+- Uploaded files are not removed by undo.
+
+## Tests
+
+Tests need a compile first, they run on the compiled code:
+
+```bash
+npx qx compile
+npx grunt karma:ci --grep="visual editor"     # also accepts a regular expression: --grep="/schema|tree/i"
+```
+
+`CHROME_BIN` has to point to a Chrome or Chromium, if none is installed in the system. The whole suite takes a while, it can
+be split into several processes with different `--grep` expressions that run at the same time.
+
+- `Visual-spec.js` tests the editor with a canvas that only records what is updated, `TileCanvas-spec.js` tests the canvas
+  with a simple document in an iframe. A new feature in the preview usually needs a test in both.
+- `ElementFields-spec.js`, `MetaFields-spec.js` and `Templates-spec.js` check the widgets, settings and templates as a
+  whole. They fail if an explanation or the name of a value is missing, or if a template is not valid.
+- Dispose widgets, menus and popups in the tests. Call `flushDisposeQueue` (`source/test/karma/helper-spec.js`) before mocks
+  like the application root are removed.
+
+The tests do not cover the real rendering. Check changes of the preview in a browser as well, with the demo config
+(`visu_config_demo-tile.xml`): it contains popups in the header, title bars, lists, own widgets and a menu in the footer.
+
+- Use a copy of the compiled application and a server of its own for that, not the one of the user.
+- Only one browser at a time may use the visual editor on a server, because of the shared preview file.
+- Wait for the canvas (`canvas._layer`), and give widgets half a second until they can be operated.
+- Check at least: select, change, undo, `Esc`, dragging, and that the file is not modified after undoing everything.
+
+After changing the schema, validate the demo and default configs against it, and check that invalid examples are still
+rejected.
+
+## Manual
+
+- Describe every feature users can see in both languages, and update the section "Limitations" ("Einschränkungen").
+- Regenerate the figures if the editor looks different, after `npx qx compile`. Do not commit figures that have not changed
+  visibly:
+
+```bash
+npx grunt screenshots-pw --source=doc/manual/_screenshots/ --files=visual-editor --target=source --forced
+```
+
+- `model/schema/DocumentationMapping.js` is written by the build of the German manual, do not edit it.
+
+## Known limitations of the visual editor
+
+- The content of `template`, `custom` and widgets that are defined in `cv-meta` can only be edited as XML.
+- Links are not opened in the preview, and sub menus cannot be expanded there.
+- The order of pages is only changed with the menu "Pages".
+- References to a page have to be adapted manually when its ID changes.
+- In the mode "Test" a widget does not keep its new state, because the backend does not answer.
+- Messages of the XML validation are only available in English.
+
+## Keep this file up to date
+
+Add decisions, pitfalls and conventions that cannot be seen in the code, and remove what is not true anymore.
