@@ -1119,10 +1119,27 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         this.setSelected(node);
         this.fireDataEvent('select', node);
       }
-      const validator = this.getDragValidator();
-      if (node && (!validator || validator(node))) {
+      if (this._canDrag(node, element)) {
         this._drag = { node, element, startX: ev.clientX, startY: ev.clientY, active: false, target: null };
       }
+    },
+
+    /**
+     * @param node {Element|null} config element
+     * @param element {Element|null} rendered element
+     * @return {Boolean} true if it can be moved and there is a place for it
+     */
+    _canDrag(node, element) {
+      if (!node || !element) {
+        return false;
+      }
+      const popup = this._getEditedPopup();
+      if (popup && element.parentElement === popup && this._getEditableChildren(popup).length === 1) {
+        // everything outside of the popup is covered, and it would look as if the popup itself could be moved
+        return false;
+      }
+      const validator = this.getDragValidator();
+      return !validator || validator(node);
     },
 
     _select(node) {
@@ -1847,8 +1864,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this._setOperable([element, ...popups]);
 
       const rect = element.getBoundingClientRect();
-      const validator = this.getDragValidator();
-      if (popups.length === 0 && rect.width > 0 && (!validator || validator(this._selected))) {
+      if (popups.length === 0 && rect.width > 0 && this._canDrag(this._selected, element)) {
         this._place(move.style, Math.max(rect.left - 14, 0), Math.max(rect.top - 14, 0), 28, 28);
       } else {
         move.style.display = 'none';

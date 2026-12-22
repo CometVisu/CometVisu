@@ -833,6 +833,21 @@ describe('testing the canvas of the visual editor', () => {
       expect(press(...center('a'))).toBe('a');
     });
 
+    it('should not move the only element of a popup', () => {
+      canvas.setSelected(node('in'));
+
+      expect(canvas._canDrag(node('in'), rendered('in'))).toBeFalse();
+      const other = rendered('in').cloneNode(true);
+      other.id = 'other';
+      rendered('pop').appendChild(other);
+
+      expect(canvas._canDrag(node('in'), rendered('in'))).toBeTrue();
+      other.remove();
+      canvas.setSelected(node('a'));
+
+      expect(canvas._canDrag(node('a'), rendered('a'))).toBeTrue();
+    });
+
     it('should keep the popup open when it is rendered again', () => {
       canvas.setSelected(node('in'));
       const old = rendered('pop');
