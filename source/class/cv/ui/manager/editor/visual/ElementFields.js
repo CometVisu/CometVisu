@@ -715,7 +715,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       if (cv.ui.manager.editor.visual.SourceMap.isContainer(element.getNode())) {
         return [null];
       }
-      return this.__getSlots(element, 'cv-address');
+      return this.getSlots(element, 'cv-address');
     },
 
     /**
@@ -731,7 +731,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       }
       const hasField = name =>
         name === 'cv-address' ||
-        ([...this.TEXT_ELEMENTS, 'cv-icon'].includes(name) && this.__getSlots(element, name).length > 0);
+        ([...this.TEXT_ELEMENTS, 'cv-icon'].includes(name) && this.getSlots(element, name).length > 0);
       return element
         .getAddableChildren()
         .filter(name => !/^[#*]/.test(name) && !hasField(name) && this.isAddable(element, name));
@@ -978,7 +978,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
     __getSlotFields(type, element, name, children, handled) {
       const fields = [];
       const existing = children.filter(child => child.getName() === name);
-      const slots = this.__getSlots(element, name);
+      const slots = this.getSlots(element, name);
       // the title is the first field of all widgets
       const sortedSlots = slots.includes('title') ? ['title', ...slots.filter(slot => slot !== 'title')] : slots;
       for (const slot of sortedSlots) {
@@ -1087,7 +1087,7 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
     getAddressFields(element, children, handled) {
       const fields = [];
       const existing = children.filter(child => child.getName() === 'cv-address');
-      const slots = this.__getSlots(element, 'cv-address');
+      const slots = this.getSlots(element, 'cv-address');
       if (slots.length === 0) {
         if (existing.length === 0 && !this.isAddable(element, 'cv-address')) {
           return fields;
@@ -1394,7 +1394,12 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       element.setAttributes({ [name]: '-' });
     },
 
-    __getSlots(element, name) {
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @param name {String} name of a child element
+     * @return {String[]} slots this child element can be used for
+     */
+    getSlots(element, name) {
       const schemaElement = element.getSchemaElement();
       const child = schemaElement.isChildElementAllowed(name) && schemaElement.getSchemaElementForElementName(name);
       if (!child) {

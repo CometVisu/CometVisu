@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Features of the widgets from the user's point of view. Each one is configured in a wizard of the visual editor.
+  A feature is only another view on the config, it never adds anything to it the visu does not know already.
+
+  wizard
+    icon          icon that is shown in the list of features
+    name          name of the feature, English is used if there is no text for the current language
+    description   short explanation what this feature is good for
+    binding       how the feature is saved in the config, used to recognize and to write it
+      cv-address    It is recognized by its slot and its target, all other attributes are only the defaults for a new
+                    address. "openhab" contains the transform for configs that use openHAB items.
+      without-slot  elements that can have this address although they do not have the slot. The schema tells which
+                    widgets have the slot, they are not listed. Elements that handle their addresses on their own,
+                    e.g. cv-list, cv-color and cv-web, do not support it.
+    step          the pages of the wizard in this order, with a question for the user
+      type="address"  choose the address
+      type="mapping"  what the value of the address means. With result="boolean" it is a condition, and the texts of
+                      the values "true" and "false" describe its result.
+      type="options"  other settings, each option is an attribute of the address with its possible values. If it is the
+                      target, the feature is recognized by all of these values.
+-->
+<wizards>
+    <wizard id="visibility" icon="ri-eye-line">
+        <name lang="en">Visibility</name>
+        <name lang="de">Sichtbarkeit</name>
+        <description lang="en">Only shows the widget if a condition is fulfilled, e.g. if a device is online</description>
+        <description lang="de">Zeigt das Widget nur an, wenn eine Bedingung erfüllt ist, z.B. wenn ein Gerät online ist</description>
+        <binding without-slot="cv-tile cv-group cv-dynamic cv-button cv-value cv-slider cv-spinner cv-image cv-select cv-svg-round-value cv-svg-text-value cv-power-entity cv-energy-entity">
+            <cv-address slot="tileAddress" transform="DPT:1.001" mode="read" target="show-exclude" openhab="switch"/>
+        </binding>
+        <step type="address">
+            <question lang="en">Which address decides if the widget is shown?</question>
+            <question lang="de">Welche Adresse bestimmt, ob das Widget angezeigt wird?</question>
+        </step>
+        <step type="mapping" result="boolean">
+            <question lang="en">When is the widget shown?</question>
+            <question lang="de">Wann wird das Widget angezeigt?</question>
+            <value id="true">
+                <name lang="en">visible</name>
+                <name lang="de">sichtbar</name>
+            </value>
+            <value id="false">
+                <name lang="en">hidden</name>
+                <name lang="de">ausgeblendet</name>
+            </value>
+        </step>
+        <step type="options">
+            <question lang="en">What happens to its place while it is hidden?</question>
+            <question lang="de">Was passiert mit seinem Platz, solange es ausgeblendet ist?</question>
+            <option attribute="target">
+                <name lang="en">Place of the widget</name>
+                <name lang="de">Platz des Widgets</name>
+                <value id="show-exclude">
+                    <name lang="en">The other widgets move up</name>
+                    <name lang="de">Die anderen Widgets rücken nach</name>
+                </value>
+                <value id="show-hide">
+                    <name lang="en">It stays empty</name>
+                    <name lang="de">Er bleibt leer</name>
+                </value>
+            </option>
+        </step>
+    </wizard>
+    <wizard id="lock" icon="ri-lock-line">
+        <name lang="en">Lock</name>
+        <name lang="de">Sperren</name>
+        <description lang="en">The widget can only be operated if a condition is fulfilled</description>
+        <description lang="de">Das Widget lässt sich nur bedienen, wenn eine Bedingung erfüllt ist</description>
+        <binding without-slot="cv-tile">
+            <cv-address slot="tileAddress" transform="DPT:1.001" mode="read" target="enabled" openhab="switch"/>
+        </binding>
+        <step type="address">
+            <question lang="en">Which address decides if the widget can be operated?</question>
+            <question lang="de">Welche Adresse bestimmt, ob sich das Widget bedienen lässt?</question>
+        </step>
+        <step type="mapping" result="boolean">
+            <question lang="en">When can the widget be operated?</question>
+            <question lang="de">Wann lässt sich das Widget bedienen?</question>
+            <value id="true">
+                <name lang="en">operable</name>
+                <name lang="de">bedienbar</name>
+            </value>
+            <value id="false">
+                <name lang="en">locked</name>
+                <name lang="de">gesperrt</name>
+            </value>
+        </step>
+    </wizard>
+</wizards>

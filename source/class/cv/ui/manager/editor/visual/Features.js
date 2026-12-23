@@ -1,0 +1,392 @@
+/* Features.js
+ *
+ * copyright (c) 2026, Christian Mayer and the CometVisu contributors.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 3 of the License, or (at your option)
+ * any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation, Inc.,
+ * 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA
+ */
+
+/**
+ * Recognizes the features of a widget in the config and changes them. The features are defined by the wizards, see
+ * {@link cv.ui.manager.editor.visual.Wizards}.
+ *
+ * The value of a feature is a map with these keys:
+ *  <li>address, transform and backend of its cv-address</li>
+ *  <li>condition: when the feature is active, a map with the key type:
+ *    'active' (the value is on or online), 'equals' and 'not' (it is equal to the key value or not), or 'mapping' (the
+ *    mapping with the name in the key mapping decides it)</li>
+ *  <li>options: map with the attributes that can be chosen in the wizard</li>
+ *
+ * @since 0.13.0
+ */
+qx.Class.define('cv.ui.manager.editor.visual.Features', {
+  type: 'static',
+
+  /*
+  ***********************************************
+    STATICS
+  ***********************************************
+  */
+  statics: {
+    // names of the mappings that are created for the condition 'not' start like this
+    MAPPING_PREFIX: 'not-',
+
+    /*
+    ***********************************************
+      READ
+    ***********************************************
+    */
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
+     * @return {cv.ui.manager.model.XmlElement|null} element the addresses of the features belong to
+     */
+    getHost(element) {
+      if (element.getName() !== 'cv-widget') {
+        return element;
+      }
+      // only a frame, everything happens in its tile
+      element.load();
+      return (
+        element
+          .getChildren()
+          .toArray()
+          .find(child => child.getName() === 'cv-tile') || null
+      );
+    },
+
+    /**
+     * @param wizard {Map}
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
+     * @return {Boolean} true if this widget can have the feature
+     */
+    isSupported(wizard, element) {
+      const host = this.getHost(element);
+      return !!host && this.__getSlot(wizard, host) !== undefined;
+    },
+
+    /**
+     * @param wizard {Map}
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
+     * @return {Boolean} true if the widget has the feature or if it can be added. E.g. nothing can be added to the
+     *   elements in the template of a list, because the schema allows any content there.
+     */
+    isAvailable(wizard, element) {
+      return (
+        this.getAddresses(wizard, element).length > 0 ||
+        (this.isSupported(wizard, element) &&
+          cv.ui.manager.editor.visual.ElementFields.isAddable(this.getHost(element), 'cv-address'))
+      );
+    },
+
+    /**
+     * @param wizard {Map}
+     * @param host {cv.ui.manager.model.XmlElement}
+     * @return {String|null|undefined} slot of the address, null if it does not need one, undefined if it is not possible
+     */
+    __getSlot(wizard, host) {
+      if (!host.getSchemaElement().isChildElementAllowed('cv-address')) {
+        return undefined;
+      }
+      const slot = wizard.address.getAttribute('slot');
+      if (cv.ui.manager.editor.visual.ElementFields.getSlots(host, 'cv-address').includes(slot)) {
+        return slot;
+      }
+      return wizard.withoutSlot.includes(host.getName()) ? null : undefined;
+    },
+
+    __getOptions(wizard) {
+      return wizard.steps.filter(({ type }) => type === 'options').flatMap(({ options }) => options);
+    },
+
+    /**
+     * @param wizard {Map}
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
+     * @return {cv.ui.manager.model.XmlElement[]} all addresses that belong to this feature. The visu uses all of them, but
+     *   normally there is only one.
+     */
+    getAddresses(wizard, element) {
+      if (!this.isSupported(wizard, element)) {
+        return [];
+      }
+      const host = this.getHost(element);
+      const slot = this.__getSlot(wizard, host);
+      const option = this.__getOptions(wizard).find(({ attribute }) => attribute === 'target');
+      const targets = option ? option.values.map(({ id }) => id) : [wizard.address.getAttribute('target')];
+      host.load();
+      return host
+        .getChildren()
+        .toArray()
+        .filter(
+          child =>
+            child.getName() === 'cv-address' &&
+            (child.getAttribute('slot') || null) === slot &&
+            targets.includes(child.getAttribute('target'))
+        );
+    },
+
+    /**
+     * @param wizard {Map}
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
+     * @return {Map|null} value of the feature, null if the widget does not use it
+     */
+    read(wizard, element) {
+      const [address] = this.getAddresses(wizard, element);
+      if (!address) {
+        return null;
+      }
+      const { NO_ADDRESS } = cv.ui.manager.editor.visual.ElementFields;
+      const node = address.getNode();
+      const text = node.textContent.trim();
+      const value = {
+        address: text === NO_ADDRESS ? '' : text,
+        transform: node.getAttribute('transform') || '',
+        backend: node.getAttribute('backend') || '',
+        options: {}
+      };
+      if (this.__hasCondition(wizard)) {
+        value.condition = this.__readCondition(node);
+      }
+      for (const { attribute } of this.__getOptions(wizard)) {
+        value.options[attribute] = node.getAttribute(attribute) || '';
+      }
+      return value;
+    },
+
+    /**
+     * @param wizard {Map}
+     * @param doc {XMLDocument} config
+     * @return {Map} value of a feature that is not used yet
+     */
+    getDefaults(wizard, doc) {
+      const node = this.__createAddress(wizard, doc);
+      const value = {
+        address: '',
+        transform: node.getAttribute('transform') || '',
+        backend: '',
+        options: {}
+      };
+      if (this.__hasCondition(wizard)) {
+        value.condition = { type: 'active' };
+      }
+      for (const { attribute } of this.__getOptions(wizard)) {
+        value.options[attribute] = node.getAttribute(attribute) || '';
+      }
+      return value;
+    },
+
+    /**
+     * @param value {Map}
+     * @return {Boolean} true if everything is set that is needed to write it
+     */
+    isComplete({ address, condition }) {
+      if (!address) {
+        return false;
+      }
+      switch (condition && condition.type) {
+        case 'equals':
+        case 'not':
+          return !!condition.value;
+        case 'mapping':
+          return !!condition.mapping;
+      }
+      return true;
+    },
+
+    __hasCondition(wizard) {
+      return wizard.steps.some(({ type, result }) => type === 'mapping' && result === 'boolean');
+    },
+
+    __readCondition(node) {
+      const mapping = node.getAttribute('mapping');
+      if (mapping) {
+        const mappingNode = this.__getMappings(node.ownerDocument).find(
+          other => other.getAttribute('name') === mapping
+        );
+        const value = mappingNode && !node.hasAttribute('value') ? this.getExcludedValue(mappingNode) : null;
+        return value === null ? { type: 'mapping', mapping } : { type: 'not', value };
+      }
+      return node.hasAttribute('value') ? { type: 'equals', value: node.getAttribute('value') } : { type: 'active' };
+    },
+
+    __getMappings(doc) {
+      return cv.ui.manager.editor.visual.MetaFields.getAll(doc, ['cv-mapping']);
+    },
+
+    /**
+     * @param node {Element} mapping
+     * @return {String|null} the only value for which the result is not true, null if the mapping does something else
+     */
+    getExcludedValue(node) {
+      const [excluded, other] = node.children;
+      if (
+        node.children.length !== 2 ||
+        [excluded, other].some(
+          entry =>
+            entry.nodeName !== 'entry' ||
+            !entry.hasAttribute('value') ||
+            entry.hasAttribute('default') ||
+            entry.children.length > 0
+        ) ||
+        excluded.getAttribute('value') === '*' ||
+        other.getAttribute('value') !== '*'
+      ) {
+        return null;
+      }
+      const type = node.getAttribute('type');
+      return !this.__isTrue(excluded, type) && this.__isTrue(other, type) ? excluded.getAttribute('value') : null;
+    },
+
+    // the same conversion as in cv.ui.structure.tile.elements.Mapping
+    __isTrue(entry, type) {
+      const text = entry.textContent.trim();
+      switch (type) {
+        case 'boolean':
+          return text === 'true';
+        case 'integer':
+          return !!parseInt(text);
+        case 'float':
+          return !!parseFloat(text);
+      }
+      // also true for the text "0"
+      return text !== '';
+    },
+
+    /*
+    ***********************************************
+      WRITE
+    ***********************************************
+    */
+
+    /**
+     * Add the feature to a widget or change it. Everything that is not part of the value stays as it is.
+     * @param wizard {Map}
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
+     * @param value {Map}
+     * @param settings {Map} functions to change the mappings of the config: add(node) returns true if the node has been
+     *   added, remove(node)
+     * @return {Boolean} false if this is not possible
+     */
+    write(wizard, element, value, settings) {
+      if (!this.isAvailable(wizard, element)) {
+        return false;
+      }
+      const { ElementFields } = cv.ui.manager.editor.visual;
+      const old = this.read(wizard, element);
+      const { condition } = value;
+      // an unchanged condition might be written in another way than it would be done here
+      const conditionChanged = !!condition && (!old || JSON.stringify(old.condition) !== JSON.stringify(condition));
+      if (!this.isComplete({ address: value.address, condition: conditionChanged ? condition : null })) {
+        return false;
+      }
+      let [address] = this.getAddresses(wizard, element);
+      if (!address) {
+        const host = this.getHost(element);
+        const attributes = {};
+        for (const { name, value: text } of this.__createAddress(wizard, host.getNode().ownerDocument).attributes) {
+          attributes[name] = text;
+        }
+        attributes.slot = this.__getSlot(wizard, host);
+        address = ElementFields.createChild(host, 'cv-address', attributes, ElementFields.NO_ADDRESS);
+        if (!address) {
+          return false;
+        }
+      }
+      const attributes = Object.assign({}, value.options);
+      for (const name of ['transform', 'backend']) {
+        if (value[name] !== undefined) {
+          attributes[name] = value[name];
+        }
+      }
+      const oldMapping = address.getAttribute('mapping');
+      if (conditionChanged) {
+        attributes.value = condition.type === 'equals' ? condition.value : '';
+        attributes.mapping = this.__getMappingName(condition, address.getNode().ownerDocument, settings);
+      }
+      address.setAttributes(attributes);
+      if (!old || old.address !== value.address) {
+        ElementFields.setContent(address, value.address);
+      }
+      this.__removeUnusedMapping(address.getNode().ownerDocument, oldMapping, settings);
+      return true;
+    },
+
+    /**
+     * @param wizard {Map}
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
+     * @param settings {Map} see {@link #write}
+     */
+    remove(wizard, element, settings) {
+      const doc = element.getNode().ownerDocument;
+      for (const address of this.getAddresses(wizard, element)) {
+        const mapping = address.getAttribute('mapping');
+        address.remove();
+        this.__removeUnusedMapping(doc, mapping, settings);
+      }
+    },
+
+    // the address of a new feature with the data type that fits to the config
+    __createAddress(wizard, doc) {
+      return cv.ui.manager.editor.visual.Templates.createNode({ content: wizard.address, name: '' }, doc);
+    },
+
+    __getMappingName(condition, doc, settings) {
+      if (condition.type !== 'not') {
+        return condition.type === 'mapping' ? condition.mapping : '';
+      }
+      let node = this.__getMappings(doc).find(mapping => this.getExcludedValue(mapping) === condition.value);
+      if (!node) {
+        node = this.__createMapping(condition.value, doc);
+        if (!settings.add(node)) {
+          throw new Error('could not add a mapping');
+        }
+      }
+      return node.getAttribute('name');
+    },
+
+    __createMapping(value, doc) {
+      const node = doc.createElement('cv-mapping');
+      // brackets would be the parameters of the mapping
+      const name = this.MAPPING_PREFIX + value.replace(/[^\p{L}\d.-]+/gu, '-');
+      node.setAttribute('name', cv.ui.manager.editor.visual.MetaFields.getUniqueName(doc, 'cv-mapping', name));
+      // any text would be true, also "false" and "0"
+      node.setAttribute('type', 'boolean');
+      for (const [key, result] of [
+        [value, 'false'],
+        ['*', 'true']
+      ]) {
+        const entry = doc.createElement('entry');
+        entry.setAttribute('value', key);
+        entry.textContent = result;
+        node.appendChild(entry);
+      }
+      return node;
+    },
+
+    // only those that have been created here
+    __removeUnusedMapping(doc, name, settings) {
+      if (!name || !name.startsWith(this.MAPPING_PREFIX)) {
+        return;
+      }
+      const node = this.__getMappings(doc).find(mapping => mapping.getAttribute('name') === name);
+      if (
+        node &&
+        this.getExcludedValue(node) !== null &&
+        cv.ui.manager.editor.visual.MetaFields.getUsageCount(node) === 0
+      ) {
+        settings.remove(node);
+      }
+    }
+  }
+});

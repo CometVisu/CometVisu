@@ -2477,7 +2477,7 @@
       <xsd:documentation xml:lang="de">Zeigt einen Wert und im Hintergrund seinen Verlauf als Diagramm. Ein Klick öffnet das Diagramm in voller Größe. Das Diagramm benötigt eine Datenquelle.</xsd:documentation>
     </xsd:annotation>
     <xsd:sequence>
-      <xsd:element name="cv-address" maxOccurs="3">
+      <xsd:element name="cv-address" maxOccurs="unbounded">
         <xsd:complexType>
           <xsd:simpleContent>
             <xsd:extension base="address">

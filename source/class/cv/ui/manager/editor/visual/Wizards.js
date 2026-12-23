@@ -1,0 +1,98 @@
+/* Wizards.js
+ *
+ * copyright (c) 2026, Christian Mayer and the CometVisu contributors.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 3 of the License, or (at your option)
+ * any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation, Inc.,
+ * 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA
+ */
+
+/**
+ * The features of widgets that can be configured with a wizard, see resource/manager/visual-wizards.xml.
+ * They are applied to a config by {@link cv.ui.manager.editor.visual.Features}.
+ *
+ * @since 0.13.0
+ */
+qx.Class.define('cv.ui.manager.editor.visual.Wizards', {
+  type: 'static',
+
+  /*
+  ***********************************************
+    STATICS
+  ***********************************************
+  */
+  statics: {
+    FILE: 'manager/visual-wizards.xml',
+
+    STEP_TYPES: ['address', 'mapping', 'options'],
+
+    /**
+     * @return {String} address of the file that contains the wizards
+     */
+    getUrl() {
+      return qx.util.ResourceManager.getInstance().toUri(this.FILE);
+    },
+
+    /**
+     * @return {Promise<Map[]>} all wizards in the current language, maps with these keys:
+     *  <li>id, icon, name, description</li>
+     *  <li>address: the cv-address element that belongs to this feature</li>
+     *  <li>withoutSlot: names of the elements that can have it although they do not have its slot</li>
+     *  <li>steps: maps with the keys type and question, for the type 'mapping' also result and values, and for the type
+     *    'options' also options, which are maps with the keys attribute, name and values. All values are maps with the
+     *    keys id and name.</li>
+     */
+    async getWizards() {
+      const { Definitions } = cv.ui.manager.editor.visual;
+      const doc = await Definitions.load(this.getUrl());
+      return Array.from(doc.documentElement.children).map(wizard => {
+        const binding = wizard.querySelector(':scope > binding');
+        return {
+          id: wizard.id,
+          icon: wizard.getAttribute('icon'),
+          name: Definitions.getText(wizard, 'name'),
+          description: Definitions.getText(wizard, 'description'),
+          address: binding.querySelector(':scope > cv-address'),
+          withoutSlot: (binding.getAttribute('without-slot') || '').split(/\s+/).filter(name => name),
+          steps: Array.from(wizard.querySelectorAll(':scope > step')).map(step => this.__getStep(step))
+        };
+      });
+    },
+
+    __getStep(step) {
+      const type = step.getAttribute('type');
+      if (!this.STEP_TYPES.includes(type)) {
+        throw new Error('unknown type of a wizard step: ' + type);
+      }
+      const result = { type, question: cv.ui.manager.editor.visual.Definitions.getText(step, 'question') };
+      if (type === 'mapping') {
+        result.result = step.getAttribute('result');
+        result.values = this.__getValues(step);
+      } else if (type === 'options') {
+        result.options = Array.from(step.querySelectorAll(':scope > option')).map(option => ({
+          attribute: option.getAttribute('attribute'),
+          name: cv.ui.manager.editor.visual.Definitions.getText(option, 'name'),
+          values: this.__getValues(option)
+        }));
+      }
+      return result;
+    },
+
+    __getValues(parent) {
+      return Array.from(parent.querySelectorAll(':scope > value')).map(value => ({
+        id: value.id,
+        name: cv.ui.manager.editor.visual.Definitions.getText(value, 'name')
+      }));
+    }
+  }
+});

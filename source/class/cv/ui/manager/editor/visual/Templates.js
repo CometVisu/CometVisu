@@ -35,7 +35,6 @@ qx.Class.define('cv.ui.manager.editor.visual.Templates', {
   */
   statics: {
     FILE: 'manager/visual-templates.xml',
-    __document: null,
 
     /**
      * @return {String} address of the file that contains the templates
@@ -49,47 +48,20 @@ qx.Class.define('cv.ui.manager.editor.visual.Templates', {
      *   description, element (name of the XML element) and content (the XML element)
      */
     async getTemplates() {
-      if (!this.__document) {
-        this.__document = this.__load();
-        this.__document.catch(() => {
-          // try it again next time
-          this.__document = null;
-        });
-      }
-      const doc = await this.__document;
+      const { Definitions } = cv.ui.manager.editor.visual;
+      const doc = await Definitions.load(this.getUrl());
       return Array.from(doc.querySelectorAll('category > template')).map(template => {
         const content = template.querySelector(':scope > content').firstElementChild;
         return {
           id: template.id,
-          category: this.__getText(template.parentNode, 'name'),
+          category: Definitions.getText(template.parentNode, 'name'),
           icon: template.getAttribute('icon'),
-          name: this.__getText(template, 'name'),
-          description: this.__getText(template, 'description'),
+          name: Definitions.getText(template, 'name'),
+          description: Definitions.getText(template, 'description'),
           element: content.nodeName,
           content
         };
       });
-    },
-
-    async __load() {
-      const url = this.getUrl();
-      const response = await window.fetch(url);
-      if (!response.ok) {
-        throw new Error('could not load ' + url);
-      }
-      const doc = new window.DOMParser().parseFromString(await response.text(), 'text/xml');
-      if (doc.querySelector('parsererror')) {
-        throw new Error('invalid content in ' + url);
-      }
-      return doc;
-    },
-
-    __getText(parent, name) {
-      const language = qx.locale.Manager.getInstance().getLanguage();
-      const element =
-        parent.querySelector(`:scope > ${name}[lang="${language}"]`) ||
-        parent.querySelector(`:scope > ${name}[lang="en"]`);
-      return element ? element.textContent.trim() : '';
     },
 
     /**

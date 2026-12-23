@@ -20,8 +20,8 @@ file headers, manual style) are in the `AGENTS.md` in the root of the repository
 Outside of this folder:
 
 - `source/resource/visu_config_tile.xsd`: schema, also the source of the help texts in the forms
-- `source/resource/manager/`: `visual-templates.xml` (templates of the visual editor), `worker.js` (validation with
-  xmllint), `slot-rules.js` (rules XSD 1.0 cannot express)
+- `source/resource/manager/`: `visual-templates.xml` (templates of the visual editor), `visual-wizards.xml` (features of
+  the widgets and their wizards), `worker.js` (validation with xmllint), `slot-rules.js` (rules XSD 1.0 cannot express)
 - `source/translation/de.po`: German texts of the user interface
 - `source/test/karma/ui/manager/`: tests
 - `doc/manual/{de,en}/config/visual-editor.rst`: manual, the figures are made by `utils/visual-editor.playwright.js`
@@ -86,6 +86,8 @@ The config document (`XmlElement` around DOM nodes) is the only source of truth,
 | `PropertyPanel`, `EntryList`, `SourceEditor` | Form, table of a mapping or styling, XML of one element |
 | `SplitPane` | Preview and properties side by side, tells when the user has changed the width |
 | `Templates`, `TemplateChooser` | What can be added with one click |
+| `Wizards`, `Features` | Features of the widgets as they are described in `visual-wizards.xml`, and how they are read from and written to the config. There is no user interface for them yet. |
+| `Definitions` | Loads the XML files of the templates and wizards |
 | `AddressChooser`, `IconChooser`, `MediaFiles` | Choosing addresses, icons and files |
 
 ### Updating the preview
@@ -133,6 +135,18 @@ contain other selectable elements are never operable, otherwise a click could no
   `GENERAL_ATTRIBUTES` or `ELEMENT_ATTRIBUTES`.
 - Add a template to `visual-templates.xml` if beginners should find it. Addresses are set to `-`, `openhab` contains the
   data type for openHAB.
+
+**New feature with a wizard.** Describe it in `visual-wizards.xml`, the format is explained there:
+
+- A feature is only a view on elements the visu already knows. It never adds new elements or attributes to the config, and
+  everything that is not part of it (e.g. `format`) stays unchanged.
+- It is recognized by the slot and the target of its address. The schema tells which widgets have the slot, so custom
+  widgets work too. List other elements in `without-slot` only if they really react to the target: that needs
+  `AbstractComponent._init()`, which e.g. `cv-list`, `cv-color` and `cv-web` do not call for their own addresses.
+- Simple conditions ("is on", "is equal to", "is not") are no mappings for the user. "Is not" is written as a small
+  mapping of the type `boolean`, because any text including "0" is true. It is shared, and removed with its last use.
+- An unchanged condition is not written again, the user might have written it in another way.
+- Apply changes with `Visual.changeFeature`, they are one step in the history then.
 
 **New element with content that can be selected.** Extend `SourceMap` first, then check the hit test and
 `_findDropTarget` in `TileCanvas`, and `_findPlace`, `canMove` and `canDrop` in `Visual`.
@@ -221,8 +235,9 @@ be split into several processes with different `--grep` expressions that run at 
 
 - `Visual-spec.js` tests the editor with a canvas that only records what is updated, `TileCanvas-spec.js` tests the canvas
   with a simple document in an iframe. A new feature in the preview usually needs a test in both.
-- `ElementFields-spec.js`, `MetaFields-spec.js` and `Templates-spec.js` check the widgets, settings and templates as a
-  whole. They fail if an explanation or the name of an attribute or a value is missing, or if a template is not valid.
+- `ElementFields-spec.js`, `MetaFields-spec.js`, `Templates-spec.js` and `Wizards-spec.js` check the widgets, settings,
+  templates and wizards as a whole. They fail if an explanation or the name of an attribute or a value is missing, or if
+  a template is not valid.
 - Dispose widgets, menus and popups in the tests. Call `flushDisposeQueue` (`source/test/karma/helper-spec.js`) before mocks
   like the application root are removed.
 
