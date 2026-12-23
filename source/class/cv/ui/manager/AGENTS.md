@@ -233,10 +233,12 @@ they are used, because the language might have changed since then (`ElementField
 ### Files and saving
 
 - There is only one instance of an editor for all files that are opened with it. `getFile()` is already the new file while
-  `_loadFile` runs, `Visual._contentFile` is the one the content belongs to. Unsaved changes and the history of the others
-  are kept in drafts (`Visual._keepDraft`). A draft is dropped as soon as its file is not modified anymore or is closed.
-- Never assume that the file to save is the one that is shown, use `saveFile(file)` and `getFileContent(file)`. The tree
-  editor has no drafts, it loads the file again.
+  `_loadFile` runs, `_contentFile` of the tree and the visual editor is the one the content belongs to. Unsaved changes and the
+  history of the others are kept in drafts (`AbstractXmlEditor._keepDraft`, the editors implement `_createDraft` and
+  `_applyDraft`). A draft is dropped as soon as its file is not modified anymore or is closed.
+- Loading is asynchronous. Check after every step if the file is still the selected one, or its content ends up in another file.
+- Never assume that the file to save is the one that is shown, use `saveFile(file)` and `getFileContent(file)`.
+- Paste a copy of the clipboard. The element that has been cut belongs to the history, maybe to the one of another file.
 - The user can change something while a file is saved. Compare with the content that has been sent, not with the current one.
 - XML that is not applied yet counts as an unsaved change (`hasPendingInput`), so that nothing closes the file without
   asking. Everything that saves has to wait for `applyPendingInput` first and for the result of `save` afterwards.

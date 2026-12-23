@@ -37,10 +37,34 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
   construct() {
     super();
     this._schemas = {};
+    this._drafts = new Map();
     this._buttonListeners = {};
     this.initUnDos(new qx.data.Array());
     this.initReDos(new qx.data.Array());
     this._initWorker();
+  },
+
+  /*
+  ***********************************************
+    STATICS
+  ***********************************************
+  */
+  statics: {
+    /**
+     * Calculate the CRC-32 checksum that is needed to save a file, it has to be the same as in resource/manager/crc32.js
+     * @param content {String}
+     * @return {Number}
+     */
+    getHash(content) {
+      let crc = 0xffffffff;
+      for (const byte of new window.TextEncoder().encode(content)) {
+        crc ^= byte;
+        for (let i = 0; i < 8; i++) {
+          crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+        }
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
   },
 
   /*
@@ -98,6 +122,10 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
     _buttonListeners: null,
     _structure: null,
     __groupedChanges: null,
+    // file the content belongs to, the property is already changed while another one is loaded
+    _contentFile: null,
+    // file => what is needed to continue with its unsaved changes, see _keepDraft
+    _drafts: null,
 
     /*
     ***********************************************
@@ -118,6 +146,22 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
      * @param old {cv.ui.manager.model.XmlElement|null}
      */
     _applySelected(value, old) {},
+
+    /**
+     * @param file {cv.ui.manager.model.FileItem} the file that is still shown
+     * @return {Map|null} what is needed to continue with the unsaved changes of the file, null if there are none. The
+     *   key root is always needed, the history is added to it.
+     */
+    _createDraft(file) {
+      return null;
+    },
+
+    /**
+     * Show the unsaved changes of a file again
+     * @param file {cv.ui.manager.model.FileItem}
+     * @param draft {Map} see {@link #_createDraft}
+     */
+    _applyDraft(file, draft) {},
 
     /**
      * Restrict the elements the user can choose from, when a new one is created
@@ -405,6 +449,86 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
           reDos.push(elementChange);
         }
       }
+    },
+
+    /*
+    ***********************************************
+      SEVERAL FILES
+    ***********************************************
+    */
+
+    /**
+     * There is only one instance of an editor for all files. Remember the unsaved changes of a file, and how to undo
+     * them, before another one is shown.
+     * @param file {cv.ui.manager.model.FileItem} the file that is still shown
+     */
+    _keepDraft(file) {
+      const draft = this._getRootElement() && this._contentFile === file ? this._createDraft(file) : null;
+      if (!draft) {
+        return;
+      }
+      draft.unDos = this.getUnDos().toArray().slice();
+      draft.reDos = this.getReDos().toArray().slice();
+      // they are still needed, so they must not be disposed
+      this.getUnDos().removeAll();
+      this.getReDos().removeAll();
+      draft.listenerId = file.addListener('changeModified', () => {
+        // saved or discarded
+        if (!file.isModified()) {
+          this.forgetFile(file);
+        }
+      });
+      this._drafts.set(file, draft);
+    },
+
+    /**
+     * Continue with the unsaved changes of a file
+     * @param file {cv.ui.manager.model.FileItem}
+     */
+    _restoreDraft(file) {
+      const draft = this._drafts.get(file);
+      const content = this.getFileContent(file);
+      file.removeListenerById(draft.listenerId);
+      this._drafts.delete(file);
+      qx.event.message.Bus.subscribe(file.getBusTopic(), this._onChange, this);
+      this._contentFile = file;
+      this.getUnDos().append(draft.unDos);
+      this.getReDos().append(draft.reDos);
+      this._workerWrapper.open(file, content, null, { validate: false, initialValidation: true, modified: false });
+      this._applyDraft(file, draft);
+    },
+
+    // overridden
+    forgetFile(file) {
+      const draft = this._drafts.get(file);
+      if (draft) {
+        this._drafts.delete(file);
+        file.removeListenerById(draft.listenerId);
+        this._disposeDraft(draft);
+      }
+    },
+
+    _disposeDraft(draft) {
+      draft.unDos.concat(draft.reDos).forEach(change => change.dispose());
+    },
+
+    // overridden
+    getFileContent(file) {
+      if (file && file === this._contentFile) {
+        return this.getCurrentContent();
+      }
+      const draft = this._drafts.get(file);
+      return draft ? cv.util.Prettifier.xml(draft.root.getNode().ownerDocument) : null;
+    },
+
+    // overridden
+    saveFile(file, callback, overrideHash) {
+      const content = this.getFileContent(file);
+      if (content !== null) {
+        // the worker needs some time to calculate it, and it only knows the file that is shown
+        file.setHash(cv.ui.manager.editor.AbstractXmlEditor.getHash(content));
+      }
+      return super.saveFile(file, callback, overrideHash);
     },
 
     clearUnDosReDos() {
@@ -984,7 +1108,8 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
       const target = this.getSelected();
       const clipboardElement = this.getClipboard();
       if (target && clipboardElement) {
-        if (target.insertChild(clipboardElement, -1, false, 'added')) {
+        // the element that has been cut is still needed to undo that, maybe in another file
+        if (target.insertChild(clipboardElement.clone(), -1, false, 'added')) {
           // this was successful, clean the clipboard
           this.resetClipboard();
         }
@@ -998,6 +1123,9 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
   ***********************************************
   */
   destruct() {
+    Array.from(this._drafts.keys()).forEach(file => this.forgetFile(file));
+    this._drafts = null;
+    this._contentFile = null;
     this._schemas = null;
     this._buttonListeners = null;
     this._workerWrapper = null;
