@@ -1627,12 +1627,8 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       first.add(choose);
       first.add(remove);
 
-      const transforms = cv.ui.manager.editor.data.Provider.get('cv-address@transform').data;
-      const getTransforms = prefix =>
-        [{ label: this.tr('No data type'), value: '' }].concat(
-          transforms.filter(({ value }) => value && (!prefix || value.startsWith(prefix + ':')))
-        );
-      const transform = this._createSelect(getTransforms(null), value => this._commit(id, { transform: value }));
+      const { ElementFields } = cv.ui.manager.editor.visual;
+      const transform = this._createSelect(ElementFields.getTransformOptions(null), value => this._commit(id, { transform: value }));
       transform.widget.setToolTipText(this.tr('Data type'));
       const mode = this._createSelect(
         [
@@ -1678,7 +1674,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           backend.widget.setVisibility(
             child && (value.backend || backends.length > 0) ? 'visible' : 'excluded'
           );
-          transform.setOptions(getTransforms(transformPrefix));
+          transform.setOptions(ElementFields.getTransformOptions(transformPrefix));
           transform.update(value.transform);
           mode.update(value.mode);
           second.setVisibility(child ? 'visible' : 'excluded');

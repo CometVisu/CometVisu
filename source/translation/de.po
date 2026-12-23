@@ -1686,9 +1686,17 @@ msgstr "Noch nicht eingerichtet"
 msgid "Choose an address"
 msgstr "Adresse auswählen"
 
-#: cv/ui/manager/editor/visual/PropertyPanel.js
+#: cv/ui/manager/editor/visual/ElementFields.js
 msgid "No data type"
 msgstr "Kein Datentyp"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "All backends"
+msgstr "Alle Backends"
+
+#: cv/ui/manager/editor/visual/MInputs.js
+msgid "Other"
+msgstr "Sonstige"
 
 #: cv/ui/manager/editor/visual/PropertyPanel.js
 msgid "Data type"

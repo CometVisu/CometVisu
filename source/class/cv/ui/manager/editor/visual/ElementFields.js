@@ -76,6 +76,14 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       iobroker: 'IOB'
     },
 
+    // names of the sections in the list of transforms
+    TRANSFORM_SECTIONS: {
+      DPT: 'KNX',
+      OH: 'openHAB',
+      MQTT: 'MQTT',
+      IOB: 'ioBroker'
+    },
+
     // labels in the manual are one of these prefixes followed by the name of the element
     MANUAL_PREFIXES: ['tile-', 'tile-element-', 'tile-component-', 'xml-format-'],
 
@@ -1076,6 +1084,34 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       }
       const type = Object.keys(this.TRANSFORM_PREFIXES).find(key => this.TRANSFORM_PREFIXES[key] === best);
       return type || null;
+    },
+
+    /**
+     * @param prefix {String|null} only the data types of this backend, null for all in sections
+     * @return {Map[]} options for the data type of an address, with the keys label, value and group. The names do not
+     *   contain the backend, because the others are not in the list or it is the name of the section.
+     */
+    getTransformOptions(prefix) {
+      const { TRANSFORM_SECTIONS } = this;
+      const sections = Object.keys(TRANSFORM_SECTIONS);
+      const getSection = value => sections.indexOf(value.split(':')[0]);
+      const simplify = text => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const options = Object.entries(cv.Transform.registry)
+        .filter(([value]) => value.includes(':') && (!prefix || value.startsWith(prefix + ':')))
+        .sort(([a], [b]) => getSection(a) - getSection(b) || a.localeCompare(b, 'en', { numeric: true }))
+        .map(([value, transform]) => {
+          const [namespace, id] = value.split(':');
+          const name = transform.name.replace(namespace + '_', '');
+          // the selected option is also shown without its section
+          const shownId = prefix ? id : value;
+          return {
+            label: simplify(name) === simplify(shownId) ? name : `${name} [${shownId}]`,
+            value,
+            group: prefix ? null : TRANSFORM_SECTIONS[namespace] || namespace
+          };
+        });
+      const group = prefix ? null : '' + qx.locale.Manager.tr('All backends');
+      return [{ label: '' + qx.locale.Manager.tr('No data type'), value: '', group }, ...options];
     },
 
     /**
