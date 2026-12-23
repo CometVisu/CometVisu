@@ -121,7 +121,8 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       condition: qx.locale.Manager.tr('Condition'),
       mapping: qx.locale.Manager.tr('Mapping'),
       styling: qx.locale.Manager.tr('Styling'),
-      options: qx.locale.Manager.tr('Options')
+      options: qx.locale.Manager.tr('Options'),
+      source: qx.locale.Manager.tr('Data source')
     },
 
     // the feature uses this address in the preview, its value is always the result of the condition
@@ -158,7 +159,8 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     __state: undefined,
     // result of the condition for this state, null if it is not known
     __active: null,
-    // what is shown instead of the current value, null for the current one, otherwise a map with the key value or age
+    // what is shown instead of the current value, null for the current one, otherwise a map with the key value, age
+    // or open
     __sample: null,
     // selection of the current step for a mapping or styling
     __editor: null,
@@ -179,7 +181,8 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       this.__element = element;
       this.__steps = Features.getSteps(wizard, element);
       this.__value = Features.read(wizard, element) || Features.getDefaults(wizard, element);
-      this.__sample = null;
+      // that is what the user wants to configure
+      this.__sample = wizard.samples.find(({ open }) => open) || null;
       this.__state = undefined;
       this.__active = null;
       this.__watched = null;
@@ -223,16 +226,20 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     _isComplete() {
       const { Features } = cv.ui.manager.editor.visual;
       const old = Features.read(this.__wizard, this.__element);
-      const { address, condition, options, references } = this.__value;
+      const { condition } = this.__value;
       if (this.__editor && !this.__editor.isValid()) {
         return false;
       }
       const numbers = this.__steps.flatMap(({ options }) => options || []).filter(({ isNumber }) => isNumber);
-      if (numbers.some(({ attribute }) => !/^\d+$/.test(this.__value.options[attribute]))) {
+      const isValid = ({ attribute, isOptional }) => {
+        const text = this.__value.options[attribute];
+        return text ? /^\d+$/.test(text) : isOptional;
+      };
+      if (!numbers.every(isValid)) {
         return false;
       }
       const sameCondition = !!old && JSON.stringify(old.condition) === JSON.stringify(condition);
-      return Features.isComplete({ address, options, references, condition: sameCondition ? null : condition });
+      return Features.isComplete(Object.assign({}, this.__value, { condition: sameCondition ? null : condition }));
     },
 
     // The manager must not undo something or save the file while the wizard is open
@@ -323,6 +330,10 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       const { RESULT_ADDRESS } = cv.ui.manager.editor.visual.FeatureWizard;
       const preview = this.getChildControl('preview');
       const wizard = this.__wizard;
+      if (wizard.element) {
+        this._showElement();
+        return;
+      }
       const { element, settings } = this._createCopy();
       this.__active = null;
       if (!this.__value.condition) {
@@ -352,6 +363,27 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       states.push({ address: RESULT_ADDRESS, state: this._getShownResult(), backend: null });
       preview.showWidget({ node, states });
       this._updateStates();
+    },
+
+    /**
+     * Show the widget with its popup or chart
+     */
+    _showElement() {
+      const { Features, WidgetPreview } = cv.ui.manager.editor.visual;
+      const { RESULT_ADDRESS } = cv.ui.manager.editor.visual.FeatureWizard;
+      const { element, settings } = this._createCopy();
+      const value = Object.assign({}, this.__value);
+      if (value.source === '') {
+        // the preview only shows sample data
+        value.source = RESULT_ADDRESS;
+      }
+      Features.write(this.__wizard, element, value, settings);
+      const node = WidgetPreview.getRoot(element.getNode());
+      this._ignoreVisibility(node);
+      node.querySelectorAll('cv-popup').forEach(popup => popup.removeAttribute('auto-close-timeout'));
+      const openPopup = !!(this.__sample && this.__sample.open);
+      this.getChildControl('preview').test(null);
+      this.getChildControl('preview').showWidget({ node, states: this._getStates(node), openPopup });
     },
 
     /**
@@ -503,7 +535,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     },
 
     _watch() {
-      const { address, backend } = this.__value;
+      const { address = '', backend = '' } = this.__value;
       const watched = JSON.stringify([address, backend]);
       if (watched !== this.__watched) {
         this.__watched = watched;
@@ -538,6 +570,16 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       const states = this.getChildControl('preview-states');
       states.removeAll().forEach(child => child.destroy());
       states.setUserData('samples', null);
+      states.setUserData('group', null);
+      const { element, samples } = this.__wizard;
+      if (element && samples.length === 0) {
+        states.add(new qx.ui.basic.Label(this.tr('The preview shows sample data.')));
+        return;
+      }
+      if (element) {
+        this._createSamples(samples);
+        return;
+      }
       if (!this.__value.condition) {
         this._createSamples([]);
         return;
@@ -560,7 +602,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     },
 
     /**
-     * @param samples {Map[]} what the user might want to see, with the keys name and value or age
+     * @param samples {Map[]} what the user might want to see, with the keys name and value, age or open
      */
     _createSamples(samples) {
       const states = this.getChildControl('preview-states');
@@ -591,6 +633,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
         });
       }
       states.add(container);
+      container.setVisibility(this.__wizard.address ? 'visible' : 'excluded');
       if (!this._selectSample()) {
         // its entry has been changed
         container.getUserData('field').setValue(this.__sample.value || '');
@@ -629,7 +672,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     _isSameSample(sample) {
       const current = this.__sample;
       return sample && current
-        ? (sample.value || null) === (current.value || null) && (sample.age || null) === (current.age || null)
+        ? ['value', 'age', 'open'].every(key => (sample[key] || null) === (current[key] || null))
         : sample === current;
     },
 
@@ -703,7 +746,8 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
 
     _createSteps() {
       const { STEP_LABELS } = cv.ui.manager.editor.visual.FeatureWizard;
-      const getLabel = ({ type, result }) => STEP_LABELS[result === 'boolean' ? 'condition' : type].translate();
+      const getLabel = ({ type, result, name }) =>
+        name || STEP_LABELS[result === 'boolean' ? 'condition' : type].translate();
       const steps = this.getChildControl('steps');
       steps.removeAll().forEach(child => child.destroy());
       const group = new qx.ui.form.RadioGroup();
@@ -732,6 +776,9 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
         case 'address':
           this._createAddressStep(content);
           break;
+        case 'source':
+          this._createSourceStep(content, step);
+          break;
         case 'mapping':
         case 'styling':
           if (step.result === 'boolean') {
@@ -750,13 +797,14 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
 
     _updateButtons() {
       const steps = this.__steps;
-      const hasAddress = !!this.__value.address;
+      const { address, source } = this.__value;
+      const hasAddress = address !== '' && source !== '';
       const complete = this._isComplete();
       const isLast = this.__step === steps.length - 1;
       this.getChildControl('back').setEnabled(this.__step > 0);
       this.getChildControl('next').set({
         visibility: isLast ? 'hidden' : 'visible',
-        enabled: steps[this.__step].type === 'address' ? hasAddress : complete
+        enabled: ['address', 'source'].includes(steps[this.__step].type) ? hasAddress : complete
       });
       this.getChildControl('done').setEnabled(complete);
       this.getChildControl('steps')
@@ -838,6 +886,66 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       }
       content.add(second);
       this._addValueLabel(content);
+      textField.focus();
+    },
+
+    // The user enters the URL without its type
+    _createSourceStep(content, { values }) {
+      const { ElementFields } = cv.ui.manager.editor.visual;
+      const value = this.__value;
+      const doc = this.__element.getNode().ownerDocument;
+      const getPrefix = ({ id }) => (id ? id + '://' : '');
+      const backendType = ElementFields.getBackendType(doc, '');
+      let type = value.source
+        ? values.find(entry => value.source.startsWith(getPrefix(entry)))
+        : values.find(({ id }) => id === backendType) || values.find(({ chooser }) => chooser !== 'address');
+      const textField = new qx.ui.form.TextField(value.source.substring(getPrefix(type).length));
+      textField.setLiveUpdate(true);
+      const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+      const choose = this._createSmallButton('search', this.tr('Choose from a list'), () => {
+        const chooser = this.getChildControl('source-chooser');
+        const isAddress = type.chooser === 'address';
+        const backend = ElementFields.getBackends(doc).find(entry => entry.type === type.id);
+        const getClient = this.getClientProvider();
+        const { Features } = cv.ui.manager.editor.visual;
+        chooser.set({
+          clientProvider: getClient && isAddress ? () => getClient(backend ? backend.name : '') : null,
+          optionsProvider: isAddress ? null : () => cv.ui.manager.editor.data.Provider.get('*@' + type.chooser).data,
+          // there is no history of anything else
+          filter: isAddress ? name => Features.ITEM_NAME.test(name) : null
+        });
+        chooser.setUserData('select', ({ value: name }) => {
+          textField.setValue(name);
+          textField.focus();
+        });
+        chooser.open(textField);
+      });
+      const update = () => {
+        const text = (textField.getValue() || '').trim();
+        value.source = text && getPrefix(type) + text;
+        this._scheduleUpdate();
+      };
+      const updateType = () => {
+        textField.setPlaceholder(type.example ? this.tr('e.g. %1', type.example) : null);
+        choose.setVisibility(type.chooser ? 'visible' : 'excluded');
+      };
+      const typeSelect = this._createSelect(
+        values.map(({ id, name }) => ({ label: name, value: id })),
+        id => {
+          type = values.find(entry => entry.id === id);
+          updateType();
+          // all other sources need the whole URL
+          textField.setValue(id ? value.source.replace(/^[^:]*:\/\//, '') : value.source);
+          update();
+        }
+      );
+      typeSelect.update(type.id);
+      updateType();
+      textField.addListener('changeValue', update);
+      content.add(typeSelect.widget);
+      row.add(textField, { flex: 1 });
+      row.add(choose);
+      content.add(row);
       textField.focus();
     },
 
@@ -1061,12 +1169,12 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     },
 
     // The text is used as it is, the values are only examples
-    _createTextOption(content, { attribute, name, values, isNumber }) {
+    _createTextOption(content, { attribute, name, values, owner }) {
       const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(8));
       const label = new qx.ui.basic.Label(name);
       label.set({ alignY: 'middle', width: 160 });
       const textField = new qx.ui.form.TextField(this.__value.options[attribute]);
-      textField.set({ liveUpdate: true, minWidth: 0, placeholder: isNumber ? null : this.tr('Default') });
+      textField.set({ liveUpdate: true, minWidth: 0, placeholder: owner === 'widget' ? this.tr('Default') : null });
       row.add(label);
       row.add(textField, { flex: 1 });
       if (values.length > 0) {
@@ -1099,16 +1207,30 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
           title.setFont('bold');
           content.add(title);
         }
+        const current = this.__value.options[attribute];
+        const choices = values.slice();
+        if (current && !values.some(({ id }) => id === current)) {
+          // it is possible, but most users do not need it
+          const label = cv.ui.manager.editor.visual.ElementFields.getValueLabel(attribute, current);
+          choices.push({ id: current, name: label || current });
+        }
+        const selected = choices.find(({ id, isDefault }) => (current ? id === current : isDefault || id === ''));
         const group = new qx.ui.form.RadioGroup();
-        for (const { id, name: label } of values) {
+        group.setAllowEmptySelection(!selected);
+        for (const { id, name: label } of choices) {
           const button = new qx.ui.form.RadioButton(label);
           button.setModel(id);
           group.add(button);
           content.add(button);
         }
-        group.setModelSelection([this.__value.options[attribute]]);
+        group.setModelSelection(selected ? [selected.id] : []);
         group.addListener('changeSelection', () => {
-          this.__value.options[attribute] = group.getModelSelection().getItem(0);
+          const choice = choices.find(({ id }) => id === group.getModelSelection().getItem(0));
+          if (!choice) {
+            return;
+          }
+          group.setAllowEmptySelection(false);
+          this.__value.options[attribute] = choice.isDefault ? '' : choice.id;
           this._update();
         });
       }
@@ -1275,6 +1397,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
 
         case 'icon-chooser':
         case 'address-chooser':
+        case 'source-chooser':
           control = id === 'icon-chooser' ? new IconChooser() : new AddressChooser();
           control.addListener('select', ev => control.getUserData('select')(ev.getData()));
           break;

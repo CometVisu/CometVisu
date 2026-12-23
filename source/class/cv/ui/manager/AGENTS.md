@@ -114,6 +114,8 @@ Elements that are not marked themselves (addresses, datasets, options) refresh t
 - The condition is not evaluated by the editor. A hidden `cv-address` in the small preview does that with the real data
   type and mapping (`test`, event `result`). The widget gets only the result by the address `RESULT_ADDRESS`, that is why
   the user can also look at the other result.
+- Charts get sample data in the small preview (`WidgetPreview.replaceSources`, a plugin for `cv.io.timeseries.Plugin`), their
+  real data sources are never asked. The popup of the widget is opened there with `openPopup`.
 - openHAB does not send the current state of an address that is subscribed later, `AddressWatcher` asks for it with
   `readState`.
 - The feature `value` has no condition: the widget is shown with its real address and value. For any other value the
@@ -177,6 +179,11 @@ contain other selectable elements are never operable, otherwise a click could no
   without a styling of their own (`not-with`), their value would overwrite the color.
 - If a widget has several addresses for a feature, the first one that can be read is used. Groups of addresses
   (`cv-address-group`) are not supported, the feature is not offered then.
+- A feature can also be another element in a slot, e.g. `cv-popup` or `cv-chart` (`wizard.element` instead of
+  `wizard.address`). Its value has no `address`, and a `source` if there is such a step. `on="dataset"` is an attribute of a
+  child element, only the first one is changed. The widgets in `self` are such an element themselves, so the feature
+  cannot be removed there (`Features.isRemovable`). A new popup is selected afterwards, so that it can be filled.
+- A value with `default="true"` is written as a missing attribute. Values the wizard does not know are kept and offered.
 - An unchanged condition is not written again, the user might have written it in another way.
 - Apply changes with `Visual.changeFeature`, they are one step in the history then.
 

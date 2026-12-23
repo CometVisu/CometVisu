@@ -2216,6 +2216,32 @@ describe('testing the visual editor', () => {
       editor.setSelected(editor._getXmlElement(node('a')));
     });
 
+    it('should select a new popup, so that it can be filled', () => {
+      const wizard = properties().getWizards().find(({ id }) => id === 'popup');
+      const { Features } = cv.ui.manager.editor.visual;
+      const content = new DOMParser().parseFromString(
+        '<cv-info><cv-address slot="address" mode="read">1/4/0</cv-address></cv-info>',
+        'text/xml'
+      ).documentElement;
+      const widget = editor.addTemplate({ element: 'cv-info', content, name: '' });
+      const count = editor.getUnDos().length;
+      const before = editor.getCurrentContent();
+      const done = value => editor.getChildControl('feature-wizard').fireDataEvent('done', { wizard, element: widget, value });
+      done(Features.getDefaults(wizard, widget));
+
+      expect(editor.getSelected().getNode()).toBe(widget.getNode().querySelector(':scope > cv-popup'));
+      expect(editor.getUnDos().length).toBe(count + 1);
+      editor.setSelected(widget);
+      done(Object.assign(Features.read(wizard, widget), { options: { title: 'Other' } }));
+
+      expect(editor.getSelected()).toBe(widget);
+      expect(widget.getNode().querySelector(':scope > cv-popup').getAttribute('title')).toBe('Other');
+      editor.undo();
+      editor.undo();
+
+      expect(editor.getCurrentContent()).toBe(before);
+    });
+
     it('should be listed in the form', () => {
       const wizards = properties().getWizards();
       const opened = [];

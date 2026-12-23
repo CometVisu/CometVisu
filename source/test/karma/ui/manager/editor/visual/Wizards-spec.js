@@ -100,10 +100,41 @@ describe('testing the wizards of the visual editor', () => {
       'up-to-date',
       'coloring',
       'progress',
-      'background'
+      'background',
+      'history',
+      'popup'
     ]);
-    for (const { id, icon, address, withoutSlot, otherSlots, steps } of wizards) {
+    for (const { id, icon, address, element, self, withoutSlot, otherSlots, steps } of wizards) {
       expect(icons).toMatch(new RegExp(`\\.${icon}::?before`));
+      if (element) {
+        const check = (node, schemaElement) => {
+          const allowed = schemaElement.getAllowedAttributes();
+          for (const { name, value } of node.attributes) {
+            expect(allowed[name] && allowed[name].isValueValid(value)).withContext(`${id} ${name}`).toBe(true);
+          }
+          for (const child of node.children) {
+            expect(schemaElement.isChildElementAllowed(child.nodeName)).withContext(child.nodeName).toBe(true);
+            check(child, schemaElement.getSchemaElementForElementName(child.nodeName));
+          }
+        };
+        check(element, find('cv-info').getSchemaElementForElementName(element.nodeName));
+
+        expect(address).toBeNull();
+        for (const name of withoutSlot) {
+          expect(find(name).isChildElementAllowed(element.nodeName)).withContext(name).toBe(true);
+        }
+        for (const owner of [find(element.nodeName), ...self.map(find)]) {
+          for (const { attribute, owner: child, values, isText } of steps.flatMap(({ options }) => options || [])) {
+            const allowed = (child ? owner.getSchemaElementForElementName(child) : owner).getAllowedAttributes();
+
+            expect(allowed[attribute]).withContext(attribute).toBeDefined();
+            for (const value of isText ? [] : values) {
+              expect(allowed[attribute].isValueValid(value.id)).withContext(value.id).toBe(true);
+            }
+          }
+        }
+        continue;
+      }
       if (address.hasAttribute('transform')) {
         expect(transforms).toContain(address.getAttribute('transform'));
         expect(transforms).toContain('OH:' + address.getAttribute('openhab'));
@@ -128,7 +159,7 @@ describe('testing the wizards of the visual editor', () => {
         }
         for (const { attribute, values } of steps
           .flatMap(({ options }) => options || [])
-          .filter(({ onWidget, isText }) => !onWidget && !isText)) {
+          .filter(({ owner, isText }) => !owner && !isText)) {
           // the default has to be one of them
           expect(values.map(value => value.id)).toContain(address.getAttribute(attribute));
           for (const value of values) {

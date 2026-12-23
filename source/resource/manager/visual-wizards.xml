@@ -18,8 +18,14 @@
       not-for       elements with this slot that do not support it
       not-with      attribute that must not be used together with this feature
       other-slots   elements that have another slot for this address, as element:slot
-    sample        what the user can look at in the preview: a value, or a time with age="new" or age="old" (older than allowed)
-    step          the pages of the wizard in this order, with a question for the user
+      any other element, e.g. cv-popup or cv-chart
+                    The feature is this element in its slot. All attributes and child elements are the defaults for a
+                    new one, {name} is the title of the widget.
+      self          widgets that are such an element themselves, they always have the feature
+    sample        what the user can look at in the preview: a value, a time with age="new" or age="old" (older than allowed), or
+                  the open popup of the widget with open="true"
+    step          the pages of the wizard in this order, with a question for the user, and optionally another name than
+                  the usual one of its type
       type="address"  choose the address
       type="mapping"  what the value of the address means. With result="boolean" it is a condition, and the texts of
                       the values "true" and "false" describe its result. With an attribute it is a mapping of the
@@ -28,7 +34,14 @@
       type="options"  other settings, each option is an attribute of the address with its possible values. If it is the
                       target, the feature is recognized by all of these values. With on="widget" it is an attribute of
                       the widget. With input="text" any text can be entered, and the values are only examples. It is the
-                      same with input="number", but a number is required.
+                      same with input="number", but a number is required unless the option is optional="true".
+                      If the feature is an element, the options are attributes of this element, or with on="dataset" of
+                      its (first) child element with this name. A value with default="true" is the one that is used
+                      without the attribute.
+      type="source"   the data source of a chart as URL. Each value is a type of source, its ID is the part of the URL in
+                      front of "://" and "example" shows how it continues. chooser="address" offers the addresses of the
+                      backend with the same type as the ID, chooser="rrd" the RRD files. The one without an ID is used
+                      for all other URLs.
   The attribute "target-config" is the part of the target behind the colon, e.g. 3600 in last-update:3600.
   Steps and options for attributes a widget does not have according to the schema are left out.
 -->
@@ -278,6 +291,168 @@
         <step type="address">
             <question lang="en">Which address contains the URL of the image?</question>
             <question lang="de">Welche Adresse enthält die URL des Bildes?</question>
+        </step>
+    </wizard>
+    <wizard id="history" icon="ri-line-chart-line">
+        <name lang="en">History</name>
+        <name lang="de">Verlauf</name>
+        <description lang="en">Shows how the value has changed over time as a chart</description>
+        <description lang="de">Zeigt als Diagramm, wie sich der Wert im Laufe der Zeit verändert hat</description>
+        <binding self="cv-chart cv-status-chart">
+            <cv-chart slot="chart" series="day" background="true" show-grid="false" refresh="300">
+                <x-axis hide="true"/>
+                <y-axis hide="true"/>
+                <dataset show-area="true"/>
+            </cv-chart>
+        </binding>
+        <step type="source" attribute="src" on="dataset">
+            <question lang="en">Where are the recorded values?</question>
+            <question lang="de">Wo sind die aufgezeichneten Werte?</question>
+            <value id="openhab" chooser="address" example="Temperature_Living">
+                <name lang="en">openHAB: name of the item</name>
+                <name lang="de">openHAB: Name des Items</name>
+            </value>
+            <value id="rrd" chooser="rrd" example="Temperature_Living">
+                <name lang="en">RRD: file name without .rrd</name>
+                <name lang="de">RRD: Dateiname ohne .rrd</name>
+            </value>
+            <value id="flux" example="organization@bucket/measurement/field">
+                <name lang="en">InfluxDB: organization, bucket, measurement and field</name>
+                <name lang="de">InfluxDB: Organisation, Bucket, Measurement und Feld</name>
+            </value>
+            <value id="" example="plugin+name://path">
+                <name lang="en">Other source</name>
+                <name lang="de">Andere Quelle</name>
+            </value>
+        </step>
+        <step type="options">
+            <name lang="en">Time span</name>
+            <name lang="de">Zeitraum</name>
+            <question lang="en">Which time span does the chart show?</question>
+            <question lang="de">Welchen Zeitraum zeigt das Diagramm?</question>
+            <option attribute="series">
+                <name lang="en">Time span</name>
+                <name lang="de">Zeitraum</name>
+                <value id="hour">
+                    <name lang="en">One hour</name>
+                    <name lang="de">Eine Stunde</name>
+                </value>
+                <value id="day">
+                    <name lang="en">One day</name>
+                    <name lang="de">Ein Tag</name>
+                </value>
+                <value id="week">
+                    <name lang="en">One week</name>
+                    <name lang="de">Eine Woche</name>
+                </value>
+                <value id="month">
+                    <name lang="en">One month</name>
+                    <name lang="de">Ein Monat</name>
+                </value>
+                <value id="year">
+                    <name lang="en">One year</name>
+                    <name lang="de">Ein Jahr</name>
+                </value>
+            </option>
+        </step>
+        <step type="options">
+            <name lang="en">Appearance</name>
+            <name lang="de">Darstellung</name>
+            <question lang="en">What does the chart look like?</question>
+            <question lang="de">Wie sieht das Diagramm aus?</question>
+            <option attribute="chart-type" on="dataset">
+                <name lang="en">Type of chart</name>
+                <name lang="de">Art des Diagramms</name>
+                <value id="line" default="true">
+                    <name lang="en">Line, e.g. for temperatures</name>
+                    <name lang="de">Linie, z.B. für Temperaturen</name>
+                </value>
+                <value id="bar">
+                    <name lang="en">Bars, e.g. for the consumption per day</name>
+                    <name lang="de">Balken, z.B. für den Verbrauch pro Tag</name>
+                </value>
+            </option>
+            <option attribute="show-area" on="dataset">
+                <name lang="en">Area below the line</name>
+                <name lang="de">Fläche unter der Linie</name>
+                <value id="true" default="true">
+                    <name lang="en">Filled</name>
+                    <name lang="de">Ausgefüllt</name>
+                </value>
+                <value id="false">
+                    <name lang="en">Empty</name>
+                    <name lang="de">Leer</name>
+                </value>
+            </option>
+        </step>
+    </wizard>
+    <wizard id="popup" icon="ri-window-line">
+        <name lang="en">Popup</name>
+        <name lang="de">Popup</name>
+        <description lang="en">A click on the widget opens a window with more details. Its content is added afterwards.</description>
+        <description lang="de">Ein Klick auf das Widget öffnet ein Fenster mit weiteren Details. Der Inhalt wird danach hinzugefügt.</description>
+        <binding without-slot="cv-tile">
+            <cv-popup slot="popup" modal="true" title="{name}"/>
+        </binding>
+        <sample open="true">
+            <name lang="en">with the open popup</name>
+            <name lang="de">mit geöffnetem Popup</name>
+        </sample>
+        <step type="options">
+            <name lang="en">Appearance</name>
+            <name lang="de">Darstellung</name>
+            <question lang="en">What does the popup look like?</question>
+            <question lang="de">Wie sieht das Popup aus?</question>
+            <option attribute="title" input="text">
+                <name lang="en">Title</name>
+                <name lang="de">Titel</name>
+            </option>
+            <option attribute="fullscreen">
+                <name lang="en">Size</name>
+                <name lang="de">Größe</name>
+                <value id="false" default="true">
+                    <name lang="en">As big as its content</name>
+                    <name lang="de">So groß wie der Inhalt</name>
+                </value>
+                <value id="true">
+                    <name lang="en">The whole screen</name>
+                    <name lang="de">Der ganze Bildschirm</name>
+                </value>
+            </option>
+        </step>
+        <step type="options">
+            <name lang="en">Behavior</name>
+            <name lang="de">Verhalten</name>
+            <question lang="en">How does the popup behave while it is open?</question>
+            <question lang="de">Wie verhält sich das Popup, solange es geöffnet ist?</question>
+            <option attribute="modal">
+                <name lang="en">Visu behind the popup</name>
+                <name lang="de">Visu hinter dem Popup</name>
+                <value id="true">
+                    <name lang="en">It cannot be used</name>
+                    <name lang="de">Sie kann nicht bedient werden</name>
+                </value>
+                <value id="false" default="true">
+                    <name lang="en">It can still be used</name>
+                    <name lang="de">Sie kann weiter bedient werden</name>
+                </value>
+            </option>
+            <option attribute="auto-close-timeout" input="number" optional="true">
+                <name lang="en">Close after (seconds)</name>
+                <name lang="de">Schließen nach (Sek.)</name>
+                <value id="30">
+                    <name lang="en">Half a minute</name>
+                    <name lang="de">Halbe Minute</name>
+                </value>
+                <value id="60">
+                    <name lang="en">One minute</name>
+                    <name lang="de">Eine Minute</name>
+                </value>
+                <value id="300">
+                    <name lang="en">Five minutes</name>
+                    <name lang="de">Fünf Minuten</name>
+                </value>
+            </option>
         </step>
     </wizard>
 </wizards>
