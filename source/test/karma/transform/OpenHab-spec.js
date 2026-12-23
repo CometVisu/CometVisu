@@ -120,4 +120,25 @@ describe('checking openhab transforms', function() {
     expect(cv.Transform.decode({transform:'OH:color'}, '120, 60, 10')).toEqual(new Map([['h', 120], ['s', 60], ['v', 10]]));
     expect(cv.Transform.decode({transform:'OH:color'}, '0,0,0')).toEqual(new Map([['h', 0], ['s', 0], ['v', 0]]));
   });
+
+  it('should report missing values', function() {
+    ['OH:switch', 'OH:contact', 'OH:number', 'OH:dimmer', 'OH:string', 'OH:color'].forEach(function(transform) {
+      expect(cv.Transform.isMissing({transform}, 'NULL')).toBe(true);
+      expect(cv.Transform.isMissing({transform}, 'UNDEF')).toBe(true);
+      expect(cv.Transform.isMissing({transform}, '0')).toBe(false);
+    });
+
+    // the markers of openHAB have no meaning for other transforms
+    ['raw', 'DPT:9.001', 'unknown'].forEach(function(transform) {
+      expect(cv.Transform.isMissing({transform}, 'NULL')).toBe(false);
+      expect(cv.Transform.isMissing({transform}, null)).toBe(true);
+    });
+  });
+
+  it('should know which transforms are numeric', function() {
+    const numeric = ['OH:switch', 'OH:contact', 'OH:number', 'OH:dimmer', 'OH:string', 'raw', 'unknown']
+      .filter(transform => cv.Transform.isNumeric({transform}));
+
+    expect(numeric).toEqual(['OH:number', 'OH:dimmer']);
+  });
 });

@@ -173,4 +173,80 @@ describe('testing the <cv-value> component of the tile structure', () => {
 
     expect(label.classList.contains('scroll')).toBe(false);
   });
+
+  describe('without a number from the backend', () => {
+    const NUMBER = '<cv-address transform="OH:number" mode="read">missingNumber</cv-address>';
+    const update = state => cv.data.Model.getInstance().onUpdate('missingNumber', state);
+
+    beforeEach(() => update('5'));
+
+    it('should show a placeholder that can be distinguished from 0', function() {
+      const element = this.createTileWidgetWithComponent('cv-value', { format: '%.1f W' }, '<label class="value"></label>' + NUMBER);
+      const label = element.querySelector('label');
+
+      expect(label.textContent).toBe('5.0 W');
+      [['NULL', '\u2013'], ['0', '0.0 W'], ['UNDEF', '\u2013'], ['7', '7.0 W']].forEach(([state, expected]) => {
+        update(state);
+
+        expect(label.textContent).toBe(expected);
+      });
+    });
+
+    it('should use the NULL entries of mapping and styling, but no other ones', function() {
+      const meta = document.createElement('div');
+      meta.innerHTML = `
+        <cv-mapping name="missingMapping"><entry value="0">zero</entry><entry value="NULL">missing</entry></cv-mapping>
+        <cv-styling name="missingStyling"><entry value="0">red</entry></cv-styling>`;
+      document.body.appendChild(meta);
+      const element = this.createTileWidgetWithComponent('cv-value',
+        { mapping: 'missingMapping', styling: 'missingStyling' }, '<label class="value"></label>' + NUMBER);
+      update('0');
+
+      expect(element.querySelector('label').textContent).toBe('zero');
+      expect(element).toHaveClass('red');
+
+      update('NULL');
+
+      expect(element.querySelector('label').textContent).toBe('missing');
+      expect(element).not.toHaveClass('red');
+      meta.remove();
+    });
+
+    it('should not use the placeholder for icons, switches and texts', function() {
+      const meta = document.createElement('div');
+      meta.innerHTML = '<cv-mapping name="iconMapping"><entry value="0">ri-zero</entry></cv-mapping>';
+      document.body.appendChild(meta);
+      const icon = this.createTileWidgetWithComponent('cv-value', { mapping: 'iconMapping' }, '<cv-icon class="value"></cv-icon>' + NUMBER);
+      const label = this.createTileWidgetWithComponent('cv-value', {}, '<label class="value"></label>' + NUMBER.replace('number', 'switch'));
+      update('NULL');
+
+      expect(icon.querySelector('cv-icon')._instance.getId()).toBe('ri-zero');
+      expect(label.querySelector('label').textContent).toBe('0');
+      meta.remove();
+    });
+
+    it('should not replace a value that has been mapped by the address', function() {
+      const meta = document.createElement('div');
+      meta.innerHTML = '<cv-mapping name="addressMapping"><entry value="0">zero</entry></cv-mapping>';
+      document.body.appendChild(meta);
+      const element = this.createTileWidgetWithComponent('cv-value', {},
+        '<label class="value"></label>' + NUMBER.replace('mode', 'mapping="addressMapping" mode'));
+      update('NULL');
+
+      expect(element.querySelector('label').textContent).toBe('zero');
+      meta.remove();
+    });
+
+    it('should show the placeholder in sliders and spinners', function() {
+      ['cv-slider', 'cv-spinner'].forEach(name => {
+        const element = this.createTileWidgetWithComponent(name, { format: '%d %%' }, NUMBER);
+        update('NULL');
+
+        expect(element.querySelector('label.value').textContent).toBe('\u2013');
+        update('0');
+
+        expect(element.querySelector('label.value').textContent).toBe('0 %');
+      });
+    });
+  });
 });

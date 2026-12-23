@@ -125,6 +125,13 @@ which then flow towards the house.
     with ``connect-from="house"``.
 
 
+While energy is flowing, dots move along the connection line in the direction of the flow. The higher the power,
+the faster they move. If reduced motion (``prefers-reduced-motion``) is configured in the operating system or browser,
+the direction is shown by an arrow instead.
+
+The length of the connection lines can be changed with the ``spacing`` attribute, which defines the space between the
+elements (default: ``spacing="16"``). This does not change the size of the widget, only the elements get smaller.
+
 Complex example
 ^^^^^^^^^^^^^^^
 

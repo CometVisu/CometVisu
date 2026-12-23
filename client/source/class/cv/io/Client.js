@@ -425,7 +425,7 @@ qx.Class.define('cv.io.Client', {
     },
 
     addSubscription(address) {
-      if (!this.addresses.includes()) {
+      if (!this.addresses.includes(address)) {
         this.addresses.push(address);
         if (this.isConnected()) {
           this.delayedRestart();

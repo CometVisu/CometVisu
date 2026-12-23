@@ -188,6 +188,23 @@ Optionally, the button can receive an additional label via a ``name`` attribute.
         <cv-icon class="value">ri-question-mark</cv-icon>
     </cv-button>
 
+Missing value
++++++++++++++
+
+If the backend (e.g. openHAB) has no value for the state (``NULL`` or ``UNDEF``), the button is shown as switched off.
+If the "mapping" or "styling" has an entry for ``NULL``, this entry is used instead. This only changes the appearance,
+a click still sends the same value as in the switched off state.
+This requires that the address has a ``transform`` that belongs to the backend (e.g. ``OH:switch``).
+
+.. code-block:: xml
+
+    <cv-mapping name="light">
+        <entry value="0">ri-lightbulb-line</entry>
+        <entry value="1">ri-lightbulb-fill</entry>
+        <entry value="NULL">ri-question-line</entry>
+    </cv-mapping>
+
+
 Allowed attributes
 ^^^^^^^^^^^^^^^^^^
 

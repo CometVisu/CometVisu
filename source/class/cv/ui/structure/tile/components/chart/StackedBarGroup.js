@@ -109,6 +109,8 @@ qx.Class.define('cv.ui.structure.tile.components.chart.StackedBarGroup', {
         .attr('y', d => this._chart.getYPos(d[1], true))
         .attr('height', d => this._chart.getYPos(d[0], true) - this._chart.getYPos(d[1], true))
         .attr('width', this._xBarScale.bandwidth())
+        // drop pending transitions: they pile up while the browser does not paint (e.g. display turned off)
+        .interrupt()
         .transition(transition);
     }
   }

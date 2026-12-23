@@ -106,7 +106,9 @@ qx.Mixin.define('cv.ui.structure.tile.MPopup', {
       document.removeEventListener('pointerup', this._onPointerDownBounded);
 
       const index = cv.ui.structure.tile.MPopup.openedPopups.indexOf(this);
-      cv.ui.structure.tile.MPopup.openedPopups.splice(index, 1);
+      if (index >= 0) {
+        cv.ui.structure.tile.MPopup.openedPopups.splice(index, 1);
+      }
       let blocker = document.body.querySelector('.modal-popup-blocker');
       if (blocker && cv.ui.structure.tile.MPopup.openedPopups.length === 0) {
         blocker.style.display = 'none';
