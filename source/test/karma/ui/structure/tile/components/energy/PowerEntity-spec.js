@@ -177,4 +177,28 @@ describe('testing the <cv-power-entity> component of the tile structure', () => 
       done();
     });
   });
+
+  it('should also sum up values that are known before the connections exist', function(done) {
+    spyOn(window, 'setTimeout').and.callFake(fn => fn());
+    const address = '<cv-address transform="OH:number" mode="read">';
+    const model = cv.data.Model.getInstance();
+    model.onUpdate('Known1', 50);
+    model.onUpdate('Known2', 20);
+    const element = this.createTileWidgetWithComponent('cv-flow', {
+    }, `<cv-power-entity type="pv" id="pv" connect-to="house">${address}Known1</cv-address></cv-power-entity>` +
+      '<cv-power-entity type="house" id="house" connect-to="car"></cv-power-entity>' +
+      `<cv-power-entity type="charger" id="car" connect-from="house">${address}Known2</cv-address></cv-power-entity>`);
+
+    window.requestAnimationFrame(function() {
+      const house = element.querySelector('#house');
+
+      expect(house._instance._connections.length).toBe(1);
+      expect(house._instance._inverseConnections.length).toBe(1);
+      expect(house._instance.getValue()).toBe(30);
+      model.onUpdate('Known1', 60);
+
+      expect(house._instance.getValue()).toBe(40);
+      done();
+    });
+  });
 });
