@@ -132,6 +132,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
 
     // values the user can look at
     MAX_SAMPLES: 8,
+    MAX_LABEL_LENGTH: 30,
 
     // elements whose value is an icon, all others need an element for it
     ICON_WIDGETS: ['cv-switch', 'cv-dimmer'],
@@ -157,7 +158,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     __state: undefined,
     // result of the condition for this state, null if it is not known
     __active: null,
-    // value that is shown instead of the current one, null for the current one
+    // what is shown instead of the current value, null for the current one, otherwise a map with the key value or age
     __sample: null,
     // selection of the current step for a mapping or styling
     __editor: null,
@@ -222,12 +223,16 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     _isComplete() {
       const { Features } = cv.ui.manager.editor.visual;
       const old = Features.read(this.__wizard, this.__element);
-      const { address, condition } = this.__value;
+      const { address, condition, options, references } = this.__value;
       if (this.__editor && !this.__editor.isValid()) {
         return false;
       }
+      const numbers = this.__steps.flatMap(({ options }) => options || []).filter(({ isNumber }) => isNumber);
+      if (numbers.some(({ attribute }) => !/^\d+$/.test(this.__value.options[attribute]))) {
+        return false;
+      }
       const sameCondition = !!old && JSON.stringify(old.condition) === JSON.stringify(condition);
-      return Features.isComplete({ address, condition: sameCondition ? null : condition });
+      return Features.isComplete({ address, options, references, condition: sameCondition ? null : condition });
     },
 
     // The manager must not undo something or save the file while the wizard is open
@@ -358,9 +363,9 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       const { element, settings } = this._createCopy();
       const hasSample = this.__sample !== null;
       const value = Object.assign({}, this.__value);
+      const sample = hasSample ? this._getSampleState() : null;
       if (hasSample) {
-        // the value is already decoded
-        Object.assign(value, { address: RESULT_ADDRESS, transform: '', backend: '' });
+        Object.assign(value, { address: RESULT_ADDRESS, transform: sample.transform, backend: '' });
       }
       const written = !!value.address && Features.write(this.__wizard, element, value, settings);
       const address = written ? Features.getAddress(this.__wizard, element) : null;
@@ -374,9 +379,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       this._ignoreVisibility(node);
       const states = this._getStates(node);
       if (hasSample) {
-        const isNumber = this.__sample !== '' && !isNaN(this.__sample);
-        const state = isNumber ? parseFloat(this.__sample) : this.__sample;
-        states.push({ address: RESULT_ADDRESS, state, backend: null });
+        states.push({ address: RESULT_ADDRESS, state: sample.state, backend: null });
       } else if (address && this.__state !== undefined) {
         states.push({ address: value.address, state: this.__state, backend: value.backend || null });
       }
@@ -384,6 +387,20 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       this.getChildControl('preview').showWidget({ node, states });
       this._updateSamples();
       this._updateStates();
+    },
+
+    /**
+     * @return {Map} what the preview receives for the selected sample, with the keys state and transform
+     */
+    _getSampleState() {
+      const { value, age } = this.__sample;
+      if (age) {
+        // a bit older than it is allowed
+        const seconds = age === 'old' ? parseInt(this.__value.options['target-config']) + 60 : 0;
+        return { state: new Date(Date.now() - (seconds || 0) * 1000).toISOString(), transform: 'OH:datetime' };
+      }
+      // it is already decoded
+      return { state: isNaN(value) ? value : parseFloat(value), transform: '' };
     },
 
     // The widget might be hidden right now because of another feature
@@ -543,7 +560,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     },
 
     /**
-     * @param samples {String[]} values the user might want to see
+     * @param samples {Map[]} what the user might want to see, with the keys name and value or age
      */
     _createSamples(samples) {
       const states = this.getChildControl('preview-states');
@@ -559,10 +576,10 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       label.setAlignY('middle');
       states.add(label);
       for (const sample of [null, ...samples]) {
-        const button = new qx.ui.toolbar.RadioButton(sample === null ? this.tr('as it is now') : sample);
+        const button = new qx.ui.toolbar.RadioButton(sample === null ? this.tr('as it is now') : sample.name);
         button.setUserData('sample', sample);
-        if (sample !== null) {
-          button.setToolTipText(this.tr('Show it with the value %1', sample));
+        if (sample !== null && sample.value) {
+          button.setToolTipText(this.tr('Show it with the value %1', sample.value));
         }
         states.add(button);
         group.add(button);
@@ -576,7 +593,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       states.add(container);
       if (!this._selectSample()) {
         // its entry has been changed
-        container.getUserData('field').setValue(this.__sample);
+        container.getUserData('field').setValue(this.__sample.value || '');
       }
     },
 
@@ -590,7 +607,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
         const text = (field.getValue() || '').trim();
         // it is also emptied when one of the buttons is used
         if (text) {
-          this._setSample(text);
+          this._setSample({ value: text });
         } else if (!this._selectSample()) {
           this._setSample(null);
         }
@@ -602,11 +619,18 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     },
 
     _setSample(sample) {
-      if (sample !== this.__sample) {
+      if (!this._isSameSample(sample)) {
         this.__sample = sample;
         this._selectSample();
         this._scheduleUpdate();
       }
+    },
+
+    _isSameSample(sample) {
+      const current = this.__sample;
+      return sample && current
+        ? (sample.value || null) === (current.value || null) && (sample.age || null) === (current.age || null)
+        : sample === current;
     },
 
     /**
@@ -614,13 +638,13 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
      */
     _selectSample() {
       const group = this.getChildControl('preview-states').getUserData('group');
-      const button = group.getItems().find(item => item.getUserData('sample') === this.__sample);
+      const button = group.getItems().find(item => this._isSameSample(item.getUserData('sample')));
       group.setSelection(button ? [button] : []);
       return !!button;
     },
 
     /**
-     * Offer the values that have an entry in the mapping or the styling
+     * Offer the values that have an entry in the mapping or the styling, and those of the wizard
      */
     _updateSamples() {
       const { Features, MetaFields } = cv.ui.manager.editor.visual;
@@ -629,8 +653,9 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       const samples = new Set();
       for (const [attribute, reference] of Object.entries(this.__value.references || {})) {
         const { name, node } = reference;
+        const { type } = this.__steps.find(step => step.attribute === attribute);
         const setting =
-          node || MetaFields.getAll(doc, ['cv-' + attribute]).find(other => other.getAttribute('name') === name);
+          node || MetaFields.getAll(doc, ['cv-' + type]).find(other => other.getAttribute('name') === name);
         for (const entry of setting ? setting.querySelectorAll(':scope > entry') : []) {
           const value = entry.getAttribute('value') || entry.getAttribute('range-min') || entry.getAttribute('range-max');
           if (value && ![MetaFields.EMPTY_VALUE, MetaFields.OTHER_VALUE].includes(value)) {
@@ -638,19 +663,23 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
           }
         }
       }
-      if (samples.size === 0 && Features.SWITCH_TRANSFORMS.test(this.__value.transform)) {
+      const known = this.__wizard.samples.filter(({ value }) => !samples.has(value));
+      if (samples.size === 0 && known.length === 0 && Features.SWITCH_TRANSFORMS.test(this.__value.transform)) {
         samples.add('0').add('1');
       }
-      const list = Array.from(samples).slice(0, MAX_SAMPLES);
+      const list = known.concat(Array.from(samples).map(value => ({ name: value, value }))).slice(0, MAX_SAMPLES);
       if (JSON.stringify(list) !== JSON.stringify(this.getChildControl('preview-states').getUserData('samples'))) {
         this._createSamples(list);
       }
     },
 
     _updateStates() {
+      const { MAX_LABEL_LENGTH } = cv.ui.manager.editor.visual.FeatureWizard;
       let name = this.__active === null ? null : this._getResultName(this.__active);
       if (!this.__value.condition && this.__state !== undefined) {
-        name = this._getDecodedText() || '' + this.__state;
+        const text = this._getDecodedDate() || this._getDecodedText() || '' + this.__state;
+        // e.g. the URL of an image
+        name = text.length > MAX_LABEL_LENGTH ? text.substring(0, MAX_LABEL_LENGTH) + '…' : text;
       }
       const [button] = this.getChildControl('preview-states').getUserData('group').getItems();
       button.setLabel(name ? this.tr('as it is now (%1)', name) : this.tr('as it is now'));
@@ -862,8 +891,14 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     },
 
     // Entries that fit to the value and to the widget, the user only has to adapt them
-    _createReferenceNode(type) {
+    _createReferenceNode(type, attribute) {
       const { Features } = cv.ui.manager.editor.visual;
+      if (attribute === 'progress-mapping') {
+        return this._createSetting(type, [
+          [{ value: '0' }, '0'],
+          [{ value: '1' }, '100']
+        ]);
+      }
       const isSwitch = Features.SWITCH_TRANSFORMS.test(this.__value.transform);
       if (type === 'cv-styling') {
         return this._createSetting(
@@ -919,16 +954,20 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       const elementName = 'cv-' + type;
       this._addValueLabel(content);
       const node = Features.getHost(this.__element).getNode();
+      const isTarget = attribute === Features.TARGET_CONFIG;
+      const address = Features.getAddress(this.__wizard, this.__element);
+      const own = isTarget ? { node: address && address.getNode(), attribute: 'target' } : { node, attribute };
       this.__editor = this._addReferenceEditor(content, {
         type: elementName,
         reference: references[attribute],
-        own: { node, attribute },
+        own,
         names: MetaFields.getAll(node.ownerDocument, [elementName])
           .map(setting => setting.getAttribute('name'))
           .filter(name => name),
-        emptyLabel: this.tr('Default'),
-        createNode: () => this._createReferenceNode(elementName),
-        withoutIcons: !this._showsIcon()
+        // the address needs one
+        emptyLabel: isTarget ? null : this.tr('Default'),
+        createNode: () => this._createReferenceNode(elementName, attribute),
+        withoutIcons: attribute === 'progress-mapping' || !this._showsIcon()
       });
       this.__editor.addListener('change', ev => {
         references[attribute] = ev.getData();
@@ -1022,12 +1061,12 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     },
 
     // The text is used as it is, the values are only examples
-    _createTextOption(content, { attribute, name, values }) {
+    _createTextOption(content, { attribute, name, values, isNumber }) {
       const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(8));
       const label = new qx.ui.basic.Label(name);
       label.set({ alignY: 'middle', width: 160 });
       const textField = new qx.ui.form.TextField(this.__value.options[attribute]);
-      textField.set({ liveUpdate: true, minWidth: 0, placeholder: this.tr('Default') });
+      textField.set({ liveUpdate: true, minWidth: 0, placeholder: isNumber ? null : this.tr('Default') });
       row.add(label);
       row.add(textField, { flex: 1 });
       if (values.length > 0) {
@@ -1123,7 +1162,20 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       return ['string', 'number', 'boolean'].includes(typeof value) ? '' + value : '';
     },
 
+    /**
+     * @return {String|null} readable text if the current value is a date
+     */
+    _getDecodedDate() {
+      const value = this._getDecodedValue();
+      // it has been created in another window
+      return Object.prototype.toString.call(value) === '[object Date]' && !isNaN(value) ? value.toLocaleString() : null;
+    },
+
     _getStateText() {
+      const date = this._getDecodedDate();
+      if (date) {
+        return date;
+      }
       const raw = '' + this.__state;
       const { transform } = this.__value;
       const decoded = this._getDecodedText();

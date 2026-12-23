@@ -48,6 +48,10 @@ describe('testing the features of the visual editor', () => {
   let value;
   let visibility;
   let lock;
+  let upToDate;
+  let coloring;
+  let progress;
+  let background;
   let settings;
 
   beforeAll(async () => {
@@ -66,7 +70,7 @@ describe('testing the features of the visual editor', () => {
     Features = cv.ui.manager.editor.visual.Features;
     const { Wizards } = cv.ui.manager.editor.visual;
     spyOn(Wizards, 'getUrl').and.returnValue('/source/resource/manager/visual-wizards.xml');
-    [value, visibility, lock] = await Wizards.getWizards();
+    [value, visibility, lock, upToDate, coloring, progress, background] = await Wizards.getWizards();
   });
 
   const load = config => {
@@ -441,6 +445,112 @@ describe('testing the features of the visual editor', () => {
       expect(mappings()).toEqual(['Light', 'Warm']);
       expect(address('info').getAttribute('mapping')).toBe('Warm');
       expect(Features.read(visibility, get('info')).condition).toEqual({ type: 'mapping', mapping: 'Warm' });
+    });
+  });
+
+  describe('other addresses of a widget', () => {
+    const OTHERS = `<config>
+  <cv-meta>
+    <cv-styling name="Red"><entry value="1">red</entry></cv-styling>
+  </cv-meta>
+  <main>
+    <cv-page id="start" name="Start">
+      <cv-info id="info"><cv-address slot="address" mode="read">1/4/0</cv-address><cv-address slot="address" mode="read" target="styling:Red">1/4/1</cv-address><cv-address slot="tileAddress" transform="DPT:19.001" mode="read" target="last-update:120">1/4/2</cv-address></cv-info>
+      <cv-info id="styled" styling="Red"><cv-address slot="address" mode="read">1/4/0</cv-address></cv-info>
+      <cv-switch id="switch"><cv-address slot="address">1/4/3</cv-address></cv-switch>
+      <cv-small-status id="small"><cv-address slot="address" mode="read">1/4/4</cv-address></cv-small-status>
+      <cv-widget-pair id="pair"><cv-switch><cv-address slot="address">1/4/3</cv-address></cv-switch></cv-widget-pair>
+      <cv-widget id="own"><cv-tile><cv-row><cv-value><cv-address mode="read">1/4/5</cv-address></cv-value></cv-row></cv-tile></cv-widget>
+    </cv-page>
+  </main>
+</config>`;
+    const node = selector => root.getNode().querySelector(selector);
+    const add = (wizard, id, changes) =>
+      Features.write(wizard, get(id), Object.assign(Features.getDefaults(wizard, get(id)), changes), settings);
+
+    beforeEach(() => load(OTHERS));
+
+    it('should only be offered for the widgets that use them', () => {
+      const ids = ['info', 'styled', 'switch', 'small', 'pair', 'own'];
+      const available = wizard => ids.filter(id => Features.isAvailable(wizard, get(id)));
+
+      expect(available(upToDate)).toEqual(['info', 'styled', 'switch', 'small', 'own']);
+      expect(available(background)).toEqual(['info', 'styled', 'switch', 'small', 'own']);
+      expect(available(progress)).toEqual(['switch']);
+      // the value would change the color again if it has a styling
+      expect(available(coloring)).toEqual(['info']);
+      expect(Features.isAvailable(coloring, all().find(element => element.getName() === 'cv-value'))).toBe(true);
+    });
+
+    it('should know the highest age', () => {
+      const current = Features.read(upToDate, get('info'));
+
+      expect(current).toEqual({
+        address: '1/4/2',
+        transform: 'DPT:19.001',
+        backend: '',
+        options: { 'target-config': '120' }
+      });
+      current.options['target-config'] = '600';
+      Features.write(upToDate, get('info'), current, settings);
+
+      expect(node('#info > [target^="last-update"]').getAttribute('target')).toBe('last-update:600');
+      expect(node('#info').hasAttribute('target-config')).toBe(false);
+      add(upToDate, 'own', { address: 'x' });
+
+      expect(node('#own > cv-tile > cv-address').outerHTML).toBe(
+        '<cv-address transform="DPT:10.001" mode="read" target="last-update:3600">x</cv-address>'
+      );
+
+      expect(add(upToDate, 'switch', { address: 'x', options: { 'target-config': '' } })).toBe(false);
+    });
+
+    it('should have a styling for another address', () => {
+      const current = Features.read(coloring, get('info'));
+
+      expect(current.address).toBe('1/4/1');
+      expect(current.references).toEqual({ 'target-config': { name: 'Red' } });
+      expect(Features.describe(current)).toMatch(/^1\/4\/1, .+: Red$/);
+      // it is not the value of the widget
+      expect(Features.read(value, get('info')).address).toBe('1/4/0');
+      const green = new DOMParser().parseFromString('<cv-styling name="x"><entry value="1">green</entry></cv-styling>', 'text/xml');
+      current.references = { 'target-config': { name: 'Green', node: green.documentElement, scope: 'new' } };
+      Features.write(coloring, get('info'), current, settings);
+
+      expect(node('#info > [target^="styling"]').getAttribute('target')).toBe('styling:Green');
+      expect(node('cv-styling[name="Green"]').textContent).toBe('green');
+      Features.remove(coloring, get('info'), settings);
+
+      expect(add(coloring, 'info', { address: 'x' })).toBe(false);
+      expect(node('#info').children.length).toBe(2);
+    });
+
+    it('should find the stylings of an address', () => {
+      const { MetaFields } = cv.ui.manager.editor.visual;
+      const styling = all().find(element => element.getName() === 'cv-styling');
+
+      expect(MetaFields.getUsageCount(styling.getNode())).toBe(2);
+      const find = target => all().find(element => element.getNode() === target);
+      MetaFields.change(styling, () => styling.setAttributes({ name: 'Blue' }), find);
+
+      expect(node('#info > [target^="styling"]').getAttribute('target')).toBe('styling:Blue');
+      expect(node('#styled').getAttribute('styling')).toBe('Blue');
+    });
+
+    it('should show the progress and an image', () => {
+      add(progress, 'switch', { address: 'p', references: { 'progress-mapping': { name: 'tile-play-progress' } } });
+      add(background, 'switch', { address: 'i' });
+
+      expect(node('#switch').getAttribute('progress-mapping')).toBe('tile-play-progress');
+      expect(node('#switch > [target="progress"]').getAttribute('slot')).toBe('address');
+      expect(node('#switch > [target="background-image"]').outerHTML).toBe(
+        '<cv-address slot="tileAddress" transform="DPT:24.001" mode="read" target="background-image">i</cv-address>'
+      );
+
+      expect(Features.read(value, get('switch')).address).toBe('1/4/3');
+      Features.remove(progress, get('switch'), settings);
+
+      expect(node('#switch').children.length).toBe(2);
     });
   });
 

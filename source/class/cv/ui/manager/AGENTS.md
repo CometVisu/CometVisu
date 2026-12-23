@@ -171,6 +171,10 @@ contain other selectable elements are never operable, otherwise a click could no
   including "0" is true. It is shared, and removed with its last use.
 - With `attribute` the steps `mapping` and `styling` belong to an attribute of the widget, options do with `on="widget"`.
   Steps and options are left out if the schema does not know the attribute for a widget (`Features.getSteps`).
+- `target-config` is the part of a target behind the colon (`last-update:3600`, `styling:Name`). It is handled like an
+  attribute, but only the target is written. `MetaFields.getReferences` also finds the stylings in there.
+- `slot="address"` exists in widgets that ignore most targets, so use `only-for` there. Offer `styling` only for widgets
+  without a styling of their own (`not-with`), their value would overwrite the color.
 - If a widget has several addresses for a feature, the first one that can be read is used. Groups of addresses
   (`cv-address-group`) are not supported, the feature is not offered then.
 - An unchanged condition is not written again, the user might have written it in another way.

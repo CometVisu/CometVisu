@@ -39,6 +39,9 @@ describe('testing the wizard for the features of the visual editor', () => {
   let schema;
   let value;
   let visibility;
+  let upToDate;
+  let coloring;
+  let progress;
   let written;
   let done;
   const model = () => cv.data.Model.getInstance();
@@ -57,7 +60,7 @@ describe('testing the wizard for the features of the visual editor', () => {
     });
     const { Wizards } = cv.ui.manager.editor.visual;
     spyOn(Wizards, 'getUrl').and.returnValue('/source/resource/manager/visual-wizards.xml');
-    [value, visibility] = await Wizards.getWizards();
+    [value, visibility, , upToDate, coloring, progress] = await Wizards.getWizards();
   });
 
   beforeEach(function () {
@@ -65,7 +68,7 @@ describe('testing the wizard for the features of the visual editor', () => {
     appRoot = this.createManagerRoot();
     spyOn(qx.core.Init.getApplication(), 'getRoot').and.returnValue(appRoot);
     spyOn(cv.ui.manager.editor.visual.AddressWatcher.prototype, 'watch').and.callFake(function (win, address) {
-      const state = { Light: 'ON', Temp: '21' }[address];
+      const state = { Light: 'ON', Temp: '21', Date: '2026-12-23T10:00:00Z', Image: '/image/'.repeat(9) }[address];
       if (state) {
         this.fireDataEvent('change', state);
       }
@@ -324,7 +327,7 @@ describe('testing the wizard for the features of the visual editor', () => {
     const references = () => dialog.getValue().references;
     const NEW = '#new';
     const samples = () =>
-      control('preview-states').getUserData('group').getItems().slice(1).map(item => item.getUserData('sample'));
+      control('preview-states').getUserData('group').getItems().slice(1).map(item => item.getUserData('sample').value);
 
     beforeEach(() => {
       root.dispose();
@@ -539,6 +542,87 @@ describe('testing the wizard for the features of the visual editor', () => {
 
       expect(dialog.getValue().condition).toEqual({ type: 'active' });
       expect(editor().isVisible()).toBeFalse();
+    });
+  });
+
+  describe('other addresses', () => {
+    const RESULT_ADDRESS = 'visual-editor-result';
+    const items = () => control('preview-states').getUserData('group').getItems();
+    const example = target => shown().node.querySelector(`[target^="${target}"]`);
+
+    it('should show an outdated widget', () => {
+      dialog.openWizard(upToDate, get('plain'));
+
+      expect(items().map(item => '' + item.getLabel()).slice(1)).toEqual(upToDate.samples.map(({ name }) => name));
+      items()[2].execute();
+      dialog._update();
+
+      expect(example('last-update').outerHTML).toBe(
+        `<cv-address slot="tileAddress" transform="OH:datetime" mode="read" target="last-update:3600">${RESULT_ADDRESS}</cv-address>`
+      );
+      const age = () => Date.now() - Date.parse(shown().states.find(({ address }) => address === RESULT_ADDRESS).state);
+
+      expect(age()).toBeGreaterThan(3600 * 1000);
+      items()[1].execute();
+      dialog._update();
+
+      expect(age()).toBeLessThan(60 * 1000);
+    });
+
+    it('should show dates and long texts readable', () => {
+      const label = () => '' + items()[0].getLabel();
+      dialog.openWizard(upToDate, get('plain'));
+      dialog.getValue().transform = 'OH:datetime';
+      enterAddress('Date');
+
+      expect(label()).toContain(new Date('2026-12-23T10:00:00Z').toLocaleString());
+      dialog.getValue().transform = 'OH:string';
+      enterAddress('Image');
+
+      expect(label()).toContain('…');
+    });
+
+    it('should need a number for the highest age', () => {
+      dialog.openWizard(upToDate, get('plain'));
+      enterAddress('Temp');
+      dialog._showStep(1);
+      const [, text] = control('content').getChildren()[0].getChildren();
+
+      expect(text.getValue()).toBe('3600');
+      for (const wrong of ['', 'long', '-1']) {
+        text.setValue(wrong);
+
+        expect(control('done').isEnabled()).toBeFalse();
+      }
+      text.setValue('60');
+      control('done').execute();
+
+      expect(done[0].value.options).toEqual({ 'target-config': '60' });
+    });
+
+    it('should need a styling for the color', () => {
+      dialog.openWizard(coloring, get('used'));
+      enterAddress('Light');
+
+      expect(control('done').isEnabled()).toBeFalse();
+      dialog._showStep(1);
+      const editor = control('content').getChildren().find(child => child instanceof cv.ui.manager.editor.visual.ReferenceEditor);
+      const select = editor.getChildControl('select');
+      select.setValue(select.getModel().toArray().find(entry => entry.getValue() === '#new'));
+      dialog._update();
+
+      expect(control('done').isEnabled()).toBeTrue();
+      expect(example('styling').getAttribute('target')).toMatch(/^styling:.+/);
+      expect(items().slice(1).map(item => item.getUserData('sample').value)).toEqual(['0', '1']);
+    });
+
+    it('should show the progress of a button', () => {
+      dialog.openWizard(progress, get('plain'));
+      items()[2].execute();
+      dialog._update();
+
+      expect(example('progress').textContent).toBe(RESULT_ADDRESS);
+      expect(shown().states).toContain({ address: RESULT_ADDRESS, state: 50, backend: null });
     });
   });
 

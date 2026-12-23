@@ -49,11 +49,15 @@ qx.Class.define('cv.ui.manager.editor.visual.Wizards', {
      *  <li>address: the cv-address element that belongs to this feature</li>
      *  <li>required: true if it cannot be removed</li>
      *  <li>withoutSlot: names of the elements that can have it although they do not have its slot</li>
+     *  <li>onlyFor: names of the elements with the slot that can have it, empty if all can have it</li>
+     *  <li>notFor: names of the elements with the slot that cannot have it</li>
+     *  <li>notWith: name of an attribute that cannot be used at the same time, or null</li>
+     *  <li>samples: what can be shown in the preview, maps with the keys name and value or age</li>
      *  <li>otherSlots: map with the slots of the elements that use another one for this address</li>
      *  <li>steps: maps with the keys type and question, for the type 'mapping' also result and values, for the types
      *    'mapping' and 'styling' also attribute (of the widget, null if it is a condition), and for the type
-     *    'options' also options, which are maps with the keys attribute, onWidget, isText, name and values. All values
-     *    are maps with the keys id and name.</li>
+     *    'options' also options, which are maps with the keys attribute, onWidget, isText, isNumber, name and values. All
+     *    values are maps with the keys id and name.</li>
      */
     async getWizards() {
       const { Definitions } = cv.ui.manager.editor.visual;
@@ -68,6 +72,14 @@ qx.Class.define('cv.ui.manager.editor.visual.Wizards', {
           required: wizard.getAttribute('required') === 'true',
           address: binding.querySelector(':scope > cv-address'),
           withoutSlot: this.__getList(binding, 'without-slot'),
+          onlyFor: this.__getList(binding, 'only-for'),
+          notFor: this.__getList(binding, 'not-for'),
+          notWith: binding.getAttribute('not-with'),
+          samples: Array.from(wizard.querySelectorAll(':scope > sample')).map(sample => ({
+            name: Definitions.getText(sample, 'name'),
+            value: sample.getAttribute('value'),
+            age: sample.getAttribute('age')
+          })),
           otherSlots: Object.fromEntries(this.__getList(binding, 'other-slots').map(entry => entry.split(':'))),
           steps: Array.from(wizard.querySelectorAll(':scope > step')).map(step => this.__getStep(step))
         };
@@ -94,7 +106,8 @@ qx.Class.define('cv.ui.manager.editor.visual.Wizards', {
         result.options = Array.from(step.querySelectorAll(':scope > option')).map(option => ({
           attribute: option.getAttribute('attribute'),
           onWidget: option.getAttribute('on') === 'widget',
-          isText: option.getAttribute('input') === 'text',
+          isText: option.hasAttribute('input'),
+          isNumber: option.getAttribute('input') === 'number',
           name: cv.ui.manager.editor.visual.Definitions.getText(option, 'name'),
           values: this.__getValues(option)
         }));
