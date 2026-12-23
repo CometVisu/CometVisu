@@ -3499,10 +3499,6 @@ msgid "The value %1"
 msgstr "Der Wert %1"
 
 #: cv/ui/manager/editor/visual/FeatureWizard.js
-msgid "There is no mapping yet whose data type is boolean or a number."
-msgstr "Es gibt noch kein Mapping, dessen Datentyp boolean oder eine Zahl ist."
-
-#: cv/ui/manager/editor/visual/FeatureWizard.js
 msgid "The current value is shown here as soon as there is an address."
 msgstr "Hier steht der aktuelle Wert, sobald eine Adresse angegeben ist."
 
@@ -3533,3 +3529,53 @@ msgstr "Funktion hinzufügen"
 #: cv/ui/manager/editor/visual/FeatureWizard.js
 msgid "The preview cannot show the content of this element."
 msgstr "Die Vorschau kann den Inhalt dieses Elements nicht anzeigen."
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "The result is calculated with a formula. It can be changed in the settings of the visu."
+msgstr "Das Ergebnis wird mit einer Formel berechnet. Sie kann in den Einstellungen der Visu geändert werden."
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "This one is not part of the config, it cannot be changed here."
+msgstr "Dieser Eintrag gehört nicht zur Config, er kann hier nicht geändert werden."
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "It is also used in one other place."
+msgid_plural "It is also used in %1 other places."
+msgstr[0] "Wird noch an einer anderen Stelle benutzt."
+msgstr[1] "Wird noch an %1 anderen Stellen benutzt."
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "Brackets are not possible in a name."
+msgstr "Klammern sind im Namen nicht möglich."
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "Please select"
+msgstr "Bitte auswählen"
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "Only change it here"
+msgstr "Nur hier ändern"
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "Change it everywhere"
+msgstr "Überall ändern"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Show it with the value %1"
+msgstr "Mit dem Wert %1 anzeigen"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "with the value"
+msgstr "mit dem Wert"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "On"
+msgstr "An"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Examples"
+msgstr "Beispiele"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Result"
+msgstr "Ergebnis"

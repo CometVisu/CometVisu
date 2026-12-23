@@ -34,7 +34,7 @@ qx.Class.define('cv.ui.manager.editor.visual.Wizards', {
   statics: {
     FILE: 'manager/visual-wizards.xml',
 
-    STEP_TYPES: ['address', 'mapping', 'options'],
+    STEP_TYPES: ['address', 'mapping', 'styling', 'options'],
 
     /**
      * @return {String} address of the file that contains the wizards
@@ -47,10 +47,13 @@ qx.Class.define('cv.ui.manager.editor.visual.Wizards', {
      * @return {Promise<Map[]>} all wizards in the current language, maps with these keys:
      *  <li>id, icon, name, description</li>
      *  <li>address: the cv-address element that belongs to this feature</li>
+     *  <li>required: true if it cannot be removed</li>
      *  <li>withoutSlot: names of the elements that can have it although they do not have its slot</li>
-     *  <li>steps: maps with the keys type and question, for the type 'mapping' also result and values, and for the type
-     *    'options' also options, which are maps with the keys attribute, name and values. All values are maps with the
-     *    keys id and name.</li>
+     *  <li>otherSlots: map with the slots of the elements that use another one for this address</li>
+     *  <li>steps: maps with the keys type and question, for the type 'mapping' also result and values, for the types
+     *    'mapping' and 'styling' also attribute (of the widget, null if it is a condition), and for the type
+     *    'options' also options, which are maps with the keys attribute, onWidget, isText, name and values. All values
+     *    are maps with the keys id and name.</li>
      */
     async getWizards() {
       const { Definitions } = cv.ui.manager.editor.visual;
@@ -62,11 +65,17 @@ qx.Class.define('cv.ui.manager.editor.visual.Wizards', {
           icon: wizard.getAttribute('icon'),
           name: Definitions.getText(wizard, 'name'),
           description: Definitions.getText(wizard, 'description'),
+          required: wizard.getAttribute('required') === 'true',
           address: binding.querySelector(':scope > cv-address'),
-          withoutSlot: (binding.getAttribute('without-slot') || '').split(/\s+/).filter(name => name),
+          withoutSlot: this.__getList(binding, 'without-slot'),
+          otherSlots: Object.fromEntries(this.__getList(binding, 'other-slots').map(entry => entry.split(':'))),
           steps: Array.from(wizard.querySelectorAll(':scope > step')).map(step => this.__getStep(step))
         };
       });
+    },
+
+    __getList(element, attribute) {
+      return (element.getAttribute(attribute) || '').split(/\s+/).filter(name => name);
     },
 
     __getStep(step) {
@@ -75,12 +84,17 @@ qx.Class.define('cv.ui.manager.editor.visual.Wizards', {
         throw new Error('unknown type of a wizard step: ' + type);
       }
       const result = { type, question: cv.ui.manager.editor.visual.Definitions.getText(step, 'question') };
+      if (type === 'mapping' || type === 'styling') {
+        result.attribute = step.getAttribute('attribute');
+      }
       if (type === 'mapping') {
         result.result = step.getAttribute('result');
         result.values = this.__getValues(step);
       } else if (type === 'options') {
         result.options = Array.from(step.querySelectorAll(':scope > option')).map(option => ({
           attribute: option.getAttribute('attribute'),
+          onWidget: option.getAttribute('on') === 'widget',
+          isText: option.getAttribute('input') === 'text',
           name: cv.ui.manager.editor.visual.Definitions.getText(option, 'name'),
           values: this.__getValues(option)
         }));

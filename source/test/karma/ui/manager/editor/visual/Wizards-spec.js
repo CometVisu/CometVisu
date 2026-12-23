@@ -93,11 +93,19 @@ describe('testing the wizards of the visual editor', () => {
       return null;
     };
 
-    expect(wizards.map(({ id }) => id)).toEqual(['visibility', 'lock']);
-    for (const { id, icon, address, withoutSlot, steps } of wizards) {
+    expect(wizards.map(({ id }) => id)).toEqual(['value', 'visibility', 'lock']);
+    for (const { id, icon, address, withoutSlot, otherSlots, steps } of wizards) {
       expect(icons).toMatch(new RegExp(`\\.${icon}::?before`));
-      expect(transforms).toContain(address.getAttribute('transform'));
-      expect(transforms).toContain('OH:' + address.getAttribute('openhab'));
+      if (address.hasAttribute('transform')) {
+        expect(transforms).toContain(address.getAttribute('transform'));
+        expect(transforms).toContain('OH:' + address.getAttribute('openhab'));
+      }
+      for (const [name, slot] of Object.entries(otherSlots)) {
+        const { slot: allowed } = find(name).getSchemaElementForElementName('cv-address').getAllowedAttributes();
+
+        expect(allowed.isValueValid(slot)).withContext(name).toBe(true);
+      }
+
       expect(steps[0].type).withContext(id).toBe('address');
       expect(withoutSlot.length).toBeGreaterThan(0);
       for (const name of withoutSlot) {
@@ -107,10 +115,12 @@ describe('testing the wizards of the visual editor', () => {
         const allowed = element.getSchemaElementForElementName('cv-address').getAllowedAttributes();
 
         expect(allowed.slot ? allowed.slot.isOptional() : true).withContext(name).toBe(true);
-        for (const attribute of ['mode', 'target']) {
+        for (const attribute of ['mode', 'target'].filter(attribute => address.hasAttribute(attribute))) {
           expect(allowed[attribute].isValueValid(address.getAttribute(attribute))).withContext(name).toBe(true);
         }
-        for (const { attribute, values } of steps.flatMap(({ options }) => options || [])) {
+        for (const { attribute, values } of steps
+          .flatMap(({ options }) => options || [])
+          .filter(({ onWidget }) => !onWidget)) {
           // the default has to be one of them
           expect(values.map(value => value.id)).toContain(address.getAttribute(attribute));
           for (const value of values) {
@@ -126,17 +136,27 @@ describe('testing the wizards of the visual editor', () => {
     const locale = manager.getLocale();
     try {
       manager.setLocale('de');
-      const [visibility] = await Wizards.getWizards();
+      const [value, visibility] = await Wizards.getWizards();
 
       expect(visibility.name).toBe('Sichtbarkeit');
       expect(visibility.steps.map(({ type }) => type)).toEqual(['address', 'mapping', 'options']);
+      expect(value.steps.map(({ type, attribute }) => [type, attribute])).toEqual([
+        ['address', undefined],
+        ['mapping', 'mapping'],
+        ['styling', 'styling'],
+        ['options', undefined]
+      ]);
+
+      expect(value.required).toBe(true);
+      expect(visibility.required).toBe(false);
+      expect(visibility.steps[1].attribute).toBeNull();
       expect(visibility.steps[1].values).toEqual([
         { id: 'true', name: 'sichtbar' },
         { id: 'false', name: 'ausgeblendet' }
       ]);
       manager.setLocale('en');
 
-      expect((await Wizards.getWizards())[0].name).toBe('Visibility');
+      expect((await Wizards.getWizards())[1].name).toBe('Visibility');
     } finally {
       manager.setLocale(locale);
     }

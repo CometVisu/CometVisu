@@ -817,7 +817,10 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           button.set({ rich: true, center: false, minWidth: 0, toolTipText: wizard.description });
           button.addListener('execute', () => this.fireDataEvent('openFeature', wizard));
           row.add(button, { flex: 1 });
-          row.add(this._createSmallButton('delete', this.tr('Remove'), () => this.fireDataEvent('removeFeature', wizard)));
+          if (!wizard.required) {
+            const remove = () => this.fireDataEvent('removeFeature', wizard);
+            row.add(this._createSmallButton('delete', this.tr('Remove'), remove));
+          }
           row.setUserData('feature', wizard.id);
           row.setEnabled(editable);
           return row;

@@ -56,6 +56,8 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     );
     this.addListener('keydown', this._onKey, this);
     this.addListener('keypress', this._onKey, this);
+    // some steps need more space than others
+    this.addListener('resize', () => this.isVisible() && this.center());
     this.addListener('changeVisibility', ev => {
       if (ev.getData() !== 'visible') {
         this._stop();
@@ -116,7 +118,9 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
   statics: {
     STEP_LABELS: {
       address: qx.locale.Manager.tr('Address'),
-      mapping: qx.locale.Manager.tr('Condition'),
+      condition: qx.locale.Manager.tr('Condition'),
+      mapping: qx.locale.Manager.tr('Mapping'),
+      styling: qx.locale.Manager.tr('Styling'),
       options: qx.locale.Manager.tr('Options')
     },
 
@@ -124,7 +128,14 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     RESULT_ADDRESS: 'visual-editor-result',
 
     // time in ms without typing until the text is used
-    INPUT_DELAY: 400
+    INPUT_DELAY: 400,
+
+    // values the user can look at
+    MAX_SAMPLES: 8,
+
+    // elements whose value is an icon, all others need an element for it
+    ICON_WIDGETS: ['cv-switch', 'cv-dimmer'],
+    ICON_SELECTOR: 'cv-icon.value, cv-icon[slot="value"], cv-icon[slot="value-component"]'
   },
 
   /*
@@ -135,6 +146,8 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
   members: {
     __wizard: null,
     __element: null,
+    // the ones of the wizard that are possible for this widget
+    __steps: null,
     // the value that is edited, see cv.ui.manager.editor.visual.Features
     __value: null,
     __step: 0,
@@ -144,6 +157,10 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     __state: undefined,
     // result of the condition for this state, null if it is not known
     __active: null,
+    // value that is shown instead of the current one, null for the current one
+    __sample: null,
+    // selection of the current step for a mapping or styling
+    __editor: null,
     __updateTimer: null,
     __valueLabel: null,
     // shown instead of the preview while it is not available
@@ -159,7 +176,9 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       const doc = element.getNode().ownerDocument;
       this.__wizard = wizard;
       this.__element = element;
-      this.__value = Features.read(wizard, element) || Features.getDefaults(wizard, doc);
+      this.__steps = Features.getSteps(wizard, element);
+      this.__value = Features.read(wizard, element) || Features.getDefaults(wizard, element);
+      this.__sample = null;
       this.__state = undefined;
       this.__active = null;
       this.__watched = null;
@@ -168,6 +187,8 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       this._createStates();
       this._createSteps();
       this._loadPreview(doc);
+      const { height } = qx.core.Init.getApplication().getRoot().getInnerSize() || {};
+      this.setMaxHeight(height || null);
       this.open();
       this._showStep(0);
       this._update();
@@ -202,6 +223,9 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       const { Features } = cv.ui.manager.editor.visual;
       const old = Features.read(this.__wizard, this.__element);
       const { address, condition } = this.__value;
+      if (this.__editor && !this.__editor.isValid()) {
+        return false;
+      }
       const sameCondition = !!old && JSON.stringify(old.condition) === JSON.stringify(condition);
       return Features.isComplete({ address, condition: sameCondition ? null : condition });
     },
@@ -296,8 +320,12 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       const wizard = this.__wizard;
       const { element, settings } = this._createCopy();
       this.__active = null;
+      if (!this.__value.condition) {
+        this._showValue();
+        return;
+      }
       if (this.__state !== undefined && this._isComplete() && Features.write(wizard, element, this.__value, settings)) {
-        const [address] = Features.getAddresses(wizard, element);
+        const address = Features.getAddress(wizard, element);
         preview.test(address.getNode().cloneNode(true), this.__state);
       } else {
         preview.test(null);
@@ -314,10 +342,58 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       };
       Features.write(wizard, copy.element, value, copy.settings);
       const node = WidgetPreview.getRoot(copy.element.getNode());
+      this._ignoreVisibility(node);
       const states = this._getStates(node);
       states.push({ address: RESULT_ADDRESS, state: this._getShownResult(), backend: null });
       preview.showWidget({ node, states });
       this._updateStates();
+    },
+
+    /**
+     * Show the widget with its current value, or with the one the user has chosen
+     */
+    _showValue() {
+      const { Features, WidgetPreview } = cv.ui.manager.editor.visual;
+      const { RESULT_ADDRESS } = cv.ui.manager.editor.visual.FeatureWizard;
+      const { element, settings } = this._createCopy();
+      const hasSample = this.__sample !== null;
+      const value = Object.assign({}, this.__value);
+      if (hasSample) {
+        // the value is already decoded
+        Object.assign(value, { address: RESULT_ADDRESS, transform: '', backend: '' });
+      }
+      const written = !!value.address && Features.write(this.__wizard, element, value, settings);
+      const address = written ? Features.getAddress(this.__wizard, element) : null;
+      if (hasSample && address) {
+        // the last value that has been received is the one that is shown
+        Features.getAddresses(this.__wizard, element)
+          .filter(other => other !== address)
+          .forEach(other => other.remove());
+      }
+      const node = WidgetPreview.getRoot(element.getNode());
+      this._ignoreVisibility(node);
+      const states = this._getStates(node);
+      if (hasSample) {
+        const isNumber = this.__sample !== '' && !isNaN(this.__sample);
+        const state = isNumber ? parseFloat(this.__sample) : this.__sample;
+        states.push({ address: RESULT_ADDRESS, state, backend: null });
+      } else if (address && this.__state !== undefined) {
+        states.push({ address: value.address, state: this.__state, backend: value.backend || null });
+      }
+      this.getChildControl('preview').test(null);
+      this.getChildControl('preview').showWidget({ node, states });
+      this._updateSamples();
+      this._updateStates();
+    },
+
+    // The widget might be hidden right now because of another feature
+    _ignoreVisibility(node) {
+      const { RESULT_ADDRESS } = cv.ui.manager.editor.visual.FeatureWizard;
+      for (const address of node.querySelectorAll('[target="show-exclude"], [target="show-hide"]')) {
+        if (address.textContent !== RESULT_ADDRESS) {
+          address.remove();
+        }
+      }
     },
 
     /**
@@ -331,7 +407,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       const doc = document.implementation.createDocument(null, 'config');
       const append = (parent, name) => parent.appendChild(doc.createElement(name));
       const meta = append(doc.documentElement, 'cv-meta');
-      for (const setting of MetaFields.getAll(node.ownerDocument, ['cv-mapping'])) {
+      for (const setting of MetaFields.getAll(node.ownerDocument, ['cv-mapping', 'cv-styling'])) {
         meta.appendChild(doc.importNode(setting, true));
       }
       const translations = node.ownerDocument.querySelector(':root > cv-meta > cv-translations');
@@ -370,8 +446,9 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       return {
         element: find(copy),
         settings: {
-          add: mapping => !!meta.appendChild(mapping),
-          remove: mapping => mapping.remove()
+          add: setting => !!meta.appendChild(setting),
+          remove: setting => setting.remove(),
+          replace: (setting, newSetting) => setting.replaceWith(newSetting)
         }
       };
     },
@@ -439,10 +516,15 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       this.getChildControl('preview').updateState(RESULT_ADDRESS, this._getShownResult());
     },
 
-    // Buttons to see the widget with all results of the condition
+    // Buttons to see the widget with all results of the condition, or with other values
     _createStates() {
       const states = this.getChildControl('preview-states');
       states.removeAll().forEach(child => child.destroy());
+      states.setUserData('samples', null);
+      if (!this.__value.condition) {
+        this._createSamples([]);
+        return;
+      }
       const group = new qx.ui.form.RadioGroup();
       states.setUserData('group', group);
       const label = new qx.ui.basic.Label(this.tr('Show the widget'));
@@ -460,8 +542,116 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       group.addListener('changeSelection', this._updateShownResult, this);
     },
 
+    /**
+     * @param samples {String[]} values the user might want to see
+     */
+    _createSamples(samples) {
+      const states = this.getChildControl('preview-states');
+      // the text field stays, the user might be typing there
+      const old = states.getUserData('samples') ? states.removeAll() : [];
+      const container = old[old.length - 1] || this._createSampleField();
+      old.slice(0, -1).forEach(child => child.destroy());
+      states.setUserData('samples', samples);
+      const group = new qx.ui.form.RadioGroup();
+      group.setAllowEmptySelection(true);
+      states.setUserData('group', group);
+      const label = new qx.ui.basic.Label(this.tr('Show the widget'));
+      label.setAlignY('middle');
+      states.add(label);
+      for (const sample of [null, ...samples]) {
+        const button = new qx.ui.toolbar.RadioButton(sample === null ? this.tr('as it is now') : sample);
+        button.setUserData('sample', sample);
+        if (sample !== null) {
+          button.setToolTipText(this.tr('Show it with the value %1', sample));
+        }
+        states.add(button);
+        group.add(button);
+        button.addListener('execute', () => {
+          container.getUserData('field').setValue('');
+          this._setSample(sample);
+          // a second click would deselect the button
+          this._selectSample();
+        });
+      }
+      states.add(container);
+      if (!this._selectSample()) {
+        // its entry has been changed
+        container.getUserData('field').setValue(this.__sample);
+      }
+    },
+
+    _createSampleField() {
+      const container = new qx.ui.container.Composite(new qx.ui.layout.HBox(8));
+      const label = new qx.ui.basic.Label(this.tr('with the value'));
+      label.setAlignY('middle');
+      const field = new qx.ui.form.TextField();
+      field.set({ width: 80, liveUpdate: true });
+      field.addListener('changeValue', () => {
+        const text = (field.getValue() || '').trim();
+        // it is also emptied when one of the buttons is used
+        if (text) {
+          this._setSample(text);
+        } else if (!this._selectSample()) {
+          this._setSample(null);
+        }
+      });
+      container.add(label);
+      container.add(field);
+      container.setUserData('field', field);
+      return container;
+    },
+
+    _setSample(sample) {
+      if (sample !== this.__sample) {
+        this.__sample = sample;
+        this._selectSample();
+        this._scheduleUpdate();
+      }
+    },
+
+    /**
+     * @return {Boolean} true if there is a button for the value that is shown
+     */
+    _selectSample() {
+      const group = this.getChildControl('preview-states').getUserData('group');
+      const button = group.getItems().find(item => item.getUserData('sample') === this.__sample);
+      group.setSelection(button ? [button] : []);
+      return !!button;
+    },
+
+    /**
+     * Offer the values that have an entry in the mapping or the styling
+     */
+    _updateSamples() {
+      const { Features, MetaFields } = cv.ui.manager.editor.visual;
+      const { MAX_SAMPLES } = cv.ui.manager.editor.visual.FeatureWizard;
+      const doc = this.__element.getNode().ownerDocument;
+      const samples = new Set();
+      for (const [attribute, reference] of Object.entries(this.__value.references || {})) {
+        const { name, node } = reference;
+        const setting =
+          node || MetaFields.getAll(doc, ['cv-' + attribute]).find(other => other.getAttribute('name') === name);
+        for (const entry of setting ? setting.querySelectorAll(':scope > entry') : []) {
+          const value = entry.getAttribute('value') || entry.getAttribute('range-min') || entry.getAttribute('range-max');
+          if (value && ![MetaFields.EMPTY_VALUE, MetaFields.OTHER_VALUE].includes(value)) {
+            samples.add(value);
+          }
+        }
+      }
+      if (samples.size === 0 && Features.SWITCH_TRANSFORMS.test(this.__value.transform)) {
+        samples.add('0').add('1');
+      }
+      const list = Array.from(samples).slice(0, MAX_SAMPLES);
+      if (JSON.stringify(list) !== JSON.stringify(this.getChildControl('preview-states').getUserData('samples'))) {
+        this._createSamples(list);
+      }
+    },
+
     _updateStates() {
-      const name = this.__active === null ? null : this._getResultName(this.__active);
+      let name = this.__active === null ? null : this._getResultName(this.__active);
+      if (!this.__value.condition && this.__state !== undefined) {
+        name = this._getDecodedText() || '' + this.__state;
+      }
       const [button] = this.getChildControl('preview-states').getUserData('group').getItems();
       button.setLabel(name ? this.tr('as it is now (%1)', name) : this.tr('as it is now'));
     },
@@ -484,12 +674,13 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
 
     _createSteps() {
       const { STEP_LABELS } = cv.ui.manager.editor.visual.FeatureWizard;
+      const getLabel = ({ type, result }) => STEP_LABELS[result === 'boolean' ? 'condition' : type].translate();
       const steps = this.getChildControl('steps');
       steps.removeAll().forEach(child => child.destroy());
       const group = new qx.ui.form.RadioGroup();
       steps.setUserData('group', group);
-      this.__wizard.steps.forEach(({ type }, index) => {
-        const button = new qx.ui.toolbar.RadioButton(`${index + 1}. ${STEP_LABELS[type].translate()}`);
+      this.__steps.forEach((step, index) => {
+        const button = new qx.ui.toolbar.RadioButton(`${index + 1}. ${getLabel(step)}`);
         button.setModel(index);
         steps.add(button, { flex: 1 });
         group.add(button);
@@ -500,17 +691,25 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     _showStep(index) {
       this.__step = index;
       this.getChildControl('steps').getUserData('group').setModelSelection([index]);
-      const step = this.__wizard.steps[index];
+      const step = this.__steps[index];
       const content = this.getChildControl('content');
       content.removeAll().forEach(child => child.destroy());
       this.__valueLabel = null;
+      this.__editor = null;
+      // The focused element might have been removed. The manager would get the keys then.
+      this.getChildControl('steps').getChildren()[index].focus();
       this.getChildControl('question').setValue(step.question);
       switch (step.type) {
         case 'address':
           this._createAddressStep(content);
           break;
         case 'mapping':
-          this._createConditionStep(content);
+        case 'styling':
+          if (step.result === 'boolean') {
+            this._createConditionStep(content, step);
+          } else {
+            this._createReferenceStep(content, step);
+          }
           break;
         case 'options':
           this._createOptionsStep(content, step);
@@ -521,7 +720,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     },
 
     _updateButtons() {
-      const { steps } = this.__wizard;
+      const steps = this.__steps;
       const hasAddress = !!this.__value.address;
       const complete = this._isComplete();
       const isLast = this.__step === steps.length - 1;
@@ -613,21 +812,155 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       textField.focus();
     },
 
-    _createConditionStep(content) {
+    /**
+     * @param type {String} cv-mapping or cv-styling
+     * @return {cv.ui.manager.model.schema.Element} its schema
+     */
+    _getReferenceSchema(type) {
+      let config = this.__element;
+      while (config.getParent()) {
+        config = config.getParent();
+      }
+      return config.getSchemaElement().getSchemaElementForElementName('cv-meta').getSchemaElementForElementName(type);
+    },
+
+    /**
+     * @param type {String} cv-mapping or cv-styling
+     * @return {String} the title of the widget, so that the user recognizes the new mapping or styling later
+     */
+    _getNewName(type) {
+      const { ElementNames, MetaFields } = cv.ui.manager.editor.visual;
+      const title = ElementNames.stripTranslation(ElementNames.getOwnTitle(this.__element.getNode()) || '');
+      // brackets would be parameters
+      return title.replace(/[()]/g, '').trim() || MetaFields.DEFINITIONS[type].attributes.name;
+    },
+
+    /**
+     * @param type {String} cv-mapping or cv-styling
+     * @param entries {Array[]} attributes and content of the entries
+     * @param attributes {Map?}
+     * @return {Element} new mapping or styling
+     */
+    _createSetting(type, entries, attributes) {
+      const doc = document.implementation.createDocument(null, type);
+      const node = doc.documentElement;
+      for (const [name, value] of Object.entries(Object.assign({ name: this._getNewName(type) }, attributes))) {
+        node.setAttribute(name, value);
+      }
+      for (const [entryAttributes, text] of entries) {
+        const entry = node.appendChild(doc.createElement('entry'));
+        Object.entries(entryAttributes).forEach(([name, value]) => entry.setAttribute(name, value));
+        entry.textContent = text;
+      }
+      return node;
+    },
+
+    _showsIcon() {
+      const { ICON_SELECTOR, ICON_WIDGETS } = cv.ui.manager.editor.visual.FeatureWizard;
+      const node = this.__element.getNode();
+      return ICON_WIDGETS.includes(node.nodeName) || !!node.querySelector(ICON_SELECTOR);
+    },
+
+    // Entries that fit to the value and to the widget, the user only has to adapt them
+    _createReferenceNode(type) {
+      const { Features } = cv.ui.manager.editor.visual;
+      const isSwitch = Features.SWITCH_TRANSFORMS.test(this.__value.transform);
+      if (type === 'cv-styling') {
+        return this._createSetting(
+          type,
+          isSwitch
+            ? [
+                [{ value: '0' }, 'inactive'],
+                [{ value: '1' }, 'active']
+              ]
+            : [[{ 'range-min': '0', 'range-max': '100' }, 'active']]
+        );
+      }
+      const showsIcon = this._showsIcon();
+      if (isSwitch) {
+        return this._createSetting(type, [
+          [{ value: '0' }, showsIcon ? 'ri-lightbulb-line' : '' + this.tr('Off')],
+          [{ value: '1' }, showsIcon ? 'ri-lightbulb-fill' : '' + this.tr('On')]
+        ]);
+      }
+      const value = this._getDecodedText() || '0';
+      return this._createSetting(type, [[{ value }, showsIcon ? 'ri-checkbox-circle-line' : value]]);
+    },
+
+    _addReferenceEditor(content, options) {
+      const { IconChooser, ReferenceEditor } = cv.ui.manager.editor.visual;
+      const editor = new ReferenceEditor(
+        Object.assign(
+          {
+            doc: this.__element.getNode().ownerDocument,
+            schemaElement: this._getReferenceSchema(options.type)
+          },
+          options
+        )
+      );
+      editor.addListener('chooseIcon', ev => {
+        const { widget, callback } = ev.getData();
+        const chooser = this.getChildControl('icon-chooser');
+        chooser.setUserData('select', ({ value }) => callback(value));
+        chooser.open(widget);
+      });
+      if (options.type === 'cv-mapping' && !options.results && !options.withoutIcons) {
+        // the fonts are not loaded by the manager
+        IconChooser.getIcons().catch(e => this.error(e));
+      }
+      content.add(editor, { flex: 1 });
+      return editor;
+    },
+
+    // Mapping or styling of the widget
+    _createReferenceStep(content, { attribute, type }) {
+      const { Features, MetaFields } = cv.ui.manager.editor.visual;
+      const references = this.__value.references;
+      const elementName = 'cv-' + type;
+      this._addValueLabel(content);
+      const node = Features.getHost(this.__element).getNode();
+      this.__editor = this._addReferenceEditor(content, {
+        type: elementName,
+        reference: references[attribute],
+        own: { node, attribute },
+        names: MetaFields.getAll(node.ownerDocument, [elementName])
+          .map(setting => setting.getAttribute('name'))
+          .filter(name => name),
+        emptyLabel: this.tr('Default'),
+        createNode: () => this._createReferenceNode(elementName),
+        withoutIcons: !this._showsIcon()
+      });
+      this.__editor.addListener('change', ev => {
+        references[attribute] = ev.getData();
+        this._scheduleUpdate();
+      });
+    },
+
+    _createConditionStep(content, step) {
       const { Features } = cv.ui.manager.editor.visual;
       const value = this.__value;
       const doc = this.__element.getNode().ownerDocument;
       const group = new qx.ui.form.RadioGroup();
       const inputs = {};
-      const mappings = Features.getConditionMappings(doc, value.condition.mapping);
+      const { mapping, node, scope, source } = value.condition;
+      const mappings = Features.getConditionMappings(doc, mapping && !node ? mapping : source);
+      let editor = null;
       const update = () => {
         const type = group.getModelSelection().getItem(0);
         const input = inputs[type];
         value.condition = { type };
-        if (input) {
-          value.condition[type === 'mapping' ? 'mapping' : 'value'] = input.getValue();
+        if (type === 'mapping') {
+          const { name, ...changes } = editor.getReference();
+          Object.assign(value.condition, { mapping: name }, changes);
+        } else if (input) {
+          value.condition.value = input.getValue();
         }
         Object.entries(inputs).forEach(([key, { widget }]) => widget.setEnabled(key === type));
+        // its entries need a lot of space
+        if (editor) {
+          editor.setVisibility(type === 'mapping' ? 'visible' : 'excluded');
+        }
+        this.__editor = type === 'mapping' ? editor : null;
         this._scheduleUpdate();
       };
       this._addValueLabel(content);
@@ -645,38 +978,83 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
           textField.setLiveUpdate(true);
           textField.addListener('changeValue', update);
           inputs[type] = { widget: textField, getValue: () => (textField.getValue() || '').trim() };
-        } else if (type === 'mapping') {
-          let selected = value.condition.mapping || mappings[0];
-          const select = this._createSelect(
-            mappings.map(name => ({ label: name, value: name })),
-            name => {
-              selected = name;
-              update();
-            }
-          );
-          if (selected) {
-            select.update(selected);
-          }
-          inputs[type] = { widget: select.widget, getValue: () => selected };
-          if (mappings.length === 0) {
-            button.set({
-              enabled: false,
-              toolTipText: this.tr('There is no mapping yet whose data type is boolean or a number.')
-            });
-          }
         }
         if (inputs[type]) {
           inputs[type].widget.setEnabled(value.condition.type === type);
           row.add(inputs[type].widget, { flex: 1 });
         }
         content.add(row);
+        if (type === 'mapping') {
+          const reference = { name: mapping || '' };
+          if (node) {
+            Object.assign(reference, { node, scope }, source ? { source } : {});
+          }
+          const address = Features.getAddress(this.__wizard, this.__element);
+          editor = this._addReferenceEditor(content, {
+            type: 'cv-mapping',
+            reference,
+            own: address ? { node: address.getNode(), attribute: 'mapping' } : null,
+            names: mappings,
+            createNode: () => this._createConditionNode(),
+            results: step.values.map(({ id, name }) => ({ value: id, label: name }))
+          });
+          editor.setMarginLeft(24);
+          editor.addListener('change', update);
+          editor.setVisibility(value.condition.type === 'mapping' ? 'visible' : 'excluded');
+          this.__editor = value.condition.type === 'mapping' ? editor : null;
+        }
       }
       group.setModelSelection([value.condition.type]);
       group.addListener('changeSelection', update);
     },
 
+    // The result has to be boolean, any text would be true
+    _createConditionNode() {
+      const value = parseFloat(this._getDecodedText());
+      return this._createSetting(
+        'cv-mapping',
+        [
+          [{ 'range-min': '' + (isNaN(value) ? 1 : Math.floor(value)), 'range-max': '100' }, 'true'],
+          [{ value: '*' }, 'false']
+        ],
+        { type: 'boolean' }
+      );
+    },
+
+    // The text is used as it is, the values are only examples
+    _createTextOption(content, { attribute, name, values }) {
+      const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(8));
+      const label = new qx.ui.basic.Label(name);
+      label.set({ alignY: 'middle', width: 160 });
+      const textField = new qx.ui.form.TextField(this.__value.options[attribute]);
+      textField.set({ liveUpdate: true, minWidth: 0, placeholder: this.tr('Default') });
+      row.add(label);
+      row.add(textField, { flex: 1 });
+      if (values.length > 0) {
+        const getExample = () => (values.some(({ id }) => id === textField.getValue()) ? textField.getValue() : '');
+        const select = this._createSelect(
+          [{ label: this.tr('Examples'), value: '' }].concat(values.map(({ id, name: text }) => ({ label: text, value: id }))),
+          id => id && textField.setValue(id)
+        );
+        select.update(getExample());
+        select.widget.setMinWidth(0);
+        textField.addListener('changeValue', () => select.update(getExample()));
+        row.add(select.widget, { flex: 1 });
+      }
+      textField.addListener('changeValue', () => {
+        this.__value.options[attribute] = (textField.getValue() || '').trim();
+        this._scheduleUpdate();
+      });
+      content.add(row);
+    },
+
     _createOptionsStep(content, { options }) {
-      for (const { attribute, name, values } of options) {
+      for (const option of options) {
+        const { attribute, name, values, isText } = option;
+        if (isText) {
+          this._createTextOption(content, option);
+          continue;
+        }
         if (options.length > 1) {
           const title = new qx.ui.basic.Label(name);
           title.setFont('bold');
@@ -715,7 +1093,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       } else {
         const text = this._getStateText();
         const result = this.__active === null ? null : this._getResultName(this.__active);
-        const isCondition = this.__wizard.steps[this.__step].type === 'mapping';
+        const isCondition = this.__steps[this.__step].result === 'boolean';
         label.setValue(
           this.tr('Current value: %1', `<b>${qx.bom.String.escape(text)}</b>`) +
             (result && isCondition ? ` → ${qx.bom.String.escape(result)}` : '')
@@ -758,7 +1136,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
 
     // overridden
     _createChildControlImpl(id) {
-      const { AddressChooser, WidgetPreview } = cv.ui.manager.editor.visual;
+      const { AddressChooser, IconChooser, WidgetPreview } = cv.ui.manager.editor.visual;
       let control;
       switch (id) {
         case 'description':
@@ -843,8 +1221,9 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
           control.addListener('execute', this._done, this);
           break;
 
+        case 'icon-chooser':
         case 'address-chooser':
-          control = new AddressChooser();
+          control = id === 'icon-chooser' ? new IconChooser() : new AddressChooser();
           control.addListener('select', ev => control.getUserData('select')(ev.getData()));
           break;
       }
@@ -862,6 +1241,8 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     this._disposeObjects('__watcher');
     this.__wizard = null;
     this.__element = null;
+    this.__steps = null;
     this.__valueLabel = null;
+    this.__editor = null;
   }
 });

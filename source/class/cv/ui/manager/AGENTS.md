@@ -88,6 +88,7 @@ The config document (`XmlElement` around DOM nodes) is the only source of truth,
 | `Templates`, `TemplateChooser` | What can be added with one click |
 | `Wizards`, `Features` | Features of the widgets as they are described in `visual-wizards.xml`, and how they are read from and written to the config |
 | `FeatureWizard`, `WidgetPreview` | Dialog that configures a feature, with a preview of the single widget |
+| `ReferenceEditor` | Selects, changes or creates a mapping or styling in a wizard |
 | `AddressWatcher` | Current value of an address, also if the config does not use it yet |
 | `MInputs` | Inputs that the form and the wizards share |
 | `Definitions` | Loads the XML files of the templates and wizards |
@@ -115,6 +116,12 @@ Elements that are not marked themselves (addresses, datasets, options) refresh t
   the user can also look at the other result.
 - openHAB does not send the current state of an address that is subscribed later, `AddressWatcher` asks for it with
   `readState`.
+- The feature `value` has no condition: the widget is shown with its real address and value. For any other value the
+  address is replaced by `RESULT_ADDRESS` without a data type. After each change the widget is rendered again, because the
+  same value would not be mapped again.
+- Changed mappings and stylings are copies (`node` in a reference) until the editor writes them. If others use them too,
+  the user decides whether they are changed for all (`scope: 'all'`) or only here, as a new one (`scope: 'new'`).
+- `ReferenceEditor` applies texts while the user is typing. It must not update the list then, spaces would get lost.
 
 ### Selection levels
 
@@ -162,6 +169,10 @@ contain other selectable elements are never operable, otherwise a click could no
 - Simple conditions ("is on", "is off", "is equal to", "is not") are no mappings for the user. For data types with two
   values only "on" and "off" are offered. "Is not" is written as a small mapping of the type `boolean`, because any text
   including "0" is true. It is shared, and removed with its last use.
+- With `attribute` the steps `mapping` and `styling` belong to an attribute of the widget, options do with `on="widget"`.
+  Steps and options are left out if the schema does not know the attribute for a widget (`Features.getSteps`).
+- If a widget has several addresses for a feature, the first one that can be read is used. Groups of addresses
+  (`cv-address-group`) are not supported, the feature is not offered then.
 - An unchanged condition is not written again, the user might have written it in another way.
 - Apply changes with `Visual.changeFeature`, they are one step in the history then.
 
