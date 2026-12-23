@@ -1820,6 +1820,34 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
+     * Change a feature of a widget, that is one step in the history
+     * @param wizard {Map} see {@link cv.ui.manager.editor.visual.Wizards#getWizards}
+     * @param element {cv.ui.manager.model.XmlElement} widget
+     * @param value {Map|null} see {@link cv.ui.manager.editor.visual.Features}, null removes the feature
+     */
+    changeFeature(wizard, element, value) {
+      const { Features } = cv.ui.manager.editor.visual;
+      let settingsChanged = false;
+      const settings = {
+        add: node => {
+          settingsChanged = this._insertSetting(node);
+          return settingsChanged;
+        },
+        remove: node => {
+          settingsChanged = true;
+          this._getXmlElement(node).remove();
+        }
+      };
+      this._changeProperties(element, () =>
+        value ? Features.write(wizard, element, value, settings) : Features.remove(wizard, element, settings)
+      );
+      if (settingsChanged) {
+        // the mappings are only read when the visu is loaded
+        this._reloadPreview();
+      }
+    },
+
+    /**
      * @param field {Map} see {@link cv.ui.manager.editor.visual.ElementFields}
      * @param value {String|Map}
      * @return {String|null} error message

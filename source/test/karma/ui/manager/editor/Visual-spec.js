@@ -2136,4 +2136,37 @@ describe('testing the visual editor', () => {
       expect(editor._isActionEnabled('create')).toBeTrue();
     });
   });
+
+  it('should change a feature with all its mappings in one step', async () => {
+    const { Wizards, Features } = cv.ui.manager.editor.visual;
+    spyOn(Wizards, 'getUrl').and.returnValue('/source/resource/manager/visual-wizards.xml');
+    const [wizard] = await Wizards.getWizards();
+    const xml = () => editor.getCurrentContent().replace(/>\s+</g, '><');
+    const before = xml();
+    const value = Object.assign(Features.getDefaults(wizard, editor._root.getNode().ownerDocument), {
+      address: '1/2/3',
+      condition: { type: 'not', value: '5' }
+    });
+    const widget = editor._getXmlElement(node('a'));
+    editor.changeFeature(wizard, widget, value);
+
+    expect(Features.read(wizard, widget)).toEqual(value);
+    expect(xml()).toContain('<cv-mapping name="not-5" type="boolean">');
+    expect(editor.getUnDos().length).toBe(1);
+    const changed = xml();
+    editor.undo();
+
+    expect(xml()).toBe(before);
+    editor.redo();
+
+    expect(xml()).toBe(changed);
+    editor.changeFeature(wizard, editor._getXmlElement(node('a')), null);
+
+    expect(xml()).not.toContain('not-5');
+    expect(Features.read(wizard, editor._getXmlElement(node('a')))).toBeNull();
+    expect(editor.getUnDos().length).toBe(2);
+    editor.undo();
+
+    expect(xml()).toBe(changed);
+  });
 });
