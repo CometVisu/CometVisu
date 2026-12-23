@@ -222,7 +222,8 @@ they are used, because the language might have changed since then (`ElementField
   visual editor), otherwise the change cannot be undone or the file is not marked as modified. One action of the user is
   one step in the history.
 - `XmlElement` loads its children on demand, call `load()` before `getChildren()`.
-- After undo and redo the nodes must be the same objects as before, because other changes and the source map refer to them.
+- After undo and redo the nodes and their `XmlElement`s must be the same objects as before, because other changes and the
+  source map refer to them.
 - A config can contain comments and text nodes. An index in `getChildren()` is not an index in `node.children`.
 - The schema classes only support what the CometVisu schemas need. Extended types inherit attributes, content, text and
   the bounds of their children (`getExtendedElement`), `xsd:anyAttribute` is available as `isAnyAttributeAllowed`.
@@ -261,6 +262,9 @@ they are used, because the language might have changed since then (`ElementField
 
 - `PropertyPanel` only creates the fields again if its signature has changed, otherwise it updates the values and keeps the
   focus. Everything that changes the structure of the form has to be part of that signature.
+- `PropertyPanel.flush` applies the texts the user is typing. It must not touch fields without input, because what is shown is
+  not always exactly what is in the config, and the form has to be refreshed afterwards.
+- A mapping can be used with parameters, e.g. `mapping="Scale(10)"`. Get its name with `MetaFields.getReferencedName`.
 - IDs of fields are used by tests and choosers (`@name` for attributes, `cv-address:<slot>:<n>`, `element:<n>`,
   `entry:<n>`).
 - `Ctrl+Z` and `Ctrl+Y` in a text field belong to the browser only as long as its text has not been applied, after that to

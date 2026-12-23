@@ -542,9 +542,23 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       const { address = '', backend = '' } = this.__value;
       const watched = JSON.stringify([address, backend]);
       if (watched !== this.__watched) {
-        this.__watched = watched;
+        const win = this._getVisuWindow();
+        // the visu might still be loading, see refreshState
+        this.__watched = win ? watched : null;
         this.__state = undefined;
-        this.__watcher.watch(this._getVisuWindow(), address, backend);
+        this.__watcher.watch(win, address, backend);
+      }
+    },
+
+    /**
+     * The visu that knows the state of the address has been loaded again
+     */
+    refreshState() {
+      if (this.__value && this.isVisible()) {
+        this.__watched = null;
+        this._watch();
+        this._updatePreview();
+        this._updateValueLabel();
       }
     },
 

@@ -169,7 +169,7 @@ describe('testing the settings of the visu in the visual editor', () => {
   it('should show the default value as such, as it is not written to the config', async () => {
     await open(ALL);
     const boolean = { getDefaultValue: () => 'true' };
-    const field = { attribute: 'x', element: { getSchemaElement: () => ({ getAllowedAttributes: () => ({ x: boolean }) }) } };
+    const field = { attribute: boolean };
     const options = [
       { label: 'Default', value: '' },
       { label: 'Yes', value: 'true' },
@@ -185,6 +185,49 @@ describe('testing the settings of the visu in the visual editor', () => {
     boolean.getDefaultValue = () => null;
 
     expect(panel._mergeDefaultOption(field, options)).toEqual({ options, value: null });
+    // with the attribute of a real field
+    editor.setSelected(editor._getXmlElement(query('#start')));
+    panel.setAdvanced(true);
+    const menu = panel.getInput('@menu').field;
+
+    expect(menu.attribute.getDefaultValue()).toBe('true');
+    expect(panel._mergeDefaultOption(menu, options).value).toBe('true');
+  });
+
+  it('should find mappings that are used with parameters', async () => {
+    await open(ALL);
+    query('#a').setAttribute('mapping', 'light(10, 2)');
+    query('#a').setAttribute('styling', 'color(1)');
+
+    expect(MetaFields.getUsageCount(query('cv-mapping'))).toBe(3);
+    // only mappings can have parameters
+    expect(MetaFields.getUsageCount(query('cv-styling'))).toBe(0);
+    openSetting('cv-mapping');
+    panel._commit('@name', 'lamp');
+
+    expect(query('#a').getAttribute('mapping')).toBe('lamp(10, 2)');
+    expect(query('#b').getAttribute('mapping')).toBe('lamp');
+    editor.undo();
+
+    expect(query('#a').getAttribute('mapping')).toBe('light(10, 2)');
+    const edited = editor.editReference(editor._getXmlElement(query('#a')), 'mapping', false);
+
+    expect(edited.getNode()).toBe(query('cv-mapping'));
+  });
+
+  it('should not change the entries of a mapping without any input', async () => {
+    await open(ALL.replace('>off<', '>off <'));
+    openSetting('cv-mapping');
+    list().flush();
+    editor.showSettings();
+
+    expect(query('entry').textContent).toBe('off ');
+    expect(editor.getUnDos().length).toBe(0);
+    openSetting('cv-mapping');
+    list().getRow(0).textFields.content.getContentElement().setValue('out');
+    panel.flush();
+
+    expect(query('entry').textContent).toBe('out');
   });
 
   it('should create the section for the settings when it does not exist', async () => {
