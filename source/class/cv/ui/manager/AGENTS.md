@@ -296,8 +296,9 @@ they are used, because the language might have changed since then (`ElementField
   `existing` do not prevent the XML from being applied.
 - Applying the source of the whole config replaces all nodes except the root element. Do not keep nodes or elements while
   waiting for it, use `_rememberPlace`. The change also contains the comments around the root element (`XmlElement.setSource`).
-- `_unreadable` contains the text of a config that cannot be read. `_root` is null then, but there is a `_contentFile`, and
+- `_unreadable` contains the text of a config that cannot be read, or whose schema is missing or not known. `_root` is null then, but there is a `_contentFile`, and
   its unsaved changes are kept in a draft without `root`.
+- Compare formatted XML (`Prettifier`) to find out if a source has changed something. What the user has typed has another format.
 - `ElementNames.getOwnTitle` is shortened and only for the user interface. Use `getOriginalTitle` for anything that is
   written to the config.
 

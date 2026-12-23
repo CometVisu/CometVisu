@@ -36,4 +36,11 @@ describe('testing the XML prettifier', () => {
 
     expect(format(text)).toBe(text);
   });
+
+  it('should not add spaces to a text', () => {
+    const text = format('<a><p>Text <!--c-->more <![CDATA[x]]>end</p></a>');
+
+    expect(text).toContain('<p>Text <!--c-->more <![CDATA[x]]>end</p>');
+    expect(format(text)).toBe(text);
+  });
 });

@@ -319,6 +319,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         );
         return;
       }
+      if (!/visu_config_tile\.xsd$/.test(this._getSchemaLocation(rootElement) || '')) {
+        // no other schema can be used, the user can fix that in the source
+        this._showUnreadable(value);
+        return;
+      }
       this._workerWrapper.open(file, value, null, { validate: false, initialValidation: true, modified: false });
       this._workerWrapper.validateXmlConfig(value).then(result => {
         if (result !== true && !isOutdated()) {
@@ -332,7 +337,18 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         }
       });
       try {
-        const schema = await this.getSchema(this._getSchemaLocation(rootElement));
+        let schema;
+        try {
+          schema = await this.getSchema(this._getSchemaLocation(rootElement));
+        } catch (e) {
+          if (!isOutdated() && this._checkDocument(doc, value).length > 0) {
+            // the file name is right, but not its path
+            this.error(e);
+            this._showUnreadable(value);
+            return;
+          }
+          throw e;
+        }
         if (isOutdated()) {
           return;
         }
@@ -397,6 +413,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         this.tr('This configuration cannot be read. The error is marked in the source code, the preview is shown as soon as it has been fixed.'),
         cv.ui.manager.editor.Source
       );
+      // the errors of the last preview have nothing to do with this file
+      this.getChildControl('error-bar').clear();
       this.getChildControl('body').show();
       const properties = this.getChildControl('properties');
       properties.set({ editable: !!file.isWriteable(), sourceOnly: true });
@@ -869,6 +887,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (this._root) {
         this._whenSourceApplied(() => {
           this._selectSetting(null);
+          // the source of the whole config might be shown instead of the list
+          this.getChildControl('properties').setMode('form');
           this.getChildControl('properties').show();
         });
       }
@@ -1563,7 +1583,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (!errors || errors.length > 0) {
         return errors;
       }
-      if (source !== this.getElementSource(element)) {
+      if (cv.util.Prettifier.node(this._parse(source).documentElement) !== this.getElementSource(element)) {
         this._changeProperties(element, () => element.setAttributes({ '#source': source }));
       }
       return [];
@@ -1622,10 +1642,13 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (!errors || !this._isWriteable() || errors.some(({ existing }) => !existing)) {
         return errors;
       }
+      // it is no change if only the format is different, that is not saved
       if (
-        source !== this.getCurrentContent() &&
+        cv.util.Prettifier.xml(this._parse(source)) !== this.getCurrentContent() &&
         this._groupChanges(this._root, () => this._root.setAttributes({ '#source': source }))
       ) {
+        const unDos = this.getUnDos();
+        unDos.getItem(unDos.length - 1).setTitle(this.tr('Change the whole configuration'));
         this._afterConfigChange();
       }
       return errors;
@@ -1638,7 +1661,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      */
     async _applyFixedSource(source) {
       const id = this.__loadCounter;
-      const doc = new DOMParser().parseFromString(source, 'text/xml');
+      const doc = this._parse(source);
       const errors = this._checkDocument(doc, source);
       if (errors.length > 0) {
         return errors.map(error => Object.assign(error, { existing: source === this._unreadable }));
@@ -1701,6 +1724,14 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
+     * @param source {String} XML
+     * @return {XMLDocument} see {@link #_getParserErrors}
+     */
+    _parse(source) {
+      return new DOMParser().parseFromString(source, 'text/xml');
+    },
+
+    /**
      * @param doc {XMLDocument} parsed source
      * @return {Map[]} errors if the source is no XML
      */
@@ -1730,20 +1761,19 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         return errors;
       }
       const { documentElement } = doc;
-      const line = source.split('\n').findIndex(text => text.includes('<' + documentElement.nodeName)) + 1;
+      const lines = source.split('\n');
+      const line = lines.findIndex(text => text.includes('<' + documentElement.nodeName)) + 1;
       if (documentElement.nodeName !== 'config') {
         return [{ line, message: this.tr('The element has to stay a %1.', 'config').toString() }];
       }
       const location = this._getSchemaLocation(documentElement);
       const isSame = !!this._root && location === this._getSchemaLocation(this._root.getNode());
-      return isSame || cv.ui.manager.editor.Visual.SUPPORTED_SCHEMA.test(location || '')
-        ? []
-        : [
-            {
-              line,
-              message: this.tr('The visual editor only supports configurations for the tile structure.').toString()
-            }
-          ];
+      if (isSame || cv.ui.manager.editor.Visual.SUPPORTED_SCHEMA.test(location || '')) {
+        return [];
+      }
+      const attribute = 'xsi:noNamespaceSchemaLocation';
+      const message = this.tr('The attribute %1 has to be "%2".', attribute, '../visu_config_tile.xsd').toString();
+      return [{ line: lines.findIndex(text => text.includes(attribute)) + 1 || line, message }];
     },
 
     /**
@@ -1755,7 +1785,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const id = this.__loadCounter;
       const isCurrent = source === this.getCurrentContent();
       const mark = (errors, existing) => errors.map(error => Object.assign({}, error, { existing }));
-      const documentErrors = this._checkDocument(new DOMParser().parseFromString(source, 'text/xml'), source);
+      const documentErrors = this._checkDocument(this._parse(source), source);
       if (documentErrors.length > 0) {
         return mark(documentErrors, isCurrent);
       }
@@ -1795,7 +1825,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (!isChangeable()) {
         return null;
       }
-      const doc = new DOMParser().parseFromString(source, 'text/xml');
+      const doc = this._parse(source);
       const parserErrors = this._getParserErrors(doc);
       if (parserErrors.length > 0) {
         return parserErrors;
@@ -1816,8 +1846,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const clone = this._root.getNode().ownerDocument.cloneNode(true);
       const target = path.reduce((node, index) => node.childNodes[index], clone.documentElement);
       target.replaceWith(clone.createComment(SOURCE_MARKER));
-      // the prettifier adds a space behind comments
-      const marker = `<!--${SOURCE_MARKER}--> `;
+      const marker = `<!--${SOURCE_MARKER}-->`;
       const lines = cv.util.Prettifier.xml(clone).split('\n');
       const start = lines.findIndex(line => line.includes(marker));
       // there is something else in this line if the element is part of a text

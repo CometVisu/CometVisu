@@ -1410,6 +1410,14 @@ msgid "This configuration has %1 error(s). They are shown in the tab \"Source co
 msgstr "Diese Konfiguration enthält %1 Fehler. Sie werden im Reiter „Quelltext“ angezeigt, wenn nichts ausgewählt ist."
 
 #: cv/ui/manager/editor/Visual.js
+msgid "The attribute %1 has to be \"%2\"."
+msgstr "Das Attribut %1 muss „%2“ sein."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Change the whole configuration"
+msgstr "Ändere die gesamte Konfiguration"
+
+#: cv/ui/manager/editor/Visual.js
 msgid "The configuration could not be loaded."
 msgstr "Die Konfiguration konnte nicht geladen werden."
 

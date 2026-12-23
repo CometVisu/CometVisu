@@ -1025,6 +1025,63 @@ describe('testing the visual editor', () => {
       expect(order('g1')).toBe('ac');
     });
 
+    it('should also show the source if the schema is missing or not known', async () => {
+      cv.ui.manager.model.Schema.getInstance.calls.reset();
+      const validations = editor._workerWrapper.validateXmlConfig.calls;
+      for (const [text, line] of [
+        [CONFIG.replace(/ xsi:noNamespaceSchemaLocation="[^"]*"/, ''), 2],
+        [CONFIG.replace('version="1"', '').replace(' xsi:noN', '\n xsi:noN').replace('tile.xsd', 'tle.xsd'), 3]
+      ]) {
+        validations.reset();
+        editor.setContent(text);
+        await wait();
+
+        expect(source().getValue()).toBe(text);
+        const message = properties().getChildControl('source-message').getValue();
+
+        expect(message).toContain(`Line ${line}: The attribute xsi:noNamespaceSchemaLocation has to be`);
+        expect(properties().isSourceApplied()).toBeTrue();
+        // that would only take time
+        expect(cv.ui.manager.model.Schema.getInstance).not.toHaveBeenCalled();
+        expect(validations.count()).toBe(0);
+        type(CONFIG);
+
+        expect(await properties().applySource()).toBeTrue();
+        expect(order('g1')).toBe('abc');
+        cv.ui.manager.model.Schema.getInstance.calls.reset();
+        // it is only loaded once
+        editor._schemas = {};
+      }
+    });
+
+    it('should use the schema with another path if it exists', async () => {
+      const text = CONFIG.replace('../visu', '/other/visu');
+      editor.setContent(text);
+      await wait();
+
+      expect(order('g1')).toBe('abc');
+      editor._schemas = {};
+      cv.ui.manager.model.Schema.getInstance.and.rejectWith(new Error('timeout'));
+      editor.setContent(text + ' ');
+      await wait();
+
+      expect(editor._root).toBeNull();
+      expect(source().getValue()).toBe(text + ' ');
+      expect(properties().getChildControl('source-message').getValue()).toContain('Line 2: The attribute');
+    });
+
+    it('should not show the errors of the preview before', async () => {
+      const bar = editor.getChildControl('error-bar');
+      editor.setContent(CONFIG);
+      await wait();
+      bar.addError('old', 'Error of another file');
+      editor.setContent(BROKEN);
+      await wait();
+
+      expect(editor.getChildControl('body').isVisible()).toBeTrue();
+      expect(bar.getVisibility()).toBe('excluded');
+    });
+
     it('should not accept something this editor cannot show', async () => {
       for (const text of [
         '<pages/>',
@@ -1108,6 +1165,11 @@ describe('testing the visual editor', () => {
       properties().setMode('source');
 
       expect(source().getValue()).toBe(editor.getCurrentContent());
+      // back to the list
+      editor.showSettings();
+
+      expect(properties().getMode()).toBe('form');
+      properties().setMode('source');
       editor._selectSetting(editor._root.getNode());
 
       expect(properties().getMode()).toBe('source');
@@ -1150,6 +1212,7 @@ describe('testing the visual editor', () => {
       expect(editor.getCurrentContent()).toContain('?>\n<!-- mine -->');
       expect(previewContent).toContain('2/0/0');
       expect(editor.getUnDos().length).toBe(1);
+      expect(String(editor.getUnDos().getItem(0).getTitle())).toBe('Change the whole configuration');
       expect(editor.getCurrentPageId()).toBe('sub');
       select('b');
       editor.delete();
@@ -1168,6 +1231,28 @@ describe('testing the visual editor', () => {
 
       expect(order('g1')).toBe('ac');
       expect(editor.getCurrentContent()).toContain('<!-- mine -->');
+    });
+
+    it('should not be a change if only the format is different', async () => {
+      select('b');
+      editor.delete();
+      editor.undo();
+      editor.resetSelected();
+      previewContent = null;
+      type(editor.getCurrentContent().replace('<main>', '<main>\n\n'));
+
+      expect(await properties().applySource()).toBeTrue();
+      expect(file.isModified()).toBeFalse();
+      select('a');
+      type(editor.getElementSource(element('a')).replace('>\n', '>\n\n'));
+
+      expect(await properties().applySource()).toBeTrue();
+      await wait();
+
+      expect(editor.getUnDos().length).toBe(0);
+      expect(editor.getReDos().length).toBe(1);
+      expect(previewContent).toBeNull();
+      expect(file.isModified()).toBeFalse();
     });
 
     it('should show the errors of the config, and not accept more of them', async () => {
