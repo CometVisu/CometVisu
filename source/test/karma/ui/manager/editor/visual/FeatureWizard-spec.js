@@ -840,6 +840,45 @@ describe('testing the wizard for the features of the visual editor', () => {
     expect(data.every(([, state]) => state > 10 && state < 30)).toBeTrue();
   });
 
+  it('should draw the frame around everything that belongs to the edited element', () => {
+    const { WidgetPreview } = cv.ui.manager.editor.visual;
+    const container = document.createElement('div');
+    container.style.cssText = 'position:fixed;left:0;top:0';
+    const box = (left, top, width, height, more = '') =>
+      `style="display:block;position:absolute;left:${left}px;top:${top}px;width:${width}px;height:${height}px;${more}"`;
+    container.innerHTML = `
+      <div id="button" data-cv-edited ${box(100, 100, 50, 50)}>
+        <label ${box(-10, 50, 70, 20)}></label>
+        <div ${box(0, 0, 50, 50, 'overflow:hidden')}><div ${box(0, 0, 500, 500)}></div></div>
+        <span style="display:none"></span>
+      </div>
+      <div id="widget" ${box(200, 100, 150, 90, 'border-radius:18px')}><cv-tile ${box(0, 0, 300, 300)}></cv-tile></div>`;
+    document.body.appendChild(container);
+    const [button, widget] = ['#button', '#widget'].map(selector => container.querySelector(selector));
+
+    // with the label, but without what is clipped
+    expect(WidgetPreview.getFrame(button)).toEqual({ left: 85, top: 95, right: 165, bottom: 175, radius: '8px' });
+    expect(WidgetPreview.getFrame(widget)).toEqual({ left: 200, top: 100, right: 350, bottom: 190, radius: '18px' });
+
+    const widgetPreview = new WidgetPreview();
+    spyOn(widgetPreview, 'getDocument').and.returnValue(document);
+    const frames = () => Array.from(document.querySelectorAll('body > .cv-edited-frame'));
+    widgetPreview._updateFrames();
+
+    expect(frames().map(({ style }) => [style.left, style.top, style.width, style.height])).toEqual([['85px', '95px', '80px', '80px']]);
+    button.style.left = '110px';
+    widgetPreview._updateFrames();
+
+    expect(frames().map(({ style }) => style.left)).toEqual(['95px']);
+    // hidden by the feature
+    button.style.display = 'none';
+    widgetPreview._updateFrames();
+
+    expect(frames()).toEqual([]);
+    widgetPreview.destroy();
+    container.remove();
+  });
+
   it('should let the visu decide about the condition', () => {
     const frame = document.createElement('iframe');
     document.body.appendChild(frame);
