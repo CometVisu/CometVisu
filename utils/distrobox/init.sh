@@ -29,6 +29,16 @@ if [ ! -f /root/.first_run_complete ]; then
         sudo a2enconf cv-proxy-ssl
     fi
 
+    # Without this header browsers guess how long a file from their cache can be used and mix old and new files after a
+    # compile. They still use their cache, but ask if the file has been changed. Existing headers (e.g. from PHP) are kept.
+    sudo tee /etc/apache2/conf-available/cv-source-no-cache.conf > /dev/null <<'EOF'
+<Directory /var/www/html/source>
+    Header setifempty Cache-Control "no-cache"
+</Directory>
+EOF
+    sudo a2enmod headers
+    sudo a2enconf cv-source-no-cache
+
     sudo systemctl enable apache2
 
     # create symlinks for distrobox-host-exec to allow running docker and kde-open
