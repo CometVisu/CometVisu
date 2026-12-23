@@ -36,7 +36,7 @@ describe('leaving the manager', () => {
     spyOn(cv.ui.manager.snackbar.Controller, 'error');
 
     file = new cv.ui.manager.model.FileItem('visu_config_test.xml', '', null);
-    openFile = { getFile: () => file, save: jasmine.createSpy('save') };
+    openFile = { getFile: () => file, getEditor: () => editor, save: jasmine.createSpy('save') };
     editor = {
       applyPendingInput: jasmine.createSpy('applyPendingInput').and.resolveTo(true),
       getFile: () => file,
@@ -100,13 +100,14 @@ describe('leaving the manager', () => {
   it('should wait until the changes are saved', async () => {
     file.setModified(true);
     main._confirmUnsavedFiles.and.callFake(callback => callback(true));
-    openFile.save.and.callFake(() =>
+    // not every editor tells when it is done
+    openFile.save.and.callFake(() => {
       setTimeout(() => {
         expect(app.showVisu).not.toHaveBeenCalled();
         file.resetModified();
         save('visu_config_test.xml');
-      }, 20)
-    );
+      }, 20);
+    });
 
     expect(await main.showVisu()).toBeTrue();
     expect(app.showVisu).toHaveBeenCalledOnceWith('kitchen', true);
@@ -135,5 +136,128 @@ describe('leaving the manager', () => {
     expect(openFile.save).not.toHaveBeenCalled();
     expect(app.showVisu).toHaveBeenCalledOnceWith('kitchen', false);
     expect(file.isModified()).toBeTrue();
+  });
+
+  describe('closing files with unsaved changes', () => {
+    let dialogs;
+
+    beforeEach(() => {
+      const shown = file;
+      editor = Object.create(cv.ui.manager.editor.AbstractEditor.prototype);
+      Object.assign(editor, {
+        getFile: () => shown,
+        commitInput: jasmine.createSpy('commitInput'),
+        hasPendingInput: jasmine.createSpy('hasPendingInput').and.returnValue(false),
+        applyPendingInput: jasmine.createSpy('applyPendingInput').and.resolveTo(true)
+      });
+      spyOn(main, '_doClose');
+      spyOn(main, 'closeFile');
+      dialogs = [];
+      spyOn(qxl.dialog, 'Confirm').and.callFake(function (config) {
+        dialogs.push(config);
+        this.show = () => {};
+        this.dispose = () => {};
+      });
+    });
+
+    const saves = success => () => {
+      if (success) {
+        file.resetModified();
+      }
+      return Promise.resolve(success);
+    };
+
+    it('should only quit after everything has been saved', async () => {
+      file.setModified(true);
+      main._confirmUnsavedFiles.and.callFake(callback => callback(true));
+      openFile.save.and.callFake(saves(false));
+
+      expect(await main.quit()).toBeFalse();
+      expect(main._doClose).not.toHaveBeenCalled();
+      expect(cv.ui.manager.snackbar.Controller.error).toHaveBeenCalledTimes(1);
+      openFile.save.and.callFake(saves(true));
+
+      expect(await main.quit()).toBeTrue();
+      expect(main._doClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('should quit without saving', async () => {
+      file.setModified(true);
+      main._confirmUnsavedFiles.and.callFake(callback => callback(false));
+
+      expect(await main.quit()).toBeTrue();
+      expect(openFile.save).not.toHaveBeenCalled();
+      expect(file.isModified()).toBeTrue();
+    });
+
+    it('should ask before input is lost that is still being typed', async () => {
+      editor.commitInput.and.callFake(() => file.setModified(true));
+      main._confirmUnsavedFiles.and.callFake(callback => callback(false));
+      await main.quit();
+
+      expect(main._confirmUnsavedFiles).toHaveBeenCalledTimes(1);
+      file.resetModified();
+
+      expect(main.checkUnsavedChanged(openFile)).toBeTrue();
+      expect(dialogs.length).toBe(1);
+    });
+
+    it('should keep a file open that could not be saved', async () => {
+      file.setModified(true);
+      main.checkUnsavedChanged(openFile);
+      openFile.save.and.callFake(saves(false));
+      dialogs[0].callback(true);
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      expect(main.closeFile).not.toHaveBeenCalled();
+      openFile.save.and.callFake(saves(true));
+      dialogs[0].callback(true);
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      expect(main.closeFile).toHaveBeenCalledOnceWith(openFile, true);
+    });
+
+    it('should not save as long as the input is not valid', async () => {
+      const other = new cv.ui.manager.model.FileItem('visu_config_other.xml', '', null);
+      other.setModified(true);
+      const otherFile = { getFile: () => other, getEditor: () => editor, save: jasmine.createSpy('save') };
+      spyOn(main, '_selectFile');
+      editor.hasPendingInput.and.callFake(checked => checked === other);
+      editor.applyPendingInput.and.resolveTo(false);
+      file.setModified(true);
+      openFile.save.and.callFake(saves(true));
+
+      expect(await main._saveFiles([otherFile, openFile])).toBeFalse();
+      // it is shown to the user, the others are saved nevertheless
+      expect(main._selectFile).toHaveBeenCalledOnceWith(otherFile);
+      expect(otherFile.save).not.toHaveBeenCalled();
+      expect(file.isModified()).toBeFalse();
+      other.dispose();
+    });
+  });
+
+  it('should save files that are not shown in their editor', () => {
+    const real = new cv.ui.manager.model.OpenFile(file);
+    const other = {};
+    editor = Object.create(cv.ui.manager.editor.AbstractEditor.prototype);
+    Object.assign(editor, {
+      getFile: () => other,
+      save: jasmine.createSpy('save'),
+      saveFile: jasmine.createSpy('saveFile').and.resolveTo(true)
+    });
+    spyOn(real, 'getEditor').and.returnValue(editor);
+    real.save();
+
+    expect(editor.saveFile).not.toHaveBeenCalled();
+    file.setModified(true);
+    real.save();
+
+    expect(editor.saveFile.calls.mostRecent().args[0]).toBe(file);
+    expect(editor.save).not.toHaveBeenCalled();
+    editor.getFile = () => file;
+    real.save();
+
+    expect(editor.save).toHaveBeenCalledTimes(1);
+    real.dispose();
   });
 });

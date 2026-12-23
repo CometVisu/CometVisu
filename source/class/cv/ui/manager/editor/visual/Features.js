@@ -789,7 +789,7 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       const { ElementNames, Templates } = cv.ui.manager.editor.visual;
       const host = this.getHost(element);
       const doc = host.getNode().ownerDocument;
-      const name = ElementNames.getOwnTitle(element.getNode()) || '';
+      const name = ElementNames.getOriginalTitle(element.getNode());
       const node = Templates.createNode({ content: wizard.element, name }, doc);
       if (!this.__getSlot(wizard, host)) {
         node.removeAttribute('slot');

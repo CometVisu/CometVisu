@@ -39,6 +39,9 @@ Unreleased
   anymore.
 - **manager:** the visu is not loaded twice anymore when the manager has been opened with `manager=1` and is left several times, and
   its shortcuts also work after an editor with a preview has been used.
+- **manager:** "Save & quit" and "Save & close" wait until the files are saved. The manager or file stays open if that fails, and
+  all modified files are saved, not only the one that is shown.
+- **manager:** changes that are made while a file is being saved are not marked as saved anymore.
 
 1.0.0
 =====

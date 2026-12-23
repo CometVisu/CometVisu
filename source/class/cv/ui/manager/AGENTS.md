@@ -229,6 +229,18 @@ they are used, because the language might have changed since then (`ElementField
 - `-` (`NO_ADDRESS`) is the content of an address that is not configured yet, because it must not be empty. Show it as an
   empty field.
 
+### Files and saving
+
+- There is only one instance of an editor for all files that are opened with it. `getFile()` is already the new file while
+  `_loadFile` runs, `Visual._contentFile` is the one the content belongs to. Unsaved changes and the history of the others
+  are kept in drafts (`Visual._keepDraft`). A draft is dropped as soon as its file is not modified anymore or is closed.
+- Never assume that the file to save is the one that is shown, use `saveFile(file)` and `getFileContent(file)`. The tree
+  editor has no drafts, it loads the file again.
+- The user can change something while a file is saved. Compare with the content that has been sent, not with the current one.
+- XML that is not applied yet counts as an unsaved change (`hasPendingInput`), so that nothing closes the file without
+  asking. Everything that saves has to wait for `applyPendingInput` first and for the result of `save` afterwards.
+- Loading the file and writing the preview have a counter each. A new preview must not cancel what belongs to the file.
+
 ### Preview
 
 - The preview is a window of its own. Use its constructors (`getWindow().MutationObserver`, `ResizeObserver`,
@@ -269,7 +281,9 @@ they are used, because the language might have changed since then (`ElementField
   another config, it only has the default one of the server. Ask `TileCanvas.getClient`, it returns the client of the
   preview including URL and credentials, and waits while the preview is loading.
 - While the source code of an element is invalid, nothing else can be selected. Wrap changes of the selection that are
-  caused by the user in `_whenSourceApplied`.
+  caused by the user in `_whenSourceApplied`. Actions wait until it is applied, only deleting the element is always possible.
+- `ElementNames.getOwnTitle` is shortened and only for the user interface. Use `getOriginalTitle` for anything that is
+  written to the config.
 
 ### Security of the user's data
 

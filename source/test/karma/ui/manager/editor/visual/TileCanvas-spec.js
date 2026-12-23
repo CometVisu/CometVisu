@@ -71,6 +71,27 @@ describe('testing the canvas of the visual editor', () => {
   const node = id => config.querySelector('#' + id);
   const rendered = id => frame.contentDocument.getElementById(id);
 
+  it('should paint again after another document has been loaded', () => {
+    const { contentWindow } = frame;
+    const callbacks = [];
+    spyOn(contentWindow, 'requestAnimationFrame').and.callFake(callback => callbacks.push(callback));
+    // left over from creating the layer
+    canvas.__paintRequested = false;
+    canvas._schedulePaint();
+    canvas._schedulePaint();
+    const { length } = callbacks;
+    // the old window never calls it
+    canvas.unload();
+    canvas._createLayer(frame.contentDocument);
+    canvas._schedulePaint();
+
+    expect(callbacks.length).toBeGreaterThan(length);
+    spyOn(canvas, '_paint');
+    callbacks.pop()();
+
+    expect(canvas._paint).toHaveBeenCalledTimes(1);
+  });
+
   const fire = (type, x, y) => {
     canvas._layer.setPointerCapture = () => {};
     canvas._layer.dispatchEvent(

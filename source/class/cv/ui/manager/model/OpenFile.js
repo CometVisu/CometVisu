@@ -134,24 +134,32 @@ qx.Class.define('cv.ui.manager.model.OpenFile', {
       }
     },
 
+    /**
+     * @return {cv.ui.manager.editor.IEditor|null} the editor this file is opened in, it might show another one
+     */
+    getEditor() {
+      const registry = cv.ui.manager.control.FileHandlerRegistry.getInstance();
+      const handlerId = this.getHandlerId();
+      const fileHandler = handlerId ? registry.getFileHandlerById(handlerId) : registry.getFileHandler(this.getFile());
+      const editor = fileHandler && fileHandler.instance;
+      return editor && qx.Interface.objectImplements(editor, cv.ui.manager.editor.IEditor) ? editor : null;
+    },
+
+    /**
+     * @param callback {Function?} called with the response instead of the default handling
+     * @param overrideHash {String?}
+     * @return {Promise<Boolean>|undefined} true if the file has been saved, nothing if the editor does not tell that
+     */
     save(callback, overrideHash) {
       const file = this.getFile();
-      const handlerId = this.getHandlerId();
-      let fileHandler;
-      if (handlerId) {
-        fileHandler = cv.ui.manager.control.FileHandlerRegistry.getInstance().getFileHandlerById(handlerId);
-      } else {
-        fileHandler = cv.ui.manager.control.FileHandlerRegistry.getInstance().getFileHandler(file);
+      const editor = this.getEditor();
+      if (!file.isModified() || !editor) {
+        return undefined;
       }
-      if (file.isModified()) {
-        if (
-          fileHandler &&
-          fileHandler.instance &&
-          qx.Interface.objectImplements(fileHandler.instance, cv.ui.manager.editor.IEditor)
-        ) {
-          fileHandler.instance.save(callback, overrideHash);
-        }
+      if (editor instanceof cv.ui.manager.editor.AbstractEditor && editor.getFile() !== file) {
+        return editor.saveFile(file, callback, overrideHash);
       }
+      return editor.save(callback, overrideHash);
     }
   }
 });

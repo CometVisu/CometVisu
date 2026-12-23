@@ -1266,6 +1266,17 @@ describe('testing the visual editor', () => {
       expect(names()).toBe('cv-status,cv-info');
     });
 
+    it('should keep the complete title when a widget is replaced', async () => {
+      const status = await template('status');
+      for (const title of ['tr(\'kitchen\')', 'A very long title that does not fit into the toolbar for $& and $1']) {
+        const label = node('pair').firstElementChild.querySelector('span[slot]');
+        label.textContent = title;
+        const replaced = editor.replace(editor._getXmlElement(node('pair').firstElementChild), status);
+
+        expect(replaced.getNode().querySelector('[slot="label"]').textContent).toBe(title);
+      }
+    });
+
     it('should replace the widgets from the properties of the pair', async () => {
       select('pair');
       const field = properties().getInput('element:1').field;
@@ -1471,6 +1482,48 @@ describe('testing the visual editor', () => {
 
       expect(await properties().applySource()).toBeFalse();
       expect(properties().getChildControl('source-message').getValue()).toContain('other');
+    });
+
+    it('should check elements that are part of a text', async () => {
+      const paragraph = node('g1').ownerDocument.createElement('p');
+      paragraph.innerHTML = 'Some <b>bold</b> text';
+      node('g2').appendChild(paragraph);
+      const bold = {
+        getNode: () => paragraph.children[0],
+        getName: () => 'b'
+      };
+      const checked = [];
+      editor._workerWrapper.validateXmlConfig.and.callFake(content => {
+        const lines = content.split('\n');
+        const line = lines.findIndex(text => text.includes('Some ')) + 1;
+        const end = lines.findIndex(text => text.includes(' text')) + 1;
+        checked.push(lines.slice(line - 1, end).join('\n').trim());
+        const error = (name, line, text) => {
+          const startColumn = lines[line - 1].indexOf(text) + 1;
+          return { line, startColumn, endColumn: startColumn + 1, message: name };
+        };
+        return Promise.resolve([
+          error('in front', line, 'Some'),
+          error('first', line, '<b>'),
+          error('last', end, '</b>'),
+          error('behind', end, ' text')
+        ]);
+      });
+
+      expect(await editor.checkElementSource(bold, '<b>x</b>')).toEqual([
+        { line: 1, startColumn: 1, endColumn: 2, message: 'first' },
+        { line: 1, startColumn: 5, endColumn: 6, message: 'last' }
+      ]);
+
+      expect(checked[0]).toBe('<p>Some <b>x</b> text</p>');
+      checked.length = 0;
+
+      expect(await editor.checkElementSource(bold, '<b>\n  x\n</b>')).toEqual([
+        { line: 1, startColumn: 1, endColumn: 2, message: 'first' },
+        { line: 3, startColumn: 1, endColumn: 2, message: 'last' }
+      ]);
+
+      expect(checked[0]).toBe('<p>Some <b>\n  x\n</b> text</p>');
     });
 
     it('should save what has just been typed', async () => {
@@ -2254,6 +2307,246 @@ describe('testing the visual editor', () => {
     bar.getChildControl('reload').execute();
 
     expect(editor._loadPreview).toHaveBeenCalledTimes(1);
+  });
+
+  it('should still be usable when the preview cannot be written', async () => {
+    spyOn(editor, 'error');
+    spyOn(cv.ui.manager.snackbar.Controller, 'info');
+    editor._writePreview.and.rejectWith(new Error('not writeable'));
+    editor._workerWrapper.validateXmlConfig.and.resolveTo([{ line: 1, message: 'broken' }]);
+    editor._loadFile(file);
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    expect(editor.getChildControl('message').isVisible()).toBeFalse();
+    expect(editor.getChildControl('body').isVisible()).toBeTrue();
+    expect(editor.getChildControl('error-bar').isVisible()).toBeTrue();
+    // loading the preview does not hide the errors of the config
+    expect(cv.ui.manager.snackbar.Controller.info).toHaveBeenCalledTimes(1);
+    select('b');
+    editor.delete();
+
+    expect(file.isModified()).toBeTrue();
+  });
+
+  describe('several files and unsaved changes', () => {
+    let other;
+    let requests;
+
+    beforeEach(() => {
+      other = new cv.ui.manager.model.FileItem('visu_config_other.xml', '/', null);
+      other.set({ type: 'file', readable: true, writeable: true, content: CONFIG });
+      requests = [];
+      for (const method of ['updateSync', 'createSync']) {
+        spyOn(editor._client, method).and.callFake((params, content, callback) =>
+          requests.push({ method, params, content, finish: err => callback(err) })
+        );
+      }
+      spyOn(cv.ui.manager.snackbar.Controller, 'info');
+      spyOn(cv.ui.manager.snackbar.Controller, 'error');
+    });
+
+    afterEach(() => {
+      other.dispose();
+    });
+
+    const open = async item => {
+      editor.setFile(item);
+      await new Promise(resolve => setTimeout(resolve, 20));
+    };
+    const typeSource = text => {
+      const source = properties().getChildControl('source');
+      source.setValue(text);
+      source.fireDataEvent('input', text);
+    };
+
+    it('should keep the unsaved changes and the history while another file is shown', async () => {
+      select('b');
+      editor.delete();
+      editor.move(node('c'), node('a'), 'before');
+      editor.undo();
+      await open(other);
+
+      expect(order('g1')).toBe('abc');
+      expect(editor.getUnDos().length).toBe(0);
+      expect(other.isModified()).toBeFalse();
+      expect(file.isModified()).toBeTrue();
+      await open(file);
+
+      expect(order('g1')).toBe('ac');
+      expect(file.isModified()).toBeTrue();
+      expect(previewContent).not.toContain('id="b"');
+      editor.redo();
+
+      expect(order('g1')).toBe('ca');
+      editor.undo();
+      editor.undo();
+
+      expect(order('g1')).toBe('abc');
+      expect(file.isModified()).toBeFalse();
+    });
+
+    it('should forget changes that have been discarded', async () => {
+      select('b');
+      editor.delete();
+      file.resetModified();
+      await open(other);
+      await open(file);
+
+      expect(order('g1')).toBe('abc');
+      editor.delete();
+      select('b');
+      editor.delete();
+      await open(other);
+      file.resetModified();
+      await open(file);
+
+      expect(order('g1')).toBe('abc');
+    });
+
+    it('should save a file while another one is shown', async () => {
+      select('b');
+      editor.delete();
+      const content = editor.getCurrentContent();
+      await open(other);
+      select('c');
+      editor.delete();
+      const saved = editor.saveFile(file);
+
+      expect(requests[0].params.path).toBe(file.getFullPath());
+      expect(requests[0].params.hash).toBe(cv.ui.manager.editor.Visual.getHash(content));
+      expect(requests[0].content).toBe(content);
+      requests[0].finish();
+
+      expect(await saved).toBeTrue();
+      expect(file.isModified()).toBeFalse();
+      expect(other.isModified()).toBeTrue();
+      editor.undo();
+
+      expect(other.isModified()).toBeFalse();
+    });
+
+    it('should not lose changes that are made while the file is saved', async () => {
+      select('b');
+      editor.delete();
+      const content = editor.getCurrentContent();
+      const messages = [];
+      const listener = ev => messages.push(ev.getData().data);
+      qx.event.message.Bus.subscribe(file.getBusTopic(), listener);
+      const saved = editor.save();
+      select('c');
+      editor.delete();
+      requests[0].finish();
+      await saved;
+      qx.event.message.Bus.unsubscribe(file.getBusTopic(), listener);
+
+      expect(messages).toEqual([content]);
+      expect(file.isModified()).toBeTrue();
+      editor.undo();
+
+      expect(file.isModified()).toBeFalse();
+      editor.undo();
+
+      expect(file.isModified()).toBeTrue();
+      // the same when another file is shown before the response arrives
+      editor.save();
+      const last = editor.getCurrentContent();
+      select('a');
+      editor.delete();
+      await open(other);
+      requests[1].finish();
+
+      expect(requests[1].content).toBe(last);
+      expect(file.isModified()).toBeTrue();
+      await open(file);
+
+      expect(order('g1')).toBe('bc');
+      editor.undo();
+
+      expect(file.isModified()).toBeFalse();
+    });
+
+    it('should tell when a file could not be saved', async () => {
+      select('b');
+      editor.delete();
+      const saved = editor.save();
+      requests[0].finish('error');
+
+      expect(await saved).toBeFalse();
+      expect(file.isModified()).toBeTrue();
+    });
+
+    it('should have to save new files even without changes', async () => {
+      file.set({ temporary: true, modified: true });
+      select('b');
+      editor.delete();
+      editor.undo();
+
+      expect(file.isModified()).toBeTrue();
+      const saved = editor.save();
+
+      expect(requests[0].method).toBe('createSync');
+      requests[0].finish();
+      await saved;
+
+      expect(file.isTemporary()).toBeFalse();
+      expect(file.isModified()).toBeFalse();
+    });
+
+    it('should treat XML that is not applied as unsaved change', async () => {
+      select('a');
+      properties().setMode('source');
+      const original = editor.getElementSource(element('a'));
+      typeSource('<cv-switch');
+
+      expect(file.isModified()).toBeTrue();
+      expect(editor.hasPendingInput(file)).toBeTrue();
+      expect(await editor.applyPendingInput()).toBeFalse();
+      expect(file.isModified()).toBeTrue();
+      await open(other);
+
+      expect(other.isModified()).toBeFalse();
+      expect(editor.hasPendingInput(other)).toBeFalse();
+      expect(editor.hasPendingInput(file)).toBeTrue();
+      await open(file);
+
+      expect(editor.getSelected()).toBe(element('a'));
+      expect(properties().getChildControl('source').getValue()).toBe('<cv-switch');
+      expect(await editor.applyPendingInput()).toBeFalse();
+      typeSource(original);
+
+      expect(await editor.applyPendingInput()).toBeTrue();
+      expect(file.isModified()).toBeFalse();
+      typeSource('<cv-switch');
+      // discarded with the file
+      file.resetModified();
+      await open(other);
+
+      expect(editor.hasPendingInput(file)).toBeFalse();
+    });
+
+    it('should apply the XML before something is undone', async () => {
+      select('a');
+      properties().setMode('source');
+      const original = editor.getElementSource(element('a'));
+      typeSource(original.replace('1/4/0', '1/4/7'));
+      editor.handleAction('undo');
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      expect(node('a').textContent).toContain('1/4/0');
+      expect(editor.getReDos().length).toBe(1);
+      expect(file.isModified()).toBeFalse();
+      typeSource('<cv-switch');
+      editor.handleAction('redo');
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      expect(editor.getReDos().length).toBe(1);
+      expect(cv.ui.manager.snackbar.Controller.error).toHaveBeenCalledTimes(1);
+      // the element with the invalid XML can still be deleted
+      editor.handleAction('delete');
+
+      expect(order('g1')).toBe('bc');
+      expect(editor.hasPendingInput(file)).toBeFalse();
+    });
   });
 
   it('should still be usable when the preview has failed', () => {
