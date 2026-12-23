@@ -210,6 +210,74 @@ describe('testing the <cv-tile> widget of the tile structure', () => {
   });
 
 
+  describe('age of the last update', () => {
+    let tile;
+    const update = (state, maxAge = '120') =>
+      tile.onStateUpdate({
+        detail: { target: 'last-update', targetConfig: maxAge ? [maxAge] : [], state },
+        stopPropagation: () => {}
+      });
+
+    beforeEach(function() {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date('2026-01-01T12:00:00'));
+      element = this.createHTMLElement('cv-tile', {}, '', true);
+      tile = element._instance;
+    });
+
+    afterEach(() => {
+      element.remove();
+      jasmine.clock().uninstall();
+    });
+
+    it('should be checked without another update', () => {
+      update(new Date());
+
+      expect(tile.isOutdated()).toBeFalse();
+      jasmine.clock().tick(120000);
+
+      expect(tile.isOutdated()).toBeFalse();
+      jasmine.clock().tick(1000);
+
+      expect(tile.isOutdated()).toBeTrue();
+      expect(element.classList.contains('outdated')).toBeTrue();
+      update(new Date());
+
+      expect(tile.isOutdated()).toBeFalse();
+      jasmine.clock().tick(100000);
+      update(new Date());
+      jasmine.clock().tick(100000);
+
+      expect(tile.isOutdated()).toBeFalse();
+      jasmine.clock().tick(21000);
+
+      expect(tile.isOutdated()).toBeTrue();
+    });
+
+    it('should notice that the device has been sleeping', () => {
+      update(new Date(), '7200');
+      // the time goes on, but the timers do not
+      jasmine.clock().mockDate(new Date('2026-01-01T20:00:00'));
+      jasmine.clock().tick(cv.ui.structure.tile.widgets.Tile.MAX_CHECK_INTERVAL);
+
+      expect(tile.isOutdated()).toBeTrue();
+    });
+
+    it('should not be checked without a limit or a tile', () => {
+      spyOn(tile, 'checkOutdated').and.callThrough();
+      update(new Date(), null);
+      jasmine.clock().tick(3600000);
+
+      expect(tile.checkOutdated).toHaveBeenCalledTimes(1);
+      update(new Date());
+      element.remove();
+      jasmine.clock().tick(3600000);
+
+      expect(tile.checkOutdated).toHaveBeenCalledTimes(2);
+      expect(tile.isOutdated()).toBeFalse();
+    });
+  });
+
   it('should create a tile with internal popup and title', function() {
     element = this.createHTMLElement('cv-tile',{  },'<label class="title">Popup</label><cv-popup></cv-popup>', true);
 
