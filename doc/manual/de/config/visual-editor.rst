@@ -50,7 +50,7 @@ Vorschau
 
 Eigenschaften
     Hier werden Titel, Icon und Funktionen des ausgewählten Elements eingestellt. Mit „Wert“ und den anderen Funktionen
-    öffnet sich ein Assistent, der auch die zugehörige Adresse abfragt. Adressen, für die es keinen Assistenten gibt, z.B. die
+    öffnet sich ein Assistent, der auch die zugehörige Adresse abfragt, siehe :ref:`visual-editor-features`. Adressen, für die es keinen Assistenten gibt, z.B. die
     für die Helligkeit eines Dimmers, stehen direkt im Formular. Seltener benötigte Einstellungen
     stehen unter „Erweitert“, z.B. die Größe und die einzelnen Felder aller übrigen Adressen. Sind in der Config Backends definiert, wird bei jeder Adresse
     ihr Backend ausgewählt. Die Liste der Datentypen enthält nur die des Backends, zu dem die Adresse gehört. Jede Änderung wird sofort in der Vorschau angezeigt. Über den Reiter „Quelltext“ wird
@@ -143,6 +143,141 @@ Löschen (:kbd:`Entf`)
 
 Ausschneiden, Kopieren, Einfügen (:kbd:`Strg+X`, :kbd:`Strg+C`, :kbd:`Strg+V`)
     Ein kopiertes Element kann mehrfach an der ausgewählten Stelle eingefügt werden.
+
+.. _visual-editor-features:
+
+Funktionen und Assistenten
+--------------------------
+
+Unter „Funktionen“ in den Eigenschaften steht, was das ausgewählte Widget kann: welchen Wert es anzeigt, wann es sichtbar
+ist oder ob es ein Popup hat. Ein Klick auf eine Funktion öffnet ihren Assistenten. Mit „Funktion hinzufügen“ wird eine weitere
+Funktion eingerichtet, zur Auswahl stehen nur die Funktionen, die das Widget unterstützt. Der Papierkorb entfernt
+eine Funktion wieder. Der Wert ist bei den meisten Widgets notwendig und kann nicht entfernt werden.
+
+.. figure:: _static/visual-editor-features.webp
+    :alt: Eigenschaften eines Schalters mit dem geöffneten Menü „Funktion hinzufügen“
+    :align: center
+
+    Die Funktionen, die ein Schalter zusätzlich haben kann.
+
+Diese Funktionen gibt es:
+
+Wert
+    Der Wert, den das Widget anzeigt oder ändert, und wie er aussieht: Adresse, :ref:`Mapping <tile-element-mapping>`,
+    :ref:`Styling <tile-element-styling>` und das Format, z.B. die Zahl der Nachkommastellen.
+
+Sichtbarkeit
+    Zeigt das Widget nur an, wenn eine Bedingung erfüllt ist, z.B. wenn ein Gerät online ist. Solange es ausgeblendet ist,
+    rücken die anderen Widgets nach oder sein Platz bleibt leer.
+
+Sperren
+    Das Widget lässt sich nur bedienen, wenn eine Bedingung erfüllt ist.
+
+Aktualität
+    Markiert das Widget als veraltet, wenn sein Wert zu lange nicht aktualisiert wurde, z.B. weil ein Sensor ausgefallen
+    ist. Dafür wird eine Adresse benötigt, die den Zeitpunkt der letzten Aktualisierung enthält.
+
+Färbung
+    Die Farbe des Wertes hängt von einer anderen Adresse ab, z.B. von einer Warnung. Diese Funktion wird nicht angeboten, wenn der
+    Wert bereits ein eigenes Styling hat.
+
+Fortschritt
+    Zeigt einen weiteren Wert als Balken um den Button oder das Icon an, z.B. die Helligkeit oder den Ladestand.
+
+Hintergrundbild
+    Zeigt ein Bild hinter dem Inhalt an, z.B. das Cover des aktuellen Liedes. Die Adresse enthält die URL des Bildes.
+
+Verlauf
+    Zeigt als :ref:`Diagramm <tile-component-chart>`, wie sich der Wert im Laufe der Zeit verändert hat.
+
+Popup
+    Ein Klick auf das Widget öffnet ein :ref:`Popup <tile-component-popup>` mit weiteren Details.
+
+Ablauf eines Assistenten
+........................
+
+.. figure:: _static/visual-editor-wizard.webp
+    :alt: Assistent für den Wert eines Schalters im Schritt Mapping mit je einem Icon für die Werte 0 und 1
+    :align: center
+
+    Der Assistent für den Wert eines Schalters.
+
+Oben zeigt eine Vorschau das Widget so, wie es mit den aktuellen Einstellungen aussieht. Darunter wird ausgewählt, in welchem
+Zustand es angezeigt wird: „wie es gerade ist“ verwendet den aktuellen Wert der Adresse, die Buttons daneben zeigen
+das Widget mit anderen Werten. Unter „mit dem Wert“ kann ein beliebiger Wert ausprobiert werden. An das Backend wird dabei nichts
+gesendet.
+
+Die einzelnen Schritte werden mit „Weiter“ und „Zurück“ oder direkt über ihre Namen aufgerufen. Welche Schritte es gibt, hängt
+von der Funktion und vom Widget ab:
+
+Adresse
+    Die Adresse wird eingetragen oder über die Lupe aus der Liste des Backends ausgewählt, dazu der Datentyp. Darunter
+    steht der aktuelle Wert der Adresse, sobald er bekannt ist.
+
+Bedingung
+    Legt fest, bei welchem Wert das Widget z.B. sichtbar ist, siehe :ref:`visual-editor-condition`.
+
+Mapping
+    Zeigt einen Text oder ein Icon anstelle des Wertes. Ein vorhandenes Mapping wird ausgewählt oder mit „Neu anlegen...“ ein
+    neues erstellt. Die Einträge werden direkt im Assistenten bearbeitet.
+
+Styling
+    Legt fest, welche Farbe zu welchem Wert gehört. Die Bedienung ist dieselbe wie beim Mapping.
+
+Optionen
+    Weitere Einstellungen, z.B. das Format des Wertes. Zu vielen Einstellungen gibt es eine Liste mit Beispielen.
+
+Wird ein Mapping oder Styling geändert, das auch an anderen Stellen benutzt wird, wird ausgewählt, ob die Änderung überall gilt.
+Mit „Nur hier ändern“ entsteht eine Kopie, die nur dieses Widget verwendet.
+
+„Fertig“ übernimmt alle Einstellungen in die Konfiguration, das ist auch vor dem letzten Schritt möglich. Mit „Rückgängig“ werden
+sie zusammen wieder zurückgenommen. „Abbruch“ oder :kbd:`Esc` schließt den Assistenten, ohne etwas zu ändern.
+
+.. _visual-editor-condition:
+
+Bedingungen
+...........
+
+.. figure:: _static/visual-editor-wizard-condition.webp
+    :alt: Assistent für die Sichtbarkeit eines Dimmers mit der Bedingung, dass der Wert gleich 3 ist
+    :align: center
+
+    Der Dimmer ist nur sichtbar, wenn der Wert 3 ist.
+
+Die Auswahl richtet sich nach dem Datentyp der Adresse. Für Adressen mit nur zwei Zuständen stehen diese zur Wahl, z.B. „ist an“ und
+„ist aus“. Für alle anderen gibt es diese Möglichkeiten:
+
+* Der Wert ist vorhanden und nicht 0.
+* Der Wert ist 0.
+* Der Wert ist gleich oder nicht gleich einem angegebenen Wert.
+* Der Wert wird durch ein Mapping bewertet. Das wird für Wertebereiche und für mehrere Werte benötigt, z.B. „sichtbar
+  ab 20“.
+
+Neben dem aktuellen Wert steht, ob die Bedingung gerade erfüllt ist.
+
+Verlauf
+.......
+
+.. figure:: _static/visual-editor-wizard-history.webp
+    :alt: Assistent für den Verlauf einer Außentemperatur mit einer RRD-Datei als Datenquelle
+    :align: center
+
+    Der Verlauf einer Temperatur im Hintergrund des Widgets.
+
+Im ersten Schritt wird die Quelle der aufgezeichneten Werte ausgewählt: openHAB, RRD, InfluxDB oder eine andere Quelle, die als
+URL angegeben wird. Für openHAB und RRD zeigt die Lupe eine Liste zur Auswahl. Danach folgen der Zeitraum und die Darstellung als
+Linie oder Balken. Die Vorschau im Assistenten zeigt Beispieldaten, die echten Daten erscheinen nach „Fertig“ in der großen
+Vorschau.
+
+Enthält ein Diagramm mehrere Datenreihen, bearbeitet der Assistent die erste. Alle anderen werden im Formular des Diagramms
+eingestellt.
+
+Popup
+.....
+
+Der Assistent fragt nach Titel und Größe des Popups, ob die Visu dahinter weiter bedient werden kann und ob es sich nach einiger
+Zeit selbst schließt. Ein neues Popup ist nach „Fertig“ ausgewählt und noch leer. Mit „Hinzufügen“ in der Werkzeugleiste bekommt es
+seinen Inhalt.
 
 .. _visual-editor-operate:
 
@@ -239,7 +374,7 @@ wird, in einem Styling die Liste der verfügbaren Farben. Mit „Formel“ wird 
     Ein Mapping mit einem Wertebereich.
 
 Unter der Tabelle steht, an wie vielen Stellen der Eintrag benutzt wird. In einem Widget werden Mapping und Styling in
-den Eigenschaften unter „Erweitert“ ausgewählt. „Neu anlegen...“ in dieser Auswahl erstellt ein neues Mapping oder Styling
+den Eigenschaften unter „Erweitert“ oder im Assistenten für den Wert ausgewählt. „Neu anlegen...“ in dieser Auswahl erstellt ein neues Mapping oder Styling
 und trägt es direkt im Widget ein. Mit dem Stift daneben wird das ausgewählte bearbeitet. Der Pfeil neben dem Titel führt
 in beiden Fällen zurück zum Widget. Bekommt ein Backend, ein Mapping oder ein Styling einen anderen Namen,
 wird dieser überall angepasst, wo es benutzt wird. Einträge, die noch benutzt werden, werden erst nach einer Rückfrage
