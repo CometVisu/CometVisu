@@ -143,6 +143,15 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementNames', {
         const content = group ? ElementFields.getPathTitle(group) : node.getAttribute('selector');
         return [node.getAttribute('when'), content].filter(text => text).join(' → ');
       }
+      const title = this.stripTranslation(this.getOriginalTitle(node));
+      return title.length > this.MAX_LENGTH ? title.substring(0, this.MAX_LENGTH).trim() + '…' : title;
+    },
+
+    /**
+     * @param node {Element} page, group or widget
+     * @return {String} the name or title like it is written in the config, e.g. to use it for another element
+     */
+    getOriginalTitle(node) {
       const candidates = [node.getAttribute(node.nodeName === 'cv-popup' ? 'title' : 'name')];
       if (node.nodeName === 'cv-data') {
         candidates.push(node.getAttribute('label'), ...Array.from(node.attributes).map(({ value }) => value));
@@ -157,12 +166,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementNames', {
         candidates.push(child ? child.textContent : '');
       }
       // new elements that need a text have a dash as placeholder
-      const text = candidates.map(candidate => (candidate || '').trim().replace(/\s+/g, ' ')).find(value => value && value !== '-');
-      if (!text) {
-        return '';
-      }
-      const title = this.stripTranslation(text);
-      return title.length > this.MAX_LENGTH ? title.substring(0, this.MAX_LENGTH).trim() + '…' : title;
+      return (
+        candidates.map(candidate => (candidate || '').trim().replace(/\s+/g, ' ')).find(value => value && value !== '-') || ''
+      );
     }
   }
 });

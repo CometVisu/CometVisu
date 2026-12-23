@@ -259,7 +259,6 @@ qx.Class.define('cv.ui.manager.Main', {
     },
 
     handleAction(actionName, data) {
-      let unsavedFiles;
       switch (actionName) {
         case 'close':
           if (!data) {
@@ -270,20 +269,7 @@ qx.Class.define('cv.ui.manager.Main', {
           break;
 
         case 'quit':
-          unsavedFiles = this.getOpenFiles().filter(openFile => openFile.getFile().isModified());
-
-          if (unsavedFiles.length > 0) {
-            this._confirmUnsavedFiles(confirmed => {
-              if (confirmed) {
-                unsavedFiles.forEach(openFile => {
-                  openFile.save();
-                });
-              }
-              this._doClose();
-            });
-          } else {
-            this._doClose();
-          }
+          this.quit();
           break;
 
         case 'show-visu':
@@ -430,6 +416,35 @@ qx.Class.define('cv.ui.manager.Main', {
     },
 
     /**
+     * Close the manager. It stays open if the user wants to save the changes, but that is not possible.
+     * @return {Promise<Boolean>} true if it has been closed
+     */
+    async quit() {
+      this.getOpenFiles().forEach(openFile => this.__commitInput(openFile));
+      const unsavedFiles = this.getOpenFiles().filter(openFile => openFile.getFile().isModified());
+      if (unsavedFiles.length > 0) {
+        const save = await new Promise(resolve => this._confirmUnsavedFiles(resolve));
+        if (save && !(await this._saveFiles(unsavedFiles))) {
+          cv.ui.manager.snackbar.Controller.error(qx.locale.Manager.tr('Not all files could be saved.'));
+          return false;
+        }
+      }
+      this._doClose();
+      return true;
+    },
+
+    /**
+     * What is being typed is an unsaved change, too
+     * @param openFile {cv.ui.manager.model.OpenFile}
+     */
+    __commitInput(openFile) {
+      const editor = openFile.getEditor();
+      if (editor instanceof cv.ui.manager.editor.AbstractEditor && editor.getFile() === openFile.getFile()) {
+        editor.commitInput();
+      }
+    },
+
+    /**
      * Leave the manager. The visu is loaded again if something has been saved that it uses.
      * @return {Promise<Boolean>} true if the visu is shown
      */
@@ -475,31 +490,61 @@ qx.Class.define('cv.ui.manager.Main', {
      * @return {Promise<Boolean>} true if all files have been saved
      */
     async _saveFiles(openFiles) {
-      const saved = [];
-      openFiles.forEach(openFile => {
-        const file = openFile.getFile();
-        saved.push(
-          new Promise(resolve => {
-            let listenerId = null;
-            let timer = null;
-            const check = () => {
-              if (!file.isModified()) {
-                done(true);
-              }
-            };
-            const done = success => {
-              clearTimeout(timer);
-              file.removeListenerById(listenerId);
-              resolve(success);
-            };
-            listenerId = file.addListener('changeModified', check);
-            // the editors show why a file cannot be saved, but they do not tell it anybody else
-            timer = setTimeout(() => done(false), cv.ui.manager.Main.SAVE_TIMEOUT);
-            openFile.save();
-          })
-        );
+      const files = [];
+      openFiles.forEach(openFile => files.push(openFile));
+      let success = true;
+      // one after another, the same file might be opened in two editors
+      for (const openFile of files) {
+        if (!(await this._saveFile(openFile))) {
+          success = false;
+        }
+      }
+      return success;
+    },
+
+    /**
+     * @param openFile {cv.ui.manager.model.OpenFile} it does not have to be the one that is shown
+     * @return {Promise<Boolean>} true if there are no unsaved changes anymore
+     */
+    async _saveFile(openFile) {
+      const file = openFile.getFile();
+      const editor = openFile.getEditor();
+      if (editor instanceof cv.ui.manager.editor.AbstractEditor && editor.hasPendingInput(file)) {
+        if (editor.getFile() !== file) {
+          // the user has to see what is wrong
+          this._selectFile(openFile);
+        }
+        if (!(await editor.applyPendingInput())) {
+          return false;
+        }
+      }
+      if (!file.isModified()) {
+        return true;
+      }
+      return new Promise(resolve => {
+        let listenerId = null;
+        let timer = null;
+        const done = success => {
+          clearTimeout(timer);
+          file.removeListenerById(listenerId);
+          resolve(success);
+        };
+        listenerId = file.addListener('changeModified', () => {
+          if (!file.isModified()) {
+            done(true);
+          }
+        });
+        // not every editor tells that a file could not be saved
+        timer = setTimeout(() => done(false), cv.ui.manager.Main.SAVE_TIMEOUT);
+        const saved = openFile.save();
+        if (saved) {
+          saved.then(() => done(!file.isModified()));
+        }
       });
-      return (await Promise.all(saved)).every(success => success);
+    },
+
+    _selectFile(openFile) {
+      this._openFilesController.getTarget().setModelSelection([openFile]);
     },
 
     __getConfigFilename(configSuffix) {
@@ -839,7 +884,7 @@ qx.Class.define('cv.ui.manager.Main', {
         openFile.setPermanent(true);
         this.__previewFileIndex = null;
       }
-      this._openFilesController.getTarget().setModelSelection([openFile]);
+      this._selectFile(openFile);
     },
 
     /**
@@ -862,6 +907,7 @@ qx.Class.define('cv.ui.manager.Main', {
         }
       }
       const file = openFile.getFile();
+      this.__commitInput(openFile);
       if (file.isModified()) {
         // check if temporary
         let message = qx.locale.Manager.tr(
@@ -877,8 +923,13 @@ qx.Class.define('cv.ui.manager.Main', {
           message: message,
           callback: confirmed => {
             if (confirmed === true) {
-              openFile.save();
-              this.closeFile(openFile, true);
+              this._saveFile(openFile).then(saved => {
+                if (saved) {
+                  this.closeFile(openFile, true);
+                } else {
+                  cv.ui.manager.snackbar.Controller.error(qx.locale.Manager.tr('Not all files could be saved.'));
+                }
+              });
             } else if (confirmed === false) {
               file.resetModified();
               if (file.isTemporary()) {
@@ -944,11 +995,17 @@ qx.Class.define('cv.ui.manager.Main', {
       openFiles.remove(openFile);
       const currentHandler = this._stack.getSelection()[0];
       if (
+        currentHandler &&
         qx.Class.hasInterface(currentHandler.constructor, cv.ui.manager.editor.IEditor) &&
-        !(currentHandler instanceof cv.ui.manager.Start)
+        !(currentHandler instanceof cv.ui.manager.Start) &&
+        currentHandler.getFile() === file
       ) {
         // reset the handlers file
         currentHandler.resetFile();
+      }
+      const editor = openFile.getEditor();
+      if (editor instanceof cv.ui.manager.editor.AbstractEditor) {
+        editor.forgetFile(file);
       }
       if (this.getOpenFiles().length === 0) {
         this._stack.resetSelection();

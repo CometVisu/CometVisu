@@ -108,13 +108,13 @@ qx.Class.define('cv.ui.manager.editor.visual.Templates', {
         if (child.nodeType === Node.ELEMENT_NODE) {
           this.__prepare(child, name);
         } else if (child.nodeType === Node.TEXT_NODE && child.nodeValue.trim()) {
-          child.nodeValue = child.nodeValue.trim().replace('{name}', name);
+          child.nodeValue = child.nodeValue.trim().replace('{name}', () => name);
         } else {
           child.remove();
         }
       }
       for (const attribute of Array.from(node.attributes)) {
-        attribute.value = attribute.value.replace('{name}', name);
+        attribute.value = attribute.value.replace('{name}', () => name);
       }
     }
   }

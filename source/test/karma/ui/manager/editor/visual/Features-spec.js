@@ -640,6 +640,15 @@ describe('testing the features of the visual editor', () => {
       expect(node('#status > dataset').outerHTML).toBe('<dataset slot="dataset" src="rrd://z"/>');
     });
 
+    it('should use the complete title of the widget for its popup', () => {
+      const label = node('#info > span');
+      for (const title of ['tr(\'kitchen\')', 'A very long title that does not fit into the toolbar for $& and $1']) {
+        label.textContent = title;
+
+        expect(Features.getDefaults(popup, get('info')).options.title).toBe(title);
+      }
+    });
+
     it('should add, change and remove a popup', () => {
       const before = xml();
 

@@ -371,6 +371,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this._layer = null;
       this._boxes = null;
       this._hovered = null;
+      // the window of the old document does not paint anymore
+      this.__paintRequested = false;
       this.setSource('about:blank');
     },
 
@@ -765,6 +767,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this._editedPopups = [];
       this._boxes.catcher = catcher;
       this._layer = layer;
+      this.__paintRequested = false;
       this._pressed = false;
 
       layer.addEventListener('pointerdown', ev => this._onPointerDown(ev));

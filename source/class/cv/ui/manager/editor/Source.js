@@ -351,7 +351,7 @@ qx.Class.define('cv.ui.manager.editor.Source', {
               this.setContent(JSON.stringify(ev.getData(), null, 2));
             }
           });
-          this._configClient.addListener('updateSuccess', this._onSaved, this);
+          this._configClient.addListener('updateSuccess', () => this._onSaved());
         }
         this._configClient.get({ section: '*', key: '*' });
       } else {
@@ -381,9 +381,18 @@ qx.Class.define('cv.ui.manager.editor.Source', {
         } else {
           this.__saveHiddenConfig();
         }
-      } else {
-        super.save(callback, overrideHash);
+        return undefined;
       }
+      return super.save(callback, overrideHash);
+    },
+
+    // overridden
+    saveFile(file, callback, overrideHash) {
+      if (file.getName() === 'hidden.php') {
+        // has a client of its own, that only works for the file that is shown
+        return Promise.resolve(false);
+      }
+      return super.saveFile(file, callback, overrideHash);
     },
 
     __saveHiddenConfig() {
@@ -491,6 +500,13 @@ qx.Class.define('cv.ui.manager.editor.Source', {
 
     getCurrentContent() {
       return this._editor.getValue();
+    },
+
+    // overridden
+    getFileContent(file) {
+      // every opened file has a model of its own, the one of a file that has just been selected might not be shown yet
+      const model = file && window.monaco ? window.monaco.editor.getModel(window.monaco.Uri.parse(file.getUri())) : null;
+      return model ? model.getValue() : null;
     },
 
     _onContentChanged() {

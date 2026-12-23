@@ -61,6 +61,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /** Data is a map with the keys field and value */
     change: 'qx.event.type.Data',
 
+    /** The user is typing XML that is not applied yet, or it has been applied or discarded, see isSourceApplied */
+    changeSourceApplied: 'qx.event.type.Data',
+
     /** Remove the child element of a field, data is the field */
     remove: 'qx.event.type.Data',
 
@@ -319,6 +322,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     __sourceErrors: null,
     __sourceTimer: null,
     __sourcePromise: null,
+    __sourceApplied: true,
     __switching: false,
 
     _applyElement() {
@@ -446,6 +450,31 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         this.getMode() !== 'source' ||
         (!this.__sourceTimer && Array.isArray(this.__sourceErrors) && this.__sourceErrors.length === 0)
       );
+    },
+
+    _updateSourceApplied() {
+      const applied = this.isSourceApplied();
+      if (applied !== this.__sourceApplied) {
+        this.__sourceApplied = applied;
+        this.fireDataEvent('changeSourceApplied', applied);
+      }
+    },
+
+    /**
+     * @return {String|null} the XML that has not been applied yet
+     */
+    getPendingSource() {
+      return this.isSourceApplied() ? null : this.getChildControl('source').getValue();
+    },
+
+    /**
+     * Continue with XML that has not been applied yet
+     * @param source {String} see {@link #getPendingSource}
+     */
+    setPendingSource(source) {
+      this.setMode('source');
+      this.getChildControl('source').setValue(source);
+      this._onSourceInput();
     },
 
     /**
@@ -590,6 +619,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       }
       this.__sourcePromise = null;
       this.__sourceErrors = [];
+      this._updateSourceApplied();
     },
 
     _onSourceInput() {
@@ -602,6 +632,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         cv.ui.manager.editor.visual.PropertyPanel.SOURCE_DELAY
       );
       this.getChildControl('source-message').set({ value: this.tr('Checking...'), textColor: null, visibility: 'visible' });
+      this._updateSourceApplied();
     },
 
     _applySource() {
@@ -658,6 +689,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         textColor: 'invalid-color',
         visibility: message ? 'visible' : 'excluded'
       });
+      this._updateSourceApplied();
     },
 
     /**

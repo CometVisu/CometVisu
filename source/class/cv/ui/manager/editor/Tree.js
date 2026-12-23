@@ -1576,8 +1576,12 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
       return null;
     },
 
-    _onSaved() {
-      super._onSaved();
+    _onSaved(file = this.getFile(), content = null) {
+      super._onSaved(file, content);
+      if (file !== this.getFile() || (file && file.isModified())) {
+        // another file is shown, or there are new changes that have to be saved, too
+        return;
+      }
       this.__modifiedElements.forEach(elem => elem.onSaved());
       this.__modifiedElements = [];
       this.clearUnDosReDos();

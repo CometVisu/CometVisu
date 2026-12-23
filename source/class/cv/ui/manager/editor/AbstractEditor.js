@@ -456,6 +456,35 @@ qx.Class.define('cv.ui.manager.editor.AbstractEditor', {
       return Promise.resolve(true);
     },
 
+    /**
+     * Take over what is still being typed as far as that is possible without waiting, e.g. before the user is asked what
+     * should happen with the unsaved changes
+     */
+    commitInput() {},
+
+    /**
+     * @param file {cv.ui.manager.model.FileItem} file that is opened in this editor, also if another one is shown
+     * @return {Boolean} true if {@link #applyPendingInput} is needed before the file can be saved
+     */
+    hasPendingInput(file) {
+      return false;
+    },
+
+    /**
+     * One editor is responsible for all files that are opened with it, but it shows only one of them
+     * @param file {cv.ui.manager.model.FileItem}
+     * @return {String|null} content with all changes, null if this editor does not know it
+     */
+    getFileContent(file) {
+      return file && file === this.getFile() ? this.getCurrentContent() : null;
+    },
+
+    /**
+     * The file has been closed, nothing has to be remembered anymore
+     * @param file {cv.ui.manager.model.FileItem}
+     */
+    forgetFile(file) {},
+
     _initClient() {
       this._client = cv.io.rest.Client.getFsClient();
     },
@@ -508,64 +537,95 @@ qx.Class.define('cv.ui.manager.editor.AbstractEditor', {
     // must be overridden by inheriting classes
     getCurrentContent() {},
 
-    _handleSaveResponse(type, err) {
+    /**
+     * @param type {String} 'created' or 'contentChanged'
+     * @param file {cv.ui.manager.model.FileItem} the saved file, another one might be shown in the meantime
+     * @param content {String} what has been saved, there might be new changes in the meantime
+     * @param err {String?}
+     */
+    _handleSaveResponse(type, file, content, err) {
       if (err) {
         cv.ui.manager.snackbar.Controller.error(err);
       } else {
         const message = type === 'created' ? this.tr('File has been created') : this.tr('File has been saved');
         cv.ui.manager.snackbar.Controller.info(message);
-        this._onSaved();
-        const file = this.getFile();
-        if (file) {
-          // file content loaded from FS is outdated now
-          file.resetContent();
-          qx.event.message.Bus.dispatchByName(file.getBusTopic(), {
-            type: type,
-            file: file,
-            data: this.getCurrentContent(),
-            source: this
-          });
-        }
+        this._onSaved(file, content);
+        // file content loaded from FS is outdated now
+        file.resetContent();
+        qx.event.message.Bus.dispatchByName(file.getBusTopic(), {
+          type: type,
+          file: file,
+          data: content,
+          source: this
+        });
       }
     },
 
     save(callback, overrideHash) {
-      const file = this.getFile();
-      if (file.isModified()) {
-        if (file.isTemporary()) {
-          this._client.createSync(
-            {
-              path: file.getFullPath(),
-              hash: overrideHash || file.getHash(),
-              type: 'file'
-            },
+      return this.saveFile(this.getFile(), callback, overrideHash);
+    },
 
-            this.getCurrentContent(),
-            callback || qx.lang.Function.curry(this._handleSaveResponse, 'created'),
-            this
-          );
-        } else {
-          this._client.updateSync(
-            {
-              path: file.getFullPath(),
-              hash: overrideHash || file.getHash()
-            },
+    /**
+     * Save a file that is opened in this editor, also if another one is shown
+     * @param file {cv.ui.manager.model.FileItem}
+     * @param callback {Function?} called with the response instead of the default handling
+     * @param overrideHash {String?}
+     * @return {Promise<Boolean>} true if the file has been saved, or if there is nothing to save
+     */
+    saveFile(file, callback, overrideHash) {
+      if (!file.isModified()) {
+        return Promise.resolve(true);
+      }
+      const content = this.getFileContent(file);
+      if (typeof content !== 'string') {
+        this.error('content of ' + file.getFullPath() + ' is unknown');
+        return Promise.resolve(false);
+      }
+      const isNew = file.isTemporary();
+      const params = {
+        path: file.getFullPath(),
+        hash: overrideHash || file.getHash()
+      };
+      if (isNew) {
+        params.type = 'file';
+      }
+      return new Promise(resolve => {
+        this._client[isNew ? 'createSync' : 'updateSync'](
+          params,
+          content,
+          (err, ...args) => {
+            if (callback) {
+              callback.call(this, err, ...args);
+            } else {
+              this._handleSaveResponse(isNew ? 'created' : 'contentChanged', file, content, err);
+            }
+            resolve(!err);
+          },
+          this
+        );
+      });
+    },
 
-            this.getCurrentContent(),
-            callback || qx.lang.Function.curry(this._handleSaveResponse, 'contentChanged'),
-
-            this
-          );
-        }
+    /**
+     * @param file {cv.ui.manager.model.FileItem?} default is the one that is shown
+     * @param content {String?} what has been saved, default is the current content
+     */
+    _onSaved(file = this.getFile(), content = null) {
+      if (file) {
+        // the user might have changed something while it was saved
+        file.setModified(content !== null && this._isChanged(file, content));
+        file.resetTemporary();
       }
     },
 
-    _onSaved() {
-      const file = this.getFile();
-      if (file) {
-        file.resetModified();
-        file.resetTemporary();
-      }
+    /**
+     * @param file {cv.ui.manager.model.FileItem}
+     * @param savedContent {String}
+     * @return {Boolean} true if there are changes that have not been saved
+     */
+    _isChanged(file, savedContent) {
+      const content = this.getFileContent(file);
+      return typeof content === 'string' && content !== savedContent;
     },
 
     showErrors(path, errorList) {},
