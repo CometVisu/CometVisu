@@ -210,6 +210,35 @@ describe('testing the canvas of the visual editor', () => {
     expect(isShown()).toBeTrue();
   });
 
+  it('should draw the frame around everything that belongs to a part of a tile', () => {
+    const { selection, edit, move } = canvas._boxes;
+    const getFrame = () => {
+      canvas._paint();
+      return ['left', 'top', 'width', 'height'].map(name => parseFloat(selection.style[name]));
+    };
+    const group = rendered('g1');
+    group.innerHTML = `<cv-tile style="display:block;position:absolute;left:100px;top:40px;width:200px;height:200px">
+      <cv-button style="display:block;position:absolute;left:50px;top:50px;width:40px;height:40px">
+        <label style="position:absolute;left:-10px;top:40px;width:60px;height:20px"></label></cv-button></cv-tile>`;
+    const [tile, button] = ['cv-tile', 'cv-button'].map(name => group.querySelector(name));
+    const find = spyOn(canvas, '_findRendered').and.returnValue(button);
+    canvas.setDragValidator(() => true);
+    canvas.setEditValidator(() => true);
+    canvas.setSelected(node('a'));
+
+    // with the label below the button
+    expect(getFrame()).toEqual([135, 85, 70, 70]);
+    expect([move.style.left, move.style.top, edit.style.left]).toEqual(['121px', '71px', '191px']);
+    // not larger than the tile
+    button.style.left = '2px';
+
+    expect(getFrame()).toEqual([100, 85, 57, 70]);
+    // the whole tile still has the size of its box
+    find.and.returnValue(tile);
+
+    expect(getFrame()).toEqual([100, 40, 200, 200]);
+  });
+
   it('should have a button to edit the selected element', () => {
     const events = [];
     const { edit } = canvas._boxes;

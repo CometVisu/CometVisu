@@ -98,7 +98,7 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
 
     // space between a part of a tile and its frame
     FRAME_PADDING: 5,
-    FRAME_RADIUS: '8px',
+    FRAME_RADIUS: '6px',
 
     // would cover the widget
     REMOVED_SETTINGS: 'cv-backend, cv-state-notification, cv-screensaver, cv-burn-in',
@@ -147,8 +147,11 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
         if (rect.width > 0 && rect.height > 0) {
           rects.push(rect);
         }
-        if (current === element || win.getComputedStyle(current).overflow === 'visible') {
-          Array.from(current.children).forEach(collect);
+        if (win.getComputedStyle(current).overflow === 'visible') {
+          // the open list of a cv-select only covers what is below of it
+          Array.from(current.children)
+            .filter(child => !child.matches('.popup, cv-popup'))
+            .forEach(collect);
         }
       };
       collect(element);
@@ -156,11 +159,16 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
         return null;
       }
       const { FRAME_PADDING, FRAME_RADIUS } = this;
+      // nothing is visible outside of the tile
+      const tile = element.closest('cv-tile');
+      const limit = tile
+        ? tile.getBoundingClientRect()
+        : { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
       return {
-        left: Math.min(...rects.map(({ left }) => left)) - FRAME_PADDING,
-        top: Math.min(...rects.map(({ top }) => top)) - FRAME_PADDING,
-        right: Math.max(...rects.map(({ right }) => right)) + FRAME_PADDING,
-        bottom: Math.max(...rects.map(({ bottom }) => bottom)) + FRAME_PADDING,
+        left: Math.max(limit.left, Math.min(...rects.map(({ left }) => left)) - FRAME_PADDING),
+        top: Math.max(limit.top, Math.min(...rects.map(({ top }) => top)) - FRAME_PADDING),
+        right: Math.min(limit.right, Math.max(...rects.map(({ right }) => right)) + FRAME_PADDING),
+        bottom: Math.min(limit.bottom, Math.max(...rects.map(({ bottom }) => bottom)) + FRAME_PADDING),
         radius: FRAME_RADIUS
       };
     },
