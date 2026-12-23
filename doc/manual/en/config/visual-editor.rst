@@ -321,8 +321,9 @@ If the configuration already contains errors, all of them are marked in the sour
 error" jumps from one to the next. They can be fixed one by one: changes are applied here as long as no more errors are
 added.
 
-A configuration that cannot be read because of an error in its XML is opened in the source code right away. As soon as the
-marked error is fixed, the preview is shown and the configuration can be edited as usual.
+A configuration that cannot be read because of an error in its XML or a wrong schema location is opened in the source
+code right away. As soon as the marked error is fixed, the preview is shown and the configuration can be edited as
+usual.
 
 .. _visual-editor-settings:
 

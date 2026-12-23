@@ -43,7 +43,8 @@ Unreleased
   all modified files are saved, not only the one that is shown.
 - **manager:** the tree editor keeps the unsaved changes and the history of a config while another one is shown, and does not mix
   their content anymore when the file is changed while it is still loading.
-- **manager:** the tree and the visual editor keep comments that are in front of or behind the root element of a config.
+- **manager:** the tree and the visual editor keep comments that are in front of or behind the root element of a config, and do not
+  add spaces behind comments in a text anymore.
 - **manager:** changes that are made while a file is being saved are not marked as saved anymore.
 
 1.0.0

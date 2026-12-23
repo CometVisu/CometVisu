@@ -335,8 +335,9 @@ Enthält die Konfiguration bereits Fehler, werden im Quelltext der gesamten Konf
 springt von einem zum anderen. Sie lassen sich einzeln beheben: Änderungen werden hier übernommen, solange keine weiteren
 Fehler hinzukommen.
 
-Eine Konfiguration, die sich wegen eines Fehlers im XML nicht lesen lässt, wird direkt im Quelltext geöffnet. Sobald der
-markierte Fehler behoben ist, erscheint die Vorschau, und die Konfiguration kann wie gewohnt bearbeitet werden.
+Eine Konfiguration, die sich wegen eines Fehlers im XML oder einer falschen Schema-Angabe nicht lesen lässt, wird direkt
+im Quelltext geöffnet. Sobald der markierte Fehler behoben ist, erscheint die Vorschau, und die Konfiguration kann wie
+gewohnt bearbeitet werden.
 
 .. _visual-editor-settings:
 

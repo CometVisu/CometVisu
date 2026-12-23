@@ -64,9 +64,10 @@ qx.Class.define('cv.util.Prettifier', {
         return '';
       }
       if (node.nodeType === Node.COMMENT_NODE) {
-        return (noFormat ? '' : tabs) + `<!--${node.textContent}--> ${noFormat ? '' : newLine}`;
+        // a space would become part of the text around it, and there would be one more each time
+        return (noFormat ? '' : tabs) + `<!--${node.textContent}-->${noFormat ? '' : ' ' + newLine}`;
       } else if (node.nodeType === Node.CDATA_SECTION_NODE) {
-        return (noFormat ? '' : tabs) + `<![CDATA[${node.textContent}]]> ${noFormat ? '' : newLine}`;
+        return (noFormat ? '' : tabs) + `<![CDATA[${node.textContent}]]>${noFormat ? '' : ' ' + newLine}`;
       }
       if (node.nodeType === Node.PROCESSING_INSTRUCTION_NODE) {
         return (noFormat ? '' : tabs) + `<?${node.target} ${node.data}?>${noFormat ? '' : newLine}`;
