@@ -291,6 +291,14 @@ they are used, because the language might have changed since then (`ElementField
 - `ElementNames.getOwnTitle` is shortened and only for the user interface. Use `getOriginalTitle` for anything that is
   written to the config.
 
+### Compiler
+
+- The qx compiler does not know the variables of some nested destructurings, e.g. an object inside of an array pattern
+  (`const [{ values }] = list`), and warns about an "unresolved use of symbol". Use two steps instead
+  (`const { values } = list[0]`). Holes in array patterns (`([, { name }]) =>`) even break the compilation.
+- Classes of the browser that the compiler does not know (e.g. `DOMRect`) need an `@ignore` in the comment of the class.
+- `npx qx compile` must not show any warnings about classes in `cv.ui.manager`.
+
 ### Security of the user's data
 
 - Never write markers, preview files or test values into the real config.
