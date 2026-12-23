@@ -46,8 +46,10 @@ Preview
     operated, see :ref:`visual-editor-operate`. A double click on the title of a group opens or closes it, a double click on a widget shows its settings.
 
 Properties
-    The title, icon and addresses of the selected element are set here. Settings that are needed less often are
-    found under "Advanced", e.g. the size. If the config defines backends, the backend of each address is chosen next
+    The title, icon and features of the selected element are set here. "Value" and the other features open a wizard
+    that also asks for the address. Addresses without a wizard, e.g. the one for the brightness of a dimmer, are shown
+    directly in the form. Settings that are needed less often are
+    found under "Advanced", e.g. the size and the single fields of all other addresses. If the config defines backends, the backend of each address is chosen next
     to it. The list of data types only contains those of the backend the address belongs to. Every change is shown in the preview immediately. The tab "Source code" shows the XML of
     the element instead, see :ref:`visual-editor-source`.
     The width of the properties is changed by dragging the line between them and the preview, and is stored in the browser.
@@ -60,6 +62,10 @@ manual in a new tab. The question mark next to the name of a setting shows and h
     :align: center
 
     The description of an address.
+
+If an error occurs in the preview, it is shown in a bar above the preview. It is possible to continue editing or to undo the
+last change. "Show details" shows the whole message, and "Reload preview" only loads the preview again, changes that
+have not been saved are kept.
 
 Changes are written to the file with "Save" (:kbd:`Ctrl+S`). Until then they can be undone with :kbd:`Ctrl+Z` and
 redone with :kbd:`Ctrl+Y`. While typing in a text field, :kbd:`Ctrl+Z` refers to the text that is being typed. :kbd:`Esc`
@@ -79,8 +85,8 @@ Adding elements
 A click adds the template after the selected element, or at the end of a selected group or page. Alternatively the
 template is dragged with the mouse to the wanted place in the preview. A new group is added after the
 selected group, not in it. To nest groups, it is dragged into the other group with the mouse. The templates already contain titles, icons and
-the required addresses. Addresses that are not configured yet contain the placeholder ``-``. They are entered in the
-properties or chosen from the list of the backend with the magnifier.
+the required addresses. Addresses that are not configured yet contain the placeholder ``-``. They are entered with the
+feature "Value" or in the properties, or chosen from the list of the backend with the magnifier.
 Addresses a widget does not work without are marked as required and cannot be removed.
 
 If the configuration mostly uses openHAB items, new addresses get the data types of openHAB, otherwise those of KNX.

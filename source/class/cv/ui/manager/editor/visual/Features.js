@@ -192,6 +192,23 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
     },
 
     /**
+     * @param wizards {Map[]}
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
+     * @return {Map} the addresses that can be configured in one of the wizards: nodes (existing cv-address elements) and
+     *   slots (of the required features, their address might be missing), isUsed is false if no wizard is available
+     */
+    getConfigurable(wizards, element) {
+      const available = wizards.filter(wizard => wizard.address && this.isAvailable(wizard, element));
+      return {
+        nodes: available.flatMap(wizard => this.getAddresses(wizard, element).map(address => address.getNode())),
+        slots: available
+          .filter(({ required }) => required)
+          .map(wizard => this.__getSlot(wizard, this.getHost(element))),
+        isUsed: available.length > 0
+      };
+    },
+
+    /**
      * @param wizard {Map}
      * @param host {cv.ui.manager.model.XmlElement}
      * @return {String|null|undefined} slot of the address or element, null if it does not need one, undefined if it is not
