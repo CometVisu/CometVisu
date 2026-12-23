@@ -57,6 +57,9 @@ Outside of this folder:
   the selected element is always shown, it leads to the first field of the form.
 - The handle to move an element is shown for everything that can be moved, not only for widgets that are operated and
   need it. Users do not understand otherwise why it is missing.
+- The source code always has something to show: the selected element, or the whole config if nothing (or `config` itself) is
+  selected. A click into the preview always selects at least the page, so the arrow next to the title also leads from there to
+  the whole config. A config that cannot be read is opened there as well, no other editor is needed to fix it.
 - The title is always the first field. Every attribute has a readable name, also the advanced ones. Buttons that add
   something have the plus icon on the left.
 - The properties have the same width for the form and the source code. Only the user changes it by dragging the splitter
@@ -88,7 +91,7 @@ The config document (`XmlElement` around DOM nodes) is the only source of truth,
 | `ElementFields` | Which fields the form of an element has, and how their values are written |
 | `MetaFields` | The same for the settings of the visu (`cv-meta` and the attributes of `config`) |
 | `ElementNames` | Readable names of the elements |
-| `PropertyPanel`, `EntryList`, `SourceEditor` | Form, table of a mapping or styling, XML of one element |
+| `PropertyPanel`, `EntryList`, `SourceEditor` | Form, table of a mapping or styling, XML of one element or the whole config |
 | `SplitPane` | Preview and properties side by side, tells when the user has changed the width |
 | `Templates`, `TemplateChooser` | What can be added with one click |
 | `Wizards`, `Features` | Features of the widgets as they are described in `visual-wizards.xml`, and how they are read from and written to the config |
@@ -288,6 +291,13 @@ they are used, because the language might have changed since then (`ElementField
   preview including URL and credentials, and waits while the preview is loading.
 - While the source code of an element is invalid, nothing else can be selected. Wrap changes of the selection that are
   caused by the user in `_whenSourceApplied`. Actions wait until it is applied, only deleting the element is always possible.
+- The source of an element must be free of errors to be applied, that of the whole config only must not get more errors than
+  before (`_checkConfigSource`). Otherwise the errors of a config could not be fixed one by one. Errors with the key
+  `existing` do not prevent the XML from being applied.
+- Applying the source of the whole config replaces all nodes except the root element. Do not keep nodes or elements while
+  waiting for it, use `_rememberPlace`. The change also contains the comments around the root element (`XmlElement.setSource`).
+- `_unreadable` contains the text of a config that cannot be read. `_root` is null then, but there is a `_contentFile`, and
+  its unsaved changes are kept in a draft without `root`.
 - `ElementNames.getOwnTitle` is shortened and only for the user interface. Use `getOriginalTitle` for anything that is
   written to the config.
 

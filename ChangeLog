@@ -22,7 +22,7 @@ Unreleased
 
 - **manager:** new visual editor for configs of the tile structure. It shows the visu as it looks in the browser, elements are
   selected, moved and resized there, and edited in a form next to it. No knowledge of XML is needed, but the source code of an
-  element can be edited as well. The settings of the visu (backends, mappings, stylings, ...) and its pages are also managed there.
+  element or of the whole config can be edited as well. Configs that cannot be read because of an error can be fixed there. The settings of the visu (backends, mappings, stylings, ...) and its pages are also managed there.
   It is opened with "Open with..." and can be selected as the default editor for configs in the preferences. Configs of the pure
   structure are still edited in the text or tree editor.
   Wizards with a live preview configure the value of a widget (address, mapping, styling, format), when it is visible, can be
@@ -43,6 +43,7 @@ Unreleased
   all modified files are saved, not only the one that is shown.
 - **manager:** the tree editor keeps the unsaved changes and the history of a config while another one is shown, and does not mix
   their content anymore when the file is changed while it is still loading.
+- **manager:** the tree and the visual editor keep comments that are in front of or behind the root element of a config.
 - **manager:** changes that are made while a file is being saved are not marked as saved anymore.
 
 1.0.0

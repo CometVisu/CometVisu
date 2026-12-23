@@ -30,12 +30,19 @@ qx.Class.define('cv.util.Prettifier', {
   */
   statics: {
     /**
-     * Dumps an XML file with formatted content
+     * Dumps an XML file with formatted content, including what is around the root element (e.g. a comment with the license)
      * @param xml {XMLDocument}
      * @returns {string}
      */
     xml(xml) {
-      return '<?xml version="1.0" encoding="UTF-8"?>\n' + this._prettifyNode(xml.documentElement, 0);
+      const supported = [Node.ELEMENT_NODE, Node.COMMENT_NODE, Node.PROCESSING_INSTRUCTION_NODE];
+      return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        Array.from(xml.childNodes)
+          .filter(node => supported.includes(node.nodeType))
+          .map(node => this._prettifyNode(node, 0))
+          .join('')
+      );
     },
 
     /**
@@ -60,6 +67,9 @@ qx.Class.define('cv.util.Prettifier', {
         return (noFormat ? '' : tabs) + `<!--${node.textContent}--> ${noFormat ? '' : newLine}`;
       } else if (node.nodeType === Node.CDATA_SECTION_NODE) {
         return (noFormat ? '' : tabs) + `<![CDATA[${node.textContent}]]> ${noFormat ? '' : newLine}`;
+      }
+      if (node.nodeType === Node.PROCESSING_INSTRUCTION_NODE) {
+        return (noFormat ? '' : tabs) + `<?${node.target} ${node.data}?>${noFormat ? '' : newLine}`;
       }
       if (!node.tagName) {
         return this._prettifyNode(node.firstChild, level);

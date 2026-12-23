@@ -79,6 +79,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     WIDGET_PREVIEW_CONFIG: 'previewtemp_visual_widget',
     // replaces the element whose XML is checked, see _checkSource
     SOURCE_MARKER: 'cv-visual-editor-source',
+    // see getSchema
+    SUPPORTED_SCHEMA: /^(\.\.\/)?visu_config_tile\.xsd$/,
 
     // Actions of the toolbar and the context menu. The labels have to be translated again when they are used, because the
     // language might not be known yet when this class is loaded.
@@ -162,12 +164,14 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     _sourceMap: null,
     _root: null,
     _savedContent: null,
+    // content of the file if it is no readable XML, there is no root element then
+    _unreadable: null,
     __loadCounter: 0,
     // the preview is written again after many changes, that must not stop what depends on the file
     __previewCounter: 0,
     __previewWritten: null,
-    // see _getErrorCount
-    __errorCount: null,
+    // see _getErrors
+    __knownErrors: null,
     __updatingPages: false,
     __scrollPosition: 0,
     // page to show after the config has been loaded
@@ -216,6 +220,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         structure: this._structure,
         sourceMap: this._sourceMap,
         savedContent: this._savedContent,
+        unreadable: this._unreadable,
         page: this._getCurrentPage(),
         scrollPosition: this.getChildControl('canvas').getScrollPosition() || this.__scrollPosition,
         selected: this.getSelected(),
@@ -228,6 +233,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
     // overridden
     _applyDraft(file, draft) {
+      if (draft.unreadable !== null) {
+        this._showUnreadable(draft.unreadable);
+        this.getChildControl('properties').setPendingSource(draft.source);
+        return;
+      }
       this._root = draft.root;
       this._structure = draft.structure;
       this._sourceMap = draft.sourceMap;
@@ -248,7 +258,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
     // overridden
     _disposeDraft(draft) {
-      draft.sourceMap.dispose();
+      if (draft.sourceMap) {
+        draft.sourceMap.dispose();
+      }
       super._disposeDraft(draft);
     },
 
@@ -260,9 +272,15 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       this.__scrollPosition = 0;
       this.resetSelected();
       this.getChildControl('properties').set({ settings: false, origin: null });
+      if (this._unreadable !== null) {
+        this._unreadable = null;
+        this.getChildControl('properties').setMode('form');
+      }
+      this.getChildControl('properties').resetSource();
       this.getChildControl('canvas').unload();
       // nobody should send something by accident after opening another file
       this.getChildControl('canvas').resetOperationMode();
+      this._clearPages();
       this.getChildControl('pages').setEnabled(false);
       this.getChildControl('page-menu-button').setEnabled(false);
       this.getChildControl('settings-button').setEnabled(false);
@@ -291,10 +309,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const doc = qx.xml.Document.fromString(value);
       const rootElement = doc.documentElement;
       if (doc.getElementsByTagName('parsererror').length > 0) {
-        this._showMessage(
-          this.tr('This configuration cannot be read. Please fix it in the text editor first.'),
-          cv.ui.manager.editor.Source
-        );
+        this._showUnreadable(value);
         return;
       }
       if (rootElement.nodeName !== 'config') {
@@ -309,29 +324,21 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         if (result !== true && !isOutdated()) {
           // most errors are inside of the widgets, they do not affect what can be done here
           cv.ui.manager.snackbar.Controller.info(
-            this.tr('This configuration has %1 error(s). You can check them in the text editor.', result.length)
+            this.tr(
+              'This configuration has %1 error(s). They are shown in the tab "Source code" if nothing is selected.',
+              result.length
+            )
           );
         }
       });
       try {
-        const schema = await this.getSchema(
-          rootElement.getAttributeNS('http://www.w3.org/2001/XMLSchema-instance', 'noNamespaceSchemaLocation')
-        );
+        const schema = await this.getSchema(this._getSchemaLocation(rootElement));
         if (isOutdated()) {
           return;
         }
-        const root = new cv.ui.manager.model.XmlElement(rootElement, schema.getElementNode(rootElement.nodeName), this);
-        root.setEditable(file.getWriteable());
-        root.load();
-        this._contentFile = file;
-        this._root = root;
-        this._structure = schema.getStructure();
-        this._sourceMap = new cv.ui.manager.editor.visual.SourceMap();
+        this._setRoot(rootElement, schema);
         this._savedContent = this.getCurrentContent();
         this._showContent();
-        if (this.__requestedPage) {
-          this.showPage(this.__requestedPage);
-        }
         await this._loadPreview();
       } catch (e) {
         if (!isOutdated()) {
@@ -341,10 +348,60 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       }
     },
 
+    /**
+     * @param rootElement {Element}
+     * @return {String|null}
+     */
+    _getSchemaLocation(rootElement) {
+      return rootElement.getAttributeNS('http://www.w3.org/2001/XMLSchema-instance', 'noNamespaceSchemaLocation');
+    },
+
+    /**
+     * @param rootElement {Element} of the current file
+     * @param schema {cv.ui.manager.model.Schema}
+     */
+    _setRoot(rootElement, schema) {
+      const file = this.getFile();
+      const root = new cv.ui.manager.model.XmlElement(rootElement, schema.getElementNode(rootElement.nodeName), this);
+      root.setEditable(file.getWriteable());
+      root.load();
+      this._contentFile = file;
+      this._root = root;
+      this._structure = schema.getStructure();
+      this._sourceMap = new cv.ui.manager.editor.visual.SourceMap();
+    },
+
     _showContent() {
-      this.getChildControl('properties').setEditable(this._isWriteable());
+      const properties = this.getChildControl('properties');
+      properties.setEditable(this._isWriteable());
+      // the source of the whole config
+      properties.refresh();
       this._fillPages();
       this.getChildControl('canvas').setSourceMap(this._sourceMap);
+      if (this.__requestedPage) {
+        this.showPage(this.__requestedPage);
+      }
+    },
+
+    /**
+     * There is nothing but the source of a config that cannot be read, the user can fix it there. After that it is shown
+     * like any other config, see {@link #_applyFixedSource}
+     * @param content {String}
+     */
+    _showUnreadable(content) {
+      const file = this.getFile();
+      this._contentFile = file;
+      this._unreadable = content;
+      this._savedContent = content;
+      this._showMessage(
+        this.tr('This configuration cannot be read. The error is marked in the source code, the preview is shown as soon as it has been fixed.'),
+        cv.ui.manager.editor.Source
+      );
+      this.getChildControl('body').show();
+      const properties = this.getChildControl('properties');
+      properties.set({ editable: !!file.isWriteable(), sourceOnly: true });
+      properties.refresh();
+      properties.show();
     },
 
     /**
@@ -436,7 +493,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     getCurrentContent() {
-      return this._root ? cv.util.Prettifier.xml(this._root.getNode().ownerDocument) : null;
+      return this._root ? cv.util.Prettifier.xml(this._root.getNode().ownerDocument) : this._unreadable;
     },
 
     // overridden
@@ -762,6 +819,13 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
     // overridden
     _onReverted(elementChange) {
+      if (
+        elementChange.getElement() === this._root &&
+        elementChange.getChanges().some(({ attribute }) => attribute === '#source')
+      ) {
+        this._afterConfigChange();
+        return;
+      }
       if (['content', 'group'].includes(elementChange.getChangeType())) {
         const element = elementChange.getElement();
         if (
@@ -1461,25 +1525,40 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
 
     /*
     ***********************************************
-      SOURCE OF AN ELEMENT
+      SOURCE OF AN ELEMENT OR THE WHOLE CONFIG
     ***********************************************
     */
 
     /**
-     * @param element {cv.ui.manager.model.XmlElement}
-     * @return {String} XML of the element, formatted like in the file
+     * @param element {cv.ui.manager.model.XmlElement|null} null for the whole config
+     * @return {String|null} XML of the element, formatted like in the file, null if there is no config
      */
     getElementSource(element) {
+      if (this._isWholeConfig(element)) {
+        return this.getCurrentContent();
+      }
       return cv.util.Prettifier.node(element.getNode());
     },
 
     /**
+     * @param element {cv.ui.manager.model.XmlElement|null}
+     * @return {Boolean} true if the source of this element is the one of the whole config
+     */
+    _isWholeConfig(element) {
+      return !element || element === this._root;
+    },
+
+    /**
      * Change an element with its XML, but only if the whole config is still valid after that
-     * @param element {cv.ui.manager.model.XmlElement}
+     * @param element {cv.ui.manager.model.XmlElement|null} null for the whole config
      * @param source {String} XML of the element
-     * @return {Promise<Map[]|null>} errors, null if the element cannot be changed anymore
+     * @return {Promise<Map[]|null>} errors, null if the element cannot be changed anymore. It has been changed nevertheless
+     *   if all of them have the key existing.
      */
     async applyElementSource(element, source) {
+      if (this._isWholeConfig(element)) {
+        return this._applyConfigSource(source);
+      }
       const errors = await this._checkSource(element, source);
       if (!errors || errors.length > 0) {
         return errors;
@@ -1491,16 +1570,16 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
-     * @param element {cv.ui.manager.model.XmlElement}
+     * @param element {cv.ui.manager.model.XmlElement|null} null for the whole config
      * @return {String} XML in front of the element that the suggestions need: the root element with the schema
      *   location, the names of the mappings and stylings, and the opening tags of its ancestors
      */
     getElementContext(element) {
-      const node = element.getNode();
-      const root = node.ownerDocument.documentElement;
-      if (node === root) {
+      if (this._isWholeConfig(element)) {
         return '';
       }
+      const node = element.getNode();
+      const root = node.ownerDocument.documentElement;
       const escape = value => qx.xml.String.escape(value);
       const ancestors = [];
       for (let parent = node.parentNode; parent && parent !== root; parent = parent.parentNode) {
@@ -1530,13 +1609,179 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
+     * Change the whole config with its XML. The config might already have errors that have nothing to do with this change,
+     * so it only must not get more of them.
+     * @param source {String} XML of the config
+     * @return {Promise<Map[]|null>} see {@link #applyElementSource}
+     */
+    async _applyConfigSource(source) {
+      if (this._unreadable !== null) {
+        return this._applyFixedSource(source);
+      }
+      const errors = this._isWriteable() ? await this._checkConfigSource(source) : null;
+      if (!errors || !this._isWriteable() || errors.some(({ existing }) => !existing)) {
+        return errors;
+      }
+      if (
+        source !== this.getCurrentContent() &&
+        this._groupChanges(this._root, () => this._root.setAttributes({ '#source': source }))
+      ) {
+        this._afterConfigChange();
+      }
+      return errors;
+    },
+
+    /**
+     * Use the XML instead of the content that could not be read
+     * @param source {String} XML of the config
+     * @return {Promise<Map[]|null>} see {@link #applyElementSource}
+     */
+    async _applyFixedSource(source) {
+      const id = this.__loadCounter;
+      const doc = new DOMParser().parseFromString(source, 'text/xml');
+      const errors = this._checkDocument(doc, source);
+      if (errors.length > 0) {
+        return errors.map(error => Object.assign(error, { existing: source === this._unreadable }));
+      }
+      let schema;
+      try {
+        schema = await this.getSchema(this._getSchemaLocation(doc.documentElement));
+      } catch (e) {
+        this.error(e);
+        return [{ line: 1, message: this.tr('The configuration could not be loaded.').toString() }];
+      }
+      if (id !== this.__loadCounter || this.isDisposed()) {
+        return null;
+      }
+      if (this._unreadable === null) {
+        // the user has continued typing after a text that could already be read
+        return this._applyConfigSource(source);
+      }
+      this._unreadable = null;
+      this._setRoot(doc.documentElement, schema);
+      this.getChildControl('properties').setSourceOnly(false);
+      this.getChildControl('message').exclude();
+      this.getChildControl('open-with').exclude();
+      this._workerWrapper.open(this._contentFile, this.getCurrentContent(), null, {
+        validate: false,
+        initialValidation: true,
+        modified: false
+      });
+      this._showContent();
+      this._afterConfigChange();
+      // there might still be errors in the widgets, they do not affect what can be done here
+      return this._checkConfigSource(source);
+    },
+
+    /**
+     * Everything might be different, e.g. after the source of the whole config has been changed
+     */
+    _afterConfigChange() {
+      this._onModified();
+      this._reloadPreview();
+      const selected = this.getSelected();
+      if (selected && !this._root.getNode().contains(selected.getNode())) {
+        this.resetSelected();
+      }
+      this.getChildControl('properties').refresh();
+      this._updateActions();
+    },
+
+    /**
      * Find the errors an element already has, without changing anything
-     * @param element {cv.ui.manager.model.XmlElement}
+     * @param element {cv.ui.manager.model.XmlElement|null} null for the whole config
      * @param source {String} XML of the element
      * @return {Promise<Map[]|null>} see {@link #_checkSource}
      */
     checkElementSource(element, source) {
+      if (this._isWholeConfig(element)) {
+        return this._checkConfigSource(source);
+      }
       return this._checkSource(element, source, true);
+    },
+
+    /**
+     * @param doc {XMLDocument} parsed source
+     * @return {Map[]} errors if the source is no XML
+     */
+    _getParserErrors(doc) {
+      const parserError = doc.getElementsByTagName('parsererror')[0];
+      if (!parserError) {
+        return [];
+      }
+      // e.g. "This page contains the following errors:error on line 3 at column 5: ...\nBelow is a rendering..."
+      const text = parserError.textContent;
+      const match = /line (\d+) at column (\d+): ([^\n]*)/.exec(text);
+      return [
+        match
+          ? { line: parseInt(match[1]), startColumn: parseInt(match[2]), message: match[3].trim() }
+          : { line: 1, message: text.split('\n')[0].trim() }
+      ];
+    },
+
+    /**
+     * @param doc {XMLDocument} parsed source of the whole config
+     * @param source {String}
+     * @return {Map[]} errors that make it impossible to show this config in this editor
+     */
+    _checkDocument(doc, source) {
+      const errors = this._getParserErrors(doc);
+      if (errors.length > 0) {
+        return errors;
+      }
+      const { documentElement } = doc;
+      const line = source.split('\n').findIndex(text => text.includes('<' + documentElement.nodeName)) + 1;
+      if (documentElement.nodeName !== 'config') {
+        return [{ line, message: this.tr('The element has to stay a %1.', 'config').toString() }];
+      }
+      const location = this._getSchemaLocation(documentElement);
+      const isSame = !!this._root && location === this._getSchemaLocation(this._root.getNode());
+      return isSame || cv.ui.manager.editor.Visual.SUPPORTED_SCHEMA.test(location || '')
+        ? []
+        : [
+            {
+              line,
+              message: this.tr('The visual editor only supports configurations for the tile structure.').toString()
+            }
+          ];
+    },
+
+    /**
+     * @param source {String} XML of the whole config
+     * @return {Promise<Map[]|null>} errors, null if another config has been loaded in the meantime. They have the key
+     *   existing if the current config does not have less of them.
+     */
+    async _checkConfigSource(source) {
+      const id = this.__loadCounter;
+      const isCurrent = source === this.getCurrentContent();
+      const mark = (errors, existing) => errors.map(error => Object.assign({}, error, { existing }));
+      const documentErrors = this._checkDocument(new DOMParser().parseFromString(source, 'text/xml'), source);
+      if (documentErrors.length > 0) {
+        return mark(documentErrors, isCurrent);
+      }
+      const [result, known] = await Promise.all([this._workerWrapper.validateXmlConfig(source), this._getErrors()]);
+      if (id !== this.__loadCounter || this.isDisposed()) {
+        return null;
+      }
+      const errors = (Array.isArray(result) ? result : []).map(error => ({
+        line: error.line,
+        startColumn: error.startColumn,
+        endColumn: error.endColumn,
+        message: error.message || error.title || '' + error
+      }));
+      if (isCurrent || errors.length <= known.length) {
+        return mark(errors, true);
+      }
+      // the user is looking for what is wrong in the last change, not for what has already been there
+      const messages = known.map(error => error.message || error.title || '' + error);
+      const isNew = errors.map(({ message }) => {
+        const index = messages.indexOf(message);
+        if (index >= 0) {
+          messages.splice(index, 1);
+        }
+        return index < 0;
+      });
+      return mark([...errors.filter((error, i) => isNew[i]), ...errors.filter((error, i) => !isNew[i])], false);
     },
 
     /**
@@ -1551,16 +1796,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         return null;
       }
       const doc = new DOMParser().parseFromString(source, 'text/xml');
-      const parserError = doc.getElementsByTagName('parsererror')[0];
-      if (parserError) {
-        // e.g. "This page contains the following errors:error on line 3 at column 5: ...\nBelow is a rendering..."
-        const text = parserError.textContent;
-        const match = /line (\d+) at column (\d+): ([^\n]*)/.exec(text);
-        return [
-          match
-            ? { line: parseInt(match[1]), startColumn: parseInt(match[2]), message: match[3].trim() }
-            : { line: 1, message: text.split('\n')[0].trim() }
-        ];
+      const parserErrors = this._getParserErrors(doc);
+      if (parserErrors.length > 0) {
+        return parserErrors;
       }
       if (doc.documentElement.nodeName !== element.getName()) {
         return [{ line: 1, message: this.tr('The element has to stay a %1.', element.getName()).toString() }];
@@ -1595,9 +1833,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           (line, index) => (index === 0 ? before : indent) + line + (index === lastLine ? after : '')
         )
       );
-      const [result, errorCount] = await Promise.all([
+      const [result, known] = await Promise.all([
         this._workerWrapper.validateXmlConfig(lines.join('\n')),
-        this._getErrorCount()
+        this._getErrors()
       ]);
       if (!isChangeable()) {
         return null;
@@ -1626,7 +1864,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         };
       });
       const outside = all.filter(error => !isInside(error));
-      if (errors.length === 0 && outside.length > errorCount) {
+      if (errors.length === 0 && outside.length > known.length) {
         // e.g. a widget pair needs exactly two widgets
         const [first] = outside;
         errors.push({
@@ -1638,17 +1876,17 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
-     * @return {Promise<Number>} number of errors the config has now, some of them can only be fixed in the text editor
+     * @return {Promise<Map[]>} errors the config has now
      */
-    _getErrorCount() {
+    _getErrors() {
       const content = this.getCurrentContent();
-      if (!this.__errorCount || this.__errorCount.content !== content) {
+      if (!this.__knownErrors || this.__knownErrors.content !== content) {
         const promise = this._workerWrapper
           .validateXmlConfig(content)
-          .then(result => (Array.isArray(result) ? result.length : 0));
-        this.__errorCount = { content, promise };
+          .then(result => (Array.isArray(result) ? result : []));
+        this.__knownErrors = { content, promise };
       }
-      return this.__errorCount.promise;
+      return this.__knownErrors.promise;
     },
 
     _onTemplateDragged(ev) {
@@ -1864,6 +2102,30 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      */
     _hasProperties(element) {
       return !element.getSchemaElement().isChildElementAllowed('*');
+    },
+
+    /**
+     * Elements are replaced when the XML they are part of is applied
+     * @param node {Element|null} element of the config file, or a new one that is not part of it yet
+     * @return {Function} returns the element that is at the same place now, or null if there is none
+     */
+    _rememberPlace(node) {
+      if (!node || !this._root || !this._root.getNode().contains(node)) {
+        return () => node;
+      }
+      const path = [];
+      for (let current = node; current !== this._root.getNode(); current = current.parentElement) {
+        path.unshift({ name: current.nodeName, index: Array.from(current.parentElement.children).indexOf(current) });
+      }
+      return () => {
+        if (this._root.getNode().contains(node)) {
+          return node;
+        }
+        return path.reduce((parent, { name, index }) => {
+          const child = parent && parent.children[index];
+          return child && child.nodeName === name ? child : null;
+        }, this._root.getNode());
+      };
     },
 
     /**
@@ -2421,11 +2683,19 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       return item ? item.getModel() : null;
     },
 
+    _clearPages() {
+      this.__updatingPages = true;
+      this.getChildControl('pages')
+        .removeAll()
+        .forEach(item => item.destroy());
+      this.__updatingPages = false;
+    },
+
     _fillPages() {
       const pages = this.getChildControl('pages');
       const current = this._getCurrentPage();
+      this._clearPages();
       this.__updatingPages = true;
-      pages.removeAll().forEach(item => item.destroy());
       for (const page of this._root.getNode().querySelectorAll('main cv-page')) {
         const name = cv.ui.manager.editor.visual.ElementNames.stripTranslation(
           page.getAttribute('name') || page.id
@@ -2438,8 +2708,12 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         item.setPaddingLeft(10 + level * 15);
         pages.add(item);
       }
-      if (current && this._root.getNode().contains(current)) {
-        this._showPage(current);
+      if (current) {
+        // it is another node if the source of the whole config has been changed
+        const page = this._root.getNode().contains(current) ? current : this._findPage(current.getAttribute('id'));
+        if (page) {
+          this._showPage(page);
+        }
       }
       this.__updatingPages = false;
     },
@@ -2458,12 +2732,20 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      */
     showPage(pageId) {
       this.__requestedPage = this._root ? null : pageId;
-      const page =
-        this._root &&
-        Array.from(this._root.getNode().querySelectorAll('main cv-page')).find(page => page.getAttribute('id') === pageId);
+      const page = this._root && this._findPage(pageId);
       if (page) {
         this._showPage(page);
       }
+    },
+
+    /**
+     * @param pageId {String}
+     * @return {Element|undefined}
+     */
+    _findPage(pageId) {
+      return Array.from(this._root.getNode().querySelectorAll('main cv-page')).find(
+        page => page.getAttribute('id') === pageId
+      );
     },
 
     _showPage(page) {
@@ -2780,7 +3062,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             sizeProvider: this.getSizes.bind(this),
             emptyHint: this.tr('This page is still empty. Click on "Add" to choose something for it.').toString()
           });
-          control.addListener('resizeElement', ev => this.resize(ev.getData().node, ev.getData().size));
+          control.addListener('resizeElement', ev => {
+            const { node, size } = ev.getData();
+            const getNode = this._rememberPlace(node);
+            this._whenSourceApplied(() => this.resize(getNode(), size));
+          });
           control.addListener('ready', this._onCanvasReady, this);
           control.addListener('failed', this._onCanvasFailed, this);
           control.addListener('message', ev => {
@@ -2796,25 +3082,35 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             // clicks inside of the iframe do not close them
             qx.ui.menu.Manager.getInstance().hideAll();
             qx.ui.popup.Manager.getInstance().hideAll();
-            const element = this._getXmlElement(ev.getData());
-            this._whenSourceApplied(() => this.setSelected(element));
+            const getNode = this._rememberPlace(ev.getData());
+            this._whenSourceApplied(() => this.setSelected(this._getXmlElement(getNode())));
           });
           control.addListener('menu', ev => this._openMenu(ev.getData()));
           control.addListener('pageRequest', ev => {
-            const page = Array.from(this._root.getNode().querySelectorAll('main cv-page')).find(
-              page => page.getAttribute('id') === ev.getData()
-            );
+            const page = this._findPage(ev.getData());
             if (page) {
               this._showPage(page);
             }
           });
           control.addListener('moveElement', ev => {
             const { node, target, position } = ev.getData();
-            this.move(node, target, position);
+            const getNode = this._rememberPlace(node);
+            const getTarget = this._rememberPlace(target);
+            this._whenSourceApplied(() => {
+              if (getNode() && getTarget()) {
+                this.move(getNode(), getTarget(), position);
+              }
+            });
           });
           control.addListener('insertElement', ev => {
             const { node, target, position } = ev.getData();
-            this._addNode(node, { target: this._getXmlElement(target), position });
+            const getTarget = this._rememberPlace(target);
+            this._whenSourceApplied(() => {
+              const element = this._getXmlElement(getTarget());
+              if (element) {
+                this._addNode(node, { target: element, position });
+              }
+            });
           });
           control.addListener('action', ev => this.handleAction(ev.getData()));
           break;
@@ -2960,6 +3256,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             const element = control.getElement();
             this._whenSourceApplied(() => this._openElement(element.getParent()));
           });
+          control.addListener('showWholeConfig', () => this._whenSourceApplied(() => this.resetSelected()));
           control.addListener('addChild', ev => {
             if (this._isWriteable()) {
               this._onCreate(control.getElement(), 'inside', ev.getData());

@@ -18,7 +18,7 @@
  */
 
 /**
- * Small XML editor for the source of a single element. Every instance has its own model, so it does not interfere
+ * Small XML editor for the source of a single element or of the whole config. Every instance has its own model, so it does not interfere
  * with the source editor of the manager.
  *
  * @since 0.13.0
@@ -92,12 +92,15 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceEditor', {
     __value: '',
     __errors: null,
     __setting: false,
+    // line that is shown as soon as the editor has been loaded
+    __line: null,
 
     /**
      * @param value {String} text that is shown, the input event is not fired
      */
     setValue(value) {
       this.__value = value;
+      this.__line = null;
       if (this._editor && this._editor.getValue() !== value) {
         this.__setting = true;
         try {
@@ -128,6 +131,20 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceEditor', {
       } else {
         this.addListenerOnce('ready', () => this._editor && this._editor.focus());
       }
+    },
+
+    /**
+     * Scroll to an error and set the cursor to it
+     * @param error {Map} see {@link #setErrors}
+     */
+    showError({ line, startColumn }) {
+      if (!this._editor) {
+        this.__line = { line, startColumn };
+        return;
+      }
+      const lineNumber = Math.min(Math.max(line || 1, 1), this._editor.getModel().getLineCount());
+      this._editor.setPosition({ lineNumber, column: startColumn || 1 });
+      this._editor.revealLineInCenter(lineNumber);
     },
 
     /**
@@ -202,6 +219,10 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceEditor', {
       });
       if (this.__errors) {
         this.setErrors(this.__errors);
+      }
+      if (this.__line) {
+        this.showError(this.__line);
+        this.__line = null;
       }
       this.fireEvent('ready');
     }
