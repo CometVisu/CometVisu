@@ -1145,6 +1145,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
 
     /**
      * @param slots {String[]} slots another address can be added to
+     * @param hasAddresses {Boolean} true if there already are addresses
      */
     _createAddButton(slots, hasAddresses) {
       const { ElementFields } = cv.ui.manager.editor.visual;
@@ -1285,6 +1286,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
      * Add the label of a field, with a button that shows its explanation directly below of it
      * @param container {qx.ui.container.Composite}
      * @param field {Map}
+     * @param field.id {String}
+     * @param field.label {String}
+     * @param field.type {String}
      * @param input {Map} gets the method updateHelp
      */
     _addLabel(container, { id, label: text, type }, input) {
@@ -1353,6 +1357,10 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
 
     /**
      * @param hint {Map} see {@link #hintProvider}
+     * @param hint.message {String}
+     * @param hint.label {String?}
+     * @param hint.action {String?}
+     * @param hint.icon {String?}
      * @return {qx.ui.container.Composite} box that tells the user what is still missing, with a button to add it
      */
     _createHint({ message, label, action, icon = 'add' }) {
@@ -1697,6 +1705,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
      * A default value is not written to the config, it is the same as no value. Therefore it must not be another option, the
      * selection would seem to be lost otherwise.
      * @param field {Map} its attribute is the one of the schema
+     * @param field.attribute {cv.ui.manager.model.schema.Attribute}
      * @param options {Map[]}
      * @return {Map} options, and the default value if there is one that can be selected
      */
@@ -1719,6 +1728,8 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /**
      * Select a mapping or styling, edit it or create a new one
      * @param field {Map}
+     * @param field.id {String}
+     * @param field.name {String} of the attribute
      * @param options {Map[]} the existing ones
      */
     _createReferenceInput({ id, name }, options) {

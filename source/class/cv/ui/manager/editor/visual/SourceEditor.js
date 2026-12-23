@@ -136,6 +136,8 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceEditor', {
     /**
      * Scroll to an error and set the cursor to it
      * @param error {Map} see {@link #setErrors}
+     * @param error.line {Number?}
+     * @param error.startColumn {Number?}
      */
     showError({ line, startColumn }) {
       if (!this._editor) {
