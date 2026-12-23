@@ -1847,12 +1847,17 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       let settingsChanged = false;
       const settings = {
         add: node => {
-          settingsChanged = this._insertSetting(node);
-          return settingsChanged;
+          const added = this._insertSetting(node);
+          settingsChanged = settingsChanged || added;
+          return added;
         },
         remove: node => {
           settingsChanged = true;
           this._getXmlElement(node).remove();
+        },
+        replace: (node, newNode) => {
+          settingsChanged = true;
+          this._getXmlElement(node).setAttributes({ '#source': new XMLSerializer().serializeToString(newNode) });
         }
       };
       this._changeProperties(element, () =>

@@ -45,6 +45,7 @@ describe('testing the features of the visual editor', () => {
   let schema;
   let root;
   let Features;
+  let value;
   let visibility;
   let lock;
   let settings;
@@ -65,7 +66,7 @@ describe('testing the features of the visual editor', () => {
     Features = cv.ui.manager.editor.visual.Features;
     const { Wizards } = cv.ui.manager.editor.visual;
     spyOn(Wizards, 'getUrl').and.returnValue('/source/resource/manager/visual-wizards.xml');
-    [visibility, lock] = await Wizards.getWizards();
+    [value, visibility, lock] = await Wizards.getWizards();
   });
 
   const load = config => {
@@ -74,7 +75,8 @@ describe('testing the features of the visual editor', () => {
     const meta = node.querySelector('cv-meta');
     settings = {
       add: mapping => !!meta.appendChild(mapping),
-      remove: mapping => mapping.remove()
+      remove: mapping => mapping.remove(),
+      replace: (mapping, newMapping) => mapping.replaceWith(newMapping)
     };
   };
   const all = () => {
@@ -98,8 +100,8 @@ describe('testing the features of the visual editor', () => {
     Array.from(root.getNode().querySelectorAll('cv-mapping')).map(node => node.getAttribute('name'));
   const write = (id, change) => {
     const element = get(id);
-    const value = Features.read(visibility, element) || Features.getDefaults(visibility, root.getNode().ownerDocument);
-    return Features.write(visibility, element, Object.assign(value, change), settings);
+    const current = Features.read(visibility, element) || Features.getDefaults(visibility, element);
+    return Features.write(visibility, element, Object.assign(current, change), settings);
   };
 
   beforeEach(() => load(CONFIG));
@@ -307,21 +309,160 @@ describe('testing the features of the visual editor', () => {
     mapping.dispose();
   });
 
+  describe('value of a widget', () => {
+    const VALUES = `<config>
+  <cv-meta>
+    <cv-mapping name="Light"><entry value="0">Off</entry><entry value="1">On</entry></cv-mapping>
+    <cv-styling name="Red"><entry value="1">red</entry></cv-styling>
+  </cv-meta>
+  <main>
+    <cv-page id="start" name="Start">
+      <cv-info id="info" mapping="Light" styling="Red" format="%s"><cv-address slot="address" transform="DPT:1.001" mode="read">1/4/0</cv-address><cv-address slot="tileAddress" mode="read" target="show-exclude">1/4/1</cv-address></cv-info>
+      <cv-info id="other" mapping="Light"><cv-address slot="address" mode="read">1/4/2</cv-address></cv-info>
+      <cv-switch id="two" mapping=""><cv-address slot="address" mode="write">1/4/3</cv-address><cv-address slot="address" mode="read">1/4/4</cv-address></cv-switch>
+      <cv-dimmer id="dimmer"><cv-address slot="switchAddress">1/4/5</cv-address><cv-address slot="brightnessAddress">1/4/6</cv-address></cv-dimmer>
+      <cv-info id="group"><cv-address-group slot="address" operator="+"><cv-address mode="read">1/4/7</cv-address></cv-address-group></cv-info>
+      <cv-info id="empty"><cv-address slot="address" mode="read">-</cv-address></cv-info>
+      <cv-info id="missing"><span slot="label">Missing</span></cv-info>
+      <cv-shutter id="shutter"><cv-address slot="upAddress" mode="write">1/4/8</cv-address></cv-shutter>
+      <cv-widget id="slider"><cv-tile><cv-row><cv-slider><cv-address>1/4/9</cv-address></cv-slider></cv-row></cv-tile></cv-widget>
+    </cv-page>
+  </main>
+</config>`;
+    const node = selector => root.getNode().querySelector(selector);
+    const parse = xml => new DOMParser().parseFromString(xml, 'text/xml').documentElement;
+    const change = (id, changes) =>
+      Features.write(value, get(id), Object.assign(Features.read(value, get(id)), changes), settings);
+    const changed = '<cv-mapping name="Light"><entry value="0">Dark</entry></cv-mapping>';
+
+    beforeEach(() => load(VALUES));
+
+    it('should be recognized', () => {
+      expect(Features.read(value, get('info'))).toEqual({
+        address: '1/4/0',
+        transform: 'DPT:1.001',
+        backend: '',
+        references: { mapping: { name: 'Light' }, styling: { name: 'Red' } },
+        options: { format: '%s' }
+      });
+
+      // the one that shows the state
+      expect(Features.read(value, get('two')).address).toBe('1/4/4');
+      expect(Features.read(value, get('dimmer')).address).toBe('1/4/5');
+      expect(Features.read(value, get('empty')).address).toBe('');
+      expect(Features.isSupported(value, get('shutter'))).toBe(false);
+      expect(Features.isAvailable(value, get('missing'))).toBe(true);
+      // the value is calculated
+      expect(Features.isAvailable(value, get('group'))).toBe(false);
+      expect(Features.isAvailable(visibility, get('group'))).toBe(true);
+    });
+
+    it('should only have the steps that are possible for the widget', () => {
+      const steps = element =>
+        Features.getSteps(value, element).map(({ type, options }) =>
+          options ? options.map(({ attribute }) => attribute).join() : type
+        );
+
+      expect(steps(get('info'))).toEqual(['address', 'mapping', 'styling', 'format']);
+      expect(steps(get('two'))).toEqual(['address', 'mapping', 'styling', 'on-value,off-value']);
+      const slider = all().find(element => element.getName() === 'cv-slider');
+
+      expect(steps(slider)).toEqual(['address', 'format']);
+      expect(Features.read(value, slider).references).toBeUndefined();
+    });
+
+    it('should be described with its mapping and styling', () => {
+      const text = Features.describe(Features.read(value, get('info')));
+
+      expect(text).toMatch(/^1\/4\/0, .+: Light, .+: Red$/);
+      expect(Features.describe(Features.read(value, get('empty')))).not.toBe('-');
+    });
+
+    it('should be written to the widget', () => {
+      expect(
+        change('info', { references: { mapping: { name: '' }, styling: { name: 'Red' } }, options: { format: '%d' } })
+      ).toBe(true);
+
+      expect(node('#info').cloneNode(false).outerHTML).toBe('<cv-info id="info" styling="Red" format="%d"/>');
+      const other = node('#two').outerHTML;
+      change('two', { address: '1/2/3' });
+
+      // nothing else has been changed
+      expect(node('#two').outerHTML).toBe(other.replace('1/4/4', '1/2/3'));
+    });
+
+    it('should add a missing address', () => {
+      Features.write(value, get('missing'), Object.assign(Features.getDefaults(value, get('missing')), { address: 'x' }), settings);
+
+      expect(node('#missing > cv-address').outerHTML).toBe('<cv-address slot="address" mode="read">x</cv-address>');
+    });
+
+    it('should change a mapping for all widgets', () => {
+      change('info', { references: { mapping: { name: 'Light', node: parse(changed), scope: 'all' } } });
+
+      expect(mappings()).toEqual(['Light']);
+      expect(node('cv-mapping').children.length).toBe(1);
+      expect(node('#info').getAttribute('mapping')).toBe('Light');
+      expect(node('#info').getAttribute('styling')).toBe('Red');
+    });
+
+    it('should add a mapping and a styling', () => {
+      const styling = parse('<cv-styling name="x"><entry value="0">green</entry></cv-styling>');
+      change('info', {
+        references: {
+          mapping: { name: 'Light', node: parse(changed), scope: 'new' },
+          styling: { name: 'Green', node: styling, scope: 'new' }
+        }
+      });
+
+      // the names have to be unique
+      expect(mappings()).toEqual(['Light', 'Light-2']);
+      expect(node('#info').getAttribute('mapping')).toBe('Light-2');
+      expect(node('#other').getAttribute('mapping')).toBe('Light');
+      expect(node('cv-mapping').children.length).toBe(2);
+      expect(node('#info').getAttribute('styling')).toBe('Green');
+      expect(node('cv-styling[name="Green"]').textContent).toBe('green');
+    });
+
+    it('should know how many others use a mapping', () => {
+      const doc = root.getNode().ownerDocument;
+      const own = { node: node('#info'), attribute: 'mapping' };
+
+      expect(Features.getOtherUsers(doc, 'cv-mapping', 'Light', own)).toBe(1);
+      expect(Features.getOtherUsers(doc, 'cv-mapping', 'Light')).toBe(2);
+      expect(Features.getOtherUsers(doc, 'cv-styling', 'Red', { node: node('#info'), attribute: 'styling' })).toBe(0);
+    });
+
+    it('should also create the mapping of a condition', () => {
+      const warm = parse('<cv-mapping name="Warm" type="boolean"><entry range-min="20">true</entry></cv-mapping>');
+      const condition = { type: 'mapping', mapping: 'Warm', node: warm, scope: 'new' };
+      Features.write(visibility, get('info'), Object.assign(Features.read(visibility, get('info')), { condition }), settings);
+
+      expect(mappings()).toEqual(['Light', 'Warm']);
+      expect(address('info').getAttribute('mapping')).toBe('Warm');
+      expect(Features.read(visibility, get('info')).condition).toEqual({ type: 'mapping', mapping: 'Warm' });
+    });
+  });
+
   it('should not change anything when the features of the demo are written again, or added and removed', async () => {
     load(await (await fetch('/source/resource/demo/visu_config_demo-tile.xml')).text());
     const before = xml();
-    let used = 0;
+    const used = {};
     let added = 0;
     for (const element of all()) {
-      for (const wizard of [visibility, lock]) {
-        const value = Features.read(wizard, element);
-        if (value) {
-          used++;
+      for (const wizard of [value, visibility, lock]) {
+        const current = Features.read(wizard, element);
+        if (current) {
+          used[wizard.id] = (used[wizard.id] || 0) + 1;
 
-          expect(Features.write(wizard, element, value, settings)).toBe(true);
+          expect(Features.write(wizard, element, current, settings)).toBe(
+            !!current.address && Features.isAvailable(wizard, element)
+          );
         } else if (Features.isSupported(wizard, element)) {
-          const defaults = Features.getDefaults(wizard, root.getNode().ownerDocument);
-          const newValue = Object.assign(defaults, { address: '1/2/3', condition: { type: 'not', value: '5' } });
+          const newValue = Object.assign(Features.getDefaults(wizard, element), { address: '1/2/3' });
+          if (newValue.condition) {
+            newValue.condition = { type: 'not', value: '5' };
+          }
           const available = Features.isAvailable(wizard, element);
 
           expect(Features.write(wizard, element, newValue, settings)).toBe(available);
@@ -335,7 +476,9 @@ describe('testing the features of the visual editor', () => {
       }
     }
 
-    expect(used).toBe(1);
+    expect(used.visibility).toBe(1);
+    expect(used.lock).toBeUndefined();
+    expect(used.value).toBeGreaterThan(30);
     expect(added).toBeGreaterThan(50);
     expect(xml()).toBe(before);
   });

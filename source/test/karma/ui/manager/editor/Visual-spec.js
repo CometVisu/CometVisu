@@ -2142,10 +2142,10 @@ describe('testing the visual editor', () => {
 
   it('should change a feature with all its mappings in one step', async () => {
     const { Wizards, Features } = cv.ui.manager.editor.visual;
-    const [wizard] = await Wizards.getWizards();
+    const [, wizard] = await Wizards.getWizards();
     const xml = () => editor.getCurrentContent().replace(/>\s+</g, '><');
     const before = xml();
-    const value = Object.assign(Features.getDefaults(wizard, editor._root.getNode().ownerDocument), {
+    const value = Object.assign(Features.getDefaults(wizard, editor._getXmlElement(node('a'))), {
       address: '1/2/3',
       condition: { type: 'not', value: '5' }
     });
@@ -2172,6 +2172,41 @@ describe('testing the visual editor', () => {
     expect(xml()).toBe(changed);
   });
 
+  it('should change the mapping and the styling of a widget in one step', async () => {
+    const { Wizards, Features } = cv.ui.manager.editor.visual;
+    const [wizard] = await Wizards.getWizards();
+    const xml = () => editor.getCurrentContent().replace(/>\s+</g, '><');
+    const create = source => new DOMParser().parseFromString(source, 'text/xml').documentElement;
+    const change = references => {
+      const widget = editor._getXmlElement(node('a'));
+      const value = Object.assign(Features.read(wizard, widget), { address: '1/2/3' });
+      Object.assign(value.references, references);
+      editor.changeFeature(wizard, widget, value);
+    };
+    const before = xml();
+    change({
+      mapping: { name: 'Mine', node: create('<cv-mapping name="x"><entry value="0">Off</entry></cv-mapping>'), scope: 'new' },
+      styling: { name: 'Mine', node: create('<cv-styling name="x"><entry value="0">red</entry></cv-styling>'), scope: 'new' }
+    });
+
+    expect(editor.getUnDos().length).toBe(1);
+    expect(node('a').getAttribute('mapping')).toBe('Mine');
+    expect(node('a').getAttribute('styling')).toBe('Mine');
+    const added = xml();
+    change({
+      mapping: { name: 'Mine', node: create('<cv-mapping name="Mine"><entry value="0">Dark</entry></cv-mapping>'), scope: 'all' }
+    });
+
+    expect(editor.getUnDos().length).toBe(2);
+    expect(xml()).toContain('<cv-mapping name="Mine"><entry value="0">Dark</entry></cv-mapping>');
+    editor.undo();
+
+    expect(xml()).toBe(added);
+    editor.undo();
+
+    expect(xml()).toBe(before);
+  });
+
   describe('features of a widget', () => {
     const properties = () => editor.getChildControl('properties');
     const features = () => properties().getChildControl('form').getChildren().filter(row => row.getUserData('feature'));
@@ -2186,12 +2221,14 @@ describe('testing the visual editor', () => {
       const opened = [];
       properties().addListener('openFeature', ev => opened.push(ev.getData().id));
 
-      expect(features()).toEqual([]);
+      // that one is always there
+      expect(features().map(row => row.getUserData('feature'))).toEqual(['value']);
+      expect(features()[0].getChildren().length).toBe(1);
       const add = properties().getChildControl('form').getChildren().find(row => row.getUserData('add') === 'feature');
       add.getMenu().getChildren()[1].execute();
 
       expect(opened).toEqual(['lock']);
-      editor.changeFeature(wizards[0], editor.getSelected(), {
+      editor.changeFeature(wizards[1], editor.getSelected(), {
         address: '1/2/3',
         transform: 'DPT:1.001',
         backend: '',
@@ -2199,8 +2236,8 @@ describe('testing the visual editor', () => {
         options: { target: 'show-hide' }
       });
 
-      expect(features().map(row => row.getUserData('feature'))).toEqual(['visibility']);
-      const [edit, remove] = features()[0].getChildren();
+      expect(features().map(row => row.getUserData('feature'))).toEqual(['value', 'visibility']);
+      const [edit, remove] = features()[1].getChildren();
 
       expect(edit.getLabel()).toContain('1/2/3');
       edit.execute();
@@ -2208,12 +2245,12 @@ describe('testing the visual editor', () => {
       expect(opened).toEqual(['lock', 'visibility']);
       remove.execute();
 
-      expect(features()).toEqual([]);
+      expect(features().length).toBe(1);
       expect(editor.getUnDos().length).toBe(2);
     });
 
     it('should be configured in a wizard', () => {
-      const [wizard] = properties().getWizards();
+      const [, wizard] = properties().getWizards();
       const dialog = editor.getChildControl('feature-wizard');
       spyOn(dialog, 'openWizard');
       editor.openFeature(wizard, editor.getSelected());

@@ -193,7 +193,7 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
     /**
      * Show a widget, instead of the last one
      * @param widget {Map} with these keys:
-     *  <li>node: the widget in a config, all mappings in there are used too</li>
+     *  <li>node: the widget in a config, all mappings and stylings in there are used too</li>
      *  <li>states: values, maps with the keys address, state and backend</li>
      */
     showWidget(widget) {
@@ -321,7 +321,7 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
         return;
       }
       const { node, states } = this.__widget;
-      this._updateMappings(node.ownerDocument);
+      this._updateSettings(node.ownerDocument);
       const model = this.getWindow().cv.data.Model.getInstance();
       for (const { address, state, backend } of states) {
         model.onUpdate(address, state, backend);
@@ -343,22 +343,24 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
     },
 
     /**
-     * Only those that are new or have been changed are replaced
+     * Only those mappings and stylings that are new or have been changed are replaced
      * @param doc {XMLDocument}
      */
-    _updateMappings(doc) {
+    _updateSettings(doc) {
       const meta = this.getDocument().querySelector('cv-meta');
-      const mappings = cv.ui.manager.editor.visual.MetaFields.getAll(doc, ['cv-mapping']);
-      if (!meta || mappings.length === 0) {
+      const settings = cv.ui.manager.editor.visual.MetaFields.getAll(doc, ['cv-mapping', 'cv-styling']);
+      if (!meta || settings.length === 0) {
         return;
       }
-      const existing = Array.from(meta.querySelectorAll(':scope > cv-mapping'));
-      for (const mapping of this._render(mappings)) {
-        const old = existing.find(other => other.getAttribute('name') === mapping.getAttribute('name'));
+      const existing = Array.from(meta.querySelectorAll(':scope > cv-mapping, :scope > cv-styling'));
+      for (const setting of this._render(settings)) {
+        const old = existing.find(
+          other => other.localName === setting.localName && other.getAttribute('name') === setting.getAttribute('name')
+        );
         if (!old) {
-          meta.appendChild(mapping);
-        } else if (old.innerHTML !== mapping.innerHTML || old.getAttribute('type') !== mapping.getAttribute('type')) {
-          old.replaceWith(mapping);
+          meta.appendChild(setting);
+        } else if (old.innerHTML !== setting.innerHTML || old.getAttribute('type') !== setting.getAttribute('type')) {
+          old.replaceWith(setting);
         }
       }
     },
@@ -373,7 +375,7 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
         return;
       }
       const { node, state } = this.__test;
-      this._updateMappings(node.ownerDocument);
+      this._updateSettings(node.ownerDocument);
       const container = doc.createElement('div');
       container.id = 'cv-visual-test';
       container.addEventListener('stateUpdate', ev => {

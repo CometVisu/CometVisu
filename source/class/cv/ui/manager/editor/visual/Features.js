@@ -26,7 +26,12 @@
  *  <li>condition: when the feature is active, a map with the key type:
  *    'active' (the value is on or online) and 'inactive' (it is off or offline), 'equals' and 'not' (it is equal to the
  *    key value or not), or 'mapping' (the mapping with the name in the key mapping decides it)</li>
+ *  <li>references: the mapping and the styling of the widget, a map with the name of the attribute and a reference</li>
  *  <li>options: map with the attributes that can be chosen in the wizard</li>
+ *
+ * A reference is a map with the key name. If the mapping or styling has been changed or is a new one, it also has the keys
+ * node (the changed copy) and scope: 'all' changes it for everything that uses it, 'new' adds another one to the config.
+ * The condition 'mapping' can have these two keys too.
  *
  * @since 0.13.0
  */
@@ -108,9 +113,13 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
      * @param wizard {Map}
      * @param element {cv.ui.manager.model.XmlElement} selected widget
      * @return {Boolean} true if the widget has the feature or if it can be added. E.g. nothing can be added to the
-     *   elements in the template of a list, because the schema allows any content there.
+     *   elements in the template of a list, because the schema allows any content there. A group of addresses that
+     *   calculates the value cannot be configured in a wizard.
      */
     isAvailable(wizard, element) {
+      if (this.__findAddresses(wizard, element, 'cv-address-group').length > 0) {
+        return false;
+      }
       return (
         this.getAddresses(wizard, element).length > 0 ||
         (this.isSupported(wizard, element) &&
@@ -127,7 +136,7 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       if (!host.getSchemaElement().isChildElementAllowed('cv-address')) {
         return undefined;
       }
-      const slot = wizard.address.getAttribute('slot');
+      const slot = wizard.otherSlots[host.getName()] || wizard.address.getAttribute('slot');
       if (cv.ui.manager.editor.visual.ElementFields.getSlots(host, 'cv-address').includes(slot)) {
         return slot;
       }
@@ -145,6 +154,10 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
      *   normally there is only one.
      */
     getAddresses(wizard, element) {
+      return this.__findAddresses(wizard, element, 'cv-address');
+    },
+
+    __findAddresses(wizard, element, name) {
       if (!this.isSupported(wizard, element)) {
         return [];
       }
@@ -158,9 +171,41 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
         .toArray()
         .filter(
           child =>
-            child.getName() === 'cv-address' &&
+            child.getName() === name &&
             (child.getAttribute('slot') || null) === slot &&
-            targets.includes(child.getAttribute('target'))
+            targets.includes(child.getAttribute('target') || null)
+        );
+    },
+
+    /**
+     * @param wizard {Map}
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
+     * @return {cv.ui.manager.model.XmlElement|null} the address that is configured in the wizard. If a widget has several
+     *   ones, it is the one with the value that is shown.
+     */
+    getAddress(wizard, element) {
+      const addresses = this.getAddresses(wizard, element);
+      return addresses.find(address => address.getAttribute('mode') !== 'write') || addresses[0] || null;
+    },
+
+    /**
+     * @param wizard {Map}
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
+     * @return {Map[]} steps of the wizard, without everything this widget has no attribute for
+     */
+    getSteps(wizard, element) {
+      const host = this.getHost(element);
+      const allowed = host ? host.getSchemaElement().getAllowedAttributes() : {};
+      return wizard.steps
+        .map(step =>
+          step.type === 'options'
+            ? Object.assign({}, step, {
+                options: step.options.filter(({ attribute, onWidget }) => !onWidget || !!allowed[attribute])
+              })
+            : step
+        )
+        .filter(({ type, attribute, options }) =>
+          type === 'options' ? options.length > 0 : !attribute || !!allowed[attribute]
         );
     },
 
@@ -170,7 +215,7 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
      * @return {Map|null} value of the feature, null if the widget does not use it
      */
     read(wizard, element) {
-      const [address] = this.getAddresses(wizard, element);
+      const address = this.getAddress(wizard, element);
       if (!address) {
         return null;
       }
@@ -186,19 +231,32 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       if (this.__hasCondition(wizard)) {
         value.condition = this.__readCondition(node);
       }
-      for (const { attribute } of this.__getOptions(wizard)) {
-        value.options[attribute] = node.getAttribute(attribute) || '';
-      }
+      this.__readSettings(wizard, element, node, value);
       return value;
+    },
+
+    // everything that is an attribute of the address or of the widget
+    __readSettings(wizard, element, address, value) {
+      const node = this.getHost(element).getNode();
+      for (const { type, attribute, options } of this.getSteps(wizard, element)) {
+        if (type === 'options') {
+          for (const { attribute: name, onWidget } of options) {
+            value.options[name] = (onWidget ? node : address).getAttribute(name) || '';
+          }
+        } else if (attribute) {
+          value.references = value.references || {};
+          value.references[attribute] = { name: node.getAttribute(attribute) || '' };
+        }
+      }
     },
 
     /**
      * @param wizard {Map}
-     * @param doc {XMLDocument} config
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
      * @return {Map} value of a feature that is not used yet
      */
-    getDefaults(wizard, doc) {
-      const node = this.__createAddress(wizard, doc);
+    getDefaults(wizard, element) {
+      const node = this.__createAddress(wizard, element.getNode().ownerDocument);
       const value = {
         address: '',
         transform: node.getAttribute('transform') || '',
@@ -208,9 +266,7 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       if (this.__hasCondition(wizard)) {
         value.condition = { type: 'active' };
       }
-      for (const { attribute } of this.__getOptions(wizard)) {
-        value.options[attribute] = node.getAttribute(attribute) || '';
-      }
+      this.__readSettings(wizard, element, node, value);
       return value;
     },
 
@@ -287,13 +343,21 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
      * @param value {Map} value of a feature
      * @return {String} short description, e.g. "1/4/0 is on"
      */
-    describe({ address, transform, condition }) {
-      const parts = [address || cv.ui.manager.editor.visual.ElementFields.NO_ADDRESS];
+    describe({ address, transform, condition, references }) {
+      const { ElementFields } = cv.ui.manager.editor.visual;
+      const parts = [address || '' + qx.locale.Manager.tr('Required, not configured yet')];
       if (condition) {
         parts.push(this.getConditionLabel(transform, condition.type));
         parts.push(condition.type === 'mapping' ? `(${condition.mapping})` : condition.value);
       }
-      return parts.filter(part => part).join(' ');
+      const text = parts.filter(part => part).join(' ');
+      const names = Object.keys(references || {})
+        .filter(attribute => references[attribute].name)
+        .map(
+          attribute =>
+            `${ElementFields.translate(ElementFields.ATTRIBUTE_LABELS[attribute])}: ${references[attribute].name}`
+        );
+      return [text, ...names].join(', ');
     },
 
     /**
@@ -366,8 +430,8 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
      * @param wizard {Map}
      * @param element {cv.ui.manager.model.XmlElement} selected widget
      * @param value {Map}
-     * @param settings {Map} functions to change the mappings of the config: add(node) returns true if the node has been
-     *   added, remove(node)
+     * @param settings {Map} functions to change the mappings and stylings of the config: add(node) returns true if the
+     *   node has been added, remove(node), replace(node, newNode)
      * @return {Boolean} false if this is not possible
      */
     write(wizard, element, value, settings) {
@@ -382,20 +446,44 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       if (!this.isComplete({ address: value.address, condition: conditionChanged ? condition : null })) {
         return false;
       }
-      let [address] = this.getAddresses(wizard, element);
+      const host = this.getHost(element);
+      const doc = host.getNode().ownerDocument;
+      let address = this.getAddress(wizard, element);
       if (!address) {
-        const host = this.getHost(element);
+        const slot = this.__getSlot(wizard, host);
         const attributes = {};
-        for (const { name, value: text } of this.__createAddress(wizard, host.getNode().ownerDocument).attributes) {
+        for (const { name, value: text } of this.__createAddress(wizard, doc).attributes) {
           attributes[name] = text;
         }
-        attributes.slot = this.__getSlot(wizard, host);
+        attributes.slot = slot;
+        for (const [name, text] of Object.entries(ElementFields.getAddressDefaults(host, slot))) {
+          attributes[name] = attributes[name] || text;
+        }
         address = ElementFields.createChild(host, 'cv-address', attributes, ElementFields.NO_ADDRESS);
         if (!address) {
           return false;
         }
       }
-      const attributes = Object.assign({}, value.options);
+      const attributes = {};
+      const widgetAttributes = {};
+      for (const { type, attribute, options } of this.getSteps(wizard, element)) {
+        for (const { attribute: name, onWidget } of type === 'options' ? options : []) {
+          if (value.options[name] !== undefined) {
+            (onWidget ? widgetAttributes : attributes)[name] = value.options[name];
+          }
+        }
+        const reference = attribute && value.references && value.references[attribute];
+        if (reference) {
+          widgetAttributes[attribute] = this.__getReferenceName('cv-' + type, reference, doc, settings);
+        }
+      }
+      for (const [name, text] of Object.entries(widgetAttributes)) {
+        // an empty one might be there on purpose
+        if (text === (host.getNode().getAttribute(name) || '')) {
+          delete widgetAttributes[name];
+        }
+      }
+      host.setAttributes(widgetAttributes);
       for (const name of ['transform', 'backend']) {
         if (value[name] !== undefined) {
           attributes[name] = value[name];
@@ -404,14 +492,53 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       const oldMapping = address.getAttribute('mapping');
       if (conditionChanged) {
         attributes.value = { equals: condition.value, inactive: this.INACTIVE_VALUE }[condition.type] || '';
-        attributes.mapping = this.__getMappingName(condition, address.getNode().ownerDocument, settings);
+        attributes.mapping = this.__getMappingName(condition, doc, settings);
       }
       address.setAttributes(attributes);
       if (!old || old.address !== value.address) {
         ElementFields.setContent(address, value.address);
       }
-      this.__removeUnusedMapping(address.getNode().ownerDocument, oldMapping, settings);
+      this.__removeUnusedMapping(doc, oldMapping, settings);
       return true;
+    },
+
+    /**
+     * @param doc {XMLDocument} config
+     * @param type {String} cv-mapping or cv-styling
+     * @param name {String}
+     * @param own {Map?} the reference that does not count, with the keys node and attribute
+     * @return {Number} how many others use this mapping or styling
+     */
+    getOtherUsers(doc, type, name, own) {
+      return cv.ui.manager.editor.visual.MetaFields.getReferences(doc, type, name).filter(
+        ({ node, attribute }) => !own || node !== own.node || attribute !== own.attribute
+      ).length;
+    },
+
+    /**
+     * Write the mapping or styling if it is new or has been changed
+     * @param type {String} cv-mapping or cv-styling
+     * @param reference {Map}
+     * @param doc {XMLDocument} config
+     * @param settings {Map} see {@link #write}
+     * @return {String} its name
+     */
+    __getReferenceName(type, { name, node, scope }, doc, settings) {
+      if (!node) {
+        return name;
+      }
+      const { MetaFields } = cv.ui.manager.editor.visual;
+      const newNode = doc.importNode(node, true);
+      const existing = MetaFields.getAll(doc, [type]).find(other => other.getAttribute('name') === name);
+      if (scope === 'all' && existing) {
+        settings.replace(existing, newNode);
+        return name;
+      }
+      newNode.setAttribute('name', MetaFields.getUniqueName(doc, type, name));
+      if (!settings.add(newNode)) {
+        throw new Error('could not add a ' + type);
+      }
+      return newNode.getAttribute('name');
     },
 
     /**
@@ -435,7 +562,9 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
 
     __getMappingName(condition, doc, settings) {
       if (condition.type !== 'not') {
-        return condition.type === 'mapping' ? condition.mapping : '';
+        return condition.type === 'mapping'
+          ? this.__getReferenceName('cv-mapping', Object.assign({ name: condition.mapping }, condition), doc, settings)
+          : '';
       }
       let node = this.__getMappings(doc).find(mapping => this.getExcludedValue(mapping) === condition.value);
       if (!node) {

@@ -37,6 +37,7 @@ describe('testing the wizard for the features of the visual editor', () => {
   let preview;
   let root;
   let schema;
+  let value;
   let visibility;
   let written;
   let done;
@@ -56,7 +57,7 @@ describe('testing the wizard for the features of the visual editor', () => {
     });
     const { Wizards } = cv.ui.manager.editor.visual;
     spyOn(Wizards, 'getUrl').and.returnValue('/source/resource/manager/visual-wizards.xml');
-    [visibility] = await Wizards.getWizards();
+    [value, visibility] = await Wizards.getWizards();
   });
 
   beforeEach(function () {
@@ -292,6 +293,253 @@ describe('testing the wizard for the features of the visual editor', () => {
     enterAddress('Light');
 
     expect(control('done').isEnabled()).toBeTrue();
+  });
+
+  describe('value of a widget', () => {
+    const VALUES = `<config>
+  <cv-meta>
+    <cv-mapping name="Light"><entry value="ON">On</entry><entry value="OFF">Off</entry></cv-mapping>
+    <cv-mapping name="Double"><formula>y = 2 * x;</formula></cv-mapping>
+    <cv-styling name="Hot"><entry range-min="0" range-max="20">blue</entry></cv-styling>
+  </cv-meta>
+  <main>
+    <cv-page id="start" name="Start">
+      <cv-info id="light" mapping="Light"><cv-address slot="address" transform="OH:switch" mode="read">Light</cv-address><cv-address slot="tileAddress" mode="read" target="show-exclude">Hidden</cv-address><span slot="label">Hall (left)</span></cv-info>
+      <cv-info id="other" mapping="Light"><cv-address slot="address" mode="read">Light</cv-address></cv-info>
+      <cv-info id="temp" styling="Hot"><cv-address slot="address" transform="OH:number" mode="read">Temp</cv-address></cv-info>
+      <cv-switch id="switch"><cv-address slot="address" transform="OH:switch">Light</cv-address></cv-switch>
+    </cv-page>
+  </main>
+</config>`;
+    const editor = () => control('content').getChildren().find(child => child instanceof cv.ui.manager.editor.visual.ReferenceEditor);
+    const list = () => editor().getChildControl('list');
+    const field = (index, key) => list().getRow(index).textFields[key];
+    const select = (widget, option) =>
+      widget.setValue(widget.getModel().toArray().find(entry => entry.getValue() === option));
+    const choose = option => select(editor().getChildControl('select'), option);
+    const openStep = (id, index, wizard = value) => {
+      dialog.openWizard(wizard, get(id));
+      dialog._showStep(index);
+    };
+    const references = () => dialog.getValue().references;
+    const NEW = '#new';
+    const samples = () =>
+      control('preview-states').getUserData('group').getItems().slice(1).map(item => item.getUserData('sample'));
+
+    beforeEach(() => {
+      root.dispose();
+      root = new cv.ui.manager.model.XmlElement(
+        qx.xml.Document.fromString(VALUES).documentElement,
+        schema.getElementNode('config')
+      );
+    });
+
+    it('should show the widget with its current value', () => {
+      openStep('light', 0);
+      const { node, states } = shown();
+
+      expect(node.getAttribute('mapping')).toBe('Light');
+      expect(states).toContain({ address: 'Light', state: 'ON', backend: null });
+      // it might be hidden right now
+      expect(node.querySelector('[target]')).toBeNull();
+      expect(node.ownerDocument.querySelector('cv-styling[name="Hot"]')).not.toBeNull();
+    });
+
+    it('should show the widget with other values', () => {
+      openStep('light', 1);
+
+      expect(samples()).toEqual(['ON', 'OFF']);
+      control('preview-states').getUserData('group').getItems()[2].execute();
+      dialog._update();
+      const { RESULT_ADDRESS } = cv.ui.manager.editor.visual.FeatureWizard;
+
+      expect(shown().states).toContain({ address: RESULT_ADDRESS, state: 'OFF', backend: null });
+      expect(shown().node.querySelector('cv-address').outerHTML).toBe(
+        `<cv-address slot="address" mode="read">${RESULT_ADDRESS}</cv-address>`
+      );
+      // any other value
+      const states = control('preview-states').getChildren();
+      const text = states[states.length - 1].getUserData('field');
+      text.setValue('7.5');
+      dialog._update();
+
+      expect(shown().states).toContain({ address: RESULT_ADDRESS, state: 7.5, backend: null });
+      text.setValue('');
+      dialog._update();
+
+      expect(shown().node.querySelector('cv-address').textContent).toBe('Light');
+      // it is only used for the preview
+      expect(dialog.getValue().address).toBe('Light');
+    });
+
+    it('should only change a shared mapping here, unless the user wants something else', () => {
+      openStep('light', 1);
+
+      expect(editor().getChildControl('scope').isVisible()).toBeFalse();
+      field(0, 'content').setValue('Bright');
+
+      expect(references().mapping.name).toBe('Light-2');
+      expect(references().mapping.scope).toBe('new');
+      expect(references().mapping.node.children[0].textContent).toBe('Bright');
+      expect(editor().getChildControl('scope').isVisible()).toBeTrue();
+      dialog._update();
+
+      expect(shown().node.getAttribute('mapping')).toBe('Light-2');
+      expect(shown().node.ownerDocument.querySelector('[name="Light-2"] > entry').textContent).toBe('Bright');
+      editor().getChildControl('scope').getUserData('group').setModelSelection(['all']);
+
+      expect(references().mapping.name).toBe('Light');
+      expect(references().mapping.scope).toBe('all');
+      // another step and back
+      dialog._showStep(2);
+      dialog._showStep(1);
+
+      expect(field(0, 'content').getValue()).toBe('Bright');
+      expect(editor().getChildControl('scope').isVisible()).toBeTrue();
+      field(0, 'content').setValue('On');
+
+      expect(references().mapping).toEqual({ name: 'Light' });
+      expect(root.getNode().querySelector('[name="Light"] > entry').textContent).toBe('On');
+    });
+
+    it('should not ask if nobody else uses it', () => {
+      openStep('temp', 2);
+      field(0, 'content').setValue('green');
+
+      expect(references().styling.scope).toBe('all');
+      expect(editor().getChildControl('scope').isVisible()).toBeFalse();
+      expect(editor().getChildControl('name').isVisible()).toBeFalse();
+    });
+
+    it('should not replace the text while the user is typing', () => {
+      openStep('light', 1);
+      field(0, 'content').setValue('Very ');
+
+      expect(field(0, 'content').getValue()).toBe('Very ');
+      expect(references().mapping.node.children[0].textContent).toBe('Very');
+    });
+
+    it('should create a new mapping', () => {
+      openStep('light', 1);
+      choose(NEW);
+
+      // brackets are not possible
+      expect(references().mapping.name).toBe('Hall left');
+      expect(list().getRow(1)).toBeDefined();
+      expect(list().getRow(0).iconButton).toBeUndefined();
+      const name = editor().getChildControl('name-field');
+      name.setValue('Light');
+
+      expect(control('done').isEnabled()).toBeFalse();
+      name.setValue('a(b)');
+
+      expect(name.isValid()).toBeFalse();
+      name.setValue('Mine');
+      dialog._update();
+
+      expect(control('done').isEnabled()).toBeTrue();
+      list().add('other');
+
+      expect(references().mapping.node.children.length).toBe(3);
+      control('done').execute();
+
+      expect(done[0].value.references.mapping.name).toBe('Mine');
+    });
+
+    it('should suggest icons if the widget shows them', () => {
+      openStep('switch', 1);
+      choose(NEW);
+
+      expect(field(1, 'content').getValue()).toBe('ri-lightbulb-fill');
+      const chooser = control('icon-chooser');
+      spyOn(chooser, 'open');
+      list().getRow(1).iconButton.execute();
+      chooser.fireDataEvent('select', { value: 'ri-sun-line' });
+
+      expect(references().mapping.node.children[1].textContent).toBe('ri-sun-line');
+      choose('');
+
+      expect(references().mapping).toEqual({ name: '' });
+      expect(editor().getChildControl('entries').isVisible()).toBeFalse();
+    });
+
+    it('should wait until a range is complete', () => {
+      openStep('temp', 2);
+      field(0, 'min').setValue('30');
+
+      expect(field(0, 'min').isValid()).toBeFalse();
+      expect(control('done').isEnabled()).toBeFalse();
+      field(0, 'max').setValue('40');
+
+      expect(field(0, 'min').isValid()).toBeTrue();
+      expect(control('done').isEnabled()).toBeTrue();
+      const [entry] = references().styling.node.children;
+
+      expect([entry.getAttribute('range-min'), entry.getAttribute('range-max')]).toEqual(['30', '40']);
+      dialog._update();
+
+      expect(samples()).toEqual(['30']);
+    });
+
+    it('should not offer to change a formula', () => {
+      openStep('temp', 1);
+      choose('Double');
+
+      expect(references().mapping).toEqual({ name: 'Double' });
+      expect(editor().getChildControl('hint').isVisible()).toBeTrue();
+      expect(editor().getChildControl('entries').isVisible()).toBeFalse();
+    });
+
+    it('should have examples for the format', () => {
+      openStep('temp', 3);
+      const [row] = control('content').getChildren();
+      const [, text, examples] = row.getChildren();
+      select(examples, '%.1f');
+
+      expect(text.getValue()).toBe('%.1f');
+      text.setValue('%.1f K');
+
+      expect(examples.getValue().getValue()).toBe('');
+      expect(dialog.getValue().options.format).toBe('%.1f K');
+      dialog._update();
+
+      expect(shown().node.getAttribute('format')).toBe('%.1f K');
+    });
+
+    it('should create the mapping of a condition', () => {
+      dialog.openWizard(visibility, get('temp'));
+      dialog.getValue().transform = 'OH:number';
+      enterAddress('Temp');
+      dialog._showStep(1);
+      radios().find(radio => radio.getModel() === 'mapping').setValue(true);
+
+      // nothing is selected yet
+      expect(control('done').isEnabled()).toBeFalse();
+      choose(NEW);
+
+      expect(control('done').isEnabled()).toBeTrue();
+      const { condition } = dialog.getValue();
+
+      expect(condition.type).toBe('mapping');
+      expect(condition.node.getAttribute('type')).toBe('boolean');
+      // the results have the names of the wizard
+      const { resultSelect } = list().getRow(0);
+
+      expect(resultSelect.widget.getValue().getLabel()).toBe(visibility.steps[1].values[0].name);
+      select(resultSelect.widget, 'false');
+
+      expect(dialog.getValue().condition.node.children[0].textContent).toBe('false');
+      list().add('value');
+
+      expect(dialog.getValue().condition.node.children[1].textContent).toBe('true');
+      dialog._update();
+
+      expect(preview.test.calls.mostRecent().args[0].getAttribute('mapping')).toBe(dialog.getValue().condition.mapping);
+      radios()[0].setValue(true);
+
+      expect(dialog.getValue().condition).toEqual({ type: 'active' });
+      expect(editor().isVisible()).toBeFalse();
+    });
   });
 
   describe('current values', () => {

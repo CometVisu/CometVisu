@@ -25,6 +25,7 @@
  */
 qx.Class.define('cv.ui.manager.editor.visual.EntryList', {
   extend: qx.ui.core.Widget,
+  include: cv.ui.manager.editor.visual.MInputs,
 
   /*
   ***********************************************
@@ -33,11 +34,16 @@ qx.Class.define('cv.ui.manager.editor.visual.EntryList', {
   */
   /**
    * @param isStyling {Boolean} true if the values have a style instead of a text or icon
+   * @param options {Map?} with these keys:
+   *  <li>liveUpdate: true to send the event commit while the user is typing</li>
+   *  <li>withoutIcons: true if only a text can be shown</li>
+   *  <li>results: possible results if any other text makes no sense, maps with the keys value and label</li>
    */
-  construct(isStyling) {
+  construct(isStyling, options = {}) {
     super();
     this._setLayout(new qx.ui.layout.VBox(4));
     this.__isStyling = isStyling;
+    this.__options = options;
     this.__rows = [];
     this.__menus = [];
     this._createChildControl('header');
@@ -88,6 +94,7 @@ qx.Class.define('cv.ui.manager.editor.visual.EntryList', {
   */
   members: {
     __isStyling: false,
+    __options: null,
     __rows: null,
     __signature: null,
     __updating: false,
@@ -115,15 +122,28 @@ qx.Class.define('cv.ui.manager.editor.visual.EntryList', {
         for (const [key, textField] of Object.entries(row.textFields)) {
           textField.set({ value: entry[key], valid: true, invalidMessage: '' });
         }
-        if (row.iconButton) {
-          const html = cv.ui.manager.editor.visual.IconChooser.getHtml(entry.content, 18);
-          row.iconButton.set({ label: html || null, show: html ? 'label' : 'icon' });
+        if (row.resultSelect) {
+          row.resultSelect.update(entry.content);
         }
+        this.updateIcon(index, entry.content);
       });
       this.__updating = false;
       if (this.__focusLast) {
         this.__focusLast = false;
         this.focusRow(this.__added);
+      }
+    },
+
+    /**
+     * Show the icon of an entry on its button
+     * @param index {Number}
+     * @param content {String}
+     */
+    updateIcon(index, content) {
+      const { iconButton } = this.__rows[index];
+      if (iconButton) {
+        const html = cv.ui.manager.editor.visual.IconChooser.getHtml(content, 18);
+        iconButton.set({ label: html || null, show: html ? 'label' : 'icon' });
       }
     },
 
@@ -140,7 +160,7 @@ qx.Class.define('cv.ui.manager.editor.visual.EntryList', {
 
     /**
      * @param index {Number}
-     * @return {Map|undefined} with the keys textFields, iconButton and styleButton
+     * @return {Map|undefined} with the keys textFields, iconButton, styleButton and resultSelect
      */
     getRow(index) {
       return this.__rows[index];
@@ -208,7 +228,7 @@ qx.Class.define('cv.ui.manager.editor.visual.EntryList', {
 
     _createTextField(index, key) {
       const textField = new qx.ui.form.TextField();
-      textField.setMinWidth(0);
+      textField.set({ minWidth: 0, liveUpdate: !!this.__options.liveUpdate });
       textField.addListener('changeValue', () => this._commit(index, key, textField));
       return textField;
     },
@@ -246,13 +266,19 @@ qx.Class.define('cv.ui.manager.editor.visual.EntryList', {
       }
       widget.add(condition);
 
-      if (simple) {
+      if (simple && this.__options.results) {
+        row.resultSelect = this._createSelect(this.__options.results, text =>
+          this.fireDataEvent('commit', { index, key: 'content', text, widget: row.resultSelect.widget })
+        );
+        row.resultSelect.widget.setMinWidth(0);
+        widget.add(row.resultSelect.widget, { flex: 1 });
+      } else if (simple) {
         row.textFields.content = this._createTextField(index, 'content');
         widget.add(row.textFields.content, { flex: 1 });
         if (this.__isStyling) {
           row.styleButton = this._createStyleButton(index);
           widget.add(row.styleButton);
-        } else {
+        } else if (!this.__options.withoutIcons) {
           row.iconButton = this._createSmallButton('image_search', this.tr('Choose an icon...'), () =>
             this.fireDataEvent('chooseIcon', { index, widget: row.iconButton })
           );
@@ -286,13 +312,6 @@ qx.Class.define('cv.ui.manager.editor.visual.EntryList', {
       return button;
     },
 
-    _createSmallButton(icon, toolTip, callback) {
-      const button = new qx.ui.form.Button(null, cv.theme.dark.Images.getIcon(icon, 18));
-      button.set({ padding: 4, minWidth: 0, toolTipText: toolTip });
-      button.addListener('execute', callback);
-      return button;
-    },
-
     // menus are not children of this widget
     _destroyMenus() {
       this.__menus.forEach(menu => menu.destroy());
@@ -307,7 +326,13 @@ qx.Class.define('cv.ui.manager.editor.visual.EntryList', {
           control = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
           const condition = new qx.ui.basic.Label(this.tr('Value'));
           condition.set({ width: cv.ui.manager.editor.visual.EntryList.CONDITION_WIDTH, font: 'small' });
-          const content = new qx.ui.basic.Label(this.__isStyling ? this.tr('Color') : this.tr('Text or icon'));
+          let text = this.__options.withoutIcons ? this.tr('Text') : this.tr('Text or icon');
+          if (this.__options.results) {
+            text = this.tr('Result');
+          } else if (this.__isStyling) {
+            text = this.tr('Color');
+          }
+          const content = new qx.ui.basic.Label(text);
           content.setFont('small');
           control.add(condition);
           control.add(content, { flex: 1 });
