@@ -46,6 +46,8 @@ Unreleased
 - **manager:** the tree and the visual editor keep comments that are in front of or behind the root element of a config, and do not
   add spaces behind comments in a text anymore.
 - **manager:** changes that are made while a file is being saved are not marked as saved anymore.
+- **manager:** configs of the tile structure are also validated if there is no `custom_visu_config.xsd` in the config folder. No
+  errors were shown before in that case.
 
 1.0.0
 =====

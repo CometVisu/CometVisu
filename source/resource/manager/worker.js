@@ -479,6 +479,10 @@ function loadSchema(schemaFile) {
     for (const match of matches) {
       file = '../' + match[1];
       includedContent = getFileContent(file);
+      if (includedContent === null && match[1] === 'config/custom_visu_config.xsd') {
+        // the user has none, without the default one the schema would be incomplete and no error would be found at all
+        includedContent = getFileContent('../custom_visu_config.xsd');
+      }
       // only copy what is inside of <xsd:schema>...</xsd:schema>
       const incMatch = includeRegex.exec(includedContent);
       let replacement = incMatch ? incMatch[1] : '';
