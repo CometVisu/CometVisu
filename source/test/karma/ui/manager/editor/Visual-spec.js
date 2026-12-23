@@ -343,6 +343,7 @@ describe('testing the visual editor', () => {
   });
 
   it('should edit child elements like all others', () => {
+    properties().setAdvanced(true);
     select('a');
     const { field } = properties().getInput('cv-address:address:0');
     properties().fireDataEvent('edit', field);
@@ -371,6 +372,7 @@ describe('testing the visual editor', () => {
   });
 
   it('should apply every change of the properties as one step', () => {
+    properties().setAdvanced(true);
     select('a');
     const before = editor.getCurrentContent();
     enter('span:primaryLabel', 'Light');
@@ -418,6 +420,7 @@ describe('testing the visual editor', () => {
   });
 
   it('should reject invalid values', () => {
+    properties().setAdvanced(true);
     select('a');
     enter('cv-address:address:0', '?!');
     const { textField } = properties().getInput('cv-address:address:0');
@@ -469,6 +472,7 @@ describe('testing the visual editor', () => {
   });
 
   it('should only offer the data types of the backend', () => {
+    properties().setAdvanced(true);
     const doc = editor._root.getNode().ownerDocument;
     doc.documentElement.insertAdjacentHTML(
       'afterbegin',
@@ -496,6 +500,7 @@ describe('testing the visual editor', () => {
   });
 
   it('should ask the backend an address belongs to for its addresses', async () => {
+    properties().setAdvanced(true);
     // the preview knows the backends of the edited config
     const clients = { '': { hasProvider: () => false }, oh: { hasProvider: () => false } };
     spyOn(editor.getChildControl('canvas'), 'getClient').and.callFake(name => Promise.resolve(clients[name]));
@@ -520,6 +525,7 @@ describe('testing the visual editor', () => {
   });
 
   it('should show the explanations of the fields', () => {
+    properties().setAdvanced(true);
     select('a');
     const form = properties().getChildControl('form');
     const parts = id => {
@@ -540,6 +546,7 @@ describe('testing the visual editor', () => {
     expect(isOpen('span:primaryLabel')).toBeFalse();
 
     // still open when the form is created again
+    properties().toggleAdvanced();
     properties().toggleAdvanced();
 
     expect(isOpen('cv-address:address:0')).toBeTrue();
@@ -564,6 +571,7 @@ describe('testing the visual editor', () => {
   });
 
   it('should add and remove addresses', () => {
+    properties().setAdvanced(true);
     select('a');
     properties().fireDataEvent('addAddress', 'tileAddress');
     const added = node('a').querySelector('[slot="tileAddress"]');
@@ -582,6 +590,7 @@ describe('testing the visual editor', () => {
   });
 
   it('should not change the options of a provider', () => {
+    properties().setAdvanced(true);
     select('a');
     const { child } = properties().getInput('cv-address:address:0').field;
     const attribute = child.getSchemaElement().getAllowedAttributes().transform;
@@ -2207,6 +2216,58 @@ describe('testing the visual editor', () => {
     expect(xml()).toBe(before);
   });
 
+  it('should show the errors of the preview without blocking the editor', () => {
+    const canvas = editor.getChildControl('canvas');
+    const bar = editor.getChildControl('error-bar');
+    const send = (topic, title, text, isActive = true) =>
+      canvas.fireDataEvent('message', { topic, title, text, isActive });
+
+    expect(bar.isVisible()).toBeFalse();
+    send('cv.error.1', 'Broken', 'TypeError: x\nat y');
+    // now with the mapped stack
+    send('cv.error.1', 'Broken', 'TypeError: x\nat z');
+    const message = () => '' + bar.getChildControl('message').getValue();
+
+    expect(bar.isVisible()).toBeTrue();
+    expect(message()).toBe('Broken: TypeError: x');
+    expect(bar.getChildControl('text').isVisible()).toBeFalse();
+    bar.getChildControl('details').execute();
+
+    expect(bar.getChildControl('text').isVisible()).toBeTrue();
+    expect(bar.getChildControl('text').getValue()).toBe('Broken\nTypeError: x\nat z');
+    send('cv.client.connection', 'Connection', '');
+
+    expect(message()).toContain('Connection');
+    expect(message()).toContain('2');
+    send('cv.client.connection', '', '', false);
+
+    expect(message()).toBe('Broken: TypeError: x');
+    bar.getChildControl('close').execute();
+
+    expect(bar.isVisible()).toBeFalse();
+    for (let i = 0; i < 30; i++) {
+      send('cv.error.' + i, 'Error ' + i, '');
+    }
+
+    expect(message()).toContain('20');
+    spyOn(editor, '_loadPreview').and.resolveTo();
+    bar.getChildControl('reload').execute();
+
+    expect(editor._loadPreview).toHaveBeenCalledTimes(1);
+  });
+
+  it('should still be usable when the preview has failed', () => {
+    const canvas = editor.getChildControl('canvas');
+    spyOn(canvas, 'unload');
+    canvas.fireEvent('failed');
+
+    expect(canvas.unload).toHaveBeenCalledTimes(1);
+    expect(editor.getChildControl('body').isVisible()).toBeTrue();
+    expect(editor.getChildControl('message').isVisible()).toBeFalse();
+    expect(editor.getChildControl('error-bar').isVisible()).toBeTrue();
+    expect(editor.getChildControl('pages').isEnabled()).toBeTrue();
+  });
+
   describe('features of a widget', () => {
     const properties = () => editor.getChildControl('properties');
     const features = () => properties().getChildControl('form').getChildren().filter(row => row.getUserData('feature'));
@@ -2240,6 +2301,38 @@ describe('testing the visual editor', () => {
       editor.undo();
 
       expect(editor.getCurrentContent()).toBe(before);
+    });
+
+    it('should replace the fields of the addresses for most users', () => {
+      const has = id => !!properties().getInput(id);
+      const titles = () =>
+        properties().getChildControl('form').getChildren().filter(row => row instanceof qx.ui.basic.Label).length;
+
+      expect(has('cv-address:address:0')).toBeFalse();
+      expect(has('span:primaryLabel')).toBeTrue();
+      const count = titles();
+      properties().setAdvanced(true);
+
+      expect(has('cv-address:address:0')).toBeTrue();
+      expect(titles()).toBe(count + 1);
+      properties().setAdvanced(false);
+      // there is no wizard for these addresses
+      const add = xml => {
+        const content = new DOMParser().parseFromString(xml, 'text/xml').documentElement;
+        editor.setSelected(editor.addTemplate({ element: content.nodeName, content, name: '' }));
+      };
+      add('<cv-shutter><cv-address slot="downAddress" mode="write">1/4/0</cv-address></cv-shutter>');
+
+      expect(has('cv-address:downAddress:0')).toBeTrue();
+      add('<cv-dimmer><cv-address slot="switchAddress">1/4/0</cv-address></cv-dimmer>');
+
+      expect(has('cv-address:switchAddress:0')).toBeFalse();
+      expect(has('cv-address:brightnessAddress:0')).toBeTrue();
+      add('<cv-info/>');
+
+      // the wizard is the only way to add it now
+      expect(has('cv-address:address:0')).toBeFalse();
+      expect(features().map(row => row.getUserData('feature'))).toEqual(['value']);
     });
 
     it('should be listed in the form', () => {

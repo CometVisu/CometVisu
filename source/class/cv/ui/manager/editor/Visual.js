@@ -325,6 +325,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const canvas = this.getChildControl('canvas');
       // the iframe is not loaded as long as it is excluded
       this.getChildControl('body').show();
+      this.getChildControl('error-bar').clear();
       canvas.load(this._getPreviewUrl());
     },
 
@@ -2418,13 +2419,30 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       this.getChildControl('body').exclude();
     },
 
-    _onCanvasReady() {
+    _enablePages() {
       this.getChildControl('message').exclude();
       this.getChildControl('open-with').exclude();
-      const pages = this.getChildControl('pages');
-      pages.setEnabled(true);
+      this.getChildControl('pages').setEnabled(true);
       this.getChildControl('page-menu-button').setEnabled(true);
       this.getChildControl('settings-button').setEnabled(true);
+    },
+
+    /**
+     * Everything except the preview can still be used, e.g. to undo the change that has caused the problem. The next
+     * change loads the preview again.
+     */
+    _onCanvasFailed() {
+      this.getChildControl('canvas').unload();
+      this._enablePages();
+      this.getChildControl('error-bar').addError(
+        'failed',
+        this.tr('The preview of this configuration could not be loaded.').toString()
+      );
+      this._updateActions();
+    },
+
+    _onCanvasReady() {
+      this._enablePages();
       const page = this._getCurrentPage();
       const canvas = this.getChildControl('canvas');
       const selected = this._isSetting(this.getSelected()) ? null : this.getSelected();
@@ -2641,9 +2659,16 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           });
           control.addListener('resizeElement', ev => this.resize(ev.getData().node, ev.getData().size));
           control.addListener('ready', this._onCanvasReady, this);
-          control.addListener('failed', () =>
-            this._showMessage(this.tr('The preview of this configuration could not be loaded.'))
-          );
+          control.addListener('failed', this._onCanvasFailed, this);
+          control.addListener('message', ev => {
+            const { topic, title, text, isActive } = ev.getData();
+            const bar = this.getChildControl('error-bar');
+            if (isActive) {
+              bar.addError(topic, title, text);
+            } else {
+              bar.removeError(topic);
+            }
+          });
           control.addListener('select', ev => {
             // clicks inside of the iframe do not close them
             qx.ui.menu.Manager.getInstance().hideAll();
@@ -2678,11 +2703,22 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control.add(this.getChildControl('canvas'), { flex: 1 });
           break;
 
+        case 'error-bar':
+          control = new cv.ui.manager.editor.visual.ErrorBar();
+          control.addListener('reload', this._reloadPreview, this);
+          break;
+
+        case 'preview-area':
+          control = new qx.ui.container.Composite(new qx.ui.layout.VBox());
+          control.add(this.getChildControl('error-bar'));
+          control.add(this.getChildControl('stage'), { flex: 1 });
+          break;
+
         case 'body':
           control = new cv.ui.manager.editor.visual.SplitPane();
           // the splitter must not cover the scrollbar of the preview
           control.setOffset(2);
-          control.add(this.getChildControl('stage'), 1);
+          control.add(this.getChildControl('preview-area'), 1);
           control.add(this.getChildControl('properties'), 0);
           control.addListener('resizeByUser', ev => {
             cv.ui.manager.model.Preferences.getInstance().setVisualEditorPropertiesWidth(ev.getData());

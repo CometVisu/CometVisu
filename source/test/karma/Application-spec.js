@@ -384,6 +384,16 @@ describe('cv.Application global error popup', function () {
     // rendered separately (smaller and less intense)
     expect(attributes.content).toContain('</pre><div class="cv-version-info">');
     expect(attributes.content).toContain(cv.Application.getVersionInfo());
+    expect(attributes.closable).toBeFalsy();
+  });
+
+  it('can be closed in the manager, a reload would discard unsaved changes', function () {
+    const showPopup = spyOn(cv.ui.PopupHandler, 'showPopup');
+    spyOn(qx.core.Init.getApplication(), 'isInManager').and.returnValue(true);
+
+    qx.event.GlobalError.handleError(new Error('unit test error'));
+
+    expect(showPopup.calls.mostRecent().args[1].closable).toBeTrue();
   });
 });
 

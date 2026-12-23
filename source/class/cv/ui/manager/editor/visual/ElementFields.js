@@ -25,7 +25,7 @@
  * <ul>
  *   <li>id {String} unique and still the same after other fields have been changed</li>
  *   <li>type {String} one of 'attribute', 'text', 'icon', 'address' or 'element'</li>
- *   <li>section {String} one of 'general', 'addresses' or 'advanced'</li>
+ *   <li>section {String} one of 'general', 'addresses' or 'advanced'. The form also moves addresses to 'advanced-addresses'</li>
  *   <li>label {String}</li>
  *   <li>help {String} explains the field, HTML, might be empty</li>
  *   <li>value {String|Map} what is currently configured, empty if there is nothing</li>

@@ -49,8 +49,10 @@ Vorschau
     ein Widget zeigt seine Einstellungen.
 
 Eigenschaften
-    Hier werden Titel, Icon und Adressen des ausgewählten Elements eingestellt. Seltener benötigte Einstellungen
-    stehen unter „Erweitert“, z.B. die Größe. Sind in der Config Backends definiert, wird bei jeder Adresse
+    Hier werden Titel, Icon und Funktionen des ausgewählten Elements eingestellt. Mit „Wert“ und den anderen Funktionen
+    öffnet sich ein Assistent, der auch die zugehörige Adresse abfragt. Adressen, für die es keinen Assistenten gibt, z.B. die
+    für die Helligkeit eines Dimmers, stehen direkt im Formular. Seltener benötigte Einstellungen
+    stehen unter „Erweitert“, z.B. die Größe und die einzelnen Felder aller übrigen Adressen. Sind in der Config Backends definiert, wird bei jeder Adresse
     ihr Backend ausgewählt. Die Liste der Datentypen enthält nur die des Backends, zu dem die Adresse gehört. Jede Änderung wird sofort in der Vorschau angezeigt. Über den Reiter „Quelltext“ wird
     stattdessen das XML des Elements bearbeitet, siehe :ref:`visual-editor-source`.
     Die Breite der Eigenschaften wird durch Ziehen der Trennlinie zur Vorschau geändert und bleibt im Browser gespeichert.
@@ -64,6 +66,10 @@ aus.
     :align: center
 
     Die eingeblendete Beschreibung einer Adresse.
+
+Tritt in der Vorschau ein Fehler auf, erscheint er in einer Leiste über der Vorschau. Die Bearbeitung kann
+fortgesetzt oder die letzte Änderung rückgängig gemacht werden. „Details anzeigen“ zeigt die vollständige Meldung und „Vorschau
+aktualisieren“ lädt nur die Vorschau neu, nicht gespeicherte Änderungen bleiben erhalten.
 
 Änderungen werden erst mit „Speichern“ (:kbd:`Strg+S`) in die Datei geschrieben. Bis dahin können sie mit
 :kbd:`Strg+Z` rückgängig gemacht und mit :kbd:`Strg+Y` wiederholt werden. Während der Eingabe in einem Textfeld bezieht
@@ -86,7 +92,7 @@ deren Ende. Alternativ wird die Vorlage mit der Maus an die gewünschte Stelle i
 neue Gruppe wird nicht in, sondern nach der ausgewählten Gruppe eingefügt. Um Gruppen zu verschachteln, wird sie mit der
 Maus in die andere Gruppe gezogen. Die Vorlagen
 enthalten bereits Titel, Icons und die benötigten Adressen. Nicht eingerichtete Adressen enthalten den Platzhalter
-``-`` und werden in den Eigenschaften eingetragen oder über die Lupe aus der Liste des Backends ausgewählt.
+``-`` und werden mit der Funktion „Wert“ oder in den Eigenschaften eingetragen oder über die Lupe aus der Liste des Backends ausgewählt.
 Adressen, ohne die ein Widget nicht funktioniert, sind als erforderlich gekennzeichnet und können nicht entfernt werden.
 
 Werden in der Konfiguration überwiegend openHAB-Items verwendet, bekommen neue Adressen die Datentypen von openHAB,

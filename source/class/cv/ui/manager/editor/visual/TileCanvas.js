@@ -74,6 +74,12 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     /** The user wants to open the context menu, data is the position in the window of the manager (left and top) */
     menu: 'qx.event.type.Data',
 
+    /**
+     * The visu wants to show an error, data is a map with the keys topic, title, text and isActive. The last one is false if
+     * the problem does not exist anymore.
+     */
+    message: 'qx.event.type.Data',
+
     /** A widget wants to show another page, data is the ID of the page */
     pageRequest: 'qx.event.type.Data'
   },
@@ -242,6 +248,18 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       .indicator.inside { background: rgba(55, 200, 113, 0.25); border: 2px solid #37c871; border-radius: 6px; }
     `,
 
+    // the notifications of a user might contain this word too, their topic starts with "cv.state"
+    ERROR_TOPICS: /^cv\.(?!state\.).*\berror\b/,
+
+    /**
+     * @param html {String|undefined} message of the visu
+     * @return {String}
+     */
+    getPlainText(html) {
+      const content = ('' + (html || '')).replace(/<br\s*\/?>|<div\b/gi, '\n$&');
+      return new DOMParser().parseFromString(content, 'text/html').body.textContent.trim();
+    },
+
     /**
      * @param holes {DOMRect[]} might overlap each other
      * @return {String} SVG path of a large area with holes, for the fill rule evenodd
@@ -291,12 +309,18 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     __readyTimer: null,
     __paintRequested: false,
     __resizeObserver: null,
+    // waits for popups with a message
+    __bodyObserver: null,
+    // shows the messages of the visu
+    __popupHandler: null,
+    // elements that cannot be operated, although the visu can be used
+    _inert: null,
     // waits for the entries of a list
     __entriesObserver: null,
     // the popup with the button to edit it
     __observedPopup: null,
     __styleObserver: null,
-    // the widget that can be operated, map with the keys element, observer, inert and tested
+    // the widget that can be operated, map with the keys element, observer and tested
     _operation: null,
     __operationTimer: null,
     _pressed: false,
@@ -321,7 +345,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     _disconnectObservers() {
-      for (const observer of [this.__resizeObserver, this.__styleObserver, this.__entriesObserver]) {
+      for (const observer of [this.__resizeObserver, this.__styleObserver, this.__entriesObserver, this.__bodyObserver]) {
         if (observer) {
           observer.disconnect();
         }
@@ -330,12 +354,14 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this.__observedPopup = null;
       this.__styleObserver = null;
       this.__entriesObserver = null;
+      this.__bodyObserver = null;
     },
 
     unload() {
       clearInterval(this.__readyTimer);
       this.__url = null;
       this.__loading = false;
+      this.__popupHandler = null;
       // not needed anymore, but it also stops everything that is still running
       this._selected = null;
       this._cancelDrag();
@@ -666,7 +692,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       }
       // the visu continues to load its parts and the config after the load event
       const start = Date.now();
+      this.__popupHandler = null;
+      this._interceptMessages(this.getWindow());
       this.__readyTimer = setInterval(() => {
+        this._interceptMessages(this.getWindow());
         if (this._isRendered()) {
           clearInterval(this.__readyTimer);
           this.__loading = false;
@@ -708,6 +737,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       clearTimeout(this.__operationTimer);
       this._operation = null;
       this._sent = null;
+      this._inert = [];
 
       const layer = doc.createElement('div');
       layer.id = 'visual-editor-layer';
@@ -773,6 +803,9 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       // the visu changes the size of the tiles after the window has been resized, that does not affect the pages
       this.__styleObserver = new doc.defaultView.MutationObserver(repaint);
       this.__styleObserver.observe(doc.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+
+      this.__bodyObserver = new doc.defaultView.MutationObserver(repaint);
+      this.__bodyObserver.observe(doc.body, { childList: true });
 
       const documentStyle = doc.createElement('style');
       const dynamicText = this.tr('Dynamic content: nothing is shown for the current value');
@@ -1730,7 +1763,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       observer.observe(element, { subtree: true, attributes: true, attributeFilter: ['class', 'open', 'style'] });
       // modal popups are moved to the body
       observer.observe(this.getDocument().body, { childList: true });
-      this._operation = { element, observer, inert: [], tested: false };
+      this._operation = { element, observer, tested: false };
       this._hovered = null;
       this._schedulePaint();
     },
@@ -1750,9 +1783,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this._closePopups();
       this._operation = null;
       this._sent = null;
-      operation.inert.forEach(elem => (elem.inert = false));
-      this.getDocument().body.inert = true;
-      this._boxes.catcher.style.clipPath = '';
+      this._resetOperable();
       if (operation.tested) {
         this._restoreValues(operation.element);
       }
@@ -1825,10 +1856,63 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       };
       const { body } = this.getDocument();
       visit(body);
-      this._operation.inert.filter(elem => !inert.includes(elem)).forEach(elem => (elem.inert = false));
+      this._inert.filter(elem => !inert.includes(elem)).forEach(elem => (elem.inert = false));
       inert.forEach(elem => (elem.inert = true));
-      this._operation.inert = inert;
+      this._inert = inert;
       body.inert = false;
+    },
+
+    _resetOperable() {
+      this._inert.forEach(elem => (elem.inert = false));
+      this._inert = [];
+      this.getDocument().body.inert = true;
+      this._boxes.catcher.style.clipPath = '';
+    },
+
+    /**
+     * @return {HTMLElement[]} messages of the visu and questions, they can always be operated
+     */
+    _getDialogs() {
+      return Array.from(this.getDocument().querySelectorAll('body > .popup_background'));
+    },
+
+    /**
+     * The popups of the visu for its errors cannot be closed, and they cover everything. The editor shows them somewhere else.
+     * @param win {Window|null}
+     */
+    _interceptMessages(win) {
+      const handler = win && win.cv && win.cv.ui && win.cv.ui.PopupHandler;
+      if (!handler || handler === this.__popupHandler) {
+        return;
+      }
+      this.__popupHandler = handler;
+      const { TileCanvas } = cv.ui.manager.editor.visual;
+      const send = (topic, title, html, isActive) => {
+        // the visu might already have been replaced
+        if (!this.isDisposed() && handler === this.__popupHandler) {
+          this.fireDataEvent('message', { topic, title: '' + (title || ''), text: TileCanvas.getPlainText(html), isActive });
+        }
+      };
+      const handleMessage = handler.handleMessage;
+      handler.handleMessage = (message, config) => {
+        // some of them are sent directly to the popup, without the settings of their topic
+        if (config.type === 'error' || TileCanvas.ERROR_TOPICS.test(message.topic)) {
+          const isActive = win.cv.core.notifications.Router.evaluateCondition(message);
+          send(message.topic || 'error', message.title, message.message, isActive);
+        } else {
+          handleMessage.call(handler, message, config);
+        }
+      };
+      // the visu starts earlier than the editor can listen to it
+      for (const type of ['error', 'unknown']) {
+        const popup = handler.popups[type];
+        const element = popup && popup.getCurrentDomElement();
+        if (element) {
+          const getContent = selector => (element.querySelector(selector) || { innerHTML: '' }).innerHTML;
+          send(type, TileCanvas.getPlainText(getContent('.head')), getContent('.main .message'), true);
+          popup.close();
+        }
+      }
     },
 
     /**
@@ -2037,21 +2121,24 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       }
       const selected = this._findRendered(this._selected);
       const popups = this._operation ? this._getPopups() : [];
+      const dialogs = this._getDialogs();
+      const isCovered = popups.length > 0 || dialogs.length > 0;
       this._boxes.selection.classList.toggle('live', !!this._operation && this.getOperationMode() === 'live');
-      this._paintBox('selection', popups.length > 0 ? null : selected);
+      this._paintBox('selection', isCovered ? null : selected);
       this._paintBox('hover', this._hovered === selected ? null : this._hovered);
       this._paintIndicator();
-      this._paintHandle(popups.length > 0 ? null : selected);
+      this._paintHandle(isCovered ? null : selected);
       this._paintHint();
-      this._paintOperation(popups);
-      this._paintButtons(popups.length > 0 ? null : selected);
+      this._paintOperation(popups, dialogs);
+      this._paintButtons(isCovered ? null : selected);
     },
 
     /**
-     * Only the operated widget and its popups get the events of the user
+     * Only the operated widget and its popups get the events of the user, and what the visu asks or tells the user
      * @param popups {HTMLElement[]}
+     * @param dialogs {HTMLElement[]}
      */
-    _paintOperation(popups) {
+    _paintOperation(popups, dialogs) {
       const { catcher, sent } = this._boxes;
       const operation = this._operation;
       const editPopup = this._boxes['edit-popup'];
@@ -2074,21 +2161,23 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       } else {
         editPopup.style.display = 'none';
       }
-      if (!operation) {
-        catcher.style.clipPath = '';
+      const operable = [...(operation ? [operation.element] : []), ...popups, ...dialogs];
+      if (operable.length === 0) {
+        this._resetOperable();
         sent.style.display = 'none';
         return;
       }
-      const { element } = operation;
       // the list of a cv-select is larger than the widget
-      const lists = [element, ...popups].flatMap(elem => Array.from(elem.querySelectorAll('.popup.open')));
-      const holes = [element, ...popups, ...lists].map(elem => elem.getBoundingClientRect());
+      const lists = operable.flatMap(elem => Array.from(elem.querySelectorAll('.popup.open')));
+      const holes = [...operable, ...lists].map(elem => elem.getBoundingClientRect());
       const path = cv.ui.manager.editor.visual.TileCanvas.getClipPath(holes);
       catcher.style.clipPath = `path(evenodd, "${path}")`;
-      this._setOperable([element, ...popups]);
-
-      const rect = element.getBoundingClientRect();
-      this._paintSent(rect, popups.length > 0);
+      this._setOperable(operable);
+      if (operation) {
+        this._paintSent(operation.element.getBoundingClientRect(), popups.length > 0);
+      } else {
+        sent.style.display = 'none';
+      }
     },
 
     _paintSent(rect, hasPopup) {

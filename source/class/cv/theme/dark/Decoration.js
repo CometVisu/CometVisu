@@ -54,6 +54,14 @@ qx.Theme.define('cv.theme.dark.Decoration', {
       }
     },
 
+    'cv-visual-error': {
+      include: 'cv-visual-field',
+      style: {
+        width: [0, 0, 0, 3],
+        color: 'error'
+      }
+    },
+
     'cv-visual-tab-checked': {
       include: 'tabview-page-button-top',
       style: {

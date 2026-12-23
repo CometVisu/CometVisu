@@ -89,6 +89,83 @@ describe('testing the canvas of the visual editor', () => {
     other.dispose();
   });
 
+  describe('messages of the visu', () => {
+    let handler;
+    let received;
+    let isActive;
+    let popup;
+
+    beforeEach(() => {
+      isActive = true;
+      received = [];
+      popup = { getCurrentDomElement: () => null, close: jasmine.createSpy('close') };
+      handler = { popups: { unknown: popup }, handleMessage: jasmine.createSpy('handleMessage') };
+      Object.assign(frame.contentWindow.cv, {
+        ui: { PopupHandler: handler },
+        core: { notifications: { Router: { evaluateCondition: () => isActive } } }
+      });
+      canvas.addListener('message', ev => received.push(ev.getData()));
+    });
+
+    it('should send the errors to the editor', () => {
+      const original = handler.handleMessage;
+      canvas._interceptMessages(frame.contentWindow);
+      canvas._interceptMessages(frame.contentWindow);
+      const error = { topic: 'cv.error.1', title: 'Title', message: '<pre>a &lt; b<br>c</pre><div>Version</div>' };
+      handler.handleMessage(error, {});
+      isActive = false;
+      handler.handleMessage({ topic: 'cv.client.connection' }, { type: 'error' });
+
+      expect(received).toEqual([
+        { topic: 'cv.error.1', title: 'Title', text: 'a < b\nc\nVersion', isActive: true },
+        { topic: 'cv.client.connection', title: '', text: '', isActive: false }
+      ]);
+      expect(original).not.toHaveBeenCalled();
+      // not from the visu itself
+      const notification = { topic: 'cv.state.error', title: 'Door' };
+      handler.handleMessage(notification, {});
+
+      expect(original).toHaveBeenCalledOnceWith(notification, {});
+      canvas.unload();
+      handler.handleMessage(error, {});
+
+      expect(received.length).toBe(2);
+    });
+
+    it('should also send what has already been shown', () => {
+      const element = document.createElement('div');
+      element.innerHTML = '<div class="head">Early</div><div class="main"><div class="message">Text</div></div>';
+      popup.getCurrentDomElement = () => element;
+      canvas._interceptMessages(frame.contentWindow);
+
+      expect(received).toEqual([{ topic: 'unknown', title: 'Early', text: 'Text', isActive: true }]);
+      expect(popup.close).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not block any other popup', async () => {
+      const doc = frame.contentDocument;
+      canvas._paint();
+
+      expect(canvas._boxes.catcher.style.clipPath).toBe('');
+      const dialog = doc.createElement('div');
+      dialog.className = 'popup popup_background';
+      dialog.style.cssText = 'position: fixed; left: 50px; top: 60px; width: 100px; height: 80px';
+      doc.body.appendChild(dialog);
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      expect(canvas._boxes.catcher.style.clipPath).toMatch(/M ?50 60/);
+      expect(doc.body.inert).toBeFalse();
+      expect(dialog.inert).toBeFalse();
+      expect(doc.querySelector('main').inert).toBeTrue();
+      dialog.remove();
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      expect(canvas._boxes.catcher.style.clipPath).toBe('');
+      expect(doc.body.inert).toBeTrue();
+      expect(doc.querySelector('main').inert).toBeFalse();
+    });
+  });
+
   it('should have a handle for every element that can be moved', () => {
     const moved = [];
     const { move } = canvas._boxes;

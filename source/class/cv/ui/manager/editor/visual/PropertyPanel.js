@@ -396,6 +396,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const hint = element && getHint ? getHint(element) : null;
       // it is not necessary to create everything again if only the values have changed, that would also take the focus
       const features = element ? this._getFeatures(element) : [];
+      const hasWizards = this._moveAddresses(element, fields);
       const signature = JSON.stringify([
         element && element.toHashCode(),
         element && element.isEditable(),
@@ -406,6 +407,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         children,
         hint,
         features.map(({ wizard, text }) => [wizard.id, wizard.name, text]),
+        hasWizards,
         settings && settings.map(({ id, title, usage }) => [id, title, usage])
       ]);
       this.__updating = true;
@@ -416,7 +418,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           title = cv.ui.manager.editor.visual.ElementNames.getTypeName(element.getName());
         }
         this.getChildControl('title').setValue(title);
-        this._rebuild(element, fields, addable, settings, children, hint, features);
+        this._rebuild(element, fields, addable, settings, children, hint, features, hasWizards);
       }
       for (const field of fields) {
         const input = this.__inputs.get(field.id);
@@ -707,7 +709,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     ***********************************************
     */
 
-    _rebuild(element, fields, addable, settings, children = [], hint = null, features = []) {
+    _rebuild(element, fields, addable, settings, children = [], hint = null, features = [], hasWizards = false) {
       const form = this.getChildControl('form');
       this.__inputs.clear();
       this._destroyPopups();
@@ -739,18 +741,23 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       };
       fields.filter(field => field.section === 'general').forEach(add);
       // widgets work without additional elements
-      const isWidget = addable.some(slot => slot) || addresses.some(({ slot }) => slot);
+      const advancedAddresses = fields.filter(field => field.section === 'advanced-addresses');
+      const isWidget = addable.some(slot => slot) || [...addresses, ...advancedAddresses].some(({ slot }) => slot);
       if (children.length > 0 && !isWidget) {
         form.add(this._createAddChildButton(children));
       }
 
-      if (addresses.length > 0 || addable.length > 0) {
-        form.add(this._createTitle(this.tr('Addresses')));
-        addresses.forEach(add);
-        if (addable.length > 0) {
-          form.add(this._createAddButton(addable, addresses.length > 0));
+      const addAddresses = (list, canAdd) => {
+        if (list.length > 0 || canAdd) {
+          form.add(this._createTitle(this.tr('Addresses')));
+          list.forEach(add);
+          if (canAdd) {
+            form.add(this._createAddButton(addable, addresses.length + advancedAddresses.length > 0));
+          }
         }
-      }
+      };
+      const canAddAdvanced = hasWizards && addable.length > 0;
+      addAddresses(addresses, !hasWizards && addable.length > 0);
 
       if (features.length > 0) {
         form.add(this._createTitle(this.tr('Features')));
@@ -766,7 +773,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       }
 
       const advanced = fields.filter(field => field.section === 'advanced');
-      if (advanced.length > 0 || (isWidget && children.length > 0)) {
+      if (advanced.length > 0 || advancedAddresses.length > 0 || canAddAdvanced || (isWidget && children.length > 0)) {
         const button = new qx.ui.form.Button(
           this.tr('Advanced'),
           cv.theme.dark.Images.getIcon(this.isAdvanced() ? 'drop-up' : 'drop-down', 18)
@@ -775,12 +782,35 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         button.addListener('execute', () => this.toggleAdvanced());
         form.add(button);
         if (this.isAdvanced()) {
+          addAddresses(advancedAddresses, canAddAdvanced);
           advanced.forEach(add);
           if (isWidget && children.length > 0) {
             form.add(this._createAddChildButton(children));
           }
         }
       }
+    },
+
+    /**
+     * Most users do not need the fields of the addresses that are configured in a wizard
+     * @param element {cv.ui.manager.model.XmlElement|null}
+     * @param fields {Map[]} their section is changed
+     * @return {Boolean} true if the element has wizards for its addresses
+     */
+    _moveAddresses(element, fields) {
+      if (!element || this.isSettings()) {
+        return false;
+      }
+      const { ElementFields, Features } = cv.ui.manager.editor.visual;
+      const { nodes, slots, isUsed } = Features.getConfigurable(this.getWizards() || [], element);
+      for (const field of isUsed ? fields.filter(({ section }) => section === 'addresses') : []) {
+        const { child, slot } = field;
+        const isCovered = child ? nodes.includes(child.getNode()) : slots.includes(slot);
+        if (isCovered || ElementFields.ADVANCED_SLOTS.includes(slot)) {
+          field.section = 'advanced-addresses';
+        }
+      }
+      return isUsed;
     },
 
     /**
@@ -796,7 +826,13 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
             .filter(wizard => Features.isAvailable(wizard, element))
             .map(wizard => {
               const value = Features.read(wizard, element);
-              return { wizard, removable: Features.isRemovable(wizard, element), text: value ? Features.describe(value, wizard) : null };
+              // the widget makes no sense without a required one, so it must not only be in the menu
+              const missing = wizard.required ? '' + this.tr('Not configured yet') : null;
+              return {
+                wizard,
+                removable: Features.isRemovable(wizard, element),
+                text: value ? Features.describe(value, wizard) : missing
+              };
             });
     },
 

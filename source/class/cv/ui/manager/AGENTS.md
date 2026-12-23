@@ -37,6 +37,10 @@ Outside of this folder:
   translations.
 - Everything that belongs to an address (backend, data type, mode) stays together with it. The backend is not an
   advanced setting. The data types are limited to those of the selected backend.
+- The fields of the addresses that a wizard configures are below "Advanced" (`PropertyPanel._moveAddresses`). Addresses
+  without a wizard, e.g. of `cv-shutter`, stay in the main part, otherwise beginners could not find them.
+- An error in the preview must never force the user to reload the page. `ErrorBar` shows it above the preview, and the editor
+  can still be used when the preview could not be loaded at all.
 - An explanation is shown directly below its question mark. Fields are framed, addresses are marked additionally.
 - `cv-small-status` has no selectable size.
 - New configs are created with a choice between Tile (default, opened in the visual editor) and Pure. The
@@ -92,7 +96,14 @@ The config document (`XmlElement` around DOM nodes) is the only source of truth,
 | `AddressWatcher` | Current value of an address, also if the config does not use it yet |
 | `MInputs` | Inputs that the form and the wizards share |
 | `Definitions` | Loads the XML files of the templates and wizards |
+| `ErrorBar` | Errors of the preview |
 | `AddressChooser`, `IconChooser`, `MediaFiles` | Choosing addresses, icons and files |
+
+### Errors of the preview
+
+The layer of `TileCanvas` covers the whole visu, so its popups would not get any clicks. `_interceptMessages` replaces
+`PopupHandler.handleMessage` of the preview and sends errors with the event `message` to the `ErrorBar`. All other popups
+(`body > .popup_background`, e.g. a question) get a hole in the layer. The popup for errors of the manager itself can be closed.
 
 ### Updating the preview
 

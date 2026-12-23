@@ -3478,6 +3478,14 @@ msgstr "wird durch ein Mapping bewertet"
 msgid "Options"
 msgstr "Optionen"
 
+#: cv/ui/manager/editor/visual/ErrorBar.js
+msgid "Hide details"
+msgstr "Details ausblenden"
+
+#: cv/ui/manager/editor/visual/ErrorBar.js
+msgid "(%1 errors)"
+msgstr "(%1 Fehler)"
+
 #: cv/ui/manager/editor/visual/Features.js
 msgid "No title"
 msgstr "Kein Titel"

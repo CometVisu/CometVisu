@@ -1079,7 +1079,8 @@ qx.Class.define('cv.Application', {
         message: this.__formatErrorPopupMessage(exString || ex.stack),
         severity: 'urgent',
         unique: true,
-        deletable: false,
+        // a reload would discard everything that has not been saved yet
+        deletable: this.isInManager(),
         actions: {
           optionGroup: {
             title: qx.locale.Manager.tr('Enable on reload:'),
