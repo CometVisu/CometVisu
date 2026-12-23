@@ -96,6 +96,10 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
     // marks the element that is edited if it is only a part of what is shown
     EDITED_ATTRIBUTE: 'data-cv-edited',
 
+    // space between a part of a tile and its frame
+    FRAME_PADDING: 5,
+    FRAME_RADIUS: '8px',
+
     // would cover the widget
     REMOVED_SETTINGS: 'cv-backend, cv-state-notification, cv-screensaver, cv-burn-in',
 
@@ -104,8 +108,7 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
       body > header, body > footer, body > nav, body > .popup_background, .cv-notification { display: none !important; }
       cv-popup[open] { min-height: 80px; }
       #cv-visual-test { display: none !important; }
-      [data-cv-edited] { outline: 2px solid #4ea1ff !important; outline-offset: -2px; }
-      :is(cv-button, cv-value, cv-slider, cv-spinner, cv-select)[data-cv-edited] { outline-offset: 2px; }
+      .cv-edited-frame { position: fixed; z-index: 1; box-sizing: border-box; border: 2px solid #4ea1ff; pointer-events: none; }
       cv-value[data-cv-edited] { min-width: 16px; min-height: 16px; }
       cv-value[data-cv-edited] label.value:empty::before { content: '–'; }
     `,
@@ -122,6 +125,44 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
         }
       }
       return root;
+    },
+
+    /**
+     * The box of an element does not contain everything the user sees, e.g. the label of a button is below of it and the
+     * progress is around it.
+     * @param element {HTMLElement} rendered element
+     * @return {Map|null} area of the frame with the keys left, top, right, bottom and radius, null if nothing is visible
+     */
+    getFrame(element) {
+      const win = element.ownerDocument.defaultView;
+      if (element.querySelector('cv-tile')) {
+        // everything is clipped by the tile
+        const { left, top, right, bottom } = element.getBoundingClientRect();
+        const radius = win.getComputedStyle(element).borderRadius;
+        return right > left && bottom > top ? { left, top, right, bottom, radius } : null;
+      }
+      const rects = [];
+      const collect = current => {
+        const rect = current.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          rects.push(rect);
+        }
+        if (current === element || win.getComputedStyle(current).overflow === 'visible') {
+          Array.from(current.children).forEach(collect);
+        }
+      };
+      collect(element);
+      if (rects.length === 0) {
+        return null;
+      }
+      const { FRAME_PADDING, FRAME_RADIUS } = this;
+      return {
+        left: Math.min(...rects.map(({ left }) => left)) - FRAME_PADDING,
+        top: Math.min(...rects.map(({ top }) => top)) - FRAME_PADDING,
+        right: Math.max(...rects.map(({ right }) => right)) + FRAME_PADDING,
+        bottom: Math.max(...rects.map(({ bottom }) => bottom)) + FRAME_PADDING,
+        radius: FRAME_RADIUS
+      };
     },
 
     /**
@@ -209,6 +250,7 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
     __ready: false,
     __readyTimer: null,
     __resizeObserver: null,
+    __frameRequest: null,
     // what has to be shown as soon as the visu is ready
     __widget: null,
     __test: null,
@@ -234,6 +276,7 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
         this.__resizeObserver.disconnect();
         this.__resizeObserver = null;
       }
+      this._stopFrames();
       this.__ready = false;
       this.__url = null;
       this.setSource('about:blank');
@@ -315,6 +358,7 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
         this._prepareDocument();
         this.__ready = true;
         this._renderWidget();
+        this._followEdited();
         this._runTest();
         this.fireEvent('ready');
       }, 30);
@@ -401,6 +445,43 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
       this._updateVisible();
     },
 
+    // The size changes with every value, icon and font
+    _followEdited() {
+      this._updateFrames();
+      this.__frameRequest = window.requestAnimationFrame(() => this._followEdited());
+    },
+
+    _stopFrames() {
+      window.cancelAnimationFrame(this.__frameRequest);
+      this.__frameRequest = null;
+    },
+
+    /**
+     * Draw a frame around the edited element, there are several ones if it is the template of a list
+     */
+    _updateFrames() {
+      const { WidgetPreview } = cv.ui.manager.editor.visual;
+      const doc = this.getDocument();
+      const areas = Array.from(doc.querySelectorAll(`[${WidgetPreview.EDITED_ATTRIBUTE}]`))
+        .map(element => WidgetPreview.getFrame(element))
+        .filter(area => area);
+      const frames = Array.from(doc.querySelectorAll('body > .cv-edited-frame'));
+      frames.slice(areas.length).forEach(frame => frame.remove());
+      areas.forEach(({ left, top, right, bottom, radius }, index) => {
+        let frame = frames[index];
+        if (!frame) {
+          frame = doc.createElement('div');
+          frame.className = 'cv-edited-frame';
+          doc.body.appendChild(frame);
+        }
+        const style = `left:${left}px;top:${top}px;width:${right - left}px;height:${bottom - top}px;border-radius:${radius}`;
+        if (frame.dataset.area !== style) {
+          frame.dataset.area = style;
+          frame.style.cssText = style;
+        }
+      });
+    },
+
     _togglePopup(popup, method) {
       const instance = popup && typeof popup.getInstance === 'function' ? popup.getInstance() : null;
       if (instance) {
@@ -473,6 +554,7 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
   */
   destruct() {
     clearInterval(this.__readyTimer);
+    this._stopFrames();
     if (this.__resizeObserver) {
       this.__resizeObserver.disconnect();
       this.__resizeObserver = null;
