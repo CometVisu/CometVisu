@@ -167,6 +167,22 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
       }
     },
 
+    /**
+     * @return {String|null} ID of the page that is currently shown
+     */
+    getCurrentPageId() {
+      const page = document.querySelector('cv-page.active');
+      return page ? page.id || null : null;
+    },
+
+    /**
+     * @param pageId {String}
+     * @return {Boolean} true if there is a page with this ID
+     */
+    hasPage(pageId) {
+      return Array.from(document.querySelectorAll('cv-page')).some(page => page.id === pageId);
+    },
+
     scrollToPage(pageId, skipHistory) {
       if (!pageId) {
         return;
@@ -352,6 +368,7 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
      */
     async preParse(xml) {
       this.__detachThemeChangeListener();
+      cv.Config.configSettings.theme = xml.documentElement.getAttribute('theme') || null;
       if (xml.documentElement.hasAttribute('theme')) {
         let theme = xml.documentElement.getAttribute('theme');
         const data = {};
@@ -577,6 +594,29 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
     },
 
     /**
+     * Checks if the mapping defines an entry for exactly this value
+     * @param mappingName {String}
+     * @param value {String}
+     * @return {Boolean}
+     */
+    hasMappingEntry(mappingName, value) {
+      const match = cv.ui.structure.tile.Controller.MAPPING_PARAM_REGEX.exec(mappingName);
+      const mapping = this.__mappings && this.__mappings[match ? match[1] : mappingName];
+      return !!mapping && mapping.hasEntry(value);
+    },
+
+    /**
+     * Checks if the styling defines an entry for exactly this value
+     * @param stylingName {String}
+     * @param value {String}
+     * @return {Boolean}
+     */
+    hasStylingEntry(stylingName, value) {
+      const styling = this.__stylings && this.__stylings[stylingName];
+      return !!styling && styling.hasEntry(value);
+    },
+
+    /**
      * @param name {String} styling name
      * @param styling {cv.ui.structure.tile.elements.Styling}
      */
@@ -734,13 +774,13 @@ class QxConnector extends HTMLElement {
   }
 
   connectedCallback() {
-    if (this._instance && this.templateElement === false) {
+    if (this._instance && this.templateElement === false && !QxConnector.moving) {
       this._instance.setConnected(true);
     }
   }
 
   disconnectedCallback() {
-    if (this._instance && this.templateElement === false) {
+    if (this._instance && this.templateElement === false && !QxConnector.moving) {
       this._instance.setConnected(false);
     }
   }
@@ -752,6 +792,9 @@ class QxConnector extends HTMLElement {
     }
   }
 }
+
+// true while connected elements are moved inside the document (they keep their state then)
+QxConnector.moving = false;
 
 window.QxConnector = QxConnector;
 

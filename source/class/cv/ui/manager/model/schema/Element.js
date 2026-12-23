@@ -189,6 +189,8 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
   ***********************************************
   */
   members: {
+    // cache for getSlotRules
+    __slotRules: null,
     __allowedContentLoaded: false,
     __allowedContent: null,
     __allowedAttributes: null,
@@ -212,22 +214,23 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
       if (node.hasAttribute('default')) {
         this.setDefaultValue(node.getAttribute('default'));
       }
-      this.setMixed(this._type.hasAttribute('mixed') && this._type.getAttribute('mixed') === 'true');
+      const extendedElement = this.getExtendedElement();
+      this.setMixed(this._type.getAttribute('mixed') === 'true' || (!!extendedElement && extendedElement.isMixed()));
     },
 
     getExtendedElement() {
       if (this.__extendedElement === undefined) {
         this.__extendedElement = null;
-        if (this._type.querySelectorAll(':scope > complexContent').length > 0) {
-          const complex = this._type.querySelector(':scope > complexContent');
-          const extension = complex.querySelector(':scope > extension');
-          if (extension) {
-            const schema = this.getSchema();
-            const baseType = extension.getAttribute('base');
-            const extendedNode = schema.getReferencedNode('complexType', baseType);
-            if (extendedNode) {
-              this.__extendedElement = new cv.ui.manager.model.schema.Element(extendedNode, schema);
-            }
+        const extension = this._type.querySelector(
+          ':scope > complexContent > extension, :scope > simpleContent > extension'
+        );
+        const baseType = extension ? extension.getAttribute('base') : null;
+        if (baseType && !baseType.startsWith('xsd:')) {
+          const schema = this.getSchema();
+          const extendedNode = schema.getReferencedNode('complexType', baseType);
+          // simple types have no attributes or children that could be inherited
+          if (extendedNode && extendedNode.localName === 'complexType') {
+            this.__extendedElement = new cv.ui.manager.model.schema.Element(extendedNode, schema);
           }
         }
       }
@@ -267,6 +270,16 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
         const extension = complex.querySelector(':scope > extension');
         if (extension) {
           allowedContent._grouping = this._parseGrouping(extension, schema);
+        }
+        const extendedElement = this.getExtendedElement();
+        if (extendedElement) {
+          // e.g. an icon that only gets some more attributes
+          const { _text, _grouping } = extendedElement.getAllowedContent();
+          allowedContent._text = _text;
+          if (!allowedContent._grouping) {
+            // the same content as the type it extends
+            allowedContent._grouping = _grouping;
+          }
         }
       } else if (
         this._type.querySelectorAll('complexType > choice, complexType > sequence, complexType > group').length > 0
@@ -325,6 +338,19 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
       }
 
       return null;
+    },
+
+    /**
+     * @return {Boolean} true if this element can have attributes with any name and value (<code>xsd:anyAttribute</code>)
+     */
+    isAnyAttributeAllowed() {
+      const extendedElement = this.getExtendedElement();
+      return (
+        !!this._type.querySelector(
+          ':scope > anyAttribute, :scope > simpleContent > extension > anyAttribute, :scope > complexContent > extension > anyAttribute'
+        ) ||
+        (!!extendedElement && extendedElement.isAnyAttributeAllowed())
+      );
     },
 
     /**
@@ -427,6 +453,33 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
     },
 
     /**
+     * Get the slots this element needs child elements for. The schema marks them with an appinfo, because this cannot be
+     * expressed in XSD 1.0. The worker checks the same rules, see resource/manager/slot-rules.js
+     *
+     * @return {Map} with the keys required {String[]} and atLeastOne {String[]}, the latter are slots of which at least
+     *   one is needed
+     */
+    getSlotRules() {
+      if (!this.__slotRules) {
+        const required = new Set();
+        const atLeastOne = new Set();
+        for (const child of Object.values(this.getAllowedElements(true))) {
+          const { slot } = child.getAllowedAttributes ? child.getAllowedAttributes() : {};
+          for (const value of slot ? slot.getEnumeration() : []) {
+            const appinfo = slot.getEnumerationAppinfo(value);
+            if (appinfo.includes('use:required')) {
+              required.add(value);
+            } else if (appinfo.includes('use:at-least-one')) {
+              atLeastOne.add(value);
+            }
+          }
+        }
+        this.__slotRules = { required: [...required], atLeastOne: [...atLeastOne] };
+      }
+      return this.__slotRules;
+    },
+
+    /**
      * get a list of all allowed elements for this element
      * @param excludeComment
      * @return  object  list of SchemaElement-elements, key is the name
@@ -476,6 +529,19 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
       return undefined;
     },
 
+    /**
+     * Get the children that cannot be used together with another one, because the schema only allows one of them.
+     *
+     * @param   elementName string  name of the child element
+     * @return  array   list of element names
+     */
+    getAlternatives(elementName) {
+      const extendedElement = this.getExtendedElement();
+      const alternatives = extendedElement ? extendedElement.getAlternatives(elementName) : [];
+      const { _grouping } = this.getAllowedContent();
+      return _grouping ? alternatives.concat(_grouping.getAlternatives(elementName)) : alternatives;
+    },
+
     getFirstLevelElementSorting() {
       const allowedSorting = this.getAllowedElementsSorting();
       if (allowedSorting) {
@@ -522,7 +588,9 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
     getBoundsForElementName(childName) {
       const allowedContent = this.getAllowedContent();
 
-      return allowedContent._grouping.getBoundsForElementName(childName);
+      const bounds = allowedContent._grouping ? allowedContent._grouping.getBoundsForElementName(childName) : undefined;
+      const extendedElement = bounds ? null : this.getExtendedElement();
+      return extendedElement ? extendedElement.getBoundsForElementName(childName) : bounds;
     },
 
     /**

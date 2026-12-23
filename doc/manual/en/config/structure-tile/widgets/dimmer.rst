@@ -27,6 +27,9 @@ for the brightness value.
         <span slot="secondaryLabel">Living room</span>
     </cv-dimmer>
 
+The address for switching ``slot="switchAddress"`` is required. Without an address for the brightness
+``slot="brightnessAddress"`` the slider is not displayed.
+
 
 Allowed attributes in the dimmer element
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

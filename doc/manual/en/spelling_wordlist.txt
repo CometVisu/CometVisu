@@ -435,3 +435,5 @@ embeddable
 MyScreenSaver
 Screensavers
 HH
+closeable
+dateness

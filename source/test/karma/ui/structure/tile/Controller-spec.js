@@ -40,6 +40,15 @@ describe('testing the tile structure controller', () => {
     document.body.querySelectorAll('iframe[data-src], img[data-src]').forEach(elem => elem.remove());
   });
 
+  it('should know the pages and the current one', () => {
+    expect(controller.getCurrentPageId()).toBeNull();
+    main.innerHTML = '<cv-page id="first"></cv-page><cv-page id="second" class="active"></cv-page>';
+
+    expect(controller.getCurrentPageId()).toBe('second');
+    expect(controller.hasPage('first')).toBeTrue();
+    expect(controller.hasPage('third')).toBeFalse();
+  });
+
   it('should observe lazy-loaded media relative to the main scroll container', () => {
     const frame = document.createElement('iframe');
     frame.setAttribute('data-src', 'https://example.com');
@@ -70,6 +79,27 @@ describe('testing the tile structure controller', () => {
     } finally {
       window.IntersectionObserver = originalIntersectionObserver;
       frame.remove();
+    }
+  });
+
+  it('should remember the theme of the config', async () => {
+    const { theme } = cv.Config.configSettings;
+    const dataTheme = document.documentElement.getAttribute('data-theme');
+    const parse = async xml => {
+      await controller.preParse(new DOMParser().parseFromString(xml, 'text/xml'));
+      return cv.Config.configSettings.theme;
+    };
+    try {
+      expect(await parse('<config theme="dark"/>')).toBe('dark');
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+      expect(await parse('<config/>')).toBeNull();
+    } finally {
+      cv.Config.configSettings.theme = theme;
+      if (dataTheme === null) {
+        document.documentElement.removeAttribute('data-theme');
+      } else {
+        document.documentElement.setAttribute('data-theme', dataTheme);
+      }
     }
   });
 

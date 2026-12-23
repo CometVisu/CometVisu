@@ -178,6 +178,55 @@ describe('testing the <cv-chart> component of the tile structure', () => {
     });
   });
 
+  describe('testing the axis elements', () => {
+    const create = async (test, attributes, content) => {
+      const element = test.createTileWidgetWithComponent('cv-chart', attributes, content);
+      await wait();
+      return element;
+    };
+
+    it('should hide the axes, but use their settings', async function() {
+      const element = await create(this, {}, '<x-axis hide="true"></x-axis><y-axis hide="true" min="10" max="20"></y-axis>');
+
+      expect(element._instance.getXAxis().getShow()).toBeFalse();
+      expect(element._instance.getYAxis().getShow()).toBeFalse();
+      expect(element.querySelector('svg g.axis')).toBeNull();
+      expect(element._instance.getMinY()).toBe(10);
+      expect(element._instance.getMaxY()).toBe(20);
+    });
+
+    it('should show the axes by default', async function() {
+      const element = await create(this, {}, '<x-axis></x-axis><y-axis hide="false"></y-axis>');
+
+      expect(element._instance.getXAxis().getShow()).toBeTrue();
+      expect(element._instance.getYAxis().getShow()).toBeTrue();
+      expect(element.querySelectorAll('svg g.axis').length).toBe(2);
+    });
+  });
+
+  describe('testing the range of the values', () => {
+    const now = Date.now();
+    const data = [20, 50, 40].map((value, i) => ({ key: 'test', src: 'test', time: now + i * 60000, value }));
+    const matrix = [
+      { attributes: {}, expected: [19, 51] },
+      { attributes: { max: '100' }, expected: [19, 100] },
+      { attributes: { min: '10' }, expected: [10, 51] },
+      { attributes: { min: '0' }, expected: [0, 51] },
+      { attributes: { min: '0', max: '100' }, expected: [0, 100] },
+      { attributes: { min: '-5', max: '0' }, expected: [-5, 0] }
+    ];
+
+    for (const { attributes, expected } of matrix) {
+      it(`should show the values from ${expected.join(' to ')} with ${JSON.stringify(attributes)}`, async function() {
+        const element = this.createTileWidgetWithComponent('cv-chart', attributes, '');
+        await wait();
+        element._instance._renderChart(data);
+
+        expect(element._instance.getYAxis().getDomain()).toEqual(expected);
+      });
+    }
+  });
+
   describe('testing background mode', () => {
     it('should create a chart in background mode', async function() {
       const element = this.createTileWidgetWithComponent('cv-chart', {background: 'true'}, '');
@@ -1541,7 +1590,6 @@ describe('testing the <cv-chart> component of the tile structure', () => {
   });
 
   describe('testing Data object methods', () => {
-
     it('should set data on data object', async function() {
       const element = this.createTileWidgetWithComponent('cv-chart', {}, '');
       await wait();
@@ -3112,6 +3160,77 @@ describe('testing the <cv-chart> component of the tile structure', () => {
 
       expect(() => instance._onPointerMoved({ clientX: 100, clientY: 50 })).not.toThrow();
     });
+  });
+
+  describe('testing re-connecting the element', () => {
+    it('should keep its content and not create it again', async function() {
+      const element = this.createTileWidgetWithComponent('cv-chart', {}, '<dataset src="demo://test" title="Test"></dataset>');
+      await wait();
+      const instance = element._instance;
+      instance._renderChart([{key: 'demo://test', src: 'demo://test', time: 1000, value: 1}, {key: 'demo://test', src: 'demo://test', time: 2000, value: 2}]);
+      instance._loaded = Date.now();
+      const data = instance.data;
+      const parent = element.parentElement;
+
+      for (let i = 0; i < 2; i++) {
+        element.remove();
+        parent.appendChild(element);
+        await wait();
+      }
+
+      expect(element.querySelectorAll(':scope > svg').length).toBe(1);
+      expect(element.querySelectorAll(':scope > .tooltip').length).toBe(1);
+      expect(instance.data).toBe(data);
+
+      // the tooltip is shown after a delay of 500ms
+      element.querySelector(':scope > svg').dispatchEvent(new PointerEvent('pointerenter'));
+      await wait(600);
+
+      expect(element.querySelector(':scope > .tooltip').textContent).not.toBe('');
+    });
+
+    it('should load the data when that was cancelled by removing the element', async function() {
+      const element = this.createTileWidgetWithComponent('cv-chart', {}, '');
+      await wait();
+      const instance = element._instance;
+      const parent = element.parentElement;
+      instance._loaded = false;
+      instance.setVisible(true);
+      const refresh = spyOn(instance, 'refresh');
+      element.remove();
+      parent.appendChild(element);
+      await wait(20);
+
+      expect(refresh).toHaveBeenCalled();
+    });
+  });
+
+  it('should load the data again when it was hidden before the data could be rendered', async function() {
+    const element = this.createTileWidgetWithComponent('cv-chart', { refresh: '0' }, '');
+    await wait();
+    const instance = element._instance;
+    // only the visibility changes of this test are of interest
+    instance._unobserveVisibility();
+    instance.setVisible(false);
+    instance._lastRefresh = null;
+    const refresh = spyOn(instance, 'refresh');
+
+    instance.setVisible(true);
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    // closed before the data arrives
+    instance.setVisible(false);
+    instance._onRendered([]);
+    instance.setVisible(true);
+
+    expect(refresh).toHaveBeenCalledTimes(2);
+
+    // no further loading without lost data
+    instance.setVisible(false);
+    instance.setVisible(true);
+
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   describe('testing multiTimeFormat variations', () => {

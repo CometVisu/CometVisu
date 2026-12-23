@@ -33,6 +33,7 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
   construct(node, schema) {
     super(node, schema);
     this.__enumerations = [];
+    this.__enumerationNodes = {};
     this.__pattern = [];
     this.__regexCache = {};
     this.__bases = [];
@@ -71,8 +72,11 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
   ***********************************************
   */
   members: {
+    // list of patterns for every restriction
     __pattern: null,
     __enumerations: null,
+    // value => its definition in the schema
+    __enumerationNodes: null,
     __bases: null,
     __regexCache: null,
 
@@ -119,7 +123,9 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
 
       const subNodes = Array.from(
         node.querySelectorAll(
-          ':scope > restriction, :scope > extension, :scope > simpleType > restriction, :scope > simpleType > extension'
+          ':scope > restriction, :scope > extension, :scope > simpleType > restriction, :scope > simpleType > extension, ' +
+            // a complex type without child elements, its content is still a simple type
+            ':scope > simpleContent > restriction, :scope > simpleContent > extension'
         )
       );
 
@@ -133,12 +139,15 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
         } else {
           this.setBaseType(baseType);
         }
-        Array.from(subNode.querySelectorAll(':scope > pattern')).forEach(patternNode => {
-          this.__pattern.push(patternNode.getAttribute('value'));
-        });
+        const patterns = Array.from(subNode.querySelectorAll(':scope > pattern'));
+        if (patterns.length > 0) {
+          this.__pattern.push(patterns.map(patternNode => patternNode.getAttribute('value')));
+        }
 
         Array.from(subNode.querySelectorAll(':scope > enumeration')).forEach(enumerationNode => {
-          this.__enumerations.push(enumerationNode.getAttribute('value'));
+          const value = enumerationNode.getAttribute('value');
+          this.__enumerations.push(value);
+          this.__enumerationNodes[value] = enumerationNode;
         });
       });
 
@@ -146,6 +155,17 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
         this.setBaseType('xsd:anyType');
       }
       this.__bases.push(this.getBaseType());
+    },
+
+    /**
+     * @return {Boolean} true if any text is allowed, that includes an empty one
+     */
+    isAnyTextAllowed() {
+      return (
+        ['xsd:string', 'xsd:normalizedString', 'xsd:token', 'xsd:anyType'].includes(this.getBaseType()) &&
+        this.__enumerations.length === 0 &&
+        this.__pattern.length === 0
+      );
     },
 
     /**
@@ -197,6 +217,11 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
             return false;
           }
           break;
+        case 'xsd:positiveInteger':
+          if (!value.match(/^[+]?0*[1-9][0-9]*$/)) {
+            return false;
+          }
+          break;
         case 'xsd:integer':
           if (!value.match(/^[-+]?[0-9]+$/)) {
             return false;
@@ -223,67 +248,18 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
         }
       }
 
-      // check if the value matches any given pattern
-      if (this.__pattern.length > 0) {
-        // start with assuming it's valid
-        let boolValid = true;
+      // the value has to match one pattern of every restriction
+      return this.__pattern.every(patterns => patterns.some(pattern => this.__matches(pattern, value)));
+    },
 
-        this.__pattern.forEach(item => {
-          if (!Object.prototype.hasOwnProperty.call(this.__regexCache, item)) {
-            // create a regex from the pattern; mind ^ an $ - XSD has them implicitly (XSD Datatypes, Appendix G)
-            // so for our purpose, we need to add them for every branch (that is not inside [])
-            const branchIndices = [];
-            let start = 0;
-            let i = item.indexOf('|', start);
-            while (i < item.length) {
-              if (i < 0) {
-                break;
-              }
-              // go backwards and look for an [ stop looking on ]
-              let isRootBranch = true;
-              for (let j = i; j >= start; j--) {
-                if (item[j] === ']') {
-                  break;
-                } else if (item[j] === '[') {
-                  isRootBranch = false;
-                }
-              }
-              if (isRootBranch) {
-                branchIndices.push([start, i - start]);
-              }
-              start = i + 1;
-              i = item.indexOf('|', start);
-              if (branchIndices.length > 100) {
-                this.error('too many branchIndices');
-                break;
-              }
-            }
-            if (item.length > start) {
-              // append the rest
-              branchIndices.push([start, item.length - start]);
-            }
-            const branches = branchIndices.map(
-              entry => `^${item.substr(entry[0], entry[1]).replace(/\\([\s\S])|(\$)/g, '\\$1$2')}$`
-            );
-
-            this.__regexCache[item] = this.regexFromString(branches.join('|'));
-          }
-
-          if (this.__regexCache[item].test(value) === false) {
-            // regular expression did not match
-            // bad bad value!
-            boolValid = false;
-          }
-        }, this);
-
-        // if the value has been marked invalid by a regex, return invalid.
-        if (boolValid === false) {
-          return false;
-        }
+    __matches(pattern, value) {
+      if (!Object.prototype.hasOwnProperty.call(this.__regexCache, pattern)) {
+        // XSD patterns always have to match the whole value (XSD Datatypes, Appendix G), and $ is a normal character
+        this.__regexCache[pattern] = this.regexFromString(
+          `^(?:${pattern.replace(/\\([\s\S])|(\$)/g, '\\$1$2')})$`
+        );
       }
-
-      // if no check said the value is invalid, then it is not invalid
-      return true;
+      return this.__regexCache[pattern].test(value);
     },
 
     /**
@@ -298,6 +274,25 @@ qx.Class.define('cv.ui.manager.model.schema.SimpleType', {
       }
 
       return this.__enumerations;
+    },
+
+    /**
+     * @param value {String} one of the enumeration
+     * @return {String[]} the appinfo texts of this value
+     */
+    getEnumerationAppinfo(value) {
+      const node = this.getEnumerationNode(value);
+      return node
+        ? Array.from(node.querySelectorAll(':scope > annotation > appinfo')).map(info => info.textContent.trim())
+        : [];
+    },
+
+    /**
+     * @param value {String} one of the enumeration
+     * @return {Element|null} its definition in the schema
+     */
+    getEnumerationNode(value) {
+      return this.__enumerationNodes[value] || null;
     }
   },
 

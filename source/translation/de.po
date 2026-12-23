@@ -1384,3 +1384,2270 @@ msgstr "Bildschirmschoner"
 #: cv/ui/screensaver/Manager.js
 msgid "Start screen saver"
 msgstr "Bildschirmschoner starten"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Visual editor"
+msgstr "Visueller Editor"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This configuration cannot be read. The error is marked in the source code, the preview is shown as soon as it has been fixed."
+msgstr "Diese Konfiguration kann nicht gelesen werden. Der Fehler ist im Quelltext markiert, die Vorschau erscheint, sobald er behoben ist."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "The visual editor only supports configurations for the tile structure."
+msgstr "Der visuelle Editor unterstützt nur Konfigurationen für die Tile-Struktur."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This configuration has %1 error(s). They are shown in the tab \"Source code\" if nothing is selected."
+msgstr "Diese Konfiguration enthält %1 Fehler. Sie werden im Reiter „Quelltext“ angezeigt, wenn nichts ausgewählt ist."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "The attribute %1 has to be \"%2\"."
+msgstr "Das Attribut %1 muss „%2“ sein."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Change the whole configuration"
+msgstr "Ändere die gesamte Konfiguration"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "The configuration could not be loaded."
+msgstr "Die Konfiguration konnte nicht geladen werden."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This ID is already used."
+msgstr "Diese ID wird bereits verwendet."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This element cannot be pasted here."
+msgstr "Dieses Element kann hier nicht eingefügt werden."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "The preview of this configuration could not be loaded."
+msgstr "Die Vorschau dieser Konfiguration konnte nicht geladen werden."
+
+#: cv/ui/manager/editor/visual/AbstractChooser.js
+msgid "Nothing found."
+msgstr "Nichts gefunden."
+
+#: cv/ui/manager/editor/visual/AbstractChooser.js
+msgid "There is nothing to choose from."
+msgstr "Es ist keine Auswahl vorhanden."
+
+#: cv/ui/manager/editor/visual/AbstractChooser.js
+msgid "Search"
+msgstr "Suchen"
+
+#: cv/ui/manager/editor/visual/AbstractChooser.js
+msgid "The list could not be loaded."
+msgstr "Die Liste konnte nicht geladen werden."
+
+#: cv/ui/manager/editor/visual/AddressChooser.js
+msgid "The backend does not provide a list of addresses. You can enter the address directly into the field."
+msgstr "Das Backend stellt keine Liste von Adressen bereit. Die Adresse kann direkt in das Feld eingegeben werden."
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Title"
+msgstr "Titel"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Subtitle"
+msgstr "Untertitel"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Title of the popup"
+msgstr "Titel des Popups"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Caption"
+msgstr "Beschriftung"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Unit"
+msgstr "Einheit"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Icon for the value"
+msgstr "Icon für den Wert"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Icon"
+msgstr "Icon"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Address"
+msgstr "Adresse"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Address for the whole tile"
+msgstr "Adresse für die ganze Kachel"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "On/Off"
+msgstr "Ein/Aus"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Brightness"
+msgstr "Helligkeit"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Down"
+msgstr "Ab"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Stop"
+msgstr "Stopp"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Up"
+msgstr "Auf"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Position"
+msgstr "Position"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Operating mode"
+msgstr "Betriebsart"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Target temperature"
+msgstr "Solltemperatur"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Measured temperature"
+msgstr "Isttemperatur"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Live update of the chart"
+msgstr "Live-Aktualisierung des Diagramms"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Title of the song"
+msgstr "Song-Titel"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Album / Artist"
+msgstr "Album / Künstler"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Previous"
+msgstr "Zurück"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Play / Pause"
+msgstr "Start / Pause"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Play time"
+msgstr "Aktuelle Spielzeit"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Duration"
+msgstr "Gesamtspielzeit"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Next"
+msgstr "Weiter"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Volume"
+msgstr "Lautstärke"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of the PV system"
+msgstr "Leistung der PV-Anlage"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of the grid"
+msgstr "Leistung des Netzes"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of the battery"
+msgstr "Leistung der Batterie"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Other value of the battery"
+msgstr "Weiterer Wert der Batterie"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of the charger"
+msgstr "Leistung der Ladestation"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of the heat pump"
+msgstr "Leistung der Wärmepumpe"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of other consumers"
+msgstr "Leistung weiterer Verbraucher"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power of the house"
+msgstr "Leistung des Hauses"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Name"
+msgstr "Name"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Link"
+msgstr "Link"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Source"
+msgstr "Quelle"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Show content"
+msgstr "Inhalt anzeigen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Size"
+msgstr "Größe"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Text"
+msgstr "Text"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "This value is shown where the template of the list contains %1."
+msgstr "Dieser Wert wird dort angezeigt, wo die Vorlage der Liste %1 enthält."
+
+msgid "The template of the list does not use this value."
+msgstr "Die Vorlage der Liste verwendet diesen Wert nicht."
+
+msgid "The template of the list uses this value as address."
+msgstr "Die Vorlage der Liste verwendet diesen Wert als Adresse."
+
+msgid "It must have the data type %1."
+msgstr "Sie muss den Datentyp %1 haben."
+
+msgid "Use own order"
+msgstr "Eigene Reihenfolge verwenden"
+
+msgid "The entries are sorted automatically by \"%1\"."
+msgstr "Die Einträge werden automatisch nach \"%1\" sortiert."
+
+msgid "Name of another value"
+msgstr "Name eines weiteren Werts"
+
+msgid "A name starts with a letter and contains only letters, digits, - and _."
+msgstr "Ein Name beginnt mit einem Buchstaben und enthält nur Buchstaben, Ziffern, - und _."
+
+msgid "This value already exists."
+msgstr "Diesen Wert gibt es bereits."
+
+msgid "Add value"
+msgstr "Wert hinzufügen"
+
+msgid "This element has no settings here. It can be edited in the source code."
+msgstr "Dieses Element hat hier keine Einstellungen. Es kann im Quelltext bearbeitet werden."
+
+msgid "Select an element in the preview to edit it."
+msgstr "Ein Element in der Vorschau auswählen, um es zu bearbeiten."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Addresses"
+msgstr "Adressen"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Advanced"
+msgstr "Erweitert"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Add another address"
+msgstr "Weitere Adresse hinzufügen"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Default"
+msgstr "Standard"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "No"
+msgstr "Nein"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "None"
+msgstr "Keins"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Remove"
+msgstr "Entfernen"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Choose an icon..."
+msgstr "Icon auswählen..."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Not configured yet"
+msgstr "Noch nicht eingerichtet"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Choose an address"
+msgstr "Adresse auswählen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "No data type"
+msgstr "Kein Datentyp"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "All backends"
+msgstr "Alle Backends"
+
+#: cv/ui/manager/editor/visual/MInputs.js
+msgid "Other"
+msgstr "Sonstige"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Data type"
+msgstr "Datentyp"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Read and write"
+msgstr "Lesen und Schreiben"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Only read"
+msgstr "Nur Lesen"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Only write"
+msgstr "Nur Schreiben"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "More settings"
+msgstr "Weitere Einstellungen"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Properties"
+msgstr "Eigenschaften"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Close"
+msgstr "Schließen"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "New page"
+msgstr "Neue Seite"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "New sub page"
+msgstr "Neue Unterseite"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Name and settings"
+msgstr "Name und Einstellungen"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Duplicate page"
+msgstr "Seite duplizieren"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Move up"
+msgstr "Nach oben"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Move down"
+msgstr "Nach unten"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Make sub page of the previous page"
+msgstr "Als Unterseite der vorherigen Seite"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Move one level up"
+msgstr "Eine Ebene höher"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Delete page"
+msgstr "Seite löschen"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Pages"
+msgstr "Seiten"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Do you really want to delete this page with everything on it? %1"
+msgstr "Soll diese Seite wirklich mit ihrem gesamten Inhalt gelöscht werden? %1"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Page"
+msgstr "Seite"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Group"
+msgstr "Gruppe"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Switch"
+msgstr "Schalter"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Dimmer"
+msgstr "Dimmer"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Shutter"
+msgstr "Rollladen"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Thermostat"
+msgstr "Thermostat"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Media player"
+msgstr "Mediaplayer"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Status"
+msgstr "Status"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Small status"
+msgstr "Kleiner Status"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Value with chart"
+msgstr "Wert mit Diagramm"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Energy flow"
+msgstr "Energiefluss"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Two small widgets"
+msgstr "Zwei kleine Widgets"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Custom widget"
+msgstr "Eigenes Widget"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Dynamic content"
+msgstr "Dynamischer Inhalt"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Web page"
+msgstr "Webseite"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Popup"
+msgstr "Popup"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Heading"
+msgstr "Überschrift"
+
+#: cv/ui/manager/editor/visual/TemplateChooser.js
+msgid "For experts"
+msgstr "Für Experten"
+
+#: cv/ui/manager/editor/visual/TemplateChooser.js
+msgid "Other element"
+msgstr "Anderes Element"
+
+#: cv/ui/manager/editor/visual/TemplateChooser.js
+msgid "Choose from all elements that are allowed here"
+msgstr "Auswahl aus allen Elementen, die hier erlaubt sind"
+
+#: cv/ui/manager/editor/visual/TemplateChooser.js
+msgid "Click to add it after the selection, or drag it to the wanted place."
+msgstr "Klicken fügt es nach der Auswahl ein, oder an die gewünschte Stelle ziehen."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Full width"
+msgstr "Volle Breite"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Tablet"
+msgstr "Tablet"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Mobile phone"
+msgstr "Handy"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This page is still empty. Click on \"Add\" to choose something for it."
+msgstr "Diese Seite ist noch leer. Über „Hinzufügen“ kann etwas dafür ausgewählt werden."
+
+#: cv/ui/manager/editor/AbstractXmlEditor.js
+msgid "Redo: %1"
+msgstr "Wiederholen: %1"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "This widget is edited on its own. It can also be selected with a second click in the preview."
+msgstr "Dieses Widget wird für sich bearbeitet. Es kann auch mit einem zweiten Klick in der Vorschau ausgewählt werden."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Replace..."
+msgstr "Ersetzen..."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Replace %1"
+msgstr "Ersetze %1"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Click to replace the selected widget. It keeps its title."
+msgstr "Klicken, um das ausgewählte Widget zu ersetzen. Der Titel bleibt erhalten."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Replace with another widget"
+msgstr "Durch ein anderes Widget ersetzen"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Form"
+msgstr "Formular"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Source code"
+msgstr "Quelltext"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Edit the XML of the selected element, or of the whole configuration if nothing is selected. For experts."
+msgstr "Das XML des ausgewählten Elements bearbeiten, oder das der gesamten Konfiguration, wenn nichts ausgewählt ist. Für Experten."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Whole configuration"
+msgstr "Gesamte Konfiguration"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "The configuration cannot be read because of this error."
+msgstr "Wegen dieses Fehlers kann die Konfiguration nicht gelesen werden."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "This configuration has errors. Changes are applied as long as there are no more of them."
+msgstr "Diese Konfiguration enthält Fehler. Änderungen werden übernommen, solange keine weiteren hinzukommen."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Error %1 of %2"
+msgstr "Fehler %1 von %2"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Next error"
+msgstr "Nächster Fehler"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Show error"
+msgstr "Fehler anzeigen"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Checking..."
+msgstr "Wird geprüft..."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "The XML is not valid, so it is not applied."
+msgstr "Das XML ist nicht gültig und wird deshalb nicht übernommen."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "The element has to stay a %1."
+msgstr "Das Element muss ein %1 bleiben."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This change is not allowed at this place: %1"
+msgstr "Diese Änderung ist an dieser Stelle nicht erlaubt: %1"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Please fix the errors in the XML first."
+msgstr "Bitte zuerst die Fehler im XML beheben."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "This element already has errors. Changes are only applied when they are fixed."
+msgstr "Dieses Element enthält bereits Fehler. Änderungen werden erst übernommen, wenn sie behoben sind."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Backend"
+msgstr "Backend"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Default (%1)"
+msgstr "Standard (%1)"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Default backend"
+msgstr "Standard-Backend"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Default backend (%1)"
+msgstr "Standard-Backend (%1)"
+
+#: cv/ui/manager/MenuBar.js
+msgid "Use visual editor"
+msgstr "Visuellen Editor benutzen"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Open with %1"
+msgstr "Öffnen mit %1"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Required, not configured yet"
+msgstr "Erforderlich, noch nicht eingerichtet"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Delete setting"
+msgstr "Einstellung löschen"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Settings of the visu"
+msgstr "Visu-Einstellungen"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Backends, mappings, stylings and more"
+msgstr "Backends, Mappings, Stylings und mehr"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "This setting is still used in one place. Do you really want to delete it? %2"
+msgid_plural "This setting is still used in %1 places. Do you really want to delete it? %2"
+msgstr[0] "Diese Einstellung wird noch an einer Stelle benutzt. Trotzdem löschen? %2"
+msgstr[1] "Diese Einstellung wird noch an %1 Stellen benutzt. Trotzdem löschen? %2"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "All settings of the visu"
+msgstr "Alle Visu-Einstellungen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Backends"
+msgstr "Backends"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Connections to the smart home, e.g. KNX or openHAB."
+msgstr "Verbindungen zum Smart Home, z.B. KNX oder openHAB."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Add backend"
+msgstr "Backend hinzufügen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Mappings"
+msgstr "Mappings"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Show a text or an icon instead of a value, e.g. \"On\" instead of 1."
+msgstr "Zeigen einen Text oder ein Icon statt eines Werts, z.B. \"An\" statt 1."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Add mapping"
+msgstr "Mapping hinzufügen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Stylings"
+msgstr "Stylings"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Change the color of a widget depending on its value."
+msgstr "Ändern die Farbe eines Widgets abhängig von seinem Wert."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Add styling"
+msgstr "Styling hinzufügen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Add setting"
+msgstr "Einstellung hinzufügen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Type"
+msgstr "Typ"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Address (URL)"
+msgstr "Adresse (URL)"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "User name"
+msgstr "Benutzername"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Password"
+msgstr "Passwort"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Simulation"
+msgstr "Simulation"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Type of the result"
+msgstr "Typ des Ergebnisses"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Templates"
+msgstr "Templates"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Media query"
+msgstr "Media-Query"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Show in"
+msgstr "Anzeigen in"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Severity"
+msgstr "Priorität"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Show only the latest message"
+msgstr "Nur die neueste Nachricht anzeigen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Enabled"
+msgstr "Eingeschaltet"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Can be deleted by the user"
+msgstr "Kann gelöscht werden"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Ignore the first value"
+msgstr "Ersten Wert ignorieren"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Notification center"
+msgstr "Nachrichtenzentrale"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Speech output"
+msgstr "Sprachausgabe"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Urgent"
+msgstr "Dringend"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "High"
+msgstr "Hoch"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Normal"
+msgstr "Normal"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Low"
+msgstr "Niedrig"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Seconds without input"
+msgstr "Sekunden ohne Eingabe"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Message"
+msgstr "Nachricht"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Show a start button"
+msgstr "Start-Button anzeigen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Start of the time window"
+msgstr "Beginn des Zeitraums"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "End of the time window"
+msgstr "Ende des Zeitraums"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Black screen"
+msgstr "Schwarzer Bildschirm"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Clock"
+msgstr "Uhr"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Fireworks"
+msgstr "Feuerwerk"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Scary"
+msgstr "Grusel"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Slide show"
+msgstr "Diashow"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Snowfall"
+msgstr "Schneefall"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Video"
+msgstr "Video"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Seconds between two shifts"
+msgstr "Sekunden zwischen zwei Verschiebungen"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Maximum shift in pixels"
+msgstr "Maximale Verschiebung in Pixeln"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Show when the value is"
+msgstr "Anzeigen bei Wert"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "CSS rules"
+msgstr "CSS-Regeln"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "API token"
+msgstr "API-Token"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Not used yet. It is selected in the addresses of a widget."
+msgstr "Wird noch nicht benutzt. Die Auswahl erfolgt bei den Adressen eines Widgets."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Not used yet. It is selected in the advanced settings of a widget."
+msgstr "Wird noch nicht benutzt. Die Auswahl erfolgt in den Einstellungen eines Widgets unter „Erweitert“."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Formula"
+msgstr "Formel"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Styles"
+msgstr "Farben"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Values"
+msgstr "Werte"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "The formula is not valid: %1"
+msgstr "Die Formel ist nicht gültig: %1"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "A name is required."
+msgstr "Ein Name ist erforderlich."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "This name is already used."
+msgstr "Dieser Name wird bereits benutzt."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "A value is required."
+msgstr "Ein Wert ist erforderlich."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "This value is already used."
+msgstr "Dieser Wert ist bereits vorhanden."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "This is not a valid number, e.g. 1.5"
+msgstr "Das ist keine gültige Zahl, z.B. 1.5"
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "The end of the range must not be lower than its start."
+msgstr "Das Ende des Bereichs darf nicht kleiner als der Anfang sein."
+
+#: cv/ui/manager/editor/visual/MetaFields.js
+msgid "Used in one place."
+msgid_plural "Used in %1 places."
+msgstr[0] "Wird an einer Stelle benutzt."
+msgstr[1] "Wird an %1 Stellen benutzt."
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Range of values"
+msgstr "Wertebereich"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "No value"
+msgstr "Kein Wert"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "All other values"
+msgstr "Alle anderen"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Lowest value of the range"
+msgstr "Kleinster Wert des Bereichs"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Highest value of the range"
+msgstr "Größter Wert des Bereichs"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "This content can only be changed in the source code."
+msgstr "Dieser Inhalt kann nur im Quelltext geändert werden."
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Choose a color"
+msgstr "Farbe auswählen"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Color"
+msgstr "Farbe"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Text or icon"
+msgstr "Text oder Icon"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Mapping"
+msgstr "Mapping"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Styling"
+msgstr "Styling"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Notification"
+msgstr "Benachrichtigung"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Burn-in protection"
+msgstr "Einbrennschutz"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Additional file"
+msgstr "Zusätzliche Datei"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Explain this setting"
+msgstr "Diese Einstellung erklären"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "More in the manual"
+msgstr "Mehr im Handbuch"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Access"
+msgstr "Zugriff"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "\"Only read\" shows the value of the address, \"Only write\" sends values to it, \"Read and write\" does both."
+msgstr "„Nur Lesen“ zeigt den Wert der Adresse an, „Nur Schreiben“ sendet Werte an sie, „Lesen und Schreiben“ macht beides."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Choose a file from the media folder"
+msgstr "Datei aus dem Media-Ordner auswählen"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Upload a file to the media folder"
+msgstr "Datei in den Media-Ordner hochladen"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "The files in the media folder could not be loaded."
+msgstr "Die Dateien im Media-Ordner konnten nicht geladen werden."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "There is no %1 file in the media folder yet."
+msgstr "Im Media-Ordner gibt es noch keine %1-Datei."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Please choose a %1 file."
+msgstr "Bitte eine %1-Datei auswählen."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Test"
+msgstr "Test"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "Live"
+msgstr "Live"
+
+#: cv/ui/manager/editor/Visual.js
+msgid "The selected widget can be operated. Its values are only shown and not sent."
+msgstr "Das ausgewählte Widget kann bedient werden. Seine Werte werden nur angezeigt und nicht gesendet."
+
+#: cv/ui/manager/editor/Visual.js
+msgid "The selected widget can be operated. Its values are really sent to the backend."
+msgstr "Das ausgewählte Widget kann bedient werden. Seine Werte werden wirklich an das Backend gesendet."
+
+#: cv/ui/manager/editor/visual/TileCanvas.js
+msgid "Test, not sent:"
+msgstr "Test, nicht gesendet:"
+
+#: cv/ui/manager/editor/visual/TileCanvas.js
+msgid "Sent to the backend:"
+msgstr "An das Backend gesendet:"
+
+#: cv/ui/manager/editor/visual/TileCanvas.js
+msgid "The backend is not connected:"
+msgstr "Das Backend ist nicht verbunden:"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Header"
+msgstr "Kopfzeile"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Footer"
+msgstr "Fußzeile"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Sidebar"
+msgstr "Seitenleiste"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Navigation"
+msgstr "Navigation"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Menu"
+msgstr "Menü"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Menu entry"
+msgstr "Menüeintrag"
+
+#: cv/ui/manager/editor/visual/ElementNames.js
+msgid "Path to the current page"
+msgstr "Pfad zur aktuellen Seite"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Content"
+msgstr "Inhalt"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Appearance"
+msgstr "Aussehen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Show the names"
+msgstr "Namen anzeigen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Levels"
+msgstr "Ebenen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Action"
+msgstr "Aktion"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Hide while scrolling"
+msgstr "Beim Scrollen ausblenden"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Open the popup"
+msgstr "Popup öffnen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Switch on and off"
+msgstr "Ein- und ausschalten"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Left"
+msgstr "Links"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Right"
+msgstr "Rechts"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Centered"
+msgstr "Zentriert"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Icons"
+msgstr "Icons"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Floating bar"
+msgstr "Schwebende Leiste"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Small"
+msgstr "Klein"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Medium"
+msgstr "Mittel"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Large"
+msgstr "Groß"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Very large"
+msgstr "Sehr groß"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Extra large"
+msgstr "Extragroß"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Huge"
+msgstr "Riesig"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Line"
+msgstr "Linie"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Bars"
+msgstr "Balken"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Stacked bars"
+msgstr "Gestapelte Balken"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "First"
+msgstr "Erste"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Middle"
+msgstr "Mitte"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Last"
+msgstr "Letzte"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Straight"
+msgstr "Gerade"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Steps"
+msgstr "Stufen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Rounded"
+msgstr "Abgerundet"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "No direction"
+msgstr "Keine Richtung"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Incoming"
+msgstr "Eingehend"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Outgoing"
+msgstr "Ausgehend"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Only when needed"
+msgstr "Nur bei Bedarf"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "English"
+msgstr "Englisch"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "German"
+msgstr "Deutsch"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "French"
+msgstr "Französisch"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Button"
+msgstr "Button"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Not used"
+msgstr "Nicht benutzt"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Pages of the visu"
+msgstr "Seiten der Visu"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Entries of its own"
+msgstr "Eigene Einträge"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Click"
+msgstr "Klick"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Press"
+msgstr "Drücken"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Release"
+msgstr "Loslassen"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Off"
+msgstr "Aus"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Horizontal"
+msgstr "Horizontal"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Vertical"
+msgstr "Vertikal"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Horizontal and vertical"
+msgstr "Horizontal und vertikal"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "When the value changes"
+msgstr "Bei geändertem Wert"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Always"
+msgstr "Immer"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Icon and text"
+msgstr "Icon und Text"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Only the icon"
+msgstr "Nur das Icon"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Only the text"
+msgstr "Nur der Text"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Vertical lines"
+msgstr "Senkrechte Linien"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Horizontal lines"
+msgstr "Waagerechte Linien"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Ascending"
+msgstr "Aufsteigend"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Descending"
+msgstr "Absteigend"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "New tab"
+msgstr "Neuer Tab"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Instead of the visu"
+msgstr "Anstelle der Visu"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Parent element"
+msgstr "Übergeordnetes Element"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Circle"
+msgstr "Kreis"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Semicircle"
+msgstr "Halbkreis"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "PV system"
+msgstr "PV-Anlage"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Battery"
+msgstr "Batterie"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Power grid"
+msgstr "Stromnetz"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Consumer"
+msgstr "Verbraucher"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Charger"
+msgstr "Wallbox"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Heat pump"
+msgstr "Wärmepumpe"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "House"
+msgstr "Haus"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Whole number"
+msgstr "Ganze Zahl"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Decimal number"
+msgstr "Kommazahl"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Yes or no"
+msgstr "Ja oder nein"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Average"
+msgstr "Durchschnitt"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Minimum"
+msgstr "Minimum"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Maximum"
+msgstr "Maximum"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Small screens"
+msgstr "Kleine Bildschirme"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "Large screens"
+msgstr "Große Bildschirme"
+
+#: cv/ui/manager/editor/visual/ElementFields.js
+msgid "List is empty"
+msgstr "Liste ist leer"
+
+#: cv/ui/manager/editor/visual
+msgid "Value display"
+msgstr "Wertanzeige"
+
+#: cv/ui/manager/editor/visual
+msgid "Selection list"
+msgstr "Auswahlliste"
+
+#: cv/ui/manager/editor/visual
+msgid "Slider"
+msgstr "Schieberegler"
+
+#: cv/ui/manager/editor/visual
+msgid "Number input"
+msgstr "Zahleneingabe"
+
+#: cv/ui/manager/editor/visual
+msgid "Image"
+msgstr "Bild"
+
+#: cv/ui/manager/editor/visual
+msgid "Chart"
+msgstr "Diagramm"
+
+#: cv/ui/manager/editor/visual
+msgid "List"
+msgstr "Liste"
+
+#: cv/ui/manager/editor/visual
+msgid "Color selection"
+msgstr "Farbauswahl"
+
+#: cv/ui/manager/editor/visual
+msgid "Flow diagram"
+msgstr "Flussdiagramm"
+
+#: cv/ui/manager/editor/visual
+msgid "Plugin"
+msgstr "Plugin"
+
+#: cv/ui/manager/editor/visual
+msgid "Round gauge"
+msgstr "Runde Anzeige"
+
+#: cv/ui/manager/editor/visual
+msgid "Tile"
+msgstr "Kachel"
+
+#: cv/ui/manager/editor/visual
+msgid "Row"
+msgstr "Zeile"
+
+#: cv/ui/manager/editor/visual
+msgid "Title bar"
+msgstr "Titelzeile"
+
+#: cv/ui/manager/editor/visual
+msgid "Data series"
+msgstr "Datenreihe"
+
+#: cv/ui/manager/editor/visual
+msgid "Option"
+msgstr "Option"
+
+#: cv/ui/manager/editor/visual
+msgid "Data of the list"
+msgstr "Daten der Liste"
+
+#: cv/ui/manager/editor/visual
+msgid "Template"
+msgstr "Vorlage"
+
+#: cv/ui/manager/editor/visual
+msgid "Entry"
+msgstr "Eintrag"
+
+#: cv/ui/manager/editor/visual
+msgid "Look of the visu"
+msgstr "Darstellung der Visu"
+
+#: cv/ui/manager/editor/visual
+msgid "Edit the popup"
+msgstr "Popup bearbeiten"
+
+#: cv/ui/manager/editor/visual
+msgid "Add element"
+msgstr "Element hinzufügen"
+
+#: cv/ui/manager/editor/visual
+msgid "Look"
+msgstr "Aussehen"
+
+#: cv/ui/manager/editor/visual
+msgid "Theme"
+msgstr "Farbschema"
+
+#: cv/ui/manager/editor/visual
+msgid "Design"
+msgstr "Design"
+
+#: cv/ui/manager/editor/visual
+msgid "Dark"
+msgstr "Dunkel"
+
+#: cv/ui/manager/editor/visual
+msgid "Light"
+msgstr "Hell"
+
+#: cv/ui/manager/editor/visual
+msgid "Like the device"
+msgstr "Wie das Gerät"
+
+#: cv/ui/manager
+msgid "Version"
+msgstr "Version"
+
+#: cv/ui/manager
+msgid "Visible on"
+msgstr "Sichtbar auf"
+
+#: cv/ui/manager
+msgid "CSS class"
+msgstr "CSS-Klasse"
+
+#: cv/ui/manager
+msgid "ID"
+msgstr "ID"
+
+#: cv/ui/manager
+msgid "Block the background"
+msgstr "Hintergrund sperren"
+
+#: cv/ui/manager
+msgid "Fill the screen"
+msgstr "Bildschirmfüllend"
+
+#: cv/ui/manager
+msgid "Show close button"
+msgstr "Schließen-Button anzeigen"
+
+#: cv/ui/manager
+msgid "Close automatically after (seconds)"
+msgstr "Automatisch schließen nach (Sekunden)"
+
+#: cv/ui/manager
+msgid "Break lines"
+msgstr "Zeilen umbrechen"
+
+#: cv/ui/manager
+msgid "Mapping of the progress"
+msgstr "Mapping des Fortschritts"
+
+#: cv/ui/manager
+msgid "Format of the value"
+msgstr "Format des Werts"
+
+#: cv/ui/manager
+msgid "Format of the upper value"
+msgstr "Format des oberen Werts"
+
+#: cv/ui/manager
+msgid "React on the whole tile"
+msgstr "Gesamte Kachel reagiert"
+
+#: cv/ui/manager
+msgid "Link to the manual"
+msgstr "Link ins Handbuch"
+
+#: cv/ui/manager
+msgid "Value for on"
+msgstr "Wert für An"
+
+#: cv/ui/manager
+msgid "Value for off"
+msgstr "Wert für Aus"
+
+#: cv/ui/manager
+msgid "Column"
+msgstr "Spalte"
+
+#: cv/ui/manager
+msgid "Number of occupied rows"
+msgstr "Belegte Zeilen"
+
+#: cv/ui/manager
+msgid "Number of occupied columns"
+msgstr "Belegte Spalten"
+
+#: cv/ui/manager
+msgid "Usage of the address"
+msgstr "Verwendung der Adresse"
+
+#: cv/ui/manager
+msgid "Send on"
+msgstr "Senden beim"
+
+#: cv/ui/manager
+msgid "Target"
+msgstr "Ziel"
+
+#: cv/ui/manager
+msgid "Position of the format"
+msgstr "Position des Formats"
+
+#: cv/ui/manager
+msgid "MQTT: quality of service"
+msgstr "MQTT: Dienstgüte (QoS)"
+
+#: cv/ui/manager
+msgid "MQTT: retain the value"
+msgstr "MQTT: Wert aufbewahren"
+
+#: cv/ui/manager
+msgid "MQTT: ignore errors"
+msgstr "MQTT: Fehler ignorieren"
+
+#: cv/ui/manager
+msgid "MQTT: JSON selector"
+msgstr "MQTT: JSON-Selektor"
+
+#: cv/ui/manager
+msgid "Delay (milliseconds)"
+msgstr "Verzögerung (Millisekunden)"
+
+#: cv/ui/manager
+msgid "Notify the element"
+msgstr "Element benachrichtigen"
+
+#: cv/ui/manager
+msgid "Encoding of the color"
+msgstr "Kodierung der Farbe"
+
+#: cv/ui/manager
+msgid "Font size of the value"
+msgstr "Schriftgröße des Werts"
+
+#: cv/ui/manager
+msgid "Operator"
+msgstr "Rechenoperation"
+
+#: cv/ui/manager
+msgid "Round the result"
+msgstr "Ergebnis runden"
+
+#: cv/ui/manager
+msgid "Factor"
+msgstr "Faktor"
+
+#: cv/ui/manager
+msgid "Radius"
+msgstr "Radius"
+
+#: cv/ui/manager
+msgid "Width of the border"
+msgstr "Randbreite"
+
+#: cv/ui/manager
+msgid "Color of the bar"
+msgstr "Farbe des Balkens"
+
+#: cv/ui/manager
+msgid "Background color"
+msgstr "Hintergrundfarbe"
+
+#: cv/ui/manager
+msgid "Hide the background bar"
+msgstr "Hintergrundbalken ausblenden"
+
+#: cv/ui/manager
+msgid "Displayed content"
+msgstr "Angezeigter Inhalt"
+
+#: cv/ui/manager
+msgid "Step width"
+msgstr "Schrittweite"
+
+#: cv/ui/manager
+msgid "Interval while sliding (milliseconds)"
+msgstr "Sendeabstand beim Schieben (Millisekunden)"
+
+#: cv/ui/manager
+msgid "Only send on release"
+msgstr "Nur beim Loslassen senden"
+
+#: cv/ui/manager
+msgid "Hide the value"
+msgstr "Wert ausblenden"
+
+#: cv/ui/manager
+msgid "Refresh interval (seconds)"
+msgstr "Neu laden alle (Sekunden)"
+
+#: cv/ui/manager
+msgid "Load via the server"
+msgstr "Über den Server laden"
+
+#: cv/ui/manager
+msgid "Type of authentication"
+msgstr "Art der Anmeldung"
+
+#: cv/ui/manager
+msgid "Section of the hidden configuration"
+msgstr "Sektion der versteckten Konfiguration"
+
+#: cv/ui/manager
+msgid "Allow self-signed certificates"
+msgstr "Selbst-signierte Zertifikate erlauben"
+
+#: cv/ui/manager
+msgid "Time range"
+msgstr "Zeitraum"
+
+#: cv/ui/manager
+msgid "Selectable time ranges"
+msgstr "Auswählbare Zeiträume"
+
+#: cv/ui/manager
+msgid "Allow fullscreen"
+msgstr "Vollbild erlauben"
+
+#: cv/ui/manager
+msgid "Grid lines"
+msgstr "Gitterlinien"
+
+#: cv/ui/manager
+msgid "Show in the background"
+msgstr "Im Hintergrund anzeigen"
+
+#: cv/ui/manager
+msgid "Opacity of the data (%)"
+msgstr "Deckkraft der Daten (%)"
+
+#: cv/ui/manager
+msgid "Time format of the tooltips"
+msgstr "Zeitformat der Tooltips"
+
+#: cv/ui/manager
+msgid "Type of the chart"
+msgstr "Art des Diagramms"
+
+#: cv/ui/manager
+msgid "Shape of the line"
+msgstr "Form der Linie"
+
+#: cv/ui/manager
+msgid "Fill the area"
+msgstr "Fläche füllen"
+
+#: cv/ui/manager
+msgid "Color gradient"
+msgstr "Farbverlauf"
+
+#: cv/ui/manager
+msgid "Combine data (minutes)"
+msgstr "Daten zusammenfassen (Minuten)"
+
+#: cv/ui/manager
+msgid "Show the value"
+msgstr "Wert anzeigen"
+
+#: cv/ui/manager
+msgid "Color of the value"
+msgstr "Farbe des Werts"
+
+#: cv/ui/manager
+msgid "Hide the axis"
+msgstr "Achse ausblenden"
+
+#: cv/ui/manager
+msgid "Show the axis line"
+msgstr "Achsenlinie anzeigen"
+
+#: cv/ui/manager
+msgid "Size of the ticks"
+msgstr "Größe der Teilstriche"
+
+#: cv/ui/manager
+msgid "Condition"
+msgstr "Bedingung"
+
+#: cv/ui/manager
+msgid "Maximum number of entries"
+msgstr "Maximale Anzahl an Einträgen"
+
+#: cv/ui/manager
+msgid "Sort by"
+msgstr "Sortieren nach"
+
+#: cv/ui/manager
+msgid "Sort order"
+msgstr "Sortierreihenfolge"
+
+#: cv/ui/manager
+msgid "Filter"
+msgstr "Filter"
+
+#: cv/ui/manager
+msgid "Parameters"
+msgstr "Parameter"
+
+#: cv/ui/manager
+msgid "Controls"
+msgstr "Bedienelemente"
+
+#: cv/ui/manager
+msgid "Format of the values"
+msgstr "Format der Werte"
+
+#: cv/ui/manager
+msgid "Format of date and time"
+msgstr "Format von Datum und Uhrzeit"
+
+#: cv/ui/manager
+msgid "Page through at the border"
+msgstr "Blättern am Rand"
+
+#: cv/ui/manager
+msgid "Size on mobile devices"
+msgstr "Größe auf Mobilgeräten"
+
+#: cv/ui/manager
+msgid "Visible section"
+msgstr "Sichtbarer Ausschnitt"
+
+#: cv/ui/manager
+msgid "Visible section on mobile devices"
+msgstr "Sichtbarer Ausschnitt auf Mobilgeräten"
+
+#: cv/ui/manager
+msgid "Visible section in fullscreen"
+msgstr "Sichtbarer Ausschnitt im Vollbild"
+
+#: cv/ui/manager
+msgid "Section can be moved"
+msgstr "Ausschnitt verschiebbar"
+
+#: cv/ui/manager
+msgid "Number of rows"
+msgstr "Anzahl der Zeilen"
+
+#: cv/ui/manager
+msgid "Number of columns"
+msgstr "Anzahl der Spalten"
+
+#: cv/ui/manager
+msgid "Width of a cell"
+msgstr "Breite einer Zelle"
+
+#: cv/ui/manager
+msgid "Height of a cell"
+msgstr "Höhe einer Zelle"
+
+#: cv/ui/manager
+msgid "Outer distance"
+msgstr "Abstand zum Rand"
+
+#: cv/ui/manager
+msgid "Distance between the cells"
+msgstr "Abstand zwischen den Zellen"
+
+#: cv/ui/manager
+msgid "Horizontal position"
+msgstr "Waagerechte Position"
+
+#: cv/ui/manager
+msgid "Vertical position"
+msgstr "Senkrechte Position"
+
+#: cv/ui/manager
+msgid "Connection to"
+msgstr "Verbindung zu"
+
+#: cv/ui/manager
+msgid "Connection from"
+msgstr "Verbindung von"
+
+#: cv/ui/manager
+msgid "Connection points"
+msgstr "Verbindungspunkte"
+
+#: cv/ui/manager
+msgid "Direction"
+msgstr "Richtung"
+
+#: cv/ui/manager
+msgid "Language"
+msgstr "Sprache"
+
+#: cv/ui/manager
+msgid "Access key"
+msgstr "Zugriffsschlüssel"
+
+#: cv/ui/manager
+msgid "Description"
+msgstr "Beschreibung"
+
+#: cv/ui/manager
+msgid "Show details"
+msgstr "Details anzeigen"
+
+#: cv/ui/manager
+msgid "Entries of the 24-hour forecast"
+msgstr "Einträge der 24-Stunden-Vorhersage"
+
+#: cv/ui/manager
+msgid "Entries of the daily forecast"
+msgstr "Einträge der Tagesvorhersage"
+
+#: cv/ui/manager
+msgid "Show sunrise and sunset"
+msgstr "Sonnenauf- und -untergang anzeigen"
+
+#: cv/ui/manager
+msgid "ID of the city"
+msgstr "ID der Stadt"
+
+#: cv/ui/manager
+msgid "City and country"
+msgstr "Ort und Land"
+
+#: cv/ui/manager
+msgid "Latitude"
+msgstr "Breitengrad"
+
+#: cv/ui/manager
+msgid "Longitude"
+msgstr "Längengrad"
+
+#: cv/ui/manager
+msgid "Size of the button"
+msgstr "Größe des Buttons"
+
+#: cv/ui/manager
+msgid "Show the title bar"
+msgstr "Titelleiste anzeigen"
+
+#: cv/ui/manager
+msgid "Show the title bar on mobile devices"
+msgstr "Titelleiste auf Mobilgeräten anzeigen"
+
+#: cv/ui/manager
+msgid "Background image"
+msgstr "Hintergrundbild"
+
+#: cv/ui/manager
+msgid "Next to each other on small screens"
+msgstr "Auf kleinen Bildschirmen nebeneinander"
+
+#: cv/ui/manager
+msgid "Row of the house"
+msgstr "Zeile des Hauses"
+
+#: cv/ui/manager
+msgid "Column of the house"
+msgstr "Spalte des Hauses"
+
+#: cv/ui/manager
+msgid "Center horizontally"
+msgstr "Waagerecht zentrieren"
+
+#: cv/ui/manager
+msgid "Center vertically"
+msgstr "Senkrecht zentrieren"
+
+#: cv/ui/manager
+msgid "Show in the menu"
+msgstr "Im Menü anzeigen"
+
+#: cv/ui/manager
+msgid "Show on small screens"
+msgstr "Auf kleinen Bildschirmen anzeigen"
+
+#: cv/ui/manager
+msgid "Red: x coordinate"
+msgstr "Rot: x-Koordinate"
+
+#: cv/ui/manager
+msgid "Red: y coordinate"
+msgstr "Rot: y-Koordinate"
+
+#: cv/ui/manager
+msgid "Red: wavelength (nm)"
+msgstr "Rot: Wellenlänge (nm)"
+
+#: cv/ui/manager
+msgid "Red: maximum strength"
+msgstr "Rot: maximale Stärke"
+
+#: cv/ui/manager
+msgid "Red: dimming curve"
+msgstr "Rot: Dimmkurve"
+
+#: cv/ui/manager
+msgid "Red: scale of the dimming curve"
+msgstr "Rot: Skalierung der Dimmkurve"
+
+#: cv/ui/manager
+msgid "Green: x coordinate"
+msgstr "Grün: x-Koordinate"
+
+#: cv/ui/manager
+msgid "Green: y coordinate"
+msgstr "Grün: y-Koordinate"
+
+#: cv/ui/manager
+msgid "Green: wavelength (nm)"
+msgstr "Grün: Wellenlänge (nm)"
+
+#: cv/ui/manager
+msgid "Green: maximum strength"
+msgstr "Grün: maximale Stärke"
+
+#: cv/ui/manager
+msgid "Green: dimming curve"
+msgstr "Grün: Dimmkurve"
+
+#: cv/ui/manager
+msgid "Green: scale of the dimming curve"
+msgstr "Grün: Skalierung der Dimmkurve"
+
+#: cv/ui/manager
+msgid "Blue: x coordinate"
+msgstr "Blau: x-Koordinate"
+
+#: cv/ui/manager
+msgid "Blue: y coordinate"
+msgstr "Blau: y-Koordinate"
+
+#: cv/ui/manager
+msgid "Blue: wavelength (nm)"
+msgstr "Blau: Wellenlänge (nm)"
+
+#: cv/ui/manager
+msgid "Blue: maximum strength"
+msgstr "Blau: maximale Stärke"
+
+#: cv/ui/manager
+msgid "Blue: dimming curve"
+msgstr "Blau: Dimmkurve"
+
+#: cv/ui/manager
+msgid "Blue: scale of the dimming curve"
+msgstr "Blau: Skalierung der Dimmkurve"
+
+#: cv/ui/manager
+msgid "White: x coordinate"
+msgstr "Weiß: x-Koordinate"
+
+#: cv/ui/manager
+msgid "White: y coordinate"
+msgstr "Weiß: y-Koordinate"
+
+#: cv/ui/manager
+msgid "White: maximum strength"
+msgstr "Weiß: maximale Stärke"
+
+#: cv/ui/manager
+msgid "White: dimming curve"
+msgstr "Weiß: Dimmkurve"
+
+#: cv/ui/manager
+msgid "White: scale of the dimming curve"
+msgstr "Weiß: Skalierung der Dimmkurve"
+
+#: cv/ui/manager
+msgid "Web address"
+msgstr "Internetadresse"
+
+#: cv/ui/manager
+msgid "Address when pressing"
+msgstr "Adresse beim Drücken"
+
+#: cv/ui/manager
+msgid "Address when releasing"
+msgstr "Adresse beim Loslassen"
+
+#: cv/ui/manager
+msgid "Address for the state"
+msgstr "Adresse für den Zustand"
+
+#: cv/ui/manager
+msgid "Add address"
+msgstr "Adresse hinzufügen"
+
+#: cv/ui/manager
+msgid "Add menu"
+msgstr "Menü hinzufügen"
+
+#: cv/ui/manager
+msgid "The visu has several pages, but no menu to open them."
+msgstr "Die Visu hat mehrere Seiten, aber kein Menü, mit dem sie geöffnet werden können."
+
+#: cv/ui/manager
+msgid "A config needs at least one page."
+msgstr "Eine Konfiguration benötigt mindestens eine Seite."
+
+#: cv/ui/manager
+msgid "Tile (can be edited in the visual editor)"
+msgstr "Tile (mit dem visuellen Editor bearbeitbar)"
+
+#: cv/ui/manager
+msgid "Source (loaded later)"
+msgstr "Quelle (wird später geladen)"
+
+#: cv/ui/manager
+msgid "Element to change (CSS selector)"
+msgstr "Zu änderndes Element (CSS-Selektor)"
+
+#: cv/ui/manager
+msgid "New value of an attribute"
+msgstr "Neuer Wert eines Attributs"
+
+#: cv/ui/manager
+msgid "Create new..."
+msgstr "Neu anlegen..."
+
+#: cv/ui/manager
+msgid "The content of this area is selected in the preview. For example a menu, a heading or a group with small status displays can be added."
+msgstr "Der Inhalt dieses Bereichs wird in der Vorschau ausgewählt. Hinzugefügt werden kann z.B. ein Menü, eine Überschrift oder eine Gruppe mit kleinen Statusanzeigen."
+
+#: cv/ui/manager
+msgid "Back to the visu"
+msgstr "Zurück zur Visu"
+
+#: cv/ui/manager
+msgid "Not all files could be saved."
+msgstr "Es konnten nicht alle Dateien gespeichert werden."
+
+#: cv/ui/manager
+msgid "Dynamic content: nothing is shown for the current value"
+msgstr "Dynamischer Inhalt: für den aktuellen Wert wird nichts angezeigt"
+
+#: cv/ui/manager
+msgid "Shown content"
+msgstr "Angezeigter Inhalt"
+
+#: cv/ui/manager
+msgid "Shown for the value"
+msgstr "Anzeigen beim Wert"
+
+#: cv/ui/manager
+msgid "What is shown"
+msgstr "Was wird angezeigt"
+
+#: cv/ui/manager
+msgid "Change an attribute of the copy"
+msgstr "Attribut der Kopie ändern"
+
+#: cv/ui/manager
+msgid "Element in the copy that is changed"
+msgstr "Element der Kopie, das geändert wird"
+
+#: cv/ui/manager
+msgid "A copy of this group is shown. Its content is edited in the original."
+msgstr "Von dieser Gruppe wird eine Kopie angezeigt. Ihr Inhalt wird im Original bearbeitet."
+
+#: cv/ui/manager
+msgid "Edit the original"
+msgstr "Original bearbeiten"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is on"
+msgstr "ist an"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is off"
+msgstr "ist aus"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is online"
+msgstr "ist online"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is not online"
+msgstr "ist nicht online"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is open"
+msgstr "ist offen"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is closed"
+msgstr "ist geschlossen"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "exists and is not 0"
+msgstr "ist vorhanden und nicht 0"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is 0"
+msgstr "ist 0"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is equal to"
+msgstr "ist gleich"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is not equal to"
+msgstr "ist nicht gleich"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is decided by a mapping"
+msgstr "wird durch ein Mapping bewertet"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Options"
+msgstr "Optionen"
+
+#: cv/ui/manager/editor/visual/ErrorBar.js
+msgid "Hide details"
+msgstr "Details ausblenden"
+
+#: cv/ui/manager/editor/visual/ErrorBar.js
+msgid "(%1 errors)"
+msgstr "(%1 Fehler)"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "No title"
+msgstr "Kein Titel"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Data source"
+msgstr "Datenquelle"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "e.g. %1"
+msgstr "z.B. %1"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Choose from a list"
+msgstr "Aus einer Liste auswählen"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "The preview shows sample data."
+msgstr "Die Vorschau zeigt Beispieldaten."
+
+#: cv/ui/manager/editor/visual/AddressChooser.js
+msgid "There is nothing to choose from. You can enter the name directly into the field."
+msgstr "Es gibt nichts zur Auswahl. Der Name kann direkt in das Feld eingetragen werden."
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "The preview could not be loaded."
+msgstr "Die Vorschau konnte nicht geladen werden."
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Show the widget"
+msgstr "Widget anzeigen"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "as it is now"
+msgstr "wie es gerade ist"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "as it is now (%1)"
+msgstr "wie es gerade ist (%1)"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "The value %1"
+msgstr "Der Wert %1"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "The current value is shown here as soon as there is an address."
+msgstr "Hier steht der aktuelle Wert, sobald eine Adresse angegeben ist."
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Current value: not known yet"
+msgstr "Aktueller Wert: noch nicht bekannt"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Current value: %1"
+msgstr "Aktueller Wert: %1"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Back"
+msgstr "Zurück"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Done"
+msgstr "Fertig"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Features"
+msgstr "Funktionen"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Add feature"
+msgstr "Funktion hinzufügen"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "The preview cannot show the content of this element."
+msgstr "Die Vorschau kann den Inhalt dieses Elements nicht anzeigen."
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "The result is calculated with a formula. It can be changed in the settings of the visu."
+msgstr "Das Ergebnis wird mit einer Formel berechnet. Sie kann in den Einstellungen der Visu geändert werden."
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "This one is not part of the config, it cannot be changed here."
+msgstr "Dieser Eintrag gehört nicht zur Config, er kann hier nicht geändert werden."
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "It is also used in one other place."
+msgid_plural "It is also used in %1 other places."
+msgstr[0] "Wird noch an einer anderen Stelle benutzt."
+msgstr[1] "Wird noch an %1 anderen Stellen benutzt."
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "Brackets are not possible in a name."
+msgstr "Klammern sind im Namen nicht möglich."
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "Please select"
+msgstr "Bitte auswählen"
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "Only change it here"
+msgstr "Nur hier ändern"
+
+#: cv/ui/manager/editor/visual/ReferenceEditor.js
+msgid "Change it everywhere"
+msgstr "Überall ändern"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Show it with the value %1"
+msgstr "Mit dem Wert %1 anzeigen"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "with the value"
+msgstr "mit dem Wert"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "On"
+msgstr "An"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Examples"
+msgstr "Beispiele"
+
+#: cv/ui/manager/editor/visual/EntryList.js
+msgid "Result"
+msgstr "Ergebnis"

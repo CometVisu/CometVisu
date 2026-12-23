@@ -199,5 +199,56 @@ describe('testing the <cv-popup> widget of the tile structure', () => {
 
     expect(popupElement.parentElement).toBe(headerGroup);
   });
-});
 
+  describe('modal popups that are moved to the body', () => {
+    let container;
+
+    beforeEach(() => {
+      container = document.createElement('div');
+      document.body.appendChild(container);
+    });
+
+    afterEach(() => container.remove());
+
+    it('should be closeable while the address still has the opening value', () => {
+      container.innerHTML = '<cv-popup modal="true"><cv-address transform="OH:switch" target="open" value="1">modalBell</cv-address></cv-popup>';
+      element = container.firstElementChild;
+      const model = cv.data.Model.getInstance();
+      model.onUpdate('modalBell', 'ON');
+
+      expect(element.hasAttribute('open')).toBeTrue();
+      expect(element.parentElement).toBe(document.body);
+
+      element._instance.close();
+
+      expect(element.hasAttribute('open')).toBeFalse();
+      expect(element.parentElement).toBe(container);
+
+      model.onUpdate('modalBell', 'OFF');
+      model.onUpdate('modalBell', 'ON');
+
+      expect(element.hasAttribute('open')).toBeTrue();
+      element._instance.close();
+    });
+
+    it('should not initialize the content again', () => {
+      container.innerHTML = '<cv-popup modal="true"><cv-button><cv-address mode="write" value="1">modalButton</cv-address></cv-button></cv-popup>';
+      element = container.firstElementChild;
+      const button = element.querySelector('cv-button');
+      for (let i = 0; i < 3; i++) {
+        element._instance.open();
+        element._instance.close();
+      }
+      const address = element.querySelector('cv-address');
+      spyOn(address, 'dispatchEvent');
+      button.click();
+
+      expect(address.dispatchEvent).toHaveBeenCalledTimes(1);
+
+      // still disconnected when it is really removed
+      element.remove();
+
+      expect(button._instance.isConnected()).toBeFalse();
+    });
+  });
+});

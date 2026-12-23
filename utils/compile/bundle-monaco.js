@@ -59,15 +59,21 @@ async function bundle() {
     console.log('  ' + outName);
   }
 
-  // Copy NLS message files for locale support
-  const esmDir = path.join(monacoDir, 'esm');
-  const nlsFiles = fs.readdirSync(esmDir).filter(
-    f => f.startsWith('nls.messages.') && f.endsWith('.js') && f !== 'nls.messages.js'
-  );
+  // Copy NLS message files for locale support. The messages are found by their index, so files of another version
+  // would show wrong texts.
+  const prefix = 'nls.messages.';
+  fs.readdirSync(outDir)
+    .filter(f => f.startsWith(prefix))
+    .forEach(f => fs.unlinkSync(path.join(outDir, f)));
 
+  const nlsDir = path.join(monacoDir, 'esm/vs/nls/lang');
+  const nlsFiles = fs.existsSync(nlsDir) ? fs.readdirSync(nlsDir).filter(f => f.endsWith('.js')) : [];
+  if (nlsFiles.length === 0) {
+    throw new Error('no translations found in ' + nlsDir + ', they might have been moved in this version of monaco-editor');
+  }
   for (const nlsFile of nlsFiles) {
-    fs.copyFileSync(path.join(esmDir, nlsFile), path.join(outDir, nlsFile));
-    console.log('  ' + nlsFile);
+    fs.copyFileSync(path.join(nlsDir, nlsFile), path.join(outDir, prefix + nlsFile));
+    console.log('  ' + prefix + nlsFile);
   }
 
   console.log('Monaco bundles created in source/resource/monaco/');

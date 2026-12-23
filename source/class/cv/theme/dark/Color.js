@@ -31,6 +31,8 @@ qx.Theme.define('cv.theme.dark.Color', {
     'invalid-color': 'error-focused',
     'warning-color': '#a85500',
     'border-separator': '#222222',
-    'button-border': '#BBB'
+    'button-border': '#BBB',
+    // the selection in the preview of the visual editor
+    'visual-selection': '#4ea1ff'
   }
 });

@@ -194,7 +194,8 @@ qx.Class.define('cv.io.openhab.Rest', {
     },
 
     __isActive(type, state) {
-      switch (type.toLowerCase()) {
+      // numbers can have a dimension, e.g. Number:Temperature
+      switch (type.toLowerCase().split(':')[0]) {
         case 'decimal':
         case 'percent':
         case 'number':
@@ -202,13 +203,14 @@ qx.Class.define('cv.io.openhab.Rest', {
           return parseInt(state) > 0;
 
         case 'color':
-          return state !== '0,0,0';
+          // HSB value, the color is only visible with a brightness > 0
+          return parseFloat(('' + state).split(',')[2]) > 0;
 
         case 'rollershutter':
           return state === '0';
 
         case 'contact':
-          return state === 'OPENED';
+          return state === 'OPEN';
 
         case 'onoff':
         case 'switch':
@@ -217,6 +219,27 @@ qx.Class.define('cv.io.openhab.Rest', {
         default:
           return null;
       }
+    },
+
+    /**
+     * Ask for the current state of a single item or thing, also if it is not subscribed
+     * @param address {String} name of an item or UID of a thing
+     * @return {Promise<String|null>} null if it is not known
+     */
+    readState(address) {
+      // see subscribe
+      const isThing = address.split(':').length >= 3;
+      const id = encodeURIComponent(address);
+      return new Promise(resolve => {
+        const req = this.createAuthorizedRequest(isThing ? `things/${id}/status` : `items/${id}?fields=state`);
+        req.addListener('success', () => {
+          const response = req.getResponse();
+          const state = response ? (isThing ? response.status : response.state) : null;
+          resolve(typeof state === 'string' ? state : null);
+        });
+        req.addListener('fail', () => resolve(null));
+        req.send();
+      });
     },
 
     subscribe(addresses, filters) {
@@ -229,6 +252,9 @@ qx.Class.define('cv.io.openhab.Rest', {
         const res = req.getResponse();
         const update = {};
         const model = cv.data.Model.getInstance();
+        // this is also called on every reconnect/restart, so we have to start from scratch here
+        this.__groups = {};
+        this.__memberLookup = {};
         res.forEach(entry => {
           if (entry.members && Array.isArray(entry.members)) {
             // this is a group
@@ -280,7 +306,8 @@ qx.Class.define('cv.io.openhab.Rest', {
       // create sse session
       this.running = true;
       if (!cv.report.Record.REPLAYING) {
-        const things = addresses.filter(addr => addr.split(':').length > 3);
+        // Thing UIDs have at least 3 segments: binding:type:id, things behind a bridge have more
+        const things = addresses.filter(addr => addr.split(':').length >= 3);
         let topic = 'openhab/items/*/statechanged';
         if (things.length > 0) {
           topic = 'openhab/*/*/*changed';
@@ -289,6 +316,10 @@ qx.Class.define('cv.io.openhab.Rest', {
           thingsReq.addListener('success', e => {
             const res = e.getTarget().getResponse();
             const update = {};
+            // things that are unknown to openHAB are not part of the response
+            things.forEach(uid => {
+              update[uid] = 'REMOVED';
+            });
             res.forEach(entry => {
               if (things.includes(entry.UID)) {
                 update[entry.UID] = entry.statusInfo.status;
@@ -466,12 +497,14 @@ qx.Class.define('cv.io.openhab.Rest', {
     },
 
     hasProvider(name) {
-      return ['addresses', 'rrd'].includes(name);
+      return ['addresses', 'things', 'rrd'].includes(name);
     },
     getProviderUrl(name) {
       switch (name) {
         case 'addresses':
           return this._backendUrl + 'items?fields=name,type,label';
+        case 'things':
+          return this._backendUrl + 'things?summary=true';
         case 'rrd':
           return this._backendUrl + 'persistence/items';
         default:
@@ -511,6 +544,15 @@ qx.Class.define('cv.io.openhab.Rest', {
             });
             return data;
           };
+        case 'things':
+          // their status can be used like the state of an item
+          return result => ({
+            Thing: result.map(({ UID, label }) => ({
+              value: UID,
+              label: label || '',
+              hints: { transform: 'OH:thing-status' }
+            }))
+          });
         case 'rrd':
           return function (result) {
             if (format === 'monaco') {

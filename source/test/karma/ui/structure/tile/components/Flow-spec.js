@@ -129,6 +129,21 @@ describe('testing the <cv-flow> component of the tile structure', () => {
     });
   });
 
+  it('should use another view box on mobile devices', function() {
+    const app = qx.core.Init.getApplication();
+    app.setMobile(false);
+    const element = this.createTileWidgetWithComponent('cv-flow', { 'mobile-view-box': '0 0 1 2' }, '');
+
+    expect(element._instance.getViewBox()).toBeNull();
+    app.setMobile(true);
+
+    expect(element._instance.getViewBox()).toBe('0 0 1 2');
+    app.setMobile(false);
+
+    expect(element.hasAttribute('view-box')).toBeFalse();
+    expect(element._instance.getViewBox()).toBeNull();
+  });
+
   it('should center content horizontally', function() {
     const element = this.createTileWidgetWithComponent('cv-flow', {
       'center-x': true
@@ -146,7 +161,7 @@ describe('testing the <cv-flow> component of the tile structure', () => {
   });
 
   it('should support panning', function(done) {
-    spyOn(window, 'setTimeout').and.callFake((fn) => fn());
+    spyOn(window, 'setTimeout').and.callFake(fn => fn());
     const element = this.createTileWidgetWithComponent('cv-flow', {
       'pan': true
     }, '<cv-power-entity type="pv" row="1" column="1"></cv-power-entity>');
@@ -184,8 +199,8 @@ describe('testing the <cv-flow> component of the tile structure', () => {
     expect(element._instance.getCellHeight()).toBe(56);
 
     element.setAttribute('columns', '6');
-    expect(element._instance.getCellWidth()).toBe(26);
+    expect(element._instance.getCellWidth()).toBe(24);
     element.setAttribute('rows', '6');
-    expect(element._instance.getCellHeight()).toBe(26);
+    expect(element._instance.getCellHeight()).toBe(24);
   });
 });

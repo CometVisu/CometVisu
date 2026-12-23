@@ -21,7 +21,7 @@
  * New XML-Editor base on a node tree
  */
 qx.Class.define('cv.ui.manager.editor.Tree', {
-  extend: cv.ui.manager.editor.AbstractEditor,
+  extend: cv.ui.manager.editor.AbstractXmlEditor,
 
   /*
   ***********************************************
@@ -33,10 +33,6 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
     this._setLayout(new qx.ui.layout.Grow());
     this._handledActions = ['save', 'cut', 'copy', 'paste', 'undo', 'redo', 'help'];
 
-    this._initWorker();
-
-    // init schema
-    this._schemas = {};
     this.__modifiedElements = [];
     this.__modifiedPreviewElements = new qx.data.Array();
     this.__modifiedPreviewElements.addListener('changeLength', ev => {
@@ -48,9 +44,6 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
         this.setPreviewState(structureChanges ? 'structureChanged' : 'changed');
       }
     });
-    this.initUnDos(new qx.data.Array());
-    this.initReDos(new qx.data.Array());
-    this.__buttonListeners = {};
     qx.core.Init.getApplication().getRoot().addListener('keyup', this._onElementKeyUp, this);
     this.addListener('resize', this._maintainPreviewVisibility, this);
     this._draw();
@@ -84,41 +77,6 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
     appearance: {
       refine: true,
       init: 'tree-editor'
-    },
-
-    // show expert level settings
-    expert: {
-      check: 'Boolean',
-      init: false
-    },
-
-    ready: {
-      refine: true,
-      init: false
-    },
-
-    selected: {
-      check: 'cv.ui.manager.model.XmlElement',
-      nullable: true,
-      event: 'changeSelected',
-      apply: '_applySelected'
-    },
-
-    clipboard: {
-      check: 'cv.ui.manager.model.XmlElement',
-      nullable: true,
-      event: 'changeClipboard',
-      apply: '_applyClipboard'
-    },
-
-    unDos: {
-      check: 'qx.data.Array',
-      deferredInit: true
-    },
-
-    reDos: {
-      check: 'qx.data.Array',
-      deferredInit: true
     },
 
     autoRefreshPreview: {
@@ -159,29 +117,22 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
   ***********************************************
   */
   members: {
-    _schemas: null,
     __modifiedElements: null,
     __modifiedPreviewElements: null,
-    _workerWrapper: null,
-    __editing: false,
-    __buttonListeners: null,
     __searchResults: null,
     __searchResultIndex: 0,
-    _structure: null,
+    __loadCounter: 0,
 
-    async getSchema(file) {
-      if (file.startsWith('../')) {
-        file = file.substring(3);
-      }
-      if (!Object.prototype.hasOwnProperty.call(this._schemas, file)) {
-        this._schemas[file] = await cv.ui.manager.model.Schema.getInstance(file);
-      }
-      return new Promise((resolve, reject) => {
-        this._schemas[file].onLoaded(function () {
-          this.setReady(true);
-          resolve(this._schemas[file]);
-        }, this);
-      });
+    // overridden
+    _getRootElement() {
+      return this.getChildControl('tree').getModel();
+    },
+
+    // overridden
+    _onCreated(element) {
+      const tree = this.getChildControl('tree');
+      tree.openNodeAndParents(element);
+      tree.setSelection([element]);
     },
 
     isPreviewSynced() {
@@ -235,218 +186,21 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
       }
     },
 
-    handleAction(actionName) {
-      if (this.canHandleAction(actionName)) {
-        switch (actionName) {
-          case 'undo':
-            if (!this.__editing) {
-              this.undo();
-            }
-            break;
-
-          case 'redo':
-            if (!this.__editing) {
-              this.redo();
-            }
-            break;
-
-          case 'cut':
-            this._onCut();
-            break;
-
-          case 'copy':
-            this._onCopy();
-            break;
-
-          case 'paste':
-            this._onPaste();
-            break;
-
-          case 'help':
-            if (!this.__editing) {
-              this._showHelp();
-            }
-            break;
-
-          default:
-            super.handleAction(actionName);
-            break;
-        }
-      }
-    },
-
-    configureButton(actionId, button) {
-      switch (actionId) {
-        case 'undo':
-          this.__buttonListeners[actionId] = this.getUnDos().addListener('changeLength', () => {
-            const length = this.getUnDos().length;
-            if (length > 0) {
-              button.setEnabled(true);
-              button.setToolTipText(
-                this.tr(
-                  'Undo: %1',
-                  this.getUnDos()
-                    .getItem(length - 1)
-                    .getTitle()
-                )
-              );
-            } else {
-              button.setEnabled(false);
-              button.resetToolTipText();
-            }
-          });
-
-          button.setEnabled(this.getUnDos().length > 0);
-          break;
-
-        case 'redo':
-          this.__buttonListeners[actionId] = this.getReDos().addListener('changeLength', () => {
-            const length = this.getReDos().length;
-            if (length > 0) {
-              button.setEnabled(true);
-              button.setToolTipText(
-                this.tr(
-                  'Undo: %1',
-                  this.getReDos()
-                    .getItem(length - 1)
-                    .getTitle()
-                )
-              );
-            } else {
-              button.setEnabled(false);
-              button.resetToolTipText();
-            }
-          });
-
-          button.setEnabled(this.getReDos().length > 0);
-          break;
-
-        case 'cut':
-          this.bind('selected', button, 'enabled', {
-            converter(value) {
-              return value ? !value.isDeletable() : false;
-            }
-          });
-
-          break;
-
-        case 'copy':
-          this.bind('selected', button, 'enabled', {
-            converter(value) {
-              return !!value;
-            }
-          });
-
-          break;
-
-        case 'paste':
-          this.bind('clipboard', button, 'enabled', {
-            converter(value) {
-              return !!value;
-            }
-          });
-
-          break;
-      }
-    },
-    unConfigureButton(actionId, button) {
-      switch (actionId) {
-        case 'undo':
-          if (this.__buttonListeners[actionId]) {
-            this.getUnDos().removeListenerById(this.__buttonListeners[actionId]);
-
-            delete this.__buttonListeners[actionId];
-          }
-          button.setEnabled(false);
-          break;
-
-        case 'redo':
-          if (this.__buttonListeners[actionId]) {
-            this.getReDos().removeListenerById(this.__buttonListeners[actionId]);
-
-            delete this.__buttonListeners[actionId];
-          }
-          button.setEnabled(false);
-          break;
-
-        case 'paste':
-        case 'cut':
-        case 'copy':
-          this.removeRelatedBindings(button);
-          break;
-      }
-    },
-
-    addUndo(elementChange) {
-      if (elementChange instanceof cv.ui.manager.model.ElementChange) {
-        this.getUnDos().push(elementChange);
-      }
-    },
-
-    undo() {
-      const unDos = this.getUnDos();
-      if (unDos.length > 0) {
-        const elementChange = unDos.pop();
-        if (elementChange.undo()) {
-          this.getReDos().push(elementChange);
-        } else {
-          this.error('could not undo ' + elementChange.getTitle());
-          unDos.push(elementChange);
-        }
-      }
-    },
-
-    redo() {
-      const reDos = this.getReDos();
-      if (reDos.length > 0) {
-        const elementChange = reDos.pop();
-        if (elementChange.redo()) {
-          this.getUnDos().push(elementChange);
-        } else {
-          this.error('could not redo ' + elementChange.getTitle());
-          reDos.push(elementChange);
-        }
-      }
-    },
-
-    clearUnDosReDos() {
-      this.getUnDos()
-        .removeAll()
-        .forEach(elem => elem.dispose());
-      this.clearReDos();
-    },
-
-    clearReDos() {
-      this.getReDos()
-        .removeAll()
-        .forEach(elem => elem.dispose());
-    },
-
-    _applyClipboard(value) {
-      try {
-        if (value) {
-          navigator.clipboard.writeText(value.getNode().outerHTML);
-        } else {
-          navigator.clipboard.writeText('');
-        }
-      } catch (e) {
-        // clipboard api is only available in secure environment, otherwise we have to do it ourself
-        cv.ui.manager.editor.AbstractEditor.CLIPBOARD = value ? value.getNode().outerHTML : '';
-      }
-    },
-
-    _initWorker() {
-      this._workerWrapper = cv.ui.manager.editor.Worker.getInstance();
-    },
-
     showErrors(path, errorList) {},
     showDecorations(path, decorators) {},
 
     _loadFile(file, old) {
-      if (old && this._workerWrapper) {
+      if (old) {
+        this._keepDraft(old);
         this._workerWrapper.close(old);
       }
-      if (file && file.getType() === 'file' && this.isSupported(file)) {
+      this._reset();
+      // otherwise nothing would be loaded, when both files have the same content
+      this.resetContent();
+      if (this._drafts.has(file)) {
+        super._loadFile(null, old);
+        this._restoreDraft(file);
+      } else if (file && file.getType() === 'file' && this.isSupported(file)) {
         super._loadFile(file, old);
       } else {
         super._loadFile(null, old);
@@ -454,6 +208,49 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
           this.getChildControl('preview').resetFile();
         }
         this.resetPreviewState();
+      }
+    },
+
+    // Forget everything that belongs to the content that has been shown
+    _reset() {
+      // stops everything that is still loading
+      this.__loadCounter++;
+      this._contentFile = null;
+      // before the state of the preview changes, that would highlight an element that might have been removed
+      this.resetSelected();
+      this.__modifiedElements = [];
+      this.__modifiedPreviewElements.removeAll();
+      this.__searchResults = null;
+      this.__searchResultIndex = 0;
+      this.clearUnDosReDos();
+      this.getChildControl('tree').resetModel();
+    },
+
+    // overridden
+    _createDraft(file) {
+      // it is not modified anymore if the user has discarded the changes
+      if (!file.isModified() || this.__modifiedElements.length === 0) {
+        return null;
+      }
+      const tree = this.getChildControl('tree');
+      return {
+        root: tree.getModel(),
+        structure: this._structure,
+        modifiedElements: this.__modifiedElements,
+        openNodes: tree.getOpenNodes().slice(),
+        selected: this.getSelected()
+      };
+    },
+
+    // overridden
+    _applyDraft(file, draft) {
+      const tree = this.getChildControl('tree');
+      this._structure = draft.structure;
+      this.__modifiedElements = draft.modifiedElements;
+      this.__showContent(file, draft.root);
+      draft.openNodes.forEach(node => tree.openNodeWithoutScrolling(node));
+      if (draft.selected && draft.root.getNode().contains(draft.selected.getNode())) {
+        tree.setSelection([draft.selected]);
       }
     },
 
@@ -1428,213 +1225,6 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
       addButton.addListener('dragend', onDragEnd, this);
     },
 
-    /**
-     * Create a new element an insert if after target
-     *
-     * @param target {cv.ui.manager.model.XmlElement} target element
-     * @param position {String} one of "after", "before" or "inside"
-     * @param elementName {String?} if not set a selection of possible elements at that position will be shown
-     * @private
-     */
-    _onCreate(target, position, elementName) {
-      const parent = position === 'inside' || position === 'first-child' ? target : target.getParent();
-      const parentSchemaElement = parent.getSchemaElement();
-      let addable = parent.getAddableChildren(false);
-      if (addable.length > 0) {
-        // check if a child could be added at this position
-        const children = parent.getChildren();
-        // only check if we already have children, because otherwise we can add any child even in ordered sequences
-        if (!parentSchemaElement.areChildrenSortable() && position !== 'inside' && children.length > 0) {
-          // we only care about the first level here
-          const sorting = parentSchemaElement.getFirstLevelElementSorting();
-          let minPosition = 0;
-          let maxPosition = 0;
-          if (position === 'before') {
-            maxPosition = sorting[target.getName()];
-            const targetIndex = children.indexOf(target);
-            if (targetIndex > 0) {
-              let found = false;
-              // find the first real element before that is not from the same type
-              for (let i = targetIndex - 1; i >= 0; i--) {
-                const sibling = children.getItem(i);
-                if (!sibling.getName().startsWith('#') && sibling.getName() !== target.getName()) {
-                  minPosition = sorting[sibling.getName()];
-                  found = true;
-                  break;
-                }
-              }
-              if (!found) {
-                // only siblings of the same type
-                minPosition = maxPosition;
-              }
-            }
-          } else if (position === 'after') {
-            minPosition = sorting[target.getName()];
-            const targetIndex = children.indexOf(target);
-            if (targetIndex < children.length - 1) {
-              // find the first real element after that is not from the same type
-              let found = false;
-              for (let i = targetIndex; i < children.length; i++) {
-                const sibling = children.getItem(i);
-                if (!sibling.getName().startsWith('#') && sibling.getName() !== target.getName()) {
-                  maxPosition = sorting[sibling.getName()];
-                  found = true;
-                  break;
-                }
-              }
-              if (!found) {
-                // only siblings of the same type
-                maxPosition = minPosition;
-              }
-            } else {
-              // we want to append ot to the end
-              maxPosition = minPosition + 1;
-            }
-          } else if (position === 'first-child') {
-            // add before first child
-            const firstChild = children.getItem(0);
-            maxPosition = sorting[firstChild.getName()];
-          }
-          addable = addable.filter(
-            name =>
-              Object.prototype.hasOwnProperty.call(sorting, name) &&
-              sorting[name] <= maxPosition &&
-              sorting[name] >= minPosition
-          );
-        }
-      }
-      if (addable.length > 0) {
-        this.__editing = true;
-        let typeChooserForm;
-        if (addable.length > 1) {
-          // user has to select a type
-          typeChooserForm = new cv.ui.manager.form.ElementForm({
-            allowCancel: true,
-            context: this,
-            message: this.tr(
-              '<p style=\'font-weight:bold\'>Choose element</p><p>Several possible element can be created at this position, please select one to proceed.</p>'
-            ),
-
-            formData: {
-              type: {
-                type: 'SelectBox',
-                label: this.tr('Choose element'),
-                help: this.tr('Please choose the element you want to add here.'),
-
-                options: addable
-                  .sort((a, b) => {
-                    if (a.startsWith('#') && !b.startsWith('#')) {
-                      return 1;
-                    } else if (!a.startsWith('#') && b.startsWith('#')) {
-                      return -1;
-                    }
-                    return a.localeCompare(b);
-                  })
-                  .map(name => ({ label: name, value: name })),
-                validation: {
-                  required: true
-                }
-              }
-            }
-          })
-            .show()
-            .promise();
-        } else {
-          typeChooserForm = Promise.resolve({ type: addable[0] });
-        }
-        typeChooserForm.then(result => {
-          if (result) {
-            const type = result.type;
-            // create new element, open the edit dialog and insert it
-            const document = target.getNode().ownerDocument;
-            let element;
-            let isElement = false;
-            switch (type) {
-              case '#comment':
-                element = document.createComment('');
-                break;
-
-              case '#text':
-                element = document.createTextNode('');
-                break;
-
-              case '#cdata-section':
-                element = document.createCDATASection('');
-                break;
-
-              default:
-                element = document.createElement(type);
-                isElement = true;
-                break;
-            }
-
-            const schemaElement = parentSchemaElement.getSchemaElementForElementName(type);
-
-            const initChildren = function (element, schemaElement) {
-              const requiredChildren = schemaElement.getRequiredElements();
-              if (requiredChildren.length > 1) {
-                if (!schemaElement.areChildrenSortable()) {
-                  // a special order 1s required
-                  const allowedSorting = schemaElement.getAllowedElementsSorting();
-                  requiredChildren.sort(cv.ui.manager.model.schema.Element.sortChildNodes(allowedSorting));
-                }
-              }
-              requiredChildren.forEach(childName => {
-                const child = document.createElement(childName);
-                element.appendChild(child);
-                // do this recursively
-                initChildren(child, schemaElement.getSchemaElementForElementName(childName));
-              });
-              if (schemaElement.isTextContentRequired()) {
-                const child = document.createTextNode('-');
-                element.appendChild(child);
-              }
-            };
-            if (isElement) {
-              initChildren(element, schemaElement);
-            }
-
-            const xmlElement = new cv.ui.manager.model.XmlElement(element, schemaElement, target.getEditor(), parent);
-
-            // load the "empty" element to init the modification comparison
-            xmlElement.load();
-            let res = Promise.resolve(true);
-            if (xmlElement.isShowEditButton()) {
-              // only show edit dialog when we actually have something to edit
-              res = this._onEdit(null, xmlElement, true);
-            }
-            res
-              .then(data => {
-                if (data) {
-                  // finally insert the new node
-                  switch (position) {
-                    case 'before':
-                      xmlElement.insertBefore(target);
-                      break;
-
-                    case 'after':
-                      xmlElement.insertAfter(target);
-                      break;
-
-                    case 'inside':
-                      target.insertChild(xmlElement, -1, false, 'added');
-                      break;
-
-                    case 'first-child':
-                      target.insertChild(xmlElement, 0, false, 'added');
-                      break;
-                  }
-
-                  this.getChildControl('tree').openNodeAndParents(xmlElement);
-                  this.getChildControl('tree').setSelection([xmlElement]);
-                }
-              }, this)
-              .catch(err => this.error(err));
-          }
-        });
-      }
-    },
-
     __getAllowedPositions(allowedSorting, elementName, targetName, depth) {
       if (allowedSorting) {
         let currentPosition = allowedSorting[elementName];
@@ -1665,353 +1255,17 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
       return cv.ui.manager.editor.Tree.Allowed.NONE;
     },
 
-    __checkProvider(id, formData, element) {
-      const provider = cv.ui.manager.editor.data.Provider.get(id);
-      if (provider) {
-        if (typeof provider.getLive === 'function') {
-          formData.options = provider.getLive(element);
-        } else if (provider.data) {
-          formData.options = provider.data;
-        } else {
-          this.error('misconfigured provider found for ' + id);
-        }
-        formData.type = provider.userInputAllowed ? 'VirtualComboBox' : 'VirtualSelectBox';
-      } else if (['mapping', 'styling'].includes(id.split('@').pop())) {
-        const type = id.split('@').pop();
-        // these are directly filled from data inside the currently used config
-        const tree = this.getChildControl('tree');
-        const rootNode = tree.getModel().getNode();
-        formData.type = 'SelectBox';
-        formData.options = [];
-        const selector = this._structure === 'tile' ? 'cv-meta > cv-' + type : 'meta > ' + type + 's > ' + type;
-        rootNode.querySelectorAll(selector).forEach(element => {
-          const name = element.getAttribute('name');
-          formData.options.push({ label: name, value: name });
-        });
-      }
-      if (formData.type.endsWith('SelectBox')) {
-        // not allowed here
-        delete formData.placeholder;
-        if (!formData.validation.required) {
-          if (formData.options instanceof Promise) {
-            formData.options
-              .then(res => {
-                if (Array.isArray(res)) {
-                  res.unshift({
-                    label: ' - ' + this.tr('not set') + ' - ',
-                    value: ''
-                  });
-                }
-              })
-              .catch(() => {}); // ignore error here, will be handled somewhere else
-          } else {
-            formData.options.unshift({
-              label: ' - ' + this.tr('not set') + ' - ',
-              value: ''
-            });
-          }
-        }
-      }
-    },
-
-    __getAttributeFormDefinition(element, attribute) {
-      const docs = attribute.getDocumentation();
-      const def = {
-        type: 'TextField',
-        label: attribute.getName(),
-        placeholder: ' - ' + this.tr('not set') + ' - ',
-        help: docs.join('<br/>'),
-        enabled: element.isEditable(),
-        value: element.getAttribute(attribute.getName()) || attribute.getDefaultValue(),
-        validation: {
-          required: !attribute.isOptional(),
-          validator(value) {
-            if (value instanceof qx.ui.form.ListItem) {
-              value = value.getModel().getValue();
-            }
-            if (!attribute.isValueValid(value)) {
-              throw new qx.core.ValidationError(qx.locale.Manager.tr('This is not a valid value.'));
-            }
-          }
-        }
-      };
-
-      switch (attribute.getTypeString()) {
-        case 'boolean':
-          def.type = 'CheckBox';
-          def.value = def.value === '' || def.value === null || def.value === undefined ? null : def.value === 'true';
-          delete def.placeholder;
-          break;
-
-        case 'string': {
-          const enums = attribute.getEnumeration();
-          if (enums.length > 0) {
-            def.type = 'SelectBox';
-            delete def.placeholder;
-            def.options = [];
-            enums.forEach(name => {
-              def.options.push({ label: name, value: name });
-            });
-            if (attribute.isOptional()) {
-              // allow empty value
-              def.options.unshift({
-                label: ' - ' + this.tr('not set') + ' - ',
-                value: ''
-              });
-            }
-          } else {
-            // check if we have a dataprovider for this
-            this.__checkProvider(element.getName() + '@' + attribute.getName(), def, element.getNode());
-          }
-          break;
-        }
-      }
-
-      return def;
-    },
-
-    _onEdit(ev, element, isNew) {
-      if (!this.getFile() || !this.getFile().isWriteable()) {
-        return null;
-      }
-      let title;
-      let caption;
-      if (!element) {
-        if (this.getSelected()) {
-          element = this.getSelected();
-        } else {
-          return null;
-        }
-      }
-      if (!element.getShowEditButton()) {
-        return null;
-      }
-      element.load();
-      const formData = {};
-      const typeElement = element.getSchemaElement();
-      if (isNew) {
-        title = this.tr('Create new %1 element', element.getName());
-        caption = this.tr(
-          'Please edit the attributes of the new %1 element, that will be added to the chosen position.',
-          element.getName()
-        );
-      } else {
-        title = this.tr('Edit element attributes');
-        caption = element.isEditable() ? this.tr('Edit %1', element.getName()) : this.tr('Show %1', element.getName());
-      }
-      if (element.getNode().nodeType === Node.ELEMENT_NODE) {
-        const allowed = typeElement.getAllowedAttributes();
-        Object.keys(allowed).forEach(name => {
-          const attribute = allowed[name];
-          if (!this.getExpert()) {
-            const appInfo = attribute.getAppinfo();
-            if (appInfo.includes('level:expert')) {
-              // do not this this attribute
-              return;
-            }
-          }
-          formData[name] = this.__getAttributeFormDefinition(element, attribute);
-        });
-        if (typeElement.isChildElementAllowed('*')) {
-          const parser = new DOMParser();
-          const attrName = element.getNode().nodeName === 'custom' ? '#innerHTML' : '#outerHTML';
-          if (isNew) {
-            title = this.tr('Create new %1 element', element.getName());
-            caption = this.tr(
-              'Please edit the content of the new %1 element, that will be added to the chosen position.',
-              element.getName()
-            );
-          } else {
-            title = attrName === '#outerHTML' ? this.tr('Edit element and content') : this.tr('Edit element content');
-          }
-          formData[attrName] = {
-            type: 'TextArea',
-            label: '',
-            lines: 5,
-            autoSize: true,
-            width: Math.min(qx.bom.Viewport.getWidth(), 500),
-            enabled: element.isEditable(),
-            value: attrName === '#outerHTML' ? element.getNode().outerHTML : element.getNode().innerHTML,
-            validation: {
-              validator(value) {
-                if (value) {
-                  const dom = parser.parseFromString(value, 'text/xml');
-                  if (dom.getElementsByTagName('parsererror').length > 0) {
-                    throw new qx.core.ValidationError(qx.locale.Manager.tr('This is not a valid value.'));
-                  }
-                }
-              }
-            }
-          };
-        }
-      } else if (
-        element.getNode().nodeType === Node.TEXT_NODE ||
-        element.getNode().nodeType === Node.COMMENT_NODE ||
-        element.getNode().nodeType === Node.CDATA_SECTION_NODE
-      ) {
-        title = this.tr('Edit text content', element.getName());
-        caption = '';
-        let nodeName = element.getNode().nodeName;
-        // only in text-only mode we can add text editing to the form
-        const docs = typeElement.getDocumentation();
-        formData[nodeName] = {
-          type: 'TextArea',
-          label: '',
-          lines: 1,
-          autoSize: true,
-          width: Math.min(qx.bom.Viewport.getWidth(), 500),
-          placeholder: this.tr('not set'),
-          help: docs.join('<br/>'),
-          enabled: element.isEditable(),
-          value: element.getTextContent(),
-          validation: {
-            validator(value) {
-              if (value instanceof qx.ui.form.ListItem) {
-                value = value.getModel().getValue();
-              }
-              if (!typeElement.isValueValid(value)) {
-                throw new qx.core.ValidationError(qx.locale.Manager.tr('This is not a valid value.'));
-              }
-            }
-          }
-        };
-
-        if (element.isTextNode()) {
-          let type = '';
-          let language = '';
-          const parent = element.getParent();
-          let convertToCData = false;
-          switch (parent.getName()) {
-            case 'status':
-              type = element.getParent().getAttribute('type');
-              convertToCData = (type === 'html' || type === 'xml');
-              break;
-
-            case 'style':
-              type = 'css';
-              convertToCData = true;
-              break;
-
-            case 'formula':
-              type = 'js';
-              language = 'javascript';
-              convertToCData = true;
-              break;
-
-            case 'dataset':
-              if (parent.getAttribute('src').startsWith('flux://')) {
-                type = 'flux';
-              }
-              convertToCData = true;
-              break;
-          }
-          if (convertToCData && element.getNode().nodeType === Node.TEXT_NODE) {
-            element.convertTextNodeType(Node.CDATA_SECTION_NODE);
-            const newNodeName = element.getNode().nodeName;
-            formData[newNodeName] = formData[nodeName];
-            delete formData[nodeName];
-            nodeName = newNodeName;
-          }
-
-          // special handling for status content: check of source editor supports the type and use it instead of a plain TextArea
-          if (type && cv.ui.manager.editor.Source.SUPPORTED_FILES('test.' + type)) { // eslint-disable-line new-cap
-            formData[nodeName].type = 'SourceEditor';
-            formData[nodeName].language = language || type;
-            formData[nodeName].width = Math.min(qx.bom.Viewport.getWidth(), 800);
-            delete formData[nodeName].placeholder;
-          }
-        }
-        this.__checkProvider(
-          element.getParent().getName() + '@' + element.getName(),
-          formData[nodeName],
-          element.getNode()
-        );
-      }
-      this.__editing = true;
-
-      const formDialog = new cv.ui.manager.form.ElementForm({
-        allowCancel: true,
-        context: this,
-        caption: title,
-        message: caption,
-        formData: formData,
-        minWidth: Math.min(qx.bom.Viewport.getWidth(), 400),
-        maxWidth: qx.bom.Viewport.getWidth()
-      }).show();
-      return formDialog.promise().then(data => {
-        if (data && element.isEditable()) {
-          // save changes
-          element.setAttributes(data);
-          this.clearReDos();
-          if (
-            !Object.prototype.hasOwnProperty.call(data, '#outerHTML') &&
-            !Object.prototype.hasOwnProperty.call(data, '#innerHTML')
-          ) {
-            element.validate();
-          }
-        }
-        this.__editing = false;
-        formDialog.destroy();
-        return data;
-      });
-    },
-
-    _onDelete(ev, element) {
-      if (!element) {
-        element = this.getSelected();
-      }
-      if (element && element.isDeletable()) {
-        element.remove();
-        this.clearReDos();
-        return element;
-      }
-      return null;
-    },
-
-    _onCut() {
-      if (this.__editing) {
-        document.execCommand('cut');
-      } else {
-        const element = this._onDelete();
-        if (element) {
-          this.setClipboard(element);
-        }
-      }
-    },
-
-    _onCopy() {
-      if (this.__editing) {
-        document.execCommand('copy');
-      } else {
-        const element = this.getSelected();
-        if (element) {
-          const copy = element.clone();
-          this.setClipboard(copy);
-        }
-      }
-    },
-
-    _onPaste() {
-      if (this.__editing) {
-        // a source code field is focused, its own paste handling applies
-        return;
-      }
-      const target = this.getSelected();
-      const clipboardElement = this.getClipboard();
-      if (target && clipboardElement) {
-        if (target.insertChild(clipboardElement, -1, false, 'added')) {
-          // this was successful, clean the clipboard
-          this.resetClipboard();
-        }
-      }
-    },
-
     /**
      * Maintain global modification state.
      * This method is called by a single cv.ui.manager.model.XmlElement when it has changed its modified state.
      * @param element {cv.ui.manager.model.XmlElement}
      */
     updateModified(element) {
+      const file = this._contentFile;
+      if (!file) {
+        // nothing is shown, e.g. while another file is loaded
+        return;
+      }
       const index = this.__modifiedElements.indexOf(element);
       const previewIndex = this.__modifiedPreviewElements.indexOf(element);
       if (element.$$removed) {
@@ -2020,7 +1274,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
           this.__modifiedElements.splice(index, 1);
         }
         if (previewIndex >= 0) {
-          this.__modifiedPreviewElements.splice(index, 1);
+          this.__modifiedPreviewElements.splice(previewIndex, 1);
         }
       } else if (element.isModified()) {
         if (index === -1) {
@@ -2034,10 +1288,11 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
           this.__modifiedElements.splice(index, 1);
         }
         if (previewIndex >= 0) {
-          this.__modifiedPreviewElements.splice(index, 1);
+          this.__modifiedPreviewElements.splice(previewIndex, 1);
         }
       }
-      this.getFile().setModified(this.__modifiedElements.length > 0);
+      // new files have to be saved even without any change
+      file.setModified(file.isTemporary() || this.__modifiedElements.length > 0);
       this._onContentChanged();
     },
 
@@ -2123,7 +1378,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
     _onElementKeyUp(ev) {
       if (this.getSelected() && this.isVisible()) {
         if (ev.getKeyIdentifier() === 'Enter') {
-          if (!this.__editing) {
+          if (!this._editing) {
             this._onEdit();
           }
         }
@@ -2131,8 +1386,10 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
     },
 
     _applyContent(value) {
-      const tree = this.getChildControl('tree');
+      this._reset();
       const file = this.getFile();
+      const id = this.__loadCounter;
+      const isOutdated = () => id !== this.__loadCounter || this.isDisposed();
       this._updatePreview(null, null, true);
       if (value && file) {
         if (this._workerWrapper) {
@@ -2143,20 +1400,23 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
           });
 
           this._workerWrapper.validateXmlConfig(value).then(res => {
+            if (isOutdated()) {
+              // another file has been selected in the meantime
+              return;
+            }
             if (res === true) {
               this.info(file.getPath() + ' is a valid config file');
-              this.__loadContent(value);
+              this.__loadContent(file, value, isOutdated);
             } else {
               const dialog = new cv.ui.manager.dialog.ValidationError(file, value, res);
 
               dialog.addListener('action', ev => {
                 switch (ev.getData()) {
                   case 'proceed':
-                    this.__loadContent(value, res);
+                    this.__loadContent(file, value, isOutdated, res);
                     break;
 
                   case 'open-source': {
-                    const file = this.getFile();
                     cv.ui.manager.Main.getInstance().closeFile(file);
                     qx.event.message.Bus.dispatchByName('cv.manager.openWith', {
                       file: file.getFullPath(),
@@ -2171,7 +1431,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
 
                   case 'cancel':
                     // close this editor
-                    cv.ui.manager.Main.getInstance().closeFile(this.getFile());
+                    cv.ui.manager.Main.getInstance().closeFile(file);
                     break;
                 }
 
@@ -2182,11 +1442,8 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
             }
           });
         }
-      } else {
-        tree.resetModel();
-        if (this.hasChildControl('add-button')) {
-          this.getChildControl('add-button').setEnabled(false);
-        }
+      } else if (this.hasChildControl('add-button')) {
+        this.getChildControl('add-button').setEnabled(false);
       }
     },
 
@@ -2207,43 +1464,26 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
       return file;
     },
 
-    async __loadContent(value, errors) {
+    async __loadContent(file, value, isOutdated, errors) {
       const tree = this.getChildControl('tree');
-      const file = this.getFile();
-      if (file) {
+      if (!isOutdated()) {
         const doc = qx.xml.Document.fromString(value);
         const rootElement = doc.documentElement;
         const schema = await this.getSchema(
           rootElement.getAttributeNS('http://www.w3.org/2001/XMLSchema-instance', 'noNamespaceSchemaLocation')
         );
 
+        if (isOutdated()) {
+          return;
+        }
+        this._contentFile = file;
         const schemaElement = schema.getElementNode(rootElement.nodeName);
         const rootNode = new cv.ui.manager.model.XmlElement(rootElement, schemaElement, this);
 
         this._structure = schema.getStructure();
         rootNode.setEditable(file.getWriteable());
         rootNode.load();
-        tree.setModel(rootNode);
-        if (this.hasChildControl('add-button')) {
-          this.getChildControl('add-button').setVisibility(file.getWriteable() ? 'visible' : 'excluded');
-
-          // extra space für add-button
-          tree.setContentPaddingBottom(file.getWriteable() ? 80 : 0);
-        }
-        if (this.isShowPreview()) {
-          const preview = this.getChildControl('preview');
-          if (file.isWriteable()) {
-            if (!preview.getFile()) {
-              preview.setFile(this.__getPreviewFile());
-            }
-          } else {
-            preview.setFile(file);
-          }
-          this._updatePreview(null, value);
-          if (!preview.isVisible()) {
-            preview.show();
-          }
-        }
+        this.__showContent(file, rootNode, value);
         if (file.isTemporary()) {
           this._onContentChanged();
         }
@@ -2284,15 +1524,44 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
             }
           });
         }
-      } else {
-        this._structure = null;
+      }
+    },
+
+    /**
+     * @param file {cv.ui.manager.model.FileItem}
+     * @param rootNode {cv.ui.manager.model.XmlElement}
+     * @param content {String?} content of the file, default is the current one
+     */
+    __showContent(file, rootNode, content) {
+      const tree = this.getChildControl('tree');
+      tree.setModel(rootNode);
+      if (this.hasChildControl('add-button')) {
+        this.getChildControl('add-button').setEnabled(true);
+        this.getChildControl('add-button').setVisibility(file.getWriteable() ? 'visible' : 'excluded');
+
+        // extra space für add-button
+        tree.setContentPaddingBottom(file.getWriteable() ? 80 : 0);
+      }
+      if (this.isShowPreview()) {
+        const preview = this.getChildControl('preview');
+        if (file.isWriteable()) {
+          if (!preview.getFile()) {
+            preview.setFile(this.__getPreviewFile());
+          }
+        } else {
+          preview.setFile(file);
+        }
+        this._updatePreview(null, content);
+        if (!preview.isVisible()) {
+          preview.show();
+        }
       }
     },
 
     _onContentChanged() {
       const content = this.getCurrentContent();
       if (this._workerWrapper) {
-        this._workerWrapper.contentChanged(this.getFile(), content);
+        this._workerWrapper.contentChanged(this._contentFile, content);
       }
       if (this.isAutoRefreshPreview() && this.isShowPreview()) {
         this._updatePreview(null, content);
@@ -2378,8 +1647,12 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
       return null;
     },
 
-    _onSaved() {
-      super._onSaved();
+    _onSaved(file = this.getFile(), content = null) {
+      super._onSaved(file, content);
+      if (file !== this.getFile() || (file && file.isModified())) {
+        // another file is shown, or there are new changes that have to be saved, too
+        return;
+      }
       this.__modifiedElements.forEach(elem => elem.onSaved());
       this.__modifiedElements = [];
       this.clearUnDosReDos();
@@ -2445,8 +1718,6 @@ refresh after you have changed something. You can refresh is manually by clickin
   ***********************************************
   */
   destruct() {
-    this._schemas = null;
-    this._workerWrapper = null;
     this._disposeArray('__modifiedElements', '__modifiedPreviewElements');
     qx.core.Init.getApplication().getRoot().removeListener('keyup', this._onElementKeyUp, this);
   }

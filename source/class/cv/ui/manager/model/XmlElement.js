@@ -62,27 +62,13 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
 
   /*
   ***********************************************
-    STATICS
-  ***********************************************
-  */
-  statics: {
-    entityMap: {
-      '&': '&amp;',
-      '"': '&quot;',
-      '\'': '&#39;',
-      '`': '&#x60;'
-    }
-  },
-
-  /*
-  ***********************************************
     PROPERTIES
   ***********************************************
   */
   properties: {
     // the current editor this element os shown in
     editor: {
-      check: 'cv.ui.manager.editor.Tree',
+      check: 'cv.ui.manager.editor.AbstractEditor',
       nullable: true,
       event: 'changeEditor'
     },
@@ -227,7 +213,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
     _schema: null,
     _schemaElement: null,
     _initialAttributes: null,
-    _initialChildNames: null,
+    _initialChildNodes: null,
     _initialTextContent: null,
     __initializing: false,
     __addableChildren: null,
@@ -312,6 +298,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       this.setShowEditButton(
         (schemaElement.isTextContentAllowed() && this.getName().startsWith('#')) ||
           Object.keys(schemaElement.getAllowedAttributes()).length > 0 ||
+          schemaElement.isAnyAttributeAllowed() ||
           schemaElement.isChildElementAllowed('*') // any element allowed, this is edited as text (outerHTML)
       );
     },
@@ -346,12 +333,33 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
             } else {
               deletable = true;
             }
+            deletable = deletable && !this._isLastInRequiredSlot();
           } else {
             deletable = true;
           }
           this.setDeletable(deletable);
         }
       }
+    },
+
+    /**
+     * @return {Boolean} true if the parent needs an element in the slot of this one, and there is no other
+     */
+    _isLastInRequiredSlot() {
+      const slot = this.isElement() && this.getAttribute('slot');
+      if (!slot) {
+        return false;
+      }
+      const parent = this.getParent();
+      const { required, atLeastOne } = parent.getSchemaElement().getSlotRules();
+      const slots = required.includes(slot) ? [slot] : atLeastOne.includes(slot) ? atLeastOne : [];
+      return (
+        slots.length > 0 &&
+        !parent
+          .getChildren()
+          .toArray()
+          .some(child => child !== this && child.isElement() && slots.includes(child.getAttribute('slot')))
+      );
     },
 
     getNode() {
@@ -381,7 +389,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
         if (!skipUndo) {
           if (editor) {
             const change = new cv.ui.manager.model.ElementChange(
-              qx.locale.Manager.tr('Remove %1', this.getDisplayName()),
+              qx.locale.Manager.tr('Remove %1', this.getTitle()),
               this,
               changes,
               'deleted'
@@ -450,11 +458,16 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
           changes[0].index = targetChildren.indexOf(target) + (position === 'after' ? 1 : 0);
         }
         targetParent.insertChild(this, changes[0].index, true, 'moved');
+        if (targetParent !== parent) {
+          parent.updateModified();
+        }
+        // the position is not known before when the element is moved inside the target
+        changes[0].index = targetChildren.indexOf(this);
         if (!skipUndo) {
           const editor = this.getEditor();
           if (editor) {
             const change = new cv.ui.manager.model.ElementChange(
-              qx.locale.Manager.tr('Move %1', this.getDisplayName()),
+              qx.locale.Manager.tr('Move %1', this.getTitle()),
               this,
               changes,
               'moved'
@@ -468,6 +481,13 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       return false;
     },
 
+    /**
+     * Move this node to a position in the given parent
+     * @param newParent {cv.ui.manager.model.XmlElement} new parent, can also be the current one
+     * @param index {Number} the index this element has in the parent after it has been moved
+     * @param skipUndo {Boolean} do not add an undo operation for this
+     * @return {Boolean} true if the element has been moved
+     */
     moveTo(newParent, index, skipUndo) {
       if (this.isAncestor(newParent)) {
         // we cannot move into ourselves descendants
@@ -485,22 +505,18 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
         }
       ];
 
-      // save old target index because we are moving inside the same parent, and the target index might change after removing
-      const target = newParent === parent && index < children.length ? children.getItem(index) : null;
       if (newParent.isChildAllowedAtPosition(this, index)) {
         children.remove(this);
         this.getNode().remove();
-
-        if (target) {
-          index = children.indexOf(target);
-          changes[0].index = index;
-        }
         newParent.insertChild(this, index, true, 'moved');
+        if (newParent !== parent) {
+          parent.updateModified();
+        }
         if (!skipUndo) {
           const editor = this.getEditor();
           if (editor) {
             const change = new cv.ui.manager.model.ElementChange(
-              qx.locale.Manager.tr('Move %1', this.getDisplayName()),
+              qx.locale.Manager.tr('Move %1', this.getTitle()),
               this,
               changes,
               'moved'
@@ -635,8 +651,10 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
         return true;
       }
       let currentPosition = index;
-      if (children.length > index) {
-        currentPosition = allowedSorting[children.getItem(index).getName()];
+      // comments are allowed everywhere, they have no position
+      const next = children.toArray().find((child, i) => i >= index && allowedSorting[child.getName()] !== undefined);
+      if (next) {
+        currentPosition = allowedSorting[next.getName()];
       } else {
         currentPosition = children.length;
       }
@@ -649,8 +667,9 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       let previousSibling;
       if (index > 0) {
         for (let i = Math.min(index, children.length) - 1; i >= 0; i--) {
-          if (children.getItem(i).getName() !== nodeName) {
-            previousSibling = children.getItem(i).getName();
+          const name = children.getItem(i).getName();
+          if (name !== nodeName && allowedSorting[name] !== undefined) {
+            previousSibling = name;
             break;
           }
         }
@@ -772,7 +791,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
             ];
 
             const change = new cv.ui.manager.model.ElementChange(
-              qx.locale.Manager.tr('Add %1', this.getDisplayName()),
+              qx.locale.Manager.tr('Add %1', xmlElement.getTitle()),
               this,
               changes,
               'created'
@@ -820,7 +839,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
                 error: qx.locale.Manager.tr('Invalid value')
               });
             }
-          } else {
+          } else if (!schemaElement.isAnyAttributeAllowed()) {
             errors.push({
               attribute: attr.name,
               error: qx.locale.Manager.tr('Attribute \'%1\' not allowed', attr.name)
@@ -838,7 +857,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
               });
             }
           });
-        if (schemaElement.isTextContentRequired()) {
+        if (schemaElement.isTextContentRequired() && !schemaElement.getAllowedContent()._text.isAnyTextAllowed()) {
           // check if we have at least one non empty #text child
           const found = this.getChildren().some(child => child.isTextNode() && child.getNode().nodeValue.trim() !== '');
 
@@ -920,28 +939,31 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
     },
 
     setAttribute(name, value) {
+      if (name === '#source') {
+        return this.setSource(value);
+      }
       if (this._node.nodeType === Node.ELEMENT_NODE) {
         const attribute = this.getSchemaElement().getAllowedAttributes()[name];
         let changed = false;
         let newValue = value;
         let oldValue = this._node.hasAttribute(name) ? this._node.getAttribute(name) : '';
-        if (attribute) {
+        if (attribute || this.getSchemaElement().isAnyAttributeAllowed()) {
           if (value === null || value === undefined) {
             value = '';
           } else {
             value = '' + value;
           }
-          value = value.replace(/[&"'`]/g, function (s) {
-            return cv.ui.manager.model.XmlElement.entityMap[s];
-          });
           newValue = value;
-          if (attribute.isValueValid(value)) {
+          if (!attribute || attribute.isValueValid(value)) {
             if (oldValue !== value) {
-              if (!value || value === attribute.getDefaultValue()) {
+              if (!value || (attribute && value === attribute.getDefaultValue())) {
                 this._node.removeAttribute(name);
                 newValue = '';
               } else {
                 this._node.setAttribute(name, value);
+              }
+              if (name === 'slot' && this.getParent()) {
+                this.getParent()._updateChildrenDeletableFlags();
               }
               if (name === 'name') {
                 this.updateDisplayName();
@@ -995,7 +1017,75 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       return true;
     },
 
+    /**
+     * Replace the attributes and the content of this element, the element itself stays the same.
+     * It can also be changed with <code>setAttribute('#source', value)</code>, so that the change can be undone.
+     * The source of the root element is the whole document, including the comments around this element.
+     * @param source {String|Map} XML of an element with the same name, or the value of a change this method returned.
+     *   With the latter exactly the same nodes are used again, so that other changes that refer to them still work.
+     * @return {Map} with the keys changed, attribute, value and old, like {@link #setAttribute}
+     */
+    setSource(source) {
+      const node = this._node;
+      const document = node.ownerDocument;
+      const isRoot = node === document.documentElement;
+      // the comments in front of (true) or behind (false) the root element
+      const getAround = (root, isBefore) => {
+        const nodes = Array.from(root.ownerDocument.childNodes);
+        const index = nodes.indexOf(root);
+        return nodes.filter(
+          (child, i) =>
+            [Node.COMMENT_NODE, Node.PROCESSING_INSTRUCTION_NODE].includes(child.nodeType) && i < index === isBefore
+        );
+      };
+      this.load();
+      // other changes in the history refer to the nodes and to their XmlElements
+      const snapshot = () => ({
+        attributes: Array.from(node.attributes).map(attr => [attr.namespaceURI, attr.name, attr.value]),
+        childNodes: Array.from(node.childNodes),
+        before: isRoot ? getAround(node, true) : [],
+        after: isRoot ? getAround(node, false) : [],
+        children: this.getChildren().toArray().slice()
+      });
+      const old = snapshot();
+      let newState = source;
+      if (typeof source === 'string') {
+        const doc = new DOMParser().parseFromString(source, 'text/xml');
+        const root = doc.documentElement;
+        if (doc.getElementsByTagName('parsererror').length > 0 || !root || root.nodeName !== node.nodeName) {
+          this.error('the source of a ' + node.nodeName + ' element must be an element with the same name');
+          return { changed: false, attribute: '#source', value: old, old };
+        }
+        const importNode = child => document.importNode(child, true);
+        newState = {
+          attributes: Array.from(root.attributes).map(attr => [attr.namespaceURI, attr.name, attr.value]),
+          childNodes: Array.from(root.childNodes).map(importNode),
+          before: isRoot ? getAround(root, true).map(importNode) : [],
+          after: isRoot ? getAround(root, false).map(importNode) : []
+        };
+      }
+      if (isRoot) {
+        old.before.concat(old.after).forEach(child => child.remove());
+        node.before(...newState.before);
+        node.after(...newState.after);
+      }
+      for (const attr of Array.from(node.attributes)) {
+        node.removeAttributeNode(attr);
+      }
+      for (const [namespace, name, value] of newState.attributes) {
+        node.setAttributeNS(namespace, name, value);
+      }
+      node.replaceChildren(...newState.childNodes);
+      this.load(true, newState.children);
+      newState.children = this.getChildren().toArray().slice();
+      this.updateDisplayName();
+      this.updateModified();
+      return { changed: true, attribute: '#source', value: newState, old };
+    },
+
     setAttributes(data) {
+      // the current state is needed to recognize the modification
+      this.load();
       const changes = [];
       let change;
       const parentChanges = [];
@@ -1056,7 +1146,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       if (editor && changes.length > 0) {
         if (parentChanges.length > 0) {
           const parentChange = new cv.ui.manager.model.ElementChange(
-            qx.locale.Manager.tr('Change %1', parent.getDisplayName()),
+            qx.locale.Manager.tr('Change %1', parent.getTitle()),
             parent,
             parentChanges
           );
@@ -1065,7 +1155,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
           parent.updateModified();
         }
         editor.addUndo(
-          new cv.ui.manager.model.ElementChange(qx.locale.Manager.tr('Change %1', this.getDisplayName()), this, changes)
+          new cv.ui.manager.model.ElementChange(qx.locale.Manager.tr('Change %1', this.getTitle()), this, changes)
         );
       }
       this.updateModified();
@@ -1093,6 +1183,14 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
 
     _applyModified() {
       this.updateDisplayName();
+    },
+
+    /**
+     * @return {String} name that is used to describe changes of this element to the user
+     */
+    getTitle() {
+      const editor = this.getEditor();
+      return editor && editor.getElementTitle ? editor.getElementTitle(this) : this.getDisplayName();
     },
 
     updateDisplayName() {
@@ -1142,75 +1240,61 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       return false;
     },
 
-    load(force) {
+    /**
+     * @param force {Boolean?} true to read the children again
+     * @param existing {cv.ui.manager.model.XmlElement[]?} children that are used again for their nodes
+     */
+    load(force, existing = []) {
       if (!this.isLoaded() || force) {
         this.__initializing = true;
         const children = this.getChildren();
+        const reusable = new Map(existing.filter(child => !child.isDisposed()).map(child => [child.getNode(), child]));
+        const create = (node, schemaElement) =>
+          reusable.get(node) || new cv.ui.manager.model.XmlElement(node, schemaElement, this.getEditor(), this);
         children.removeListener('change', this._syncChildNodes, this);
         children.removeAll();
         if (this._node) {
           if (this._node.nodeType === Node.ELEMENT_NODE) {
             // read children
             const schemaElement = this.getSchemaElement();
-            this._initialChildNames = [];
             for (let i = 0; i < this._node.childNodes.length; i++) {
               const childNode = this._node.childNodes.item(i);
               const childSchemaElement = schemaElement.getSchemaElementForElementName(childNode.nodeName);
 
               if (childSchemaElement) {
                 if (childNode.nodeType === Node.ELEMENT_NODE) {
-                  const child = new cv.ui.manager.model.XmlElement(
-                    childNode,
-                    childSchemaElement,
-                    this.getEditor(),
-                    this
-                  );
-
-                  children.push(child);
-                  this._initialChildNames.push(childNode.nodeName);
+                  children.push(create(childNode, childSchemaElement));
                 } else if (childNode.nodeType === Node.TEXT_NODE || childNode.nodeType === Node.CDATA_SECTION_NODE) {
                   if (childNode.nodeValue.trim()) {
                     // do not use childSchemaElement here, because our schemeElement already knows how to validate text
-                    const child = new cv.ui.manager.model.XmlElement(childNode, schemaElement, this.getEditor(), this);
+                    const child = create(childNode, schemaElement);
 
                     if (schemaElement.isMixed()) {
                       // text nodes can be re-ordered in mixed content
                       child.setSortable(true);
                     }
                     children.push(child);
-                    if (childNode.nodeValue.trim()) {
-                      this._initialChildNames.push(childNode.nodeName);
-                    }
                   }
                 } else if (childNode.nodeType === Node.COMMENT_NODE) {
                   if (childNode.nodeValue) {
-                    const child = new cv.ui.manager.model.XmlElement(
-                      childNode,
-                      childSchemaElement,
-                      this.getEditor(),
-                      this
-                    );
+                    const child = create(childNode, childSchemaElement);
 
                     // comment nodes are allowed everywhere. but we do not allow them to be moved via drag&drop now
                     // because comments might contains template conditions, which will get invalid when moved and we cannot validate that
                     child.setSortable(false);
                     children.push(child);
-                    if (childNode.nodeValue.trim()) {
-                      this._initialChildNames.push(childNode.nodeName);
-                    }
                   }
                 }
               } else if (childNode.nodeType === Node.ELEMENT_NODE) {
                 if (schemaElement.isChildElementAllowed(childNode.nodeName)) {
                   // allowed but no schema element
-                  const child = new cv.ui.manager.model.XmlElement(childNode, schemaElement, this.getEditor(), this);
+                  const child = create(childNode, schemaElement);
 
                   if (schemaElement.isMixed()) {
                     // text nodes can be re-ordered in mixed content
                     child.setSortable(true);
                   }
                   children.push(child);
-                  this._initialChildNames.push(childNode.nodeName);
                 } else {
                   // only complain for real childs (no comments, textNodes)
                   this.setValid(false);
@@ -1225,11 +1309,9 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
               }
             }
 
-            // read attributes
-            this._initialAttributes.clear();
-            for (let i = 0; i < this._node.attributes.length; i++) {
-              const attr = this._node.attributes.item(i);
-              this._initialAttributes.set(attr.name, attr.value);
+            if (!this.isLoaded()) {
+              // otherwise the content has been replaced, that has to be recognized as modification
+              this._storeInitialState();
             }
           } else if (
             this._node.nodeType === Node.TEXT_NODE ||
@@ -1263,13 +1345,10 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
         this.setModified(true);
       } else if (this._node.nodeType === Node.ELEMENT_NODE) {
         const initial = this._initialAttributes;
-        const currentChildNames = this._currentChildNames();
-        if (this._node.attributes.length !== initial.size) {
-          this.setModified(true);
-        } else if (
-          currentChildNames.length !== this._initialChildNames.length ||
-          currentChildNames.join('') !== this._initialChildNames.join('')
-        ) {
+        if (!this.isLoaded()) {
+          // nothing can be changed before
+          this.setModified(false);
+        } else if (this._node.attributes.length !== initial.size || this._haveChildNodesChanged()) {
           this.setModified(true);
         } else {
           let modified = false;
@@ -1301,25 +1380,14 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
      */
     hasChildrenModified() {
       if (this._node.nodeType === Node.ELEMENT_NODE && this.isLoaded()) {
-        const currentChildNames = this._currentChildNames();
-        return (
-          this.isModified() &&
-          (currentChildNames.length !== this._initialChildNames.length ||
-            currentChildNames.join('') !== this._initialChildNames.join(''))
-        );
+        return this.isModified() && this._haveChildNodesChanged();
       }
       return false;
     },
 
     onSaved() {
       if (this._node.nodeType === Node.ELEMENT_NODE) {
-        // read attributes
-        this._initialAttributes.clear();
-        for (let i = 0; i < this._node.attributes.length; i++) {
-          const attr = this._node.attributes.item(i);
-          this._initialAttributes.set(attr.name, attr.value);
-        }
-        this._initialChildNames = this._currentChildNames();
+        this._storeInitialState();
       } else if (
         this._node.nodeType === Node.TEXT_NODE ||
         this._node.nodeType === Node.COMMENT_NODE ||
@@ -1337,26 +1405,35 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       return this._node.nodeType === Node.ELEMENT_NODE;
     },
 
-    _currentChildNames() {
-      const names = [];
-      let name;
-      let widget;
-      for (let i = 0; i < this._node.childNodes.length; i++) {
-        const childNode = this._node.childNodes.item(i);
-        if (childNode.nodeType === Node.ELEMENT_NODE) {
-          widget = this._node.$$widget;
-          name = widget ? widget.getDisplayName() : childNode.nodeName;
-          names.push(name);
-        } else if (
-          (childNode.nodeType === Node.TEXT_NODE ||
-            childNode.nodeType === Node.COMMENT_NODE ||
-            this._node.nodeType === Node.CDATA_SECTION_NODE) &&
-          childNode.nodeValue.trim()
-        ) {
-          names.push(childNode.nodeName);
-        }
+    /**
+     * Remember the current state of this element, modifications are recognized by comparing with it.
+     */
+    _storeInitialState() {
+      this._initialAttributes.clear();
+      for (const attr of this._node.attributes) {
+        this._initialAttributes.set(attr.name, attr.value);
       }
-      return names;
+      this._initialChildNodes = this._getRelevantChildNodes();
+    },
+
+    /**
+     * @return {Array<Node>} all child nodes, except those that only contain whitespaces
+     */
+    _getRelevantChildNodes() {
+      return Array.from(this._node.childNodes).filter(
+        node => node.nodeType === Node.ELEMENT_NODE || (node.nodeValue && node.nodeValue.trim())
+      );
+    },
+
+    /**
+     * @return {Boolean} true if children have been added, removed, replaced or moved
+     */
+    _haveChildNodesChanged() {
+      const nodes = this._getRelevantChildNodes();
+      return (
+        nodes.length !== this._initialChildNodes.length ||
+        nodes.some((node, index) => node !== this._initialChildNodes[index])
+      );
     },
 
     _syncChildNodes(ev) {
@@ -1452,6 +1529,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
     this._node = null;
     this._schema = null;
     this._initialAttributes = null;
+    this._initialChildNodes = null;
     this.__addableChildren = null;
     this._disposeObjects('_schemaElement');
   }

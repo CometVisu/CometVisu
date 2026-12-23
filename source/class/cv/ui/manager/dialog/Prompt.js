@@ -18,7 +18,7 @@
  */
 
 /**
- *
+ * Asks the user for a text, optionally together with one of several options
  */
 qx.Class.define('cv.ui.manager.dialog.Prompt', {
   extend: qxl.dialog.Prompt,
@@ -28,9 +28,46 @@ qx.Class.define('cv.ui.manager.dialog.Prompt', {
   ***********************************************
   */
   members: {
+    __optionGroup: null,
+
     _createWidgetContent() {
       super._createWidgetContent();
       this._textField.setLiveUpdate(true);
+    },
+
+    /**
+     * Let the user also select one of these options
+     * @param options {Map[]} with the keys label and selected
+     */
+    setOptions(options) {
+      const box = new qx.ui.container.Composite(new qx.ui.layout.VBox(6));
+      this.__optionGroup = new qx.ui.form.RadioGroup();
+      options.forEach(({ label, selected }, index) => {
+        const button = new qx.ui.form.RadioButton(label);
+        button.setModel(index);
+        box.add(button);
+        this.__optionGroup.add(button);
+        if (selected) {
+          this.__optionGroup.setSelection([button]);
+        }
+      });
+      this._textField.getLayoutParent().addBefore(box, this._textField);
+    },
+
+    /**
+     * @return {Number} index of the selected option, -1 if there are none
+     */
+    getSelectedOption() {
+      return this.__optionGroup ? this.__optionGroup.getModelSelection().getItem(0) : -1;
     }
+  },
+
+  /*
+  ***********************************************
+    DESTRUCTOR
+  ***********************************************
+  */
+  destruct() {
+    this._disposeObjects('__optionGroup');
   }
 });

@@ -56,6 +56,50 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
 
   /*
   ***********************************************
+    STATICS
+  ***********************************************
+  */
+  statics: {
+    // model URI => function that returns the XML in front of the text, see setContext
+    __contexts: new Map(),
+
+    /**
+     * Models that contain only a part of a config, e.g. a single widget, need the XML in front of it to find out
+     * which schema and which elements are relevant. It has to contain the opening tags of all ancestors, the root
+     * element with the schema location, and everything else that is needed for the suggestions (e.g. the names of the
+     * mappings in cv-meta).
+     * @param uri {String} URI of the monaco model
+     * @param getPrefix {Function|null} returns that XML, null removes it
+     */
+    setContext(uri, getPrefix) {
+      if (getPrefix) {
+        this.__contexts.set(uri, getPrefix);
+      } else {
+        this.__contexts.delete(uri);
+      }
+    },
+
+    /**
+     * @param model {monaco.editor.ITextModel}
+     * @return {Object} the model, or an object that also contains the context of the model, see setContext
+     */
+    _getContextModel(model) {
+      const getPrefix = this.__contexts.get(model.uri.toString());
+      const prefix = getPrefix ? getPrefix() : '';
+      if (!prefix) {
+        return model;
+      }
+      // the suggestions only need these methods, and always get the text from the start
+      return {
+        uri: model.uri,
+        getValue: () => prefix + model.getValue(),
+        getValueInRange: range => prefix + model.getValueInRange(range)
+      };
+    }
+  },
+
+  /*
+  ***********************************************
     MEMBERS
   ***********************************************
   */
@@ -158,6 +202,22 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
       return null;
     },
 
+    /**
+     * Find the definition of an element in the schema by the names of its ancestors
+     * @param tagNames {String[]} names of the elements from the root element to the searched one
+     * @return {cv.ui.manager.model.schema.Element|null}
+     */
+    findElementByPath(tagNames) {
+      if (tagNames.length === 0 || tagNames[0] !== this.__rootTagName) {
+        return null;
+      }
+      let element = this.__currentSchema.getElementNode(this.__rootTagName);
+      for (const name of tagNames.slice(1)) {
+        element = element ? element.getAllowedElements()[name] : null;
+      }
+      return element || null;
+    },
+
     findElements(parent, elementName, maxDepth, currentDepth, inMeta) {
       const cache = inMeta === true ? this.__metaElementCache : this.__elementCache;
       if (elementName in cache) {
@@ -197,22 +257,16 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
     },
 
     isItemAvailable(itemName, maxOccurs, items) {
-      // the default for 'maxOccurs' is 1
-      maxOccurs = maxOccurs || '1';
-      // the element can appere infinite times, so it is available
-      if (maxOccurs && maxOccurs === 'unbounded') {
+      // the default for 'maxOccurs' is 1, the schema model uses Infinity for 'unbounded'
+      if (maxOccurs === undefined || maxOccurs === null || maxOccurs === '') {
+        maxOccurs = 1;
+      }
+      if (maxOccurs === 'unbounded' || maxOccurs === Number.POSITIVE_INFINITY) {
         return true;
       }
       // count how many times the element appeared
-      let count = 0;
-      for (let i = 0; i < items.length; i++) {
-        if (items[i] === itemName) {
-          count++;
-        }
-      }
-      // if it didn't appear yet, or it can appear again, then it
-      // is available, otherwise it't not
-      return count === 0 || parseInt(maxOccurs) > count;
+      const count = items.filter(item => item === itemName).length;
+      return count < Number(maxOccurs);
     },
 
     getElementString(element, indent, prefix) {
@@ -275,7 +329,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
               insertText: this.getElementString(childElem, '', ''),
               kind: window.monaco.languages.CompletionItemKind.Field,
               detail: childElem.getType(),
-              documentation: childElem.getDocumentation().join('\n')
+              documentation: childElem.getPlainDocumentation().join('\n')
             });
           }
         }, this);
@@ -297,7 +351,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
             insertText: attr.getName() + '=""',
             kind: window.monaco.languages.CompletionItemKind.Property,
             detail: attr.getTypeString(),
-            documentation: attr.getDocumentation().join('\n')
+            documentation: attr.getPlainDocumentation().join('\n')
           });
         }
       }, this);
@@ -320,6 +374,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
       return {
         triggerCharacters: ['<', '"'],
         provideCompletionItems: async function (model, position) {
+          model = cv.ui.manager.editor.completion.Config._getContextModel(model);
           this.setCurrentPath(model.uri.toString());
           const completeText = model.getValue();
           if (!this.__currentSchema) {
@@ -571,12 +626,15 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
           return { suggestions: suggestions };
         });
       }
-      const currentItem = this.findElements(
-        this.__currentSchema.getElementNode('pages'),
-        searchedElement,
-        openedTags.length,
-        openedTags.includes('meta')
-      );
+      // elements like cv-address are defined differently in each widget, so the path is more reliable than the name
+      const currentItem =
+        this.findElementByPath(openedTags.slice(0, openedTags.lastIndexOf(searchedElement) + 1)) ||
+        this.findElements(
+          this.__currentSchema.getElementNode('pages'),
+          searchedElement,
+          openedTags.length,
+          openedTags.includes('meta')
+        );
 
       // return available elements/attributes if the tag exists in the schema, or an empty
       // array if it doesn't
@@ -592,7 +650,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
               insertText: entry,
               kind: window.monaco.languages.CompletionItemKind.Value,
               detail: type,
-              documentation: attribute.getDocumentation().join('\n')
+              documentation: attribute.getPlainDocumentation().join('\n')
             });
           });
         }
@@ -755,12 +813,15 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
           return { suggestions: suggestions };
         });
       }
-      const currentItem = this.findElements(
-        this.__currentSchema.getElementNode('config'),
-        searchedElement,
-        openedTags.length,
-        openedTags.includes('cv-meta')
-      );
+      // elements like cv-address are defined differently in each widget, so the path is more reliable than the name
+      const currentItem =
+        this.findElementByPath(openedTags.slice(0, openedTags.lastIndexOf(searchedElement) + 1)) ||
+        this.findElements(
+          this.__currentSchema.getElementNode('config'),
+          searchedElement,
+          openedTags.length,
+          openedTags.includes('cv-meta')
+        );
 
       // return available elements/attributes if the tag exists in the schema, or an empty
       // array if it doesn't
@@ -776,7 +837,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
               insertText: entry,
               kind: window.monaco.languages.CompletionItemKind.Value,
               detail: type,
-              documentation: attribute.getDocumentation().join('\n')
+              documentation: attribute.getPlainDocumentation().join('\n')
             });
           });
         }

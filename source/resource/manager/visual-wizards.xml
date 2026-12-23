@@ -1,0 +1,458 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Features of the widgets from the user's point of view. Each one is configured in a wizard of the visual editor.
+  A feature is only another view on the config, it never adds anything to it the visu does not know already.
+
+  wizard
+    required      "true" if the widgets make no sense without this feature, it cannot be removed then
+    icon          icon that is shown in the list of features
+    name          name of the feature, English is used if there is no text for the current language
+    description   short explanation what this feature is good for
+    binding       how the feature is saved in the config, used to recognize and to write it
+      cv-address    It is recognized by its slot and its target, all other attributes are only the defaults for a new
+                    address. "openhab" contains the transform for configs that use openHAB items.
+      without-slot  elements that can have this address although they do not have the slot. The schema tells which
+                    widgets have the slot, they are not listed. Elements that handle their addresses on their own,
+                    e.g. cv-list, cv-color and cv-web, do not support it.
+      only-for      the elements with this slot that support the feature, default is all
+      not-for       elements with this slot that do not support it
+      not-with      attribute that must not be used together with this feature
+      other-slots   elements that have another slot for this address, as element:slot
+      any other element, e.g. cv-popup or cv-chart
+                    The feature is this element in its slot. All attributes and child elements are the defaults for a
+                    new one, {name} is the title of the widget.
+      self          widgets that are such an element themselves, they always have the feature
+    sample        what the user can look at in the preview: a value, a time with age="new" or age="old" (older than allowed), or
+                  the open popup of the widget with open="true"
+    step          the pages of the wizard in this order, with a question for the user, and optionally another name than
+                  the usual one of its type
+      type="address"  choose the address
+      type="mapping"  what the value of the address means. With result="boolean" it is a condition, and the texts of
+                      the values "true" and "false" describe its result. With an attribute it is a mapping of the
+                      widget, which is saved in this attribute.
+      type="styling"  the color for the value, a styling of the widget that is saved in this attribute
+      type="options"  other settings, each option is an attribute of the address with its possible values. If it is the
+                      target, the feature is recognized by all of these values. With on="widget" it is an attribute of
+                      the widget. With input="text" any text can be entered, and the values are only examples. It is the
+                      same with input="number", but a number is required unless the option is optional="true".
+                      If the feature is an element, the options are attributes of this element, or with on="dataset" of
+                      its (first) child element with this name. A value with default="true" is the one that is used
+                      without the attribute.
+      type="source"   the data source of a chart as URL. Each value is a type of source, its ID is the part of the URL in
+                      front of "://" and "example" shows how it continues. chooser="address" offers the addresses of the
+                      backend with the same type as the ID, chooser="rrd" the RRD files. The one without an ID is used
+                      for all other URLs.
+  The attribute "target-config" is the part of the target behind the colon, e.g. 3600 in last-update:3600.
+  Steps and options for attributes a widget does not have according to the schema are left out.
+-->
+<wizards>
+    <wizard id="value" icon="ri-dashboard-3-line" required="true">
+        <name lang="en">Value</name>
+        <name lang="de">Wert</name>
+        <description lang="en">The value the widget shows or changes, and what it looks like</description>
+        <description lang="de">Der Wert, den das Widget anzeigt oder ändert, und wie er aussieht</description>
+        <binding without-slot="cv-button cv-value cv-select cv-slider cv-spinner cv-svg-round-value cv-svg-text-value cv-power-entity cv-energy-entity" other-slots="cv-dimmer:switchAddress cv-rtc:measuredTemperatureAddress">
+            <cv-address slot="address"/>
+        </binding>
+        <step type="address">
+            <question lang="en">Which address does the widget show or change?</question>
+            <question lang="de">Welche Adresse zeigt oder ändert das Widget?</question>
+        </step>
+        <step type="mapping" attribute="mapping">
+            <question lang="en">Is a text or an icon shown instead of the value?</question>
+            <question lang="de">Wird anstelle des Wertes ein Text oder ein Icon angezeigt?</question>
+        </step>
+        <step type="styling" attribute="styling">
+            <question lang="en">Does the color depend on the value?</question>
+            <question lang="de">Hängt die Farbe vom Wert ab?</question>
+        </step>
+        <step type="options">
+            <question lang="en">Are there any other settings for the value?</question>
+            <question lang="de">Gibt es weitere Einstellungen für den Wert?</question>
+            <option attribute="value-format" on="widget" input="text">
+                <name lang="en">Format of the upper value</name>
+                <name lang="de">Format des oberen Wertes</name>
+                <value id="%d">
+                    <name lang="en">Whole number: 21</name>
+                    <name lang="de">Ganze Zahl: 21</name>
+                </value>
+                <value id="%.1f">
+                    <name lang="en">One decimal place: 21.4</name>
+                    <name lang="de">Eine Nachkommastelle: 21.4</name>
+                </value>
+                <value id="%d %%">
+                    <name lang="en">Percent: 21 %</name>
+                    <name lang="de">Prozent: 21 %</name>
+                </value>
+                <value id="%.1f °C">
+                    <name lang="en">Temperature: 21.4 °C</name>
+                    <name lang="de">Temperatur: 21.4 °C</name>
+                </value>
+            </option>
+            <option attribute="format" on="widget" input="text">
+                <name lang="en">Format of the value</name>
+                <name lang="de">Format des Wertes</name>
+                <value id="%d">
+                    <name lang="en">Whole number: 21</name>
+                    <name lang="de">Ganze Zahl: 21</name>
+                </value>
+                <value id="%.1f">
+                    <name lang="en">One decimal place: 21.4</name>
+                    <name lang="de">Eine Nachkommastelle: 21.4</name>
+                </value>
+                <value id="%d %%">
+                    <name lang="en">Percent: 21 %</name>
+                    <name lang="de">Prozent: 21 %</name>
+                </value>
+                <value id="%.1f °C">
+                    <name lang="en">Temperature: 21.4 °C</name>
+                    <name lang="de">Temperatur: 21.4 °C</name>
+                </value>
+            </option>
+            <option attribute="on-value" on="widget" input="text">
+                <name lang="en">Value for on</name>
+                <name lang="de">Wert für an</name>
+            </option>
+            <option attribute="off-value" on="widget" input="text">
+                <name lang="en">Value for off</name>
+                <name lang="de">Wert für aus</name>
+            </option>
+        </step>
+    </wizard>
+    <wizard id="visibility" icon="ri-eye-line">
+        <name lang="en">Visibility</name>
+        <name lang="de">Sichtbarkeit</name>
+        <description lang="en">Only shows the widget if a condition is fulfilled, e.g. if a device is online</description>
+        <description lang="de">Zeigt das Widget nur an, wenn eine Bedingung erfüllt ist, z.B. wenn ein Gerät online ist</description>
+        <binding without-slot="cv-tile cv-group cv-dynamic cv-button cv-value cv-slider cv-spinner cv-image cv-select cv-svg-round-value cv-svg-text-value cv-power-entity cv-energy-entity">
+            <cv-address slot="tileAddress" transform="DPT:1.001" mode="read" target="show-exclude" openhab="switch"/>
+        </binding>
+        <step type="address">
+            <question lang="en">Which address decides if the widget is shown?</question>
+            <question lang="de">Welche Adresse bestimmt, ob das Widget angezeigt wird?</question>
+        </step>
+        <step type="mapping" result="boolean">
+            <question lang="en">When is the widget shown?</question>
+            <question lang="de">Wann wird das Widget angezeigt?</question>
+            <value id="true">
+                <name lang="en">visible</name>
+                <name lang="de">sichtbar</name>
+            </value>
+            <value id="false">
+                <name lang="en">hidden</name>
+                <name lang="de">ausgeblendet</name>
+            </value>
+        </step>
+        <step type="options">
+            <question lang="en">What happens to its place while it is hidden?</question>
+            <question lang="de">Was passiert mit seinem Platz, solange es ausgeblendet ist?</question>
+            <option attribute="target">
+                <name lang="en">Place of the widget</name>
+                <name lang="de">Platz des Widgets</name>
+                <value id="show-exclude">
+                    <name lang="en">The other widgets move up</name>
+                    <name lang="de">Die anderen Widgets rücken nach</name>
+                </value>
+                <value id="show-hide">
+                    <name lang="en">It stays empty</name>
+                    <name lang="de">Er bleibt leer</name>
+                </value>
+            </option>
+        </step>
+    </wizard>
+    <wizard id="lock" icon="ri-lock-line">
+        <name lang="en">Lock</name>
+        <name lang="de">Sperren</name>
+        <description lang="en">The widget can only be operated if a condition is fulfilled</description>
+        <description lang="de">Das Widget lässt sich nur bedienen, wenn eine Bedingung erfüllt ist</description>
+        <binding without-slot="cv-tile">
+            <cv-address slot="tileAddress" transform="DPT:1.001" mode="read" target="enabled" openhab="switch"/>
+        </binding>
+        <step type="address">
+            <question lang="en">Which address decides if the widget can be operated?</question>
+            <question lang="de">Welche Adresse bestimmt, ob sich das Widget bedienen lässt?</question>
+        </step>
+        <step type="mapping" result="boolean">
+            <question lang="en">When can the widget be operated?</question>
+            <question lang="de">Wann lässt sich das Widget bedienen?</question>
+            <value id="true">
+                <name lang="en">operable</name>
+                <name lang="de">bedienbar</name>
+            </value>
+            <value id="false">
+                <name lang="en">locked</name>
+                <name lang="de">gesperrt</name>
+            </value>
+        </step>
+    </wizard>
+    <wizard id="up-to-date" icon="ri-history-line">
+        <name lang="en">Up-to-dateness</name>
+        <name lang="de">Aktualität</name>
+        <description lang="en">Marks the widget as outdated if its value has not been updated for too long, e.g. because a sensor has failed</description>
+        <description lang="de">Markiert das Widget als veraltet, wenn sein Wert zu lange nicht aktualisiert wurde, z.B. weil ein Sensor ausgefallen ist</description>
+        <binding without-slot="cv-tile" not-for="cv-widget-pair">
+            <cv-address slot="tileAddress" transform="DPT:10.001" mode="read" target="last-update:3600" openhab="datetime"/>
+        </binding>
+        <sample age="new">
+            <name lang="en">up to date</name>
+            <name lang="de">aktuell</name>
+        </sample>
+        <sample age="old">
+            <name lang="en">outdated</name>
+            <name lang="de">veraltet</name>
+        </sample>
+        <step type="address">
+            <question lang="en">Which address contains the time of the last update?</question>
+            <question lang="de">Welche Adresse enthält die Zeit der letzten Aktualisierung?</question>
+        </step>
+        <step type="options">
+            <question lang="en">When is the value outdated?</question>
+            <question lang="de">Ab wann ist der Wert veraltet?</question>
+            <option attribute="target-config" input="number">
+                <name lang="en">Highest age in seconds</name>
+                <name lang="de">Höchstalter in Sekunden</name>
+                <value id="600">
+                    <name lang="en">10 minutes</name>
+                    <name lang="de">10 Minuten</name>
+                </value>
+                <value id="3600">
+                    <name lang="en">1 hour</name>
+                    <name lang="de">1 Stunde</name>
+                </value>
+                <value id="21600">
+                    <name lang="en">6 hours</name>
+                    <name lang="de">6 Stunden</name>
+                </value>
+                <value id="86400">
+                    <name lang="en">1 day</name>
+                    <name lang="de">1 Tag</name>
+                </value>
+                <value id="604800">
+                    <name lang="en">1 week</name>
+                    <name lang="de">1 Woche</name>
+                </value>
+            </option>
+        </step>
+    </wizard>
+    <wizard id="coloring" icon="ri-palette-line">
+        <name lang="en">Coloring</name>
+        <name lang="de">Färbung</name>
+        <description lang="en">The color of the value depends on another address, e.g. on a warning</description>
+        <description lang="de">Die Farbe des Wertes hängt von einer anderen Adresse ab, z.B. von einer Warnung</description>
+        <binding only-for="cv-info cv-status cv-status-chart" without-slot="cv-value" not-with="styling">
+            <cv-address slot="address" transform="DPT:1.001" mode="read" target="styling" openhab="switch"/>
+        </binding>
+        <step type="address">
+            <question lang="en">Which address decides about the color?</question>
+            <question lang="de">Welche Adresse bestimmt die Farbe?</question>
+        </step>
+        <step type="styling" attribute="target-config">
+            <question lang="en">Which value has which color?</question>
+            <question lang="de">Welcher Wert hat welche Farbe?</question>
+        </step>
+    </wizard>
+    <wizard id="progress" icon="ri-donut-chart-line">
+        <name lang="en">Progress</name>
+        <name lang="de">Fortschritt</name>
+        <description lang="en">Shows another value as a bar around the button or the icon, e.g. the brightness or the charge</description>
+        <description lang="de">Zeigt einen weiteren Wert als Balken um den Button oder das Icon an, z.B. die Helligkeit oder den Ladestand</description>
+        <binding only-for="cv-switch" without-slot="cv-button cv-svg-round-value cv-power-entity">
+            <cv-address slot="address" transform="DPT:5.001" mode="read" target="progress" openhab="number"/>
+        </binding>
+        <sample value="25">
+            <name lang="en">25 %</name>
+            <name lang="de">25 %</name>
+        </sample>
+        <sample value="50">
+            <name lang="en">50 %</name>
+            <name lang="de">50 %</name>
+        </sample>
+        <sample value="100">
+            <name lang="en">100 %</name>
+            <name lang="de">100 %</name>
+        </sample>
+        <step type="address">
+            <question lang="en">Which address contains the progress?</question>
+            <question lang="de">Welche Adresse enthält den Fortschritt?</question>
+        </step>
+        <step type="mapping" attribute="progress-mapping">
+            <question lang="en">Does the value have to be converted to a range from 0 to 100?</question>
+            <question lang="de">Muss der Wert in den Bereich von 0 bis 100 umgerechnet werden?</question>
+        </step>
+    </wizard>
+    <wizard id="background" icon="ri-image-line">
+        <name lang="en">Background image</name>
+        <name lang="de">Hintergrundbild</name>
+        <description lang="en">Shows an image behind the content, e.g. the cover of the current song</description>
+        <description lang="de">Zeigt ein Bild hinter dem Inhalt an, z.B. das Cover des aktuellen Liedes</description>
+        <binding without-slot="cv-tile" not-for="cv-widget-pair">
+            <cv-address slot="tileAddress" transform="DPT:24.001" mode="read" target="background-image" openhab="string"/>
+        </binding>
+        <step type="address">
+            <question lang="en">Which address contains the URL of the image?</question>
+            <question lang="de">Welche Adresse enthält die URL des Bildes?</question>
+        </step>
+    </wizard>
+    <wizard id="history" icon="ri-line-chart-line">
+        <name lang="en">History</name>
+        <name lang="de">Verlauf</name>
+        <description lang="en">Shows how the value has changed over time as a chart</description>
+        <description lang="de">Zeigt als Diagramm, wie sich der Wert im Laufe der Zeit verändert hat</description>
+        <binding self="cv-chart cv-status-chart">
+            <cv-chart slot="chart" series="day" background="true" show-grid="false" refresh="300">
+                <x-axis hide="true"/>
+                <y-axis hide="true"/>
+                <dataset show-area="true"/>
+            </cv-chart>
+        </binding>
+        <step type="source" attribute="src" on="dataset">
+            <question lang="en">Where are the recorded values?</question>
+            <question lang="de">Wo sind die aufgezeichneten Werte?</question>
+            <value id="openhab" chooser="address" example="Temperature_Living">
+                <name lang="en">openHAB: name of the item</name>
+                <name lang="de">openHAB: Name des Items</name>
+            </value>
+            <value id="rrd" chooser="rrd" example="Temperature_Living">
+                <name lang="en">RRD: file name without .rrd</name>
+                <name lang="de">RRD: Dateiname ohne .rrd</name>
+            </value>
+            <value id="flux" example="organization@bucket/measurement/field">
+                <name lang="en">InfluxDB: organization, bucket, measurement and field</name>
+                <name lang="de">InfluxDB: Organisation, Bucket, Measurement und Feld</name>
+            </value>
+            <value id="" example="plugin+name://path">
+                <name lang="en">Other source</name>
+                <name lang="de">Andere Quelle</name>
+            </value>
+        </step>
+        <step type="options">
+            <name lang="en">Time span</name>
+            <name lang="de">Zeitraum</name>
+            <question lang="en">Which time span does the chart show?</question>
+            <question lang="de">Welchen Zeitraum zeigt das Diagramm?</question>
+            <option attribute="series">
+                <name lang="en">Time span</name>
+                <name lang="de">Zeitraum</name>
+                <value id="hour">
+                    <name lang="en">One hour</name>
+                    <name lang="de">Eine Stunde</name>
+                </value>
+                <value id="day">
+                    <name lang="en">One day</name>
+                    <name lang="de">Ein Tag</name>
+                </value>
+                <value id="week">
+                    <name lang="en">One week</name>
+                    <name lang="de">Eine Woche</name>
+                </value>
+                <value id="month">
+                    <name lang="en">One month</name>
+                    <name lang="de">Ein Monat</name>
+                </value>
+                <value id="year">
+                    <name lang="en">One year</name>
+                    <name lang="de">Ein Jahr</name>
+                </value>
+            </option>
+        </step>
+        <step type="options">
+            <name lang="en">Appearance</name>
+            <name lang="de">Darstellung</name>
+            <question lang="en">What does the chart look like?</question>
+            <question lang="de">Wie sieht das Diagramm aus?</question>
+            <option attribute="chart-type" on="dataset">
+                <name lang="en">Type of chart</name>
+                <name lang="de">Art des Diagramms</name>
+                <value id="line" default="true">
+                    <name lang="en">Line, e.g. for temperatures</name>
+                    <name lang="de">Linie, z.B. für Temperaturen</name>
+                </value>
+                <value id="bar">
+                    <name lang="en">Bars, e.g. for the consumption per day</name>
+                    <name lang="de">Balken, z.B. für den Verbrauch pro Tag</name>
+                </value>
+            </option>
+            <option attribute="show-area" on="dataset">
+                <name lang="en">Area below the line</name>
+                <name lang="de">Fläche unter der Linie</name>
+                <value id="true" default="true">
+                    <name lang="en">Filled</name>
+                    <name lang="de">Ausgefüllt</name>
+                </value>
+                <value id="false">
+                    <name lang="en">Empty</name>
+                    <name lang="de">Leer</name>
+                </value>
+            </option>
+        </step>
+    </wizard>
+    <wizard id="popup" icon="ri-window-line">
+        <name lang="en">Popup</name>
+        <name lang="de">Popup</name>
+        <description lang="en">A click on the widget opens a window with more details. Its content is added afterwards.</description>
+        <description lang="de">Ein Klick auf das Widget öffnet ein Fenster mit weiteren Details. Der Inhalt wird danach hinzugefügt.</description>
+        <binding without-slot="cv-tile">
+            <cv-popup slot="popup" modal="true" title="{name}"/>
+        </binding>
+        <sample open="true">
+            <name lang="en">with the open popup</name>
+            <name lang="de">mit geöffnetem Popup</name>
+        </sample>
+        <step type="options">
+            <name lang="en">Appearance</name>
+            <name lang="de">Darstellung</name>
+            <question lang="en">What does the popup look like?</question>
+            <question lang="de">Wie sieht das Popup aus?</question>
+            <option attribute="title" input="text">
+                <name lang="en">Title</name>
+                <name lang="de">Titel</name>
+            </option>
+            <option attribute="fullscreen">
+                <name lang="en">Size</name>
+                <name lang="de">Größe</name>
+                <value id="false" default="true">
+                    <name lang="en">As big as its content</name>
+                    <name lang="de">So groß wie der Inhalt</name>
+                </value>
+                <value id="true">
+                    <name lang="en">The whole screen</name>
+                    <name lang="de">Der ganze Bildschirm</name>
+                </value>
+            </option>
+        </step>
+        <step type="options">
+            <name lang="en">Behavior</name>
+            <name lang="de">Verhalten</name>
+            <question lang="en">How does the popup behave while it is open?</question>
+            <question lang="de">Wie verhält sich das Popup, solange es geöffnet ist?</question>
+            <option attribute="modal">
+                <name lang="en">Visu behind the popup</name>
+                <name lang="de">Visu hinter dem Popup</name>
+                <value id="true">
+                    <name lang="en">It cannot be used</name>
+                    <name lang="de">Sie kann nicht bedient werden</name>
+                </value>
+                <value id="false" default="true">
+                    <name lang="en">It can still be used</name>
+                    <name lang="de">Sie kann weiter bedient werden</name>
+                </value>
+            </option>
+            <option attribute="auto-close-timeout" input="number" optional="true">
+                <name lang="en">Close after (seconds)</name>
+                <name lang="de">Schließen nach (Sek.)</name>
+                <value id="30">
+                    <name lang="en">Half a minute</name>
+                    <name lang="de">Halbe Minute</name>
+                </value>
+                <value id="60">
+                    <name lang="en">One minute</name>
+                    <name lang="de">Eine Minute</name>
+                </value>
+                <value id="300">
+                    <name lang="en">Five minutes</name>
+                    <name lang="de">Fünf Minuten</name>
+                </value>
+            </option>
+        </step>
+    </wizard>
+</wizards>

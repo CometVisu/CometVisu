@@ -119,6 +119,55 @@ describe('testing cv.io.System', () => {
     });
   });
 
+  describe('theme of the config', () => {
+    let oldTheme;
+    let mediaQuery;
+
+    beforeEach(() => {
+      oldTheme = cv.Config.configSettings.theme;
+      localStorage.removeItem('system:theme');
+      mediaQuery = {
+        matches: false,
+        addEventListener: jasmine.createSpy('addEventListener'),
+        removeEventListener: jasmine.createSpy('removeEventListener')
+      };
+      spyOn(window, 'matchMedia').and.returnValue(mediaQuery);
+      spyOn(cv.data.Model.getInstance(), 'onUpdate');
+      document.documentElement.removeAttribute('data-theme');
+    });
+
+    afterEach(() => {
+      cv.Config.configSettings.theme = oldTheme;
+      document.documentElement.removeAttribute('data-theme');
+    });
+
+    const subscribe = theme => {
+      cv.Config.configSettings.theme = theme;
+      systemClient.subscribe(['theme']);
+      return document.documentElement.getAttribute('data-theme');
+    };
+
+    it('should win over the operating system preference', () => {
+      expect(subscribe('dark')).toBe('dark');
+      expect(cv.data.Model.getInstance().onUpdate).toHaveBeenCalledOnceWith('theme', 'dark', 'system');
+      expect(mediaQuery.addEventListener).not.toHaveBeenCalled();
+    });
+
+    it('should not win over a persisted choice', () => {
+      localStorage.setItem('system:theme', 'light');
+
+      expect(subscribe('dark')).toBe('light');
+    });
+
+    it('should follow the operating system when the config wants it or has no theme', () => {
+      expect(subscribe('system')).toBe('light');
+      mediaQuery.matches = true;
+
+      expect(subscribe(null)).toBe('dark');
+      expect(mediaQuery.addEventListener).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('addSubscription', () => {
     it('should add address to addresses array', () => {
       systemClient.addSubscription('new-address');
@@ -326,7 +375,8 @@ describe('testing cv.io.System', () => {
       expect(systemClient.getProviderData('other', 'json')).toBeNull();
     });
 
-    it('should return promise for addresses name', (done) => {
+    it('should return promise for addresses name', done => {
+      spyOn(cv.io.BackendConnections, 'getClients').and.returnValue({});
       systemClient.implementedAddresses = ['addr1', 'addr2'];
       
       const result = systemClient.getProviderData('addresses', 'json');
@@ -462,5 +512,18 @@ describe('testing cv.io.System', () => {
       systemClient._applyTheme('light');
       expect(mediaQuery.removeEventListener).toHaveBeenCalled();
     });
+  });
+
+  it('should provide its addresses', async () => {
+    const client = cv.io.BackendConnections.getClient('system');
+    spyOn(cv.io.BackendConnections, 'getClients').and.returnValue({ main: {}, system: client });
+
+    expect(client.hasProvider('addresses')).toBeTrue();
+    expect(client.hasProvider('rrd')).toBeFalse();
+    const addresses = (await client.getProviderData('addresses', 'dp')).map(({ value }) => value);
+
+    expect(addresses).toContain('nav:current-page');
+    expect(addresses).toContain('backend:main:connected');
+    expect(addresses).not.toContain('backend:system');
   });
 });

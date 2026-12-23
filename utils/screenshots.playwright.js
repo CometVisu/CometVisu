@@ -222,6 +222,10 @@ if (config.source && path.resolve(config.source) === path.resolve('doc/manual/_s
   (!config.screenshots.length || config.screenshots.includes('screensavers'))) {
   require('./screensavers.playwright')(config);
 }
+if (config.source && path.resolve(config.source) === path.resolve('doc/manual/_screenshots') &&
+  (!config.screenshots.length || config.screenshots.includes('visual-editor'))) {
+  require('./visual-editor.playwright')(config);
+}
 
 /**
  * Check if a screenshot file needs any screenshots to be generated.

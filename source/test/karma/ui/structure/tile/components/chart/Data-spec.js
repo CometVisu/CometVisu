@@ -481,6 +481,84 @@ describe('testing cv.ui.structure.tile.components.chart.Data', function () {
     });
   });
 
+  describe('interpolated times', () => {
+    const at = (year, month, day, hour = 20) => new Date(year, month - 1, day, hour).getTime();
+    const entries = (key, times, value = 5) => times.map(time => ({ key, src: `demo://${key}`, time, value }));
+    const timesOf = key => dataObject.data.filter(d => d.key === key).map(d => d.time);
+
+    it('should fill missing days at the time of the existing entries', function() {
+      const days = [9, 10, 11, 12, 13, 14].map(day => at(2026, 12, day));
+      dataObject.setData([
+        ...entries('import', days),
+        ...entries('export', [days[0], days[1], days[5]])
+      ]);
+      dataObject.interpolate('month');
+
+      expect(new Set(dataObject.times)).toEqual(new Set(days));
+      expect(timesOf('export')).toEqual(days);
+      expect(dataObject.data.filter(d => d.key === 'export').map(d => d.value)).toEqual([5, 5, 0, 0, 0, 5]);
+      expect(dataObject.times).toEqual(dataObject.data.map(d => d.time));
+      expect(dataObject.indices).toEqual(dataObject.data.map((_, i) => i));
+    });
+
+    it('should fill a single missing day', function() {
+      dataObject.setData(entries('export', [at(2026, 12, 10), at(2026, 12, 12)]));
+      dataObject.interpolate('month');
+
+      expect(timesOf('export')).toEqual([10, 11, 12].map(day => at(2026, 12, day)));
+    });
+
+    it('should not duplicate entries that are aligned to the interval', function() {
+      dataObject.setData(entries('soc', [at(2026, 12, 10, 8), at(2026, 12, 10, 12)]));
+      dataObject.interpolate('day');
+
+      expect(timesOf('soc')).toEqual([8, 9, 10, 11, 12].map(hour => at(2026, 12, 10, hour)));
+    });
+
+    it('should not add entries when nothing is missing', function() {
+      const days = [10, 11, 12].map(day => at(2026, 12, day));
+      dataObject.setData(entries('import', days));
+      dataObject.interpolate('month');
+
+      expect(timesOf('import')).toEqual(days);
+    });
+
+    it('should use the times of other datasets when they differ slightly', function() {
+      // e.g. UTC based entries around a DST change
+      const days = [at(2026, 3, 27, 20), at(2026, 3, 28, 20), at(2026, 3, 29, 21), at(2026, 3, 30, 21)];
+      dataObject.setData([
+        ...entries('import', days),
+        ...entries('export', [days[0], days[3]])
+      ]);
+      dataObject.interpolate('month');
+
+      expect(timesOf('export')).toEqual(days);
+    });
+
+    it('should fill missing months at the end of the month', function() {
+      dataObject.setData(entries('import', [at(2026, 1, 31), at(2026, 4, 30)]));
+      dataObject.interpolate('year');
+
+      expect(timesOf('import')).toEqual([at(2026, 1, 31), at(2026, 2, 28), at(2026, 3, 31), at(2026, 4, 30)]);
+    });
+
+    it('should not hang on invalid times', function() {
+      const days = [at(2026, 12, 10), NaN, at(2026, 12, 12), at(2026, 12, 14)];
+      dataObject.setData(entries('import', days));
+      dataObject.interpolate('month');
+
+      expect(timesOf('import')).toEqual([days[0], NaN, days[2], at(2026, 12, 13), days[3]]);
+    });
+
+    it('should not fill implausibly large gaps', function() {
+      const times = [1000, at(2026, 12, 10)];
+      dataObject.setData(entries('import', times));
+      dataObject.interpolate('hour');
+
+      expect(timesOf('import')).toEqual(times);
+    });
+  });
+
   describe('getLineIndicesForKey method', () => {
     it('should return empty array when no line data', function() {
       const testData = [

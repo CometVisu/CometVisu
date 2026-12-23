@@ -37,6 +37,38 @@ qx.Theme.define('cv.theme.dark.Decoration', {
       }
     },
 
+    // groups the label, the explanation and the input of a setting in the properties of the visual editor
+    'cv-visual-field': {
+      style: {
+        backgroundColor: '#2a2a2a',
+        radius: 4
+      }
+    },
+
+    // the same for all settings of one address
+    'cv-visual-address': {
+      include: 'cv-visual-field',
+      style: {
+        width: [0, 0, 0, 3],
+        color: 'secondary'
+      }
+    },
+
+    'cv-visual-error': {
+      include: 'cv-visual-field',
+      style: {
+        width: [0, 0, 0, 3],
+        color: 'error'
+      }
+    },
+
+    'cv-visual-tab-checked': {
+      include: 'tabview-page-button-top',
+      style: {
+        color: 'visual-selection'
+      }
+    },
+
     'cv-snackbar-msg': {
       style: {
         backgroundColor: 'primary'

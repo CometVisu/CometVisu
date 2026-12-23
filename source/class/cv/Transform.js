@@ -38,6 +38,14 @@
  *   });
  * </pre>
  *
+ * Optional entries of a transformation:
+ * <ul>
+ *   <li><code>isMissing(value)</code>: tells if the undecoded value is one that the backend uses for "no value",
+ *     see {@link cv.Transform.isMissing}</li>
+ *   <li><code>numeric</code>: true if the decoded value is a number (and not e.g. the state of a switch),
+ *     see {@link cv.Transform.isNumeric}</li>
+ * </ul>
+ *
  * @author Christian Mayer
  * @since 2010
  */
@@ -241,6 +249,35 @@ qx.Class.define('cv.Transform', {
         : basetrans in cv.Transform.registry
         ? cv.Transform.registry[basetrans].decode(value, variantInfo)
         : value;
+    },
+
+    /**
+     * Check if the backend has no value. The decoded value does not tell this, as it might be a regular one like 0.
+     * @param {{transform: string}} address - type of the transformation, as address object
+     * @param {*} value - undecoded value from the backend
+     * @return {boolean}
+     */
+    isMissing(address, value) {
+      const entry = this.__getEntry(address.transform);
+      return typeof entry?.isMissing === 'function' ? entry.isMissing(value) : value === null || value === undefined;
+    },
+
+    /**
+     * Check if the transform decodes to a number, that is meant to be shown as such.
+     * @param {{transform: string}} address - type of the transformation, as address object
+     * @return {boolean}
+     */
+    isNumeric(address) {
+      return !!this.__getEntry(address.transform)?.numeric;
+    },
+
+    /**
+     * Get the registry entry of a transform, or the one of its base transform (e.g. DPT:9 for DPT:9.001)
+     * @param {string} transform
+     * @return {Object|undefined}
+     */
+    __getEntry(transform) {
+      return cv.Transform.registry[transform] || cv.Transform.registry[transform.split('.')[0]];
     },
 
     /**

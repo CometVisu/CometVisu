@@ -21,6 +21,43 @@ qx.Theme.define('cv.theme.dark.Appearance', {
   extend: qx.theme.tangible.Appearance,
 
   appearances: {
+    // tabs of the properties in the visual editor, marked like the selection in the preview
+    'cv-visual-tab': 'tabview-page',
+    'cv-visual-tab/button': {
+      include: 'tabview-page/button',
+      style(states) {
+        return states.checked && states.barTop ? { decorator: 'cv-visual-tab-checked' } : {};
+      }
+    },
+
+    // between the preview and the properties in the visual editor
+    'visual-editor': 'widget',
+    'visual-editor/body': 'splitpane',
+    'visual-editor/body/splitter': {
+      style() {
+        return { width: 6, backgroundColor: 'primary' };
+      }
+    },
+    'visual-editor/body/splitter/knob': {
+      style() {
+        return { width: 2, height: 40, backgroundColor: 'button-border' };
+      }
+    },
+    'visual-editor/body/slider': {
+      style() {
+        return { backgroundColor: 'visual-selection', opacity: 0.6 };
+      }
+    },
+
+    // explains a setting, less noticeable than the other buttons
+    'cv-visual-help-button': {
+      include: 'button',
+      alias: 'button',
+      style(states) {
+        return { padding: 1, decorator: null, backgroundColor: 'transparent', opacity: states.hovered || states.focused ? 1 : 0.6 };
+      }
+    },
+
     menubar: {
       style(states) {
         return {
@@ -476,6 +513,21 @@ qx.Theme.define('cv.theme.dark.Appearance', {
           font: 'small',
           textColor: 'text-on-secondary'
         };
+      }
+    },
+
+    checkbox: {
+      base: true,
+      style(states) {
+        // the color of the icon, the one of the base theme can hardly be seen
+        return states.disabled || states.invalid ? {} : { textColor: 'text-on-primary' };
+      }
+    },
+
+    radiobutton: {
+      base: true,
+      style(states) {
+        return states.disabled || states.invalid ? {} : { textColor: 'text-on-primary' };
       }
     },
 

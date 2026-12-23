@@ -21,6 +21,12 @@ import re
 SCHEMA_SPACE = "{http://www.w3.org/2001/XMLSchema}"
 XML_SPACE = "{http://www.w3.org/XML/1998/namespace}"
 
+# Groups that contain (nearly) everything that can be used in a container, they are not listed for every single container
+CONTAINER_GROUPS = {
+    "Widgets", "CustomWidgets", "Components", "HTMLTextElements", "ComponentTextElements",
+    "AvailablePlugins", "Infoaction_WidgetActions", "Infoaction_WidgetInfos"
+}
+
 
 class Schema:
     """
@@ -94,12 +100,26 @@ class Schema:
     def get_group_attributes(self, widget_name):
         return self.findall("xs:attributeGroup[@name='%s']/xs:attribute" % widget_name)
 
+    def get_child_elements(self, node):
+        """
+        Find all elements inside of this node, including those of referenced groups (except CONTAINER_GROUPS)
+        """
+        elems = []
+        for child in node.iterdescendants(SCHEMA_SPACE + "element", SCHEMA_SPACE + "group"):
+            if child.tag == SCHEMA_SPACE + "element":
+                elems.append(child)
+            elif child.get("ref") is not None and child.get("ref") not in CONTAINER_GROUPS:
+                group = self.find("xs:group[@name='%s']" % child.get("ref"))
+                if group is not None:
+                    elems += self.get_child_elements(group)
+        return elems
+
     def get_widget_elements(self, widget_name, locale='en', ctype=None, sub_type=False):
         if ctype is None:
             ctype = self.find("xs:complexType[@name='%s']" % widget_name)
         if ctype is None:
             return []
-        elems = ctype.findall(".//xs:element".replace("xs:", SCHEMA_SPACE))
+        elems = self.get_child_elements(ctype)
         simple_ext = ctype.find("./xs:simpleContent/xs:extension".replace("xs:", SCHEMA_SPACE))
         complex_ext = ctype.find("./xs:complexContent/xs:extension".replace("xs:", SCHEMA_SPACE))
         elem_names = [x.get('name') for x in elems]

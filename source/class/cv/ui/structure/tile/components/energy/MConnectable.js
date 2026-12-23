@@ -94,6 +94,7 @@ qx.Mixin.define('cv.ui.structure.tile.components.energy.MConnectable', {
         this._connections.push(other);
         if (this.getUseConnectionSum()) {
           other.addListener('changeValue', this._updateConnectionsSum, this);
+          this.__useKnownValues([other]);
         }
       }
     },
@@ -108,6 +109,7 @@ qx.Mixin.define('cv.ui.structure.tile.components.energy.MConnectable', {
         this._inverseConnections.push(other);
         if (this.getUseConnectionSum()) {
           other.addListener('changeValue', this._updateConnectionsSum, this);
+          this.__useKnownValues([other]);
         }
       }
     },
@@ -158,6 +160,14 @@ qx.Mixin.define('cv.ui.structure.tile.components.energy.MConnectable', {
           other.removeListener('changeValue', this._updateConnectionsSum, this);
           other.addListener('changeValue', this._updateConnectionsSum, this);
         }
+        this.__useKnownValues(this._connections.concat(this._inverseConnections));
+      }
+    },
+
+    // There is no change event for values that have been received before the entities were connected
+    __useKnownValues(others) {
+      if (others.some(other => typeof other.getValue() === 'number')) {
+        this._updateConnectionsSum();
       }
     },
 
@@ -177,6 +187,7 @@ qx.Mixin.define('cv.ui.structure.tile.components.energy.MConnectable', {
       const connectors = [this._connectorTo, this._connectorFrom];
       for (const connector of connectors) {
         if (connector) {
+          connector.setPower(Math.abs(value) || 0);
           if (value < 0) {
             connector.setShowDirection('source');
           } else if (value > 0) {

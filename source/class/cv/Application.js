@@ -414,6 +414,12 @@ qx.Class.define('cv.Application', {
       const manCommand = new qx.ui.command.Command('Ctrl+M');
       cv.TemplateEngine.getInstance().getCommands().add('open-manager', manCommand);
       manCommand.addListener('execute', () => this.showManager());
+
+      // add command to edit the current config, only for configs the visual editor supports, see _applyStructureLoaded
+      const editCommand = new qx.ui.command.Command('Ctrl+E');
+      editCommand.setEnabled(false);
+      cv.TemplateEngine.getInstance().getCommands().add('edit-config', editCommand);
+      editCommand.addListener('execute', () => this.editConfig());
       this.registerServiceWorker();
 
       if (qx.core.Environment.get('qx.aspects')) {
@@ -482,33 +488,91 @@ qx.Class.define('cv.Application', {
 
         cv.core.notifications.Router.dispatchMessage(notification.topic, notification);
       } else {
-        qx.io.PartLoader.require(
-          ['manager'],
-          function (states) {
-            // break dependency
-            const ManagerMain = cv.ui['manager']['Main'];
-            const firstCall = !ManagerMain.$$instance;
-            const manager = ManagerMain.getInstance();
-            if (!firstCall) {
-              manager.setVisible(!manager.getVisible());
-            } else {
-              // initially bind manager visibility
-              manager.bind('visible', this, 'inManager');
-            }
+        this._requireManager((manager, firstCall) => {
+          if (!firstCall) {
+            manager.setVisible(!manager.getVisible());
+          }
 
-            if (manager.getVisible() && action && data) {
-              // delay this a little bit, give the manager some time to settle
-              qx.event.Timer.once(
-                () => {
-                  qx.event.message.Bus.dispatchByName('cv.manager.' + action, data);
-                },
-                this,
-                1000
-              );
-            }
-          },
-          this
-        );
+          if (manager.getVisible() && action && data) {
+            // delay this a little bit, give the manager some time to settle
+            qx.event.Timer.once(
+              () => {
+                qx.event.message.Bus.dispatchByName('cv.manager.' + action, data);
+              },
+              this,
+              1000
+            );
+          }
+        });
+      }
+    },
+
+    /**
+     * Load the manager if necessary
+     * @param callback {Function} gets the manager, and true if it has just been created (it is visible then)
+     */
+    _requireManager(callback) {
+      qx.io.PartLoader.require(
+        ['manager'],
+        function () {
+          // break dependency
+          const ManagerMain = cv.ui['manager']['Main'];
+          const firstCall = !ManagerMain.$$instance;
+          const manager = ManagerMain.getInstance();
+          if (firstCall) {
+            // initially bind manager visibility
+            manager.bind('visible', this, 'inManager');
+          }
+          callback(manager, firstCall);
+        },
+        this
+      );
+    },
+
+    /**
+     * Open the config of this visu in the visual editor, {@link #showVisu} leads back.
+     */
+    editConfig() {
+      if (this.isManagerDisabled()) {
+        // explains why
+        this.showManager();
+        return;
+      }
+      const controller = cv.Application.structureController;
+      const pageId = controller && controller.getCurrentPageId ? controller.getCurrentPageId() : null;
+      this._requireManager(manager => {
+        manager.setVisible(true);
+        manager.editConfig(cv.Config.configSuffix, pageId);
+      });
+    },
+
+    /**
+     * Leave the manager and show the visu
+     * @param pageId {String?} page that should be shown, default is the one that has been shown before
+     * @param changed {Boolean?} true if the config has been changed and has to be loaded again
+     */
+    showVisu(pageId, changed) {
+      // the config is not loaded yet if the manager has been opened directly, leaving it does that
+      const reload = changed && this._isConfigLoaded();
+      const controller = cv.Application.structureController;
+      if (!pageId && controller && controller.getCurrentPageId) {
+        pageId = controller.getCurrentPageId();
+      }
+      if (reload) {
+        const url = new URL(cv.util.Location.getHref());
+        // these parameters would open the manager again
+        ['manager', 'open'].filter(name => url.searchParams.has(name)).forEach(name => url.searchParams.delete(name));
+        url.hash = pageId || '';
+        cv.util.Location.replaceAndReload(url.toString());
+        return;
+      }
+      this.hideManager();
+      if (pageId) {
+        if (controller && controller.getCurrentPageId && controller.hasPage(pageId)) {
+          controller.scrollToPage(pageId);
+        }
+        // hiding the manager removes the page from the URL
+        qx.bom.History.getInstance().addToHistory(pageId);
       }
     },
 
@@ -523,12 +587,21 @@ qx.Class.define('cv.Application', {
       } else {
         qx.bom.History.getInstance().addToHistory('', 'CometVisu');
         if (
-          !cv.TemplateEngine.getInstance().getConfigSource() &&
+          !this._isConfigLoaded() &&
           (cv.Config.loadManager || document.querySelector('#main.loading'))
         ) {
           this._loadConfig();
         }
       }
+    },
+
+    /**
+     * @return {Boolean} true if the visu exists or is being created
+     */
+    _isConfigLoaded() {
+      const engine = cv.TemplateEngine.getInstance();
+      // the source is not kept after the visu has been created
+      return !!engine.getConfigSource() || engine.isDomFinished();
     },
 
     _loadConfig() {
@@ -1006,7 +1079,8 @@ qx.Class.define('cv.Application', {
         message: this.__formatErrorPopupMessage(exString || ex.stack),
         severity: 'urgent',
         unique: true,
-        deletable: false,
+        // a reload would discard everything that has not been saved yet
+        deletable: this.isInManager(),
         actions: {
           optionGroup: {
             title: qx.locale.Manager.tr('Enable on reload:'),
@@ -1116,6 +1190,13 @@ qx.Class.define('cv.Application', {
       }
 
       cv.Application.structureController.updateSentryScope();
+
+      // the preview in an editor of the manager is a visu, too
+      const isPreview = window.parent !== window && typeof window.parent.showManager === 'function';
+      const editCommand = cv.TemplateEngine.getInstance().getCommands().get('edit-config');
+      if (editCommand) {
+        editCommand.setEnabled(cv.Config.loadedStructure === 'tile' && !isPreview);
+      }
     },
 
     /**

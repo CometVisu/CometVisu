@@ -189,6 +189,23 @@ Optional kann der Button über ein ``name``-Attribut eine zusätzliche Beschrift
     </cv-button>
 
 
+Fehlender Wert
+++++++++++++++
+
+Liefert das Backend (z.B. openHAB) für den Zustand keinen Wert (``NULL`` oder ``UNDEF``), wird der Button wie
+ausgeschaltet dargestellt. Enthalten "mapping" bzw. "styling" einen Eintrag für ``NULL``, wird stattdessen dieser benutzt.
+Das betrifft nur die Darstellung, ein Klick sendet weiterhin den gleichen Wert wie im ausgeschalteten Zustand.
+Voraussetzung ist, dass bei der Adresse ein zum Backend passendes ``transform`` angegeben ist (z.B. ``OH:switch``).
+
+.. code-block:: xml
+
+    <cv-mapping name="light">
+        <entry value="0">ri-lightbulb-line</entry>
+        <entry value="1">ri-lightbulb-fill</entry>
+        <entry value="NULL">ri-question-line</entry>
+    </cv-mapping>
+
+
 Erlaubte Attribute
 ^^^^^^^^^^^^^^^^^^
 

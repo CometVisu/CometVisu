@@ -38,6 +38,7 @@ qx.Class.define('cv.io.System', {
   construct() {
     super();
     this.addresses = [];
+    this.implementedAddresses = ['browser', 'client:id', 'design', 'nav:current-page', 'theme'];
     this.__persistedTargets = {
       theme: '_applyTheme',
       design: '_applyDesign',
@@ -125,8 +126,13 @@ qx.Class.define('cv.io.System', {
           }
         }
         if (!themeApplied) {
-          // No manual/backend override: follow the operating system preference.
-          this._initThemeFallback();
+          // No manual/backend override: use the theme of the config, or follow the operating system preference.
+          const { theme } = cv.Config.configSettings;
+          if (theme && theme !== 'system') {
+            this._applyTheme(theme);
+          } else {
+            this._initThemeFallback();
+          }
         }
       }
     },
@@ -219,7 +225,7 @@ qx.Class.define('cv.io.System', {
     /**
      * Follow the operating system light/dark preference as long as no explicit
      * theme has been selected. This is the lowest priority in the theme
-     * cascade (manual override -> backend address -> prefers-color-scheme).
+     * cascade (manual override -> backend address -> config -> prefers-color-scheme).
      */
     _initThemeFallback() {
       if (!window.matchMedia) {
@@ -336,7 +342,7 @@ qx.Class.define('cv.io.System', {
       return data;
     },
     hasProvider(name) {
-      return false;
+      return name === 'addresses';
     },
     getProviderUrl(name) {
       return null;
@@ -344,19 +350,21 @@ qx.Class.define('cv.io.System', {
 
     getProviderData(name, format) {
       if (name === 'addresses') {
-        let data = null;
-        if (format === 'monaco') {
-          data = this.implementedAddresses.map(name => ({
-            label: name,
-            insertText: name,
-            kind: window.monaco.languages.CompletionItemKind.Value
-          }));
-        } else {
-          data = this.implementedAddresses.map(name => ({
-            label: name,
-            value: name
-          }));
+        const addresses = [...this.implementedAddresses];
+        for (const backend of Object.keys(cv.io.BackendConnections.getClients())) {
+          if (backend !== this.backendName) {
+            addresses.push(`backend:${backend}`, `backend:${backend}:connected`);
+          }
         }
+        const data = addresses.map(address =>
+          format === 'monaco'
+            ? {
+              label: address,
+              insertText: address,
+              kind: window.monaco.languages.CompletionItemKind.Value
+            }
+            : { label: address, value: address }
+        );
         return Promise.resolve(data);
       }
       return null;
