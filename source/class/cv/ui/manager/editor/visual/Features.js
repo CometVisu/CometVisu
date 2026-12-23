@@ -419,6 +419,11 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
 
     /**
      * @param value {Map}
+     * @param value.address {String?}
+     * @param value.source {String?} data source of a chart
+     * @param value.condition {Map?}
+     * @param value.options {Map} attribute => value
+     * @param value.references {Map} attribute => mapping or styling
      * @return {Boolean} true if everything is set that is needed to write it
      */
     isComplete({ address, source, condition, options, references }) {
@@ -742,6 +747,9 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
      * Write the mapping or styling if it is new or has been changed
      * @param type {String} cv-mapping or cv-styling
      * @param reference {Map}
+     * @param reference.name {String}
+     * @param reference.node {Element?} changed copy, there is none if it is only used
+     * @param reference.scope {String?} 'all' or 'new'
      * @param doc {XMLDocument} config
      * @param settings {Map} see {@link #write}
      * @return {String} its name
