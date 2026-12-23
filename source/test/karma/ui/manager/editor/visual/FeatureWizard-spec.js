@@ -851,13 +851,14 @@ describe('testing the wizard for the features of the visual editor', () => {
         <label ${box(-10, 50, 70, 20)}></label>
         <div ${box(0, 0, 50, 50, 'overflow:hidden')}><div ${box(0, 0, 500, 500)}></div></div>
         <span style="display:none"></span>
+        <div class="popup" ${box(0, 0, 50, 300)}></div>
       </div>
       <div id="widget" ${box(200, 100, 150, 90, 'border-radius:18px')}><cv-tile ${box(0, 0, 300, 300)}></cv-tile></div>`;
     document.body.appendChild(container);
     const [button, widget] = ['#button', '#widget'].map(selector => container.querySelector(selector));
 
     // with the label, but without what is clipped
-    expect(WidgetPreview.getFrame(button)).toEqual({ left: 85, top: 95, right: 165, bottom: 175, radius: '8px' });
+    expect(WidgetPreview.getFrame(button)).toEqual({ left: 85, top: 95, right: 165, bottom: 175, radius: '6px' });
     expect(WidgetPreview.getFrame(widget)).toEqual({ left: 200, top: 100, right: 350, bottom: 190, radius: '18px' });
 
     const widgetPreview = new WidgetPreview();

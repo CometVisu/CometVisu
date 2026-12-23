@@ -1023,6 +1023,24 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
+     * @param element {HTMLElement}
+     * @return {DOMRect} the area of the frame around the element. Parts of a tile get the same one as in the wizards, it
+     *   also contains what is outside of their box, e.g. the label of a button.
+     */
+    _getFrame(element) {
+      const { SourceMap, WidgetPreview } = cv.ui.manager.editor.visual;
+      const isPart =
+        element.matches('cv-tile *, cv-group > summary *') &&
+        !element.hasAttribute('data-row') &&
+        !SourceMap.hasEditableChildren(element) &&
+        this._getShownContent(element).length === 0;
+      const frame = isPart ? WidgetPreview.getFrame(element) : null;
+      return frame
+        ? new DOMRect(frame.left, frame.top, frame.right - frame.left, frame.bottom - frame.top)
+        : this._getRect(element);
+    },
+
+    /**
      * Find the innermost element at this position
      * @param x {Number}
      * @param y {Number}
@@ -2174,7 +2192,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       catcher.style.clipPath = `path(evenodd, "${path}")`;
       this._setOperable(operable);
       if (operation) {
-        this._paintSent(operation.element.getBoundingClientRect(), popups.length > 0);
+        this._paintSent(this._getFrame(operation.element), popups.length > 0);
       } else {
         sent.style.display = 'none';
       }
@@ -2221,7 +2239,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _paintButtons(selected) {
       const { move, edit } = this._boxes;
       const isChanging = !!this._resize || (!!this._drag && this._drag.active);
-      const rect = selected && !isChanging ? this._getRect(selected) : null;
+      const rect = selected && !isChanging ? this._getFrame(selected) : null;
       const { innerWidth, innerHeight } = this.getWindow();
       const isVisible = !!rect && rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight;
       const isEditable = this.getEditValidator();
@@ -2242,7 +2260,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
 
     _paintHandle(selected) {
       const { handle, size } = this._boxes;
-      const rect = !this._drag && this._isResizable(selected) && selected.getBoundingClientRect();
+      const rect = !this._drag && this._isResizable(selected) && this._getFrame(selected);
       if (rect && rect.width > 0 && rect.height > 0) {
         this._place(handle.style, rect.right - 17, rect.bottom - 17, 32, 32);
       } else {
@@ -2277,7 +2295,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
 
     _paintBox(name, element) {
       const style = this._boxes[name].style;
-      const rect = element && this._getRect(element);
+      const rect = element && this._getFrame(element);
       if (rect && rect.width > 0 && rect.height > 0) {
         this._place(style, rect.left, rect.top, rect.width, rect.height);
       } else {
