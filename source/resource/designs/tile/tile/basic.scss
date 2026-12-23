@@ -1304,6 +1304,14 @@ body {
             right: 0;
             bottom: 0;
             z-index: 1;
+
+            > svg {
+                /* it is not as high as a tile in portrait format */
+                position: absolute;
+                top: auto;
+                left: 0;
+                bottom: 0;
+            }
         }
 
         p.grid {
