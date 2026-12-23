@@ -202,7 +202,8 @@ Ablauf eines Assistenten
 
     Der Assistent für den Wert eines Schalters.
 
-Oben zeigt eine Vorschau das Widget so, wie es mit den aktuellen Einstellungen aussieht. Darunter wird ausgewählt, in welchem
+Oben zeigt eine Vorschau das Widget so, wie es mit den aktuellen Einstellungen aussieht. Gehört das bearbeitete Element zu einem größeren
+Widget, z.B. ein Button in einer Kachel oder ein Widget in einem Widget-Paar, ist es blau umrahmt. Darunter wird ausgewählt, in welchem
 Zustand es angezeigt wird: „wie es gerade ist“ verwendet den aktuellen Wert der Adresse, die Buttons daneben zeigen
 das Widget mit anderen Werten. Unter „mit dem Wert“ kann ein beliebiger Wert ausprobiert werden. An das Backend wird dabei nichts
 gesendet.

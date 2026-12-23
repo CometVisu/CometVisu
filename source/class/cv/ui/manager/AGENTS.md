@@ -125,6 +125,8 @@ Elements that are not marked themselves (addresses, datasets, options) refresh t
 - The condition is not evaluated by the editor. A hidden `cv-address` in the small preview does that with the real data
   type and mapping (`test`, event `result`). The widget gets only the result by the address `RESULT_ADDRESS`, that is why
   the user can also look at the other result.
+- If only a part of the shown widget is edited, e.g. a button in a tile, it is marked with `WidgetPreview.EDITED_ATTRIBUTE` in
+  the copy and gets a blue frame, like the selected element in the big preview.
 - Charts get sample data in the small preview (`WidgetPreview.replaceSources`, a plugin for `cv.io.timeseries.Plugin`), their
   real data sources are never asked. The popup of the widget is opened there with `openPopup`.
 - openHAB does not send the current state of an address that is subscribed later, `AddressWatcher` asks for it with

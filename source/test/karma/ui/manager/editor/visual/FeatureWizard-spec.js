@@ -28,7 +28,8 @@ describe('testing the wizard for the features of the visual editor', () => {
     <cv-page id="start" name="Start">
       <cv-switch id="plain"><cv-address slot="address" transform="OH:switch">Light</cv-address></cv-switch>
       <cv-info id="used"><cv-address slot="address" mode="read">Temp</cv-address><cv-address slot="tileAddress" transform="OH:number" mode="read" target="show-hide" value="5">Temp</cv-address></cv-info>
-      <cv-widget id="own"><cv-tile><cv-row><cv-button id="button"><cv-address transform="OH:switch">Light</cv-address></cv-button></cv-row></cv-tile></cv-widget>
+      <cv-widget id="own"><cv-tile id="tile"><cv-row><cv-button id="button"><cv-address transform="OH:switch">Light</cv-address></cv-button></cv-row></cv-tile></cv-widget>
+      <cv-widget-pair><cv-switch><cv-address slot="address" transform="OH:switch">Light</cv-address></cv-switch><cv-info id="right"><cv-address slot="address" mode="read">Temp</cv-address></cv-info></cv-widget-pair>
     </cv-page>
   </main>
 </config>`;
@@ -243,6 +244,33 @@ describe('testing the wizard for the features of the visual editor', () => {
 
     expect(shown().node.nodeName).toBe('cv-widget');
     expect(shown().node.querySelector('cv-button > cv-address[target]')).not.toBeNull();
+  });
+
+  it('should mark the edited element if it is only a part of the widget', () => {
+    const marked = () => Array.from(shown().node.parentElement.querySelectorAll('[data-cv-edited]')).map(({ id }) => id);
+    const before = root.getNode().outerHTML;
+    open('button');
+
+    expect(marked()).toEqual(['button']);
+    dialog.close();
+    open('right');
+
+    expect(shown().node.nodeName).toBe('cv-widget-pair');
+    expect(marked()).toEqual(['right']);
+    dialog.close();
+    dialog.openWizard(history, get('right'));
+
+    expect(marked()).toEqual(['right']);
+    dialog.close();
+    // nothing else is shown
+    for (const id of ['plain', 'own', 'tile']) {
+      open(id);
+
+      expect(marked()).toEqual([]);
+      dialog.close();
+    }
+
+    expect(root.getNode().outerHTML).toBe(before);
   });
 
   it('should not keep a condition that does not fit to the data type', () => {
