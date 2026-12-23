@@ -193,7 +193,8 @@ Using a wizard
 
     The wizard for the value of a switch.
 
-A preview at the top shows what the widget looks like with the current settings. The state it is shown in is chosen below:
+A preview at the top shows what the widget looks like with the current settings. If the edited element is part of a
+bigger widget, e.g. a button in a tile or a widget in a widget pair, it has a blue frame. The state it is shown in is chosen below:
 "as it is now" uses the current value of the address, the buttons next to it show the widget with other values. Any
 value can be tried with "with the value". Nothing is sent to the backend.
 

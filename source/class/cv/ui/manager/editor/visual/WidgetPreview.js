@@ -93,6 +93,9 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
     SAMPLE_SOURCE: 'sample',
     SAMPLE_COUNTS: { hour: 30, day: 24, week: 7, month: 30, year: 12 },
 
+    // marks the element that is edited if it is only a part of what is shown
+    EDITED_ATTRIBUTE: 'data-cv-edited',
+
     // would cover the widget
     REMOVED_SETTINGS: 'cv-backend, cv-state-notification, cv-screensaver, cv-burn-in',
 
@@ -101,6 +104,10 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
       body > header, body > footer, body > nav, body > .popup_background, .cv-notification { display: none !important; }
       cv-popup[open] { min-height: 80px; }
       #cv-visual-test { display: none !important; }
+      [data-cv-edited] { outline: 2px solid #4ea1ff !important; outline-offset: -2px; }
+      :is(cv-button, cv-value, cv-slider, cv-spinner, cv-select)[data-cv-edited] { outline-offset: 2px; }
+      cv-value[data-cv-edited] { min-width: 16px; min-height: 16px; }
+      cv-value[data-cv-edited] label.value:empty::before { content: '–'; }
     `,
 
     /**

@@ -475,6 +475,10 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       for (const index of path) {
         copy = copy.children[index];
       }
+      if (root !== node && node.nodeName !== 'cv-tile') {
+        // the user has to see which part of the widget is edited
+        copy.setAttribute(WidgetPreview.EDITED_ATTRIBUTE, '');
+      }
 
       let config = this.__element;
       while (config.getParent()) {
