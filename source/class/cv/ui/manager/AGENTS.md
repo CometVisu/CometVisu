@@ -228,6 +228,8 @@ they are used, because the language might have changed since then (`ElementField
 - After undo and redo the nodes and their `XmlElement`s must be the same objects as before, because other changes and the
   source map refer to them.
 - A config can contain comments and text nodes. An index in `getChildren()` is not an index in `node.children`.
+- `config/custom_visu_config.xsd` is optional and ignored by git, `Schema.js` and `worker.js` use the default one of `resource`
+  instead. Without it the schema cannot be compiled, and xmllint then finds no errors at all. Do not rely on your own file in tests.
 - The schema classes only support what the CometVisu schemas need. Extended types inherit attributes, content, text and
   the bounds of their children (`getExtendedElement`), `xsd:anyAttribute` is available as `isAnyAttributeAllowed`.
 - `-` (`NO_ADDRESS`) is the content of an address that is not configured yet, because it must not be empty. Show it as an

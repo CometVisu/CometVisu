@@ -21,6 +21,14 @@ describe('testing the validation in the worker', () => {
 
   beforeAll(() => {
     worker = new Worker('/source/resource/manager/worker.js');
+    // act like there is no schema for custom widgets in the config folder, it only exists if a user has created it
+    worker.postMessage([
+      'eval',
+      `const { open } = XMLHttpRequest.prototype;
+      XMLHttpRequest.prototype.open = function (method, url, ...args) {
+        return open.call(this, method, url.replace('config/custom_visu_config.xsd', 'config/missing.xsd'), ...args);
+      };`
+    ]);
   });
 
   afterAll(() => worker.terminate());
