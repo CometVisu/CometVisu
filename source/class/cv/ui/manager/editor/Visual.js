@@ -2338,7 +2338,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       };
       const { FILE_ACTIONS } = cv.ui.manager.editor.Visual;
       const history = { undo: this.getUnDos(), redo: this.getReDos() };
-      for (const [name, { label }] of Object.entries(FILE_ACTIONS)) {
+      for (const name of Object.keys(FILE_ACTIONS)) {
+        const { label } = FILE_ACTIONS[name];
         const last = enabled[name] && history[name] ? history[name].getItem(history[name].length - 1).getTitle() : '';
         this.getChildControl(name + '-button').set({
           enabled: enabled[name],

@@ -516,7 +516,7 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
 
     // the most important setting comes first
     __describeElement({ source, options }, wizard) {
-      const [{ attribute, values }] = this.__getOptions(wizard);
+      const { attribute, values } = this.__getOptions(wizard)[0];
       const current = values.find(({ id }) => id === options[attribute]);
       const parts = [current ? current.name : cv.ui.manager.editor.visual.ElementNames.stripTranslation(options[attribute])];
       if (source !== undefined) {

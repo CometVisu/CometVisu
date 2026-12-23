@@ -25,6 +25,7 @@
  * only shown, it does not reach the backend unless the operation mode is 'live'. This class does not change the config: it only tells the editor what the user wants to do
  * and updates the rendered elements afterwards. All elements in its public methods and events are config elements.
  *
+ * @ignore(DOMRect)
  * @since 0.13.0
  */
 qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
