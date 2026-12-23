@@ -163,6 +163,41 @@ describe('testing the features of the visual editor', () => {
     expect(condition('not')).toEqual({ type: 'mapping', mapping: 'missing' });
   });
 
+  it('should have a condition for switches that are off', () => {
+    write('plain', { address: '1/2/3', condition: { type: 'inactive' } });
+
+    expect(address('plain').getAttribute('value')).toBe('0');
+    expect(Features.read(visibility, get('plain')).condition).toEqual({ type: 'inactive' });
+    write('plain', { condition: { type: 'active' } });
+
+    expect(address('plain').hasAttribute('value')).toBe(false);
+  });
+
+  it('should only offer conditions that fit to the data type', () => {
+    expect(Features.getConditionTypes('OH:number')).toEqual(['active', 'inactive', 'equals', 'not', 'mapping']);
+    for (const transform of ['DPT:1.001', 'DPT:1', 'OH:switch', 'OH:thing-status']) {
+      expect(Features.getConditionTypes(transform)).toEqual(['active', 'inactive']);
+    }
+
+    expect(Features.getConditionTypes('DPT:14.001').length).toBe(5);
+    // it is already used
+    expect(Features.getConditionTypes('DPT:1.001', 'mapping')).toEqual(['active', 'inactive', 'mapping']);
+    const doc = root.getNode().ownerDocument;
+    doc.querySelector('cv-meta').insertAdjacentHTML('beforeend', '<cv-mapping name="Text"/>');
+
+    expect(Features.getConditionMappings(doc)).toEqual(['RtcOn', 'Warm']);
+    expect(Features.getConditionMappings(doc, 'Text')).toEqual(['RtcOn', 'Warm', 'Text']);
+  });
+
+  it('should describe a feature', () => {
+    const describe = condition => Features.describe({ address: '1/2/3', transform: 'DPT:9.001', condition });
+    const label = type => Features.getConditionLabel('DPT:9.001', type);
+
+    expect(describe({ type: 'equals', value: '5' })).toBe(`1/2/3 ${label('equals')} 5`);
+    expect(describe({ type: 'mapping', mapping: 'Warm' })).toBe(`1/2/3 ${label('mapping')} (Warm)`);
+    expect(Features.getConditionLabel('OH:thing-status', 'active')).not.toBe(label('active'));
+  });
+
   it('should only treat simple mappings as an exception for one value', () => {
     const excluded = (type, content) => {
       const mapping = `<cv-mapping name="x" type="${type}">${content}</cv-mapping>`;

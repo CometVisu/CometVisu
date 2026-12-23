@@ -80,6 +80,21 @@ describe('testing the choosers of the visual editor', () => {
     expect(selected[0].hints).toEqual({ transform: 'DPT:1.001' });
   });
 
+  it('should also offer the things of openHAB', async () => {
+    const { Provider } = cv.ui.manager.editor.data;
+    const things = { Thing: [{ value: 'hue:lamp:1', label: 'Lamp', hints: { transform: 'OH:thing-status' } }] };
+    spyOn(Provider, 'get').and.returnValue({ data: Promise.resolve({ Switch: [{ value: 'Light', label: 'Light' }] }) });
+    spyOn(Provider.getInstance(), 'getThings').and.resolveTo(things);
+    await open('AddressChooser');
+
+    expect(chooser._items.map(({ value, group }) => [value, group])).toEqual([
+      ['Light', 'Switch'],
+      ['hue:lamp:1', 'Thing']
+    ]);
+
+    expect(chooser._items[1].hints.transform).toBe('OH:thing-status');
+  });
+
   it('should explain what to do without a list of addresses', async () => {
     spyOn(cv.ui.manager.editor.data.Provider, 'get').and.returnValue({ data: [] });
     await open('AddressChooser');
@@ -93,7 +108,7 @@ describe('testing the choosers of the visual editor', () => {
     spyOn(cv.ui.manager.editor.data.Provider, 'get').and.returnValue({ data });
     chooser = new cv.ui.manager.editor.visual.AddressChooser();
     spyOn(chooser, 'error');
-    const client = {};
+    const client = { hasProvider: () => false };
     chooser.setClientProvider(() => Promise.resolve(client));
     await chooser.open(null);
 

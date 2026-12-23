@@ -221,6 +221,27 @@ qx.Class.define('cv.io.openhab.Rest', {
       }
     },
 
+    /**
+     * Ask for the current state of a single item or thing, also if it is not subscribed
+     * @param address {String} name of an item or UID of a thing
+     * @return {Promise<String|null>} null if it is not known
+     */
+    readState(address) {
+      // see subscribe
+      const isThing = address.split(':').length >= 3;
+      const id = encodeURIComponent(address);
+      return new Promise(resolve => {
+        const req = this.createAuthorizedRequest(isThing ? `things/${id}/status` : `items/${id}?fields=state`);
+        req.addListener('success', () => {
+          const response = req.getResponse();
+          const state = response ? (isThing ? response.status : response.state) : null;
+          resolve(typeof state === 'string' ? state : null);
+        });
+        req.addListener('fail', () => resolve(null));
+        req.send();
+      });
+    },
+
     subscribe(addresses, filters) {
       // send first request to get all states once
       const req = this.createAuthorizedRequest('items?fields=name,state,stateDescription,members,type,label&recursive=true');
@@ -476,12 +497,14 @@ qx.Class.define('cv.io.openhab.Rest', {
     },
 
     hasProvider(name) {
-      return ['addresses', 'rrd'].includes(name);
+      return ['addresses', 'things', 'rrd'].includes(name);
     },
     getProviderUrl(name) {
       switch (name) {
         case 'addresses':
           return this._backendUrl + 'items?fields=name,type,label';
+        case 'things':
+          return this._backendUrl + 'things?summary=true';
         case 'rrd':
           return this._backendUrl + 'persistence/items';
         default:
@@ -521,6 +544,15 @@ qx.Class.define('cv.io.openhab.Rest', {
             });
             return data;
           };
+        case 'things':
+          // their status can be used like the state of an item
+          return result => ({
+            Thing: result.map(({ UID, label }) => ({
+              value: UID,
+              label: label || '',
+              hints: { transform: 'OH:thing-status' }
+            }))
+          });
         case 'rrd':
           return function (result) {
             if (format === 'monaco') {

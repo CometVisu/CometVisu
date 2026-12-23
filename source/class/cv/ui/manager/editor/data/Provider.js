@@ -299,6 +299,30 @@ qx.Class.define('cv.ui.manager.editor.data.Provider', {
     },
 
     /**
+     * Things are no addresses that can be written, but their status can be shown and used in conditions
+     * @param backend {cv.io.IClient?} default is the default backend of the manager
+     * @return {Promise<Map>} name of the group => entries like those of the addresses. It is empty if the backend has no
+     *   things, or if it only shows them to other users.
+     */
+    async getThings(backend) {
+      const client = backend || cv.io.BackendConnections.getClient();
+      if (!client || !client.hasProvider('things')) {
+        return {};
+      }
+      try {
+        return await this.__getFromUrl(
+          client.getProviderUrl('things'),
+          client,
+          client.getProviderConvertFunction('things', 'dp'),
+          true
+        );
+      } catch (e) {
+        this.debug(e);
+        return {};
+      }
+    },
+
+    /**
      * @param format {String} 'dp' or 'monaco'
      * @param config {Map?}
      * @param backend {String|cv.io.IClient?} name of the backend, or its client if that one is not known by the manager

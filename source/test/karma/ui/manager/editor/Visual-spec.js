@@ -53,16 +53,19 @@ describe('testing the visual editor', () => {
     });
   });
 
-  beforeEach(async () => {
+  beforeEach(async function () {
     spyOn(cv.ui.manager.model.Schema, 'getInstance').and.resolveTo(schema);
     file = new cv.ui.manager.model.FileItem('visu_config_visualtest.xml', '/', null);
     file.set({ type: 'file', readable: true, writeable: true, content: CONFIG });
     // only exists when the manager is shown
-    appRoot = new qx.ui.container.Composite(new qx.ui.layout.Canvas());
+    appRoot = this.createManagerRoot();
     spyOn(qx.core.Init.getApplication(), 'getRoot').and.returnValue(appRoot);
     spyOn(cv.ui.manager.editor.visual.IconChooser, 'getIcons').and.resolveTo([]);
     spyOn(cv.ui.manager.editor.visual.Templates, 'getUrl').and.returnValue(
       '/source/resource/manager/visual-templates.xml'
+    );
+    spyOn(cv.ui.manager.editor.visual.Wizards, 'getUrl').and.returnValue(
+      '/source/resource/manager/visual-wizards.xml'
     );
     editor = new cv.ui.manager.editor.Visual();
     spyOn(editor._workerWrapper, 'open');
@@ -494,7 +497,7 @@ describe('testing the visual editor', () => {
 
   it('should ask the backend an address belongs to for its addresses', async () => {
     // the preview knows the backends of the edited config
-    const clients = { '': {}, oh: {} };
+    const clients = { '': { hasProvider: () => false }, oh: { hasProvider: () => false } };
     spyOn(editor.getChildControl('canvas'), 'getClient').and.callFake(name => Promise.resolve(clients[name]));
     const get = spyOn(cv.ui.manager.editor.data.Provider, 'get').and.callThrough();
     get.withArgs('address@#text', jasmine.anything()).and.returnValue({ data: [] });
@@ -2139,7 +2142,6 @@ describe('testing the visual editor', () => {
 
   it('should change a feature with all its mappings in one step', async () => {
     const { Wizards, Features } = cv.ui.manager.editor.visual;
-    spyOn(Wizards, 'getUrl').and.returnValue('/source/resource/manager/visual-wizards.xml');
     const [wizard] = await Wizards.getWizards();
     const xml = () => editor.getCurrentContent().replace(/>\s+</g, '><');
     const before = xml();
@@ -2168,5 +2170,73 @@ describe('testing the visual editor', () => {
     editor.undo();
 
     expect(xml()).toBe(changed);
+  });
+
+  describe('features of a widget', () => {
+    const properties = () => editor.getChildControl('properties');
+    const features = () => properties().getChildControl('form').getChildren().filter(row => row.getUserData('feature'));
+
+    beforeEach(async () => {
+      properties().setWizards(await cv.ui.manager.editor.visual.Wizards.getWizards());
+      editor.setSelected(editor._getXmlElement(node('a')));
+    });
+
+    it('should be listed in the form', () => {
+      const wizards = properties().getWizards();
+      const opened = [];
+      properties().addListener('openFeature', ev => opened.push(ev.getData().id));
+
+      expect(features()).toEqual([]);
+      const add = properties().getChildControl('form').getChildren().find(row => row.getUserData('add') === 'feature');
+      add.getMenu().getChildren()[1].execute();
+
+      expect(opened).toEqual(['lock']);
+      editor.changeFeature(wizards[0], editor.getSelected(), {
+        address: '1/2/3',
+        transform: 'DPT:1.001',
+        backend: '',
+        condition: { type: 'inactive' },
+        options: { target: 'show-hide' }
+      });
+
+      expect(features().map(row => row.getUserData('feature'))).toEqual(['visibility']);
+      const [edit, remove] = features()[0].getChildren();
+
+      expect(edit.getLabel()).toContain('1/2/3');
+      edit.execute();
+
+      expect(opened).toEqual(['lock', 'visibility']);
+      remove.execute();
+
+      expect(features()).toEqual([]);
+      expect(editor.getUnDos().length).toBe(2);
+    });
+
+    it('should be configured in a wizard', () => {
+      const [wizard] = properties().getWizards();
+      const dialog = editor.getChildControl('feature-wizard');
+      spyOn(dialog, 'openWizard');
+      editor.openFeature(wizard, editor.getSelected());
+
+      expect(dialog.openWizard).toHaveBeenCalledOnceWith(wizard, editor.getSelected());
+      const value = { address: '1/2/3', transform: '', backend: '', condition: { type: 'active' }, options: {} };
+      dialog.fireDataEvent('done', { wizard, element: editor.getSelected(), value });
+
+      expect(node('a').querySelector('[target="show-exclude"]').textContent).toBe('1/2/3');
+      expect(editor.getUnDos().length).toBe(1);
+    });
+
+    it('should use a file of its own for the preview of the wizard', async () => {
+      editor._writePreview.and.callThrough();
+      const written = [];
+      editor._client = { updateSync: ({ path }, content, callback) => {
+        written.push([path, content]);
+        callback(null);
+      } };
+      const url = await editor.getChildControl('feature-wizard').getConfigWriter()('<config/>');
+
+      expect(written).toEqual([['visu_config_previewtemp_visual_widget.xml', '<config/>']]);
+      expect(url).toContain('config=previewtemp_visual_widget&preview=1');
+    });
   });
 });
