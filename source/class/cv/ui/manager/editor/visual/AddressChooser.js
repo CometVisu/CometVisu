@@ -53,9 +53,13 @@ qx.Class.define('cv.ui.manager.editor.visual.AddressChooser', {
     async _loadItems() {
       const getClient = this.getClientProvider();
       const client = getClient ? await getClient() : null;
-      const { data } = cv.ui.manager.editor.data.Provider.get('address@#text', client);
-      const options = (await data) || [];
-      const groups = Array.isArray(options) ? { '': options } : options;
+      const { Provider } = cv.ui.manager.editor.data;
+      const [data, things] = await Promise.all([
+        Provider.get('address@#text', client).data,
+        Provider.getInstance().getThings(client)
+      ]);
+      const options = data || [];
+      const groups = Object.assign({}, Array.isArray(options) ? { '': options } : options, things);
       const items = [];
       for (const [group, addresses] of Object.entries(groups)) {
         for (const { label, value, hints } of addresses) {

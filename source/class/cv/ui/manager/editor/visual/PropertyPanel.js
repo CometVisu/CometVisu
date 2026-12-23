@@ -33,6 +33,7 @@
  */
 qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
   extend: qx.ui.core.Widget,
+  include: cv.ui.manager.editor.visual.MInputs,
 
   /*
   ***********************************************
@@ -68,6 +69,12 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
 
     /** Replace the child element of a field with another one, data is the field */
     replace: 'qx.event.type.Data',
+
+    /** Configure a feature of the element with its wizard, data is the wizard */
+    openFeature: 'qx.event.type.Data',
+
+    /** Remove a feature of the element, data is its wizard */
+    removeFeature: 'qx.event.type.Data',
 
     /** Add another address, data is the name of the slot */
     addAddress: 'qx.event.type.Data',
@@ -167,6 +174,16 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       check: 'Function',
       nullable: true,
       init: null
+    },
+
+    /**
+     * The features that can be configured with a wizard, see {@link cv.ui.manager.editor.visual.Wizards#getWizards}
+     */
+    wizards: {
+      check: 'Array',
+      nullable: true,
+      init: null,
+      apply: 'refresh'
     },
 
     /**
@@ -378,6 +395,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const getHint = this.getHintProvider();
       const hint = element && getHint ? getHint(element) : null;
       // it is not necessary to create everything again if only the values have changed, that would also take the focus
+      const features = element ? this._getFeatures(element) : [];
       const signature = JSON.stringify([
         element && element.toHashCode(),
         element && element.isEditable(),
@@ -387,6 +405,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         addable,
         children,
         hint,
+        features.map(({ wizard, text }) => [wizard.id, wizard.name, text]),
         settings && settings.map(({ id, title, usage }) => [id, title, usage])
       ]);
       this.__updating = true;
@@ -397,7 +416,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           title = cv.ui.manager.editor.visual.ElementNames.getTypeName(element.getName());
         }
         this.getChildControl('title').setValue(title);
-        this._rebuild(element, fields, addable, settings, children, hint);
+        this._rebuild(element, fields, addable, settings, children, hint, features);
       }
       for (const field of fields) {
         const input = this.__inputs.get(field.id);
@@ -688,7 +707,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     ***********************************************
     */
 
-    _rebuild(element, fields, addable, settings, children = [], hint = null) {
+    _rebuild(element, fields, addable, settings, children = [], hint = null, features = []) {
       const form = this.getChildControl('form');
       this.__inputs.clear();
       this._destroyPopups();
@@ -733,6 +752,11 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         }
       }
 
+      if (features.length > 0) {
+        form.add(this._createTitle(this.tr('Features')));
+        this._createFeatures(features, editable).forEach(widget => form.add(widget));
+      }
+
       if (!this._isSettingsList() && editable && element.getSchemaElement().isAnyAttributeAllowed()) {
         form.add(this._createAddValue(fields));
       } else if (fields.length === 0 && addable.length === 0 && children.length === 0) {
@@ -757,6 +781,64 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           }
         }
       }
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @return {Map[]} features the element has or can have, with the keys wizard and text (null if it is not used)
+     */
+    _getFeatures(element) {
+      const { Features } = cv.ui.manager.editor.visual;
+      return this.isSettings()
+        ? []
+        : (this.getWizards() || [])
+            .filter(wizard => Features.isAvailable(wizard, element))
+            .map(wizard => {
+              const value = Features.read(wizard, element);
+              return { wizard, text: value ? Features.describe(value) : null };
+            });
+    },
+
+    /**
+     * @param features {Map[]} see {@link #_getFeatures}
+     * @param editable {Boolean}
+     * @return {qx.ui.core.Widget[]}
+     */
+    _createFeatures(features, editable) {
+      const { IconChooser } = cv.ui.manager.editor.visual;
+      const escape = text => qx.bom.String.escape(text);
+      const widgets = features
+        .filter(({ text }) => text !== null)
+        .map(({ wizard, text }) => {
+          const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+          const button = new qx.ui.form.Button(
+            `${IconChooser.getHtml(wizard.icon, 18)} <b>${escape(wizard.name)}</b><br/><small>${escape(text)}</small>`
+          );
+          button.set({ rich: true, center: false, minWidth: 0, toolTipText: wizard.description });
+          button.addListener('execute', () => this.fireDataEvent('openFeature', wizard));
+          row.add(button, { flex: 1 });
+          row.add(this._createSmallButton('delete', this.tr('Remove'), () => this.fireDataEvent('removeFeature', wizard)));
+          row.setUserData('feature', wizard.id);
+          row.setEnabled(editable);
+          return row;
+        });
+      const unused = features.filter(({ text }) => text === null);
+      if (unused.length > 0) {
+        const menu = new qx.ui.menu.Menu();
+        this.__popups.push(menu);
+        for (const { wizard } of unused) {
+          const item = new qx.ui.menu.Button(wizard.name);
+          item.setToolTipText(wizard.description);
+          item.setUserData('feature', wizard.id);
+          item.addListener('execute', () => this.fireDataEvent('openFeature', wizard));
+          menu.add(item);
+        }
+        const button = new qx.ui.form.MenuButton(this.tr('Add feature'), cv.theme.dark.Images.getIcon('add', 18), menu);
+        button.set({ alignX: 'left', iconPosition: 'left', enabled: editable });
+        button.setUserData('add', 'feature');
+        widgets.push(button);
+      }
+      return widgets;
     },
 
     /**
@@ -1364,48 +1446,6 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       };
     },
 
-    /**
-     * @param options {Map[]} with the keys label and value
-     * @param commit {Function} called with the value the user has selected
-     */
-    _createSelect(options, commit) {
-      const select = new cv.ui.manager.form.VirtualSelectBox();
-      const createOption = ({ label, value }) => {
-        const option = new cv.ui.manager.form.Option('' + label);
-        option.setValue(value);
-        return option;
-      };
-      const model = new qx.data.Array(options.map(createOption));
-      select.set({ labelPath: 'label', model });
-      select.addListener('changeValue', ev => {
-        const option = ev.getData();
-        if (option && !this.__updating) {
-          commit(option.getValue(), select);
-        }
-      });
-      return {
-        widget: select,
-        // the current value is still shown, see update
-        setOptions: newOptions => {
-          const old = model.toArray().map(option => option.getValue());
-          if (old.length !== newOptions.length || newOptions.some(({ value }, index) => value !== old[index])) {
-            model.removeAll().forEach(option => option.dispose());
-            model.append(newOptions.map(createOption));
-          }
-        },
-        update: value => {
-          let option = model.toArray().find(option => option.getValue() === value);
-          if (!option) {
-            // keep what is configured, even if it is not known
-            option = createOption({ label: value, value });
-            model.push(option);
-          }
-          select.setValue(option);
-        },
-        focus: () => select.focus()
-      };
-    },
-
     _createAttributeInput(field) {
       const { id, attribute } = field;
       if (id === '@open') {
@@ -1698,13 +1738,6 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           (button.isEnabled() ? button : other).focus();
         }
       };
-    },
-
-    _createSmallButton(icon, toolTip, callback) {
-      const button = new qx.ui.form.Button(null, cv.theme.dark.Images.getIcon(icon, 18));
-      button.set({ padding: 4, minWidth: 0, toolTipText: toolTip });
-      button.addListener('execute', callback);
-      return button;
     },
 
     /*

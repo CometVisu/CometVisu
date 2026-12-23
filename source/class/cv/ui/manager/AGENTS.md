@@ -86,7 +86,10 @@ The config document (`XmlElement` around DOM nodes) is the only source of truth,
 | `PropertyPanel`, `EntryList`, `SourceEditor` | Form, table of a mapping or styling, XML of one element |
 | `SplitPane` | Preview and properties side by side, tells when the user has changed the width |
 | `Templates`, `TemplateChooser` | What can be added with one click |
-| `Wizards`, `Features` | Features of the widgets as they are described in `visual-wizards.xml`, and how they are read from and written to the config. There is no user interface for them yet. |
+| `Wizards`, `Features` | Features of the widgets as they are described in `visual-wizards.xml`, and how they are read from and written to the config |
+| `FeatureWizard`, `WidgetPreview` | Dialog that configures a feature, with a preview of the single widget |
+| `AddressWatcher` | Current value of an address, also if the config does not use it yet |
+| `MInputs` | Inputs that the form and the wizards share |
 | `Definitions` | Loads the XML files of the templates and wizards |
 | `AddressChooser`, `IconChooser`, `MediaFiles` | Choosing addresses, icons and files |
 
@@ -99,6 +102,19 @@ Use the cheapest update that is sufficient, `Visual._updatePreview` decides that
 - `_reloadPreview()`: reloads everything, needed for pages, menus, breadcrumbs and the settings of the visu
 
 Elements that are not marked themselves (addresses, datasets, options) refresh the closest marked widget around them.
+
+### Wizards for features
+
+- `FeatureWizard` never changes the config. It writes the feature to a copy of the widget, and the editor applies the
+  result (event `done`) as one step in the history.
+- `WidgetPreview` is a second visu with a file of its own (`WIDGET_PREVIEW_CONFIG`). All its backends are simulated, so it
+  cannot send anything, and the values are copied from the big preview. It needs a width of 720 px, the visu uses its
+  mobile layout below that.
+- The condition is not evaluated by the editor. A hidden `cv-address` in the small preview does that with the real data
+  type and mapping (`test`, event `result`). The widget gets only the result by the address `RESULT_ADDRESS`, that is why
+  the user can also look at the other result.
+- openHAB does not send the current state of an address that is subscribed later, `AddressWatcher` asks for it with
+  `readState`.
 
 ### Selection levels
 
@@ -143,8 +159,9 @@ contain other selectable elements are never operable, otherwise a click could no
 - It is recognized by the slot and the target of its address. The schema tells which widgets have the slot, so custom
   widgets work too. List other elements in `without-slot` only if they really react to the target: that needs
   `AbstractComponent._init()`, which e.g. `cv-list`, `cv-color` and `cv-web` do not call for their own addresses.
-- Simple conditions ("is on", "is equal to", "is not") are no mappings for the user. "Is not" is written as a small
-  mapping of the type `boolean`, because any text including "0" is true. It is shared, and removed with its last use.
+- Simple conditions ("is on", "is off", "is equal to", "is not") are no mappings for the user. For data types with two
+  values only "on" and "off" are offered. "Is not" is written as a small mapping of the type `boolean`, because any text
+  including "0" is true. It is shared, and removed with its last use.
 - An unchanged condition is not written again, the user might have written it in another way.
 - Apply changes with `Visual.changeFeature`, they are one step in the history then.
 

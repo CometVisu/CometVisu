@@ -3429,3 +3429,107 @@ msgstr "Von dieser Gruppe wird eine Kopie angezeigt. Ihr Inhalt wird im Original
 #: cv/ui/manager
 msgid "Edit the original"
 msgstr "Original bearbeiten"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is on"
+msgstr "ist an"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is off"
+msgstr "ist aus"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is online"
+msgstr "ist online"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is not online"
+msgstr "ist nicht online"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is open"
+msgstr "ist offen"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is closed"
+msgstr "ist geschlossen"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "exists and is not 0"
+msgstr "ist vorhanden und nicht 0"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is 0"
+msgstr "ist 0"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is equal to"
+msgstr "ist gleich"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is not equal to"
+msgstr "ist nicht gleich"
+
+#: cv/ui/manager/editor/visual/Features.js
+msgid "is decided by a mapping"
+msgstr "wird durch ein Mapping bewertet"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Options"
+msgstr "Optionen"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "The preview could not be loaded."
+msgstr "Die Vorschau konnte nicht geladen werden."
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Show the widget"
+msgstr "Widget anzeigen"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "as it is now"
+msgstr "wie es gerade ist"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "as it is now (%1)"
+msgstr "wie es gerade ist (%1)"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "The value %1"
+msgstr "Der Wert %1"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "There is no mapping yet whose data type is boolean or a number."
+msgstr "Es gibt noch kein Mapping, dessen Datentyp boolean oder eine Zahl ist."
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "The current value is shown here as soon as there is an address."
+msgstr "Hier steht der aktuelle Wert, sobald eine Adresse angegeben ist."
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Current value: not known yet"
+msgstr "Aktueller Wert: noch nicht bekannt"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Current value: %1"
+msgstr "Aktueller Wert: %1"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Back"
+msgstr "Zurück"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Done"
+msgstr "Fertig"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Features"
+msgstr "Funktionen"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Add feature"
+msgstr "Funktion hinzufügen"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "The preview cannot show the content of this element."
+msgstr "Die Vorschau kann den Inhalt dieses Elements nicht anzeigen."

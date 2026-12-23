@@ -75,6 +75,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     // the tree editor uses its own file for the preview, both editors can be open at the same time.
     // The backend does not create backups for names that start like this.
     PREVIEW_CONFIG: 'previewtemp_visual',
+    // the same for the widget in a wizard
+    WIDGET_PREVIEW_CONFIG: 'previewtemp_visual_widget',
     // replaces the element whose XML is checked, see _checkSource
     SOURCE_MARKER: 'cv-visual-editor-source',
 
@@ -339,11 +341,14 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       });
     },
 
-    _getPreviewUrl() {
+    /**
+     * @param config {String?} name of the config, default is the one of the preview
+     */
+    _getPreviewUrl(config) {
       return (
         qx.util.Uri.getAbsolute(qx.util.LibraryManager.getInstance().get('cv', 'resourceUri') + '/..') +
         '?config=' +
-        cv.ui.manager.editor.Visual.PREVIEW_CONFIG +
+        (config || cv.ui.manager.editor.Visual.PREVIEW_CONFIG) +
         '&preview=1&libraryCheck=false'
       );
     },
@@ -351,10 +356,11 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     /**
      * Save the content for the preview on the server
      * @param content {String}
+     * @param config {String?} name of the config, default is the one of the preview
      * @return {Promise}
      */
-    _writePreview(content) {
-      const name = 'visu_config_' + cv.ui.manager.editor.Visual.PREVIEW_CONFIG + '.xml';
+    _writePreview(content, config) {
+      const name = 'visu_config_' + (config || cv.ui.manager.editor.Visual.PREVIEW_CONFIG) + '.xml';
       const request = (method, params) =>
         new Promise((resolve, reject) => {
           this._client[method](Object.assign({ path: name, hash: 'ignore' }, params), content, err =>
@@ -1820,6 +1826,17 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
+     * Configure a feature of a widget with its wizard
+     * @param wizard {Map} see {@link cv.ui.manager.editor.visual.Wizards#getWizards}
+     * @param element {cv.ui.manager.model.XmlElement} widget
+     */
+    openFeature(wizard, element) {
+      if (this._isWriteable()) {
+        this.getChildControl('feature-wizard').openWizard(wizard, element);
+      }
+    },
+
+    /**
      * Change a feature of a widget, that is one step in the history
      * @param wizard {Map} see {@link cv.ui.manager.editor.visual.Wizards#getWizards}
      * @param element {cv.ui.manager.model.XmlElement} widget
@@ -2528,6 +2545,22 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           control.addListener('execute', () => this.showSettings());
           break;
 
+        case 'feature-wizard': {
+          const { WIDGET_PREVIEW_CONFIG } = cv.ui.manager.editor.Visual;
+          control = new cv.ui.manager.editor.visual.FeatureWizard();
+          control.set({
+            configWriter: content =>
+              this._writePreview(content, WIDGET_PREVIEW_CONFIG).then(() => this._getPreviewUrl(WIDGET_PREVIEW_CONFIG)),
+            windowProvider: () => this.getChildControl('canvas').getWindow(),
+            clientProvider: name => this.getChildControl('canvas').getClient(name)
+          });
+          control.addListener('done', ev => {
+            const { wizard, element, value } = ev.getData();
+            this.changeFeature(wizard, element, value);
+          });
+          break;
+        }
+
         case 'template-chooser': {
           const { TemplateChooser } = cv.ui.manager.editor.visual;
           control = new TemplateChooser();
@@ -2699,6 +2732,17 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             const field = ev.getData();
             this._changeProperties(field.element, () => ElementFields.remove(field));
           });
+          cv.ui.manager.editor.visual.Wizards.getWizards()
+            .then(wizards => {
+              if (!control.isDisposed()) {
+                control.setWizards(wizards);
+              }
+            })
+            .catch(e => this.error(e));
+          // the icons of the features, everything can also be used without them
+          cv.ui.manager.editor.visual.IconChooser.getIcons().catch(e => this.error(e));
+          control.addListener('openFeature', ev => this.openFeature(ev.getData(), control.getElement()));
+          control.addListener('removeFeature', ev => this.changeFeature(ev.getData(), control.getElement(), null));
           control.addListener('addAddress', ev => {
             const element = control.getElement();
             this._changeProperties(element, () => ElementFields.addAddress(element, ev.getData()));

@@ -24,8 +24,8 @@
  * The value of a feature is a map with these keys:
  *  <li>address, transform and backend of its cv-address</li>
  *  <li>condition: when the feature is active, a map with the key type:
- *    'active' (the value is on or online), 'equals' and 'not' (it is equal to the key value or not), or 'mapping' (the
- *    mapping with the name in the key mapping decides it)</li>
+ *    'active' (the value is on or online) and 'inactive' (it is off or offline), 'equals' and 'not' (it is equal to the
+ *    key value or not), or 'mapping' (the mapping with the name in the key mapping decides it)</li>
  *  <li>options: map with the attributes that can be chosen in the wizard</li>
  *
  * @since 0.13.0
@@ -41,6 +41,34 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
   statics: {
     // names of the mappings that are created for the condition 'not' start like this
     MAPPING_PREFIX: 'not-',
+
+    // For the visu the values 0, "0" and false are all equal to this one
+    INACTIVE_VALUE: '0',
+
+    // data types that only have two values
+    SWITCH_TRANSFORMS: /^(DPT:1(\.\d+)?|OH:(switch|contact|thing-status))$/,
+
+    CONDITION_LABELS: {
+      switch: {
+        active: qx.locale.Manager.tr('is on'),
+        inactive: qx.locale.Manager.tr('is off')
+      },
+      thing: {
+        active: qx.locale.Manager.tr('is online'),
+        inactive: qx.locale.Manager.tr('is not online')
+      },
+      contact: {
+        active: qx.locale.Manager.tr('is open'),
+        inactive: qx.locale.Manager.tr('is closed')
+      },
+      other: {
+        active: qx.locale.Manager.tr('exists and is not 0'),
+        inactive: qx.locale.Manager.tr('is 0'),
+        equals: qx.locale.Manager.tr('is equal to'),
+        not: qx.locale.Manager.tr('is not equal to'),
+        mapping: qx.locale.Manager.tr('is decided by a mapping')
+      }
+    },
 
     /*
     ***********************************************
@@ -217,7 +245,71 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
         const value = mappingNode && !node.hasAttribute('value') ? this.getExcludedValue(mappingNode) : null;
         return value === null ? { type: 'mapping', mapping } : { type: 'not', value };
       }
-      return node.hasAttribute('value') ? { type: 'equals', value: node.getAttribute('value') } : { type: 'active' };
+      if (!node.hasAttribute('value')) {
+        return { type: 'active' };
+      }
+      const value = node.getAttribute('value');
+      return value === this.INACTIVE_VALUE ? { type: 'inactive' } : { type: 'equals', value };
+    },
+
+    /**
+     * @param transform {String} data type
+     * @param type {String} type of the condition, see above
+     * @return {String} description of the condition, without its value
+     */
+    getConditionLabel(transform, type) {
+      const { CONDITION_LABELS } = this;
+      let kind = 'other';
+      if (transform === 'OH:thing-status') {
+        kind = 'thing';
+      } else if (transform === 'OH:contact') {
+        kind = 'contact';
+      } else if (this.SWITCH_TRANSFORMS.test(transform)) {
+        kind = 'switch';
+      }
+      const text = CONDITION_LABELS[kind][type] || CONDITION_LABELS.other[type];
+      return cv.ui.manager.editor.visual.ElementFields.translate(text);
+    },
+
+    /**
+     * @param transform {String} data type
+     * @param current {String?} type that has to be part of the result
+     * @return {String[]} types of the conditions that make sense for this data type
+     */
+    getConditionTypes(transform, current) {
+      const isSwitch = this.SWITCH_TRANSFORMS.test(transform);
+      return ['active', 'inactive', 'equals', 'not', 'mapping'].filter(
+        type => !isSwitch || ['active', 'inactive', current].includes(type)
+      );
+    },
+
+    /**
+     * @param value {Map} value of a feature
+     * @return {String} short description, e.g. "1/4/0 is on"
+     */
+    describe({ address, transform, condition }) {
+      const parts = [address || cv.ui.manager.editor.visual.ElementFields.NO_ADDRESS];
+      if (condition) {
+        parts.push(this.getConditionLabel(transform, condition.type));
+        parts.push(condition.type === 'mapping' ? `(${condition.mapping})` : condition.value);
+      }
+      return parts.filter(part => part).join(' ');
+    },
+
+    /**
+     * @param doc {XMLDocument} config
+     * @param current {String?} name of the mapping that has to be part of the result
+     * @return {String[]} names of the mappings that can decide about a condition. Any text is true, also "0" and "false",
+     *   so the others have to return something else.
+     */
+    getConditionMappings(doc, current) {
+      return this.__getMappings(doc)
+        .filter(
+          node =>
+            node.getAttribute('name') === current ||
+            ['boolean', 'integer', 'float'].includes(node.getAttribute('type'))
+        )
+        .map(node => node.getAttribute('name'));
     },
 
     __getMappings(doc) {
@@ -311,7 +403,7 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       }
       const oldMapping = address.getAttribute('mapping');
       if (conditionChanged) {
-        attributes.value = condition.type === 'equals' ? condition.value : '';
+        attributes.value = { equals: condition.value, inactive: this.INACTIVE_VALUE }[condition.type] || '';
         attributes.mapping = this.__getMappingName(condition, address.getNode().ownerDocument, settings);
       }
       address.setAttributes(attributes);

@@ -70,6 +70,33 @@ describe('cv.io.openhab.Rest thing status', () => {
     expect(requests.things).toBeUndefined();
   });
 
+  it('should read the state of a single item or thing', async () => {
+    client.createAuthorizedRequest.and.callFake(url => {
+      const listeners = {};
+      const [name, result] = {
+        'items/Light?fields=state': ['success', { state: 'ON' }],
+        'things/hue%3Alamp%3A1/status': ['success', { status: 'ONLINE' }]
+      }[url] || ['fail'];
+      return {
+        addListener: (type, callback) => (listeners[type] = callback),
+        getResponse: () => result,
+        send: () => listeners[name]()
+      };
+    });
+
+    expect(await client.readState('Light')).toBe('ON');
+    expect(await client.readState('hue:lamp:1')).toBe('ONLINE');
+    expect(await client.readState('unknown')).toBeNull();
+  });
+
+  it('should provide the things with the data type for their status', () => {
+    expect(client.hasProvider('things')).toBeTrue();
+    expect(client.getProviderUrl('things')).toBe('/rest/things?summary=true');
+    expect(client.getProviderConvertFunction('things', 'dp')([{ UID: 'hue:lamp:1', label: 'Lamp' }])).toEqual({
+      Thing: [{ value: 'hue:lamp:1', label: 'Lamp', hints: { transform: 'OH:thing-status' } }]
+    });
+  });
+
   it('should count the active members of groups', () => {
     const item = (name, type, state) => ({ name, type, state });
     const response = [{

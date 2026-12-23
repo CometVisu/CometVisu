@@ -160,6 +160,24 @@ const resetApplication = function() {
 };
 
 /**
+ * Replacement for the root widget of the manager, which only exists when the manager is shown. Dialogs can be added to it.
+ * The part with the manager must have been loaded.
+ * @return {qx.ui.container.Composite}
+ */
+const createManagerRoot = function () {
+  const Root =
+    qx.Class.getByName('cv.test.ManagerRoot') ||
+    qx.Class.define('cv.test.ManagerRoot', {
+      extend: qx.ui.container.Composite,
+      include: [qx.ui.core.MBlocker, qx.ui.window.MDesktop],
+      implement: qx.ui.window.IDesktop
+    });
+  const root = new Root(new qx.ui.layout.Canvas());
+  root.setWindowManager(new qx.ui.window.Manager());
+  return root;
+};
+
+/**
  * Dispose the widgets that are waiting in the dispose queue. Disposing them can queue more of them, e.g. the menus of
  * a menu button, which qooxdoo would dispose in a later flush. Call it before the mocks a test has installed are
  * removed, e.g. the application root, which menus need when they are disposed.
@@ -393,6 +411,7 @@ beforeEach(function () {
   this.createTestElement = createTestElement;
   this.createTestWidgetString = createTestWidgetString;
   this.findChild = findChild;
+  this.createManagerRoot = createManagerRoot;
   this.flushDisposeQueue = flushDisposeQueue;
   this.initWidget = function(widget) {
     if (widget.getVisibilityParent) {
