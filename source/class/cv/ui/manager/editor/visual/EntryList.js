@@ -78,6 +78,17 @@ qx.Class.define('cv.ui.manager.editor.visual.EntryList', {
   statics: {
     CONDITION_WIDTH: 104,
 
+    /**
+     * @param textField {qx.ui.form.AbstractField}
+     * @param text {String}
+     * @return {Boolean} true if the text field still shows this text
+     */
+    isSameText(textField, text) {
+      // the browser removes line breaks if there is only one line
+      const normalize = value => (textField instanceof qx.ui.form.TextArea ? value : value.replace(/[\r\n]/g, ''));
+      return normalize(textField.getValue() || '') === normalize(text);
+    },
+
     KINDS: {
       value: qx.locale.Manager.tr('Value'),
       range: qx.locale.Manager.tr('Range of values'),
@@ -121,6 +132,7 @@ qx.Class.define('cv.ui.manager.editor.visual.EntryList', {
         const row = this.__rows[index];
         for (const [key, textField] of Object.entries(row.textFields)) {
           textField.set({ value: entry[key], valid: true, invalidMessage: '' });
+          textField.setUserData('shown', entry[key] || '');
         }
         if (row.resultSelect) {
           row.resultSelect.update(entry.content);
@@ -153,7 +165,10 @@ qx.Class.define('cv.ui.manager.editor.visual.EntryList', {
     flush() {
       this.__rows.forEach(({ textFields }, index) => {
         for (const [key, textField] of Object.entries(textFields)) {
-          this._commit(index, key, textField);
+          // spaces at the end are not removed as long as the user does not change the text
+          if (!cv.ui.manager.editor.visual.EntryList.isSameText(textField, textField.getUserData('shown') || '')) {
+            this._commit(index, key, textField);
+          }
         }
       });
     },

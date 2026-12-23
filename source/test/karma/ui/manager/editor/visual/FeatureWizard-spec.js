@@ -328,6 +328,34 @@ describe('testing the wizard for the features of the visual editor', () => {
     expect(control('done').isEnabled()).toBeTrue();
   });
 
+  it('should ask for the state again when the visu has been loaded', () => {
+    const { watch } = cv.ui.manager.editor.visual.AddressWatcher.prototype;
+    let win = null;
+    watch.and.stub();
+    dialog.setWindowProvider(() => win);
+    dialog.refreshState();
+
+    expect(watch).not.toHaveBeenCalled();
+    open('plain');
+    enterAddress('Light');
+    win = window;
+    watch.calls.reset();
+    dialog.refreshState();
+
+    expect(watch).toHaveBeenCalledOnceWith(window, 'Light', '');
+    dialog._update();
+
+    expect(watch).toHaveBeenCalledTimes(1);
+    // the old window is gone after the next time
+    dialog.refreshState();
+
+    expect(watch).toHaveBeenCalledTimes(2);
+    dialog.close();
+    dialog.refreshState();
+
+    expect(watch).toHaveBeenCalledTimes(2);
+  });
+
   describe('value of a widget', () => {
     const VALUES = `<config>
   <cv-meta>

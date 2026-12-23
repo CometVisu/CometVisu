@@ -312,6 +312,8 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     __updating: false,
     __chooserInput: null,
     __flushing: false,
+    // something has been changed while flushing
+    __refreshNeeded: false,
     // IDs of the fields whose explanation is shown
     __openHelp: null,
     // menus are not children of this panel
@@ -326,7 +328,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     __switching: false,
 
     _applyElement() {
-      this.flush();
+      this._commitTexts();
       this.__openHelp.clear();
       this._showContent();
     },
@@ -388,8 +390,11 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
      */
     refresh() {
       if (this.__flushing) {
+        // the inputs are still needed
+        this.__refreshNeeded = true;
         return;
       }
+      this.__refreshNeeded = false;
       const { ElementFields } = cv.ui.manager.editor.visual;
       const element = this.getElement();
       const fields = element ? ElementFields.getFields(element) : [];
@@ -696,16 +701,46 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
      * Apply everything the user has typed, normally that happens when the input field loses the focus
      */
     flush() {
+      this._commitTexts();
+      if (!this.__refreshNeeded) {
+        return;
+      }
+      // the fields have to know what has been added for them, or it would be added again
+      const focused = qx.ui.core.FocusHandler.getInstance().getFocusedWidget();
+      const id = Array.from(this.__inputs.keys()).find(key => {
+        const { textField } = this.__inputs.get(key);
+        return textField && textField === focused;
+      });
+      const input = this.__inputs.get(id);
+      this.refresh();
+      if (input && this.__inputs.has(id) && this.__inputs.get(id) !== input) {
+        // the user might want to continue typing
+        this.__inputs.get(id).focus();
+      }
+    },
+
+    _commitTexts() {
       if (this.__sourceTimer) {
         this._applySource();
       }
       this.__flushing = true;
       for (const { textField, commitText } of this.__inputs.values()) {
-        if (textField && textField.isEnabled()) {
+        if (textField && textField.isEnabled() && !this._isUntouched(textField)) {
           commitText();
         }
       }
       this.__flushing = false;
+    },
+
+    /**
+     * What is shown is not always the same as in the config, e.g. without spaces at the end. That is no change of the user.
+     * @param textField {qx.ui.core.Widget}
+     * @return {Boolean} true if the user has not changed the text
+     */
+    _isUntouched(textField) {
+      const { EntryList } = cv.ui.manager.editor.visual;
+      const applied = textField.getUserData('applied');
+      return typeof applied === 'string' && EntryList.isSameText(textField, applied);
     },
 
     /**
@@ -1558,13 +1593,12 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /**
      * A default value is not written to the config, it is the same as no value. Therefore it must not be another option, the
      * selection would seem to be lost otherwise.
-     * @param field {Map}
+     * @param field {Map} its attribute is the one of the schema
      * @param options {Map[]}
      * @return {Map} options, and the default value if there is one that can be selected
      */
-    _mergeDefaultOption({ element, attribute }, options) {
-      const definition = element.getSchemaElement().getAllowedAttributes()[attribute];
-      const value = definition && definition.getDefaultValue();
+    _mergeDefaultOption({ attribute }, options) {
+      const value = attribute && attribute.getDefaultValue();
       const defaultOption = value && options.find(option => option.value === value);
       if (!defaultOption || !options.some(option => option.value === '')) {
         return { options, value: null };
@@ -1584,8 +1618,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
      * @param field {Map}
      * @param options {Map[]} the existing ones
      */
-    _createReferenceInput({ id }, options) {
-      const { NEW_REFERENCE } = cv.ui.manager.editor.visual.PropertyPanel;
+    _createReferenceInput({ id, name }, options) {
+      const { MetaFields, PropertyPanel } = cv.ui.manager.editor.visual;
+      const { NEW_REFERENCE } = PropertyPanel;
       const names = options.map(({ value }) => value).filter(value => value);
       const open = isNew => this.fireDataEvent('editReference', { field: this.__inputs.get(id).field, isNew });
       const select = this._createSelect(
@@ -1609,7 +1644,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         focus: select.focus,
         update: ({ value }) => {
           select.update(value);
-          button.setVisibility(names.includes(value) ? 'visible' : 'excluded');
+          button.setVisibility(names.includes(MetaFields.getReferencedName(name, value)) ? 'visible' : 'excluded');
         }
       };
     },

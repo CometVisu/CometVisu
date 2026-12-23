@@ -41,6 +41,9 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
   ***********************************************
   */
   statics: {
+    // the same as MAPPING_PARAM_REGEX of the tile structure
+    MAPPING_WITH_PARAMETERS: /^(.+)\(([^)]+)\)$/,
+
     // Sections of the list with all settings
     GROUPS: [
       {
@@ -411,11 +414,21 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
     },
 
     /**
+     * @param attribute {String} name of an attribute that refers to a mapping or styling
+     * @param value {String|null} its value, a mapping can have parameters, e.g. Scale(10)
+     * @return {String|null} name of the mapping or styling
+     */
+    getReferencedName(attribute, value) {
+      const match = this.getReferenceType(attribute) === 'cv-mapping' && this.MAPPING_WITH_PARAMETERS.exec(value || '');
+      return match ? match[1] : value;
+    },
+
+    /**
      * Find all elements that use a mapping, a styling or a backend by its name
      * @param doc {XMLDocument} config
      * @param elementName {String}
      * @param name {String|null} its name
-     * @return {Map[]} with the keys node, attribute and prefix (text in front of the name)
+     * @return {Map[]} with the keys node, attribute, prefix and suffix (text in front of the name and behind it)
      */
     getReferences(doc, elementName, name) {
       const type = elementName.replace('cv-', '');
@@ -426,10 +439,11 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
       for (const node of doc.querySelectorAll('*')) {
         for (const { name: attribute, value } of node.attributes) {
           // e.g. also progress-mapping or mobile-styling
-          if (value === name && (attribute === type || (type !== 'backend' && attribute.endsWith('-' + type)))) {
-            references.push({ node, attribute, prefix: '' });
+          const isReference = attribute === type || (type !== 'backend' && attribute.endsWith('-' + type));
+          if (isReference && this.getReferencedName(attribute, value) === name) {
+            references.push({ node, attribute, prefix: '', suffix: value.substring(name.length) });
           } else if (type === 'styling' && attribute === 'target' && value === 'styling:' + name) {
-            references.push({ node, attribute, prefix: 'styling:' });
+            references.push({ node, attribute, prefix: 'styling:', suffix: '' });
           }
         }
       }
@@ -472,10 +486,10 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
       if (!name || !oldName || name === oldName || this.getAll(doc, [node.nodeName]).some(isSame)) {
         return;
       }
-      for (const { node: user, attribute, prefix } of this.getReferences(doc, node.nodeName, oldName)) {
+      for (const { node: user, attribute, prefix, suffix } of this.getReferences(doc, node.nodeName, oldName)) {
         const userElement = getXmlElement(user);
         if (userElement) {
-          userElement.setAttributes({ [attribute]: prefix + name });
+          userElement.setAttributes({ [attribute]: prefix + name + suffix });
         }
       }
       if (wasDefault && !cv.ui.manager.editor.visual.ElementFields.getBackends(doc).some(({ isDefault }) => isDefault)) {

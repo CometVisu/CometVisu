@@ -946,7 +946,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         this._onModified();
         this._reloadPreview();
       } else {
-        node = MetaFields.getAll(doc, [type]).find(entry => MetaFields.getName(entry) === element.getAttribute(attribute));
+        const name = MetaFields.getReferencedName(attribute, element.getAttribute(attribute));
+        node = MetaFields.getAll(doc, [type]).find(entry => MetaFields.getName(entry) === name);
         if (!node) {
           return null;
         }
@@ -2652,6 +2653,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         canvas.reveal(node);
       }
       this._updateActions();
+      const wizard = this.getChildControl('feature-wizard', true);
+      if (wizard) {
+        wizard.refreshState();
+      }
     },
 
     // overridden

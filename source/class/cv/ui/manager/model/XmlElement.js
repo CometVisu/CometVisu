@@ -1026,9 +1026,12 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
      */
     setSource(source) {
       const node = this._node;
+      this.load();
+      // other changes in the history refer to the nodes and to their XmlElements
       const snapshot = () => ({
         attributes: Array.from(node.attributes).map(attr => [attr.namespaceURI, attr.name, attr.value]),
-        childNodes: Array.from(node.childNodes)
+        childNodes: Array.from(node.childNodes),
+        children: this.getChildren().toArray().slice()
       });
       const old = snapshot();
       let newState = source;
@@ -1051,7 +1054,8 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
         node.setAttributeNS(namespace, name, value);
       }
       node.replaceChildren(...newState.childNodes);
-      this.load(true);
+      this.load(true, newState.children);
+      newState.children = this.getChildren().toArray().slice();
       this.updateDisplayName();
       this.updateModified();
       return { changed: true, attribute: '#source', value: newState, old };
@@ -1214,10 +1218,17 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       return false;
     },
 
-    load(force) {
+    /**
+     * @param force {Boolean?} true to read the children again
+     * @param existing {cv.ui.manager.model.XmlElement[]?} children that are used again for their nodes
+     */
+    load(force, existing = []) {
       if (!this.isLoaded() || force) {
         this.__initializing = true;
         const children = this.getChildren();
+        const reusable = new Map(existing.filter(child => !child.isDisposed()).map(child => [child.getNode(), child]));
+        const create = (node, schemaElement) =>
+          reusable.get(node) || new cv.ui.manager.model.XmlElement(node, schemaElement, this.getEditor(), this);
         children.removeListener('change', this._syncChildNodes, this);
         children.removeAll();
         if (this._node) {
@@ -1230,18 +1241,11 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
 
               if (childSchemaElement) {
                 if (childNode.nodeType === Node.ELEMENT_NODE) {
-                  const child = new cv.ui.manager.model.XmlElement(
-                    childNode,
-                    childSchemaElement,
-                    this.getEditor(),
-                    this
-                  );
-
-                  children.push(child);
+                  children.push(create(childNode, childSchemaElement));
                 } else if (childNode.nodeType === Node.TEXT_NODE || childNode.nodeType === Node.CDATA_SECTION_NODE) {
                   if (childNode.nodeValue.trim()) {
                     // do not use childSchemaElement here, because our schemeElement already knows how to validate text
-                    const child = new cv.ui.manager.model.XmlElement(childNode, schemaElement, this.getEditor(), this);
+                    const child = create(childNode, schemaElement);
 
                     if (schemaElement.isMixed()) {
                       // text nodes can be re-ordered in mixed content
@@ -1251,12 +1255,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
                   }
                 } else if (childNode.nodeType === Node.COMMENT_NODE) {
                   if (childNode.nodeValue) {
-                    const child = new cv.ui.manager.model.XmlElement(
-                      childNode,
-                      childSchemaElement,
-                      this.getEditor(),
-                      this
-                    );
+                    const child = create(childNode, childSchemaElement);
 
                     // comment nodes are allowed everywhere. but we do not allow them to be moved via drag&drop now
                     // because comments might contains template conditions, which will get invalid when moved and we cannot validate that
@@ -1267,7 +1266,7 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
               } else if (childNode.nodeType === Node.ELEMENT_NODE) {
                 if (schemaElement.isChildElementAllowed(childNode.nodeName)) {
                   // allowed but no schema element
-                  const child = new cv.ui.manager.model.XmlElement(childNode, schemaElement, this.getEditor(), this);
+                  const child = create(childNode, schemaElement);
 
                   if (schemaElement.isMixed()) {
                     // text nodes can be re-ordered in mixed content

@@ -1308,6 +1308,54 @@ describe('testing the visual editor', () => {
     });
   });
 
+  it('should not add something twice when it is saved while the user is typing', () => {
+    select('a');
+    properties().show();
+    spyOn(editor, 'save');
+    const count = selector => node('a').querySelectorAll(selector).length;
+    type('span:primaryLabel', 'Light');
+    editor.handleAction('save');
+
+    expect(count('span')).toBe(1);
+    // the user leaves the field afterwards, or goes on
+    enter('span:primaryLabel', 'Light');
+    properties().getInput('span:primaryLabel').commitText();
+    properties().flush();
+
+    expect(count('span')).toBe(1);
+    type('span:primaryLabel', 'Lights');
+    properties().flush();
+
+    expect(count('span')).toBe(1);
+    expect(node('a').querySelector('span').textContent).toBe('Lights');
+    expect(editor.getUnDos().length).toBe(2);
+  });
+
+  it('should not change anything by selecting an element', () => {
+    node('g1').setAttribute('name', 'Living room ');
+    select('g1');
+    select('b');
+
+    expect(node('g1').getAttribute('name')).toBe('Living room ');
+    expect(editor.getUnDos().length).toBe(0);
+    select('g1');
+    type('@name', 'Kitchen');
+    select('b');
+
+    expect(node('g1').getAttribute('name')).toBe('Kitchen');
+  });
+
+  it('should tell an open wizard that the visu has been loaded again', () => {
+    editor._onCanvasReady();
+
+    expect(editor.getChildControl('feature-wizard', true)).toBeFalsy();
+    const wizard = editor.getChildControl('feature-wizard');
+    spyOn(wizard, 'refreshState');
+    editor._onCanvasReady();
+
+    expect(wizard.refreshState).toHaveBeenCalledTimes(1);
+  });
+
   describe('editing the source of an element', () => {
     const source = () => properties().getChildControl('source');
     const type = text => {
@@ -1361,6 +1409,41 @@ describe('testing the visual editor', () => {
 
       expect(node('a').querySelector('cv-address').textContent).toBe('2/0/0');
       expect(node('a').textContent).toContain('Light');
+    });
+
+    it('should still be able to undo and redo older changes of the children', async () => {
+      const state = () => [
+        node('a').children.length,
+        element('a').getChildren().toArray().map(child => child.getNode().textContent).join()
+      ];
+      properties().setMode('form');
+      enter('span:primaryLabel', 'Light');
+      properties().setMode('source');
+      type(editor.getElementSource(element('a')).replace('1/4/0', '2/0/0'));
+      await properties().applySource();
+      properties().setMode('form');
+      enter('span:primaryLabel', 'Lamp');
+      const states = [
+        [1, '1/4/0'],
+        [2, '1/4/0,Light'],
+        [2, '2/0/0,Light'],
+        [2, '2/0/0,Lamp']
+      ];
+      for (let i = 0; i < 2; i++) {
+        expect(state()).toEqual(states[3]);
+        for (const expected of [states[2], states[1], states[0]]) {
+          editor.undo();
+
+          expect(state()).toEqual(expected);
+        }
+
+        expect(file.isModified()).toBeFalse();
+        for (const expected of states.slice(1)) {
+          editor.redo();
+
+          expect(state()).toEqual(expected);
+        }
+      }
     });
 
     it('should not apply XML that cannot be read, and keep the user in the source', async () => {
