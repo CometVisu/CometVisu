@@ -60,6 +60,17 @@ qx.Class.define('cv.ui.structure.tile.widgets.Tile', {
 
   /*
   ***********************************************
+    STATICS
+  ***********************************************
+  */
+  statics: {
+    // Longest time in ms until the age of the last update is checked again. The timers of a browser stop while the device
+    // sleeps, so it is not enough to wait for the moment when it gets outdated.
+    MAX_CHECK_INTERVAL: 60000
+  },
+
+  /*
+  ***********************************************
     EVENTS
   ***********************************************
   */
@@ -78,6 +89,7 @@ qx.Class.define('cv.ui.structure.tile.widgets.Tile', {
     _lastUpdate: null,
     _maxAge: null,
     _hideTimer: null,
+    __outdatedTimer: null,
     __childPopupClosedHandler: null,
     __hrefClickHandler: null,
     __hideTimerIntervalHandler: null,
@@ -93,6 +105,10 @@ qx.Class.define('cv.ui.structure.tile.widgets.Tile', {
     _init() {
       super._init();
       this._dateFormat = new qx.util.format.DateFormat(qx.locale.Date.getDateFormat('medium') + ' ' + qx.locale.Date.getTimeFormat('medium'));
+      if (this._lastUpdate instanceof Date) {
+        // the timer has been stopped while the element was disconnected
+        this.checkOutdated();
+      }
       this._element.removeEventListener('click', this._openPopupChildBounded);
       this._initPopupChild();
       if (this._element.hasAttribute('background-image')) {
@@ -147,6 +163,7 @@ qx.Class.define('cv.ui.structure.tile.widgets.Tile', {
       if (this._autoCloseTimer) {
         this._autoCloseTimer.stop();
       }
+      this.__stopOutdatedTimer();
       if (this.__popupCloseButtonHandler && this._headerFooterParent) {
         const closeButton = this._headerFooterParent.querySelector(':scope > button.close');
         if (closeButton) {
@@ -223,6 +240,7 @@ qx.Class.define('cv.ui.structure.tile.widgets.Tile', {
     },
 
     checkOutdated() {
+      this.__stopOutdatedTimer();
       if (this._lastUpdate instanceof Date) {
         if (isNaN(this._lastUpdate.getTime())) {
           this.setOutdated(true);
@@ -231,6 +249,7 @@ qx.Class.define('cv.ui.structure.tile.widgets.Tile', {
           const age = Math.floor((Date.now() - this._lastUpdate.getTime()) / 1000);
           this.setOutdated(age > this._maxAge);
           this.setOutdatedMessage(qx.locale.Manager.tr('Last update: %1', this._dateFormat.format(this._lastUpdate)));
+          this.__scheduleOutdatedCheck();
         }
       } else if (this._lastUpdate === '-') {
         this.setOutdated(true);
@@ -239,6 +258,24 @@ qx.Class.define('cv.ui.structure.tile.widgets.Tile', {
         this.error('last-update value must be a Date object, but is of type:', typeof this._lastUpdate, this._lastUpdate);
         this.resetOutdatedMessage();
       }
+    },
+
+    // there is no other update when e.g. a sensor has failed
+    __scheduleOutdatedCheck() {
+      if (this.isOutdated() || !isFinite(this._maxAge)) {
+        return;
+      }
+      // the age is counted in full seconds
+      const remaining = this._lastUpdate.getTime() + (this._maxAge + 1) * 1000 - Date.now();
+      this.__outdatedTimer = setTimeout(
+        () => this.checkOutdated(),
+        Math.min(remaining, cv.ui.structure.tile.widgets.Tile.MAX_CHECK_INTERVAL)
+      );
+    },
+
+    __stopOutdatedTimer() {
+      clearTimeout(this.__outdatedTimer);
+      this.__outdatedTimer = null;
     },
 
     open() {
