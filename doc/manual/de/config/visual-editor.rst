@@ -53,7 +53,8 @@ Eigenschaften
     öffnet sich ein Assistent, der auch die zugehörige Adresse abfragt, siehe :ref:`visual-editor-features`. Adressen, für die es keinen Assistenten gibt, z.B. die
     für die Helligkeit eines Dimmers, stehen direkt im Formular. Seltener benötigte Einstellungen
     stehen unter „Erweitert“, z.B. die Größe und die einzelnen Felder aller übrigen Adressen. Sind in der Config Backends definiert, wird bei jeder Adresse
-    ihr Backend ausgewählt. Die Liste der Datentypen enthält nur die des Backends, zu dem die Adresse gehört. Jede Änderung wird sofort in der Vorschau angezeigt. Über den Reiter „Quelltext“ wird
+    ihr Backend ausgewählt. Die Liste der Datentypen enthält nur die des Backends, zu dem die Adresse gehört. Ist das
+    Backend nicht bekannt, stehen dort alle Datentypen, nach Backends in Abschnitte unterteilt. Jede Änderung wird sofort in der Vorschau angezeigt. Über den Reiter „Quelltext“ wird
     stattdessen das XML des Elements bearbeitet, siehe :ref:`visual-editor-source`.
     Die Breite der Eigenschaften wird durch Ziehen der Trennlinie zur Vorschau geändert und bleibt im Browser gespeichert.
 

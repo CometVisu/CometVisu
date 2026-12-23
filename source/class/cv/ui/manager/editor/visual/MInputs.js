@@ -36,15 +36,19 @@ qx.Mixin.define('cv.ui.manager.editor.visual.MInputs', {
      */
     _createSelect(options, commit) {
       const select = new cv.ui.manager.form.VirtualSelectBox();
-      const createOption = ({ label, value }) => {
+      const createOption = ({ label, value, group }) => {
         const option = new cv.ui.manager.form.Option('' + label);
         option.setValue(value);
+        option.setUserData('group', group);
         return option;
       };
+      const getGroup = option => option.getUserData('group') || '' + this.tr('Other');
+      const updateGrouping = entries => select.setGrouping(entries.some(({ group }) => group) ? getGroup : null);
       const model = new qx.data.Array(options.map(createOption));
       // only changes by the user are interesting
       let updating = false;
       select.set({ labelPath: 'label', model });
+      updateGrouping(options);
       select.addListener('changeValue', ev => {
         const option = ev.getData();
         if (option && !updating) {
@@ -59,6 +63,7 @@ qx.Mixin.define('cv.ui.manager.editor.visual.MInputs', {
           if (old.length !== newOptions.length || newOptions.some(({ value }, index) => value !== old[index])) {
             updating = true;
             model.removeAll().forEach(option => option.dispose());
+            updateGrouping(newOptions);
             model.append(newOptions.map(createOption));
             updating = false;
           }

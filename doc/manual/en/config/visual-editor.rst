@@ -50,7 +50,8 @@ Properties
     that also asks for the address, see :ref:`visual-editor-features`. Addresses without a wizard, e.g. the one for the brightness of a dimmer, are shown
     directly in the form. Settings that are needed less often are
     found under "Advanced", e.g. the size and the single fields of all other addresses. If the config defines backends, the backend of each address is chosen next
-    to it. The list of data types only contains those of the backend the address belongs to. Every change is shown in the preview immediately. The tab "Source code" shows the XML of
+    to it. The list of data types only contains those of the backend the address belongs to. If the backend
+    is not known, it contains all data types in one section per backend. Every change is shown in the preview immediately. The tab "Source code" shows the XML of
     the element instead, see :ref:`visual-editor-source`.
     The width of the properties is changed by dragging the line between them and the preview, and is stored in the browser.
 

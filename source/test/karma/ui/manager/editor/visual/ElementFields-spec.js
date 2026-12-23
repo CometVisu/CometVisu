@@ -85,6 +85,66 @@ describe('testing the fields of the visual editor', () => {
   };
   const xml = element => element.getNode().outerHTML.replace(/>\s+</g, '><');
 
+  it('should only show the namespace of the data types if it is needed', () => {
+    const labels = prefix => {
+      const options = Fields.getTransformOptions(prefix);
+      return Object.fromEntries(options.map(({ value, label, group }) => [value, group ? `${group}: ${label}` : label]));
+    };
+    const knx = labels('DPT');
+
+    expect(knx['DPT:5.001']).toBe('Scaling [5.001]');
+    expect(knx['DPT:1']).toBe('1 bit [1]');
+    expect(knx['OH:switch']).toBeUndefined();
+    expect(knx['']).not.toContain(':');
+    expect(Fields.getTransformOptions('DPT').slice(0, 3).map(({ value }) => value)).toEqual(['', 'DPT:1', 'DPT:1.001']);
+    const openhab = labels('OH');
+
+    expect(openhab['OH:switch']).toBe('Switch');
+    expect(openhab['OH:thing-status']).toBe('Thing [thing-status]');
+    // the selected one is shown without its section
+    const all = labels(null);
+
+    expect(all['DPT:5.001']).toBe('KNX: Scaling [DPT:5.001]');
+    expect(all['OH:switch']).toBe('openHAB: Switch [OH:switch]');
+    expect(all['MQTT:number']).toBe('MQTT: Number [MQTT:number]');
+    expect(all['']).toMatch(/^.+: /);
+  });
+
+  it('should show the options in sections', () => {
+    const appRoot = new qx.ui.container.Composite();
+    const Owner = qx.Class.define(null, { extend: qx.ui.core.Widget, include: cv.ui.manager.editor.visual.MInputs });
+    const owner = new Owner();
+    const commit = jasmine.createSpy('commit');
+    const select = owner._createSelect(Fields.getTransformOptions(null), commit);
+    appRoot.add(select.widget);
+    const sections = () => {
+      const list = select.widget.getChildControl('dropdown').getChildControl('list');
+      return list.getGroups().toArray().slice();
+    };
+
+    expect(sections().slice(1)).toEqual(['KNX', 'openHAB', 'MQTT', 'ioBroker']);
+    select.update('OH:switch');
+
+    expect(select.widget.getValue().getValue()).toBe('OH:switch');
+    expect(commit).not.toHaveBeenCalled();
+    // the incremental search, it also selects what has been found
+    select.widget.setDelegate({ filter: option => option.getLabel().startsWith('Switch') });
+
+    expect(sections()).toContain('openHAB');
+    expect(sections()).not.toContain('???');
+    select.widget.setDelegate({});
+    commit.calls.reset();
+    select.update('custom');
+
+    expect(sections().length).toBe(6);
+    select.setOptions(Fields.getTransformOptions('DPT'));
+
+    expect(sections()).toEqual([]);
+    expect(commit).not.toHaveBeenCalled();
+    appRoot.destroy();
+    owner.destroy();
+  });
+
   it('should list the content of a widget', () => {
     const list = Fields.getFields(get('cv-switch'));
 

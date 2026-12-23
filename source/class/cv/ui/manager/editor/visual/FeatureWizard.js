@@ -856,12 +856,9 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       content.add(row);
 
       const second = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
-      const transforms = cv.ui.manager.editor.data.Provider.get('cv-address@transform').data;
       const getTransforms = () => {
-        const prefix = ElementFields.TRANSFORM_PREFIXES[ElementFields.getBackendType(doc, value.backend, backends)];
-        return [{ label: this.tr('No data type'), value: '' }].concat(
-          transforms.filter(entry => entry.value && (!prefix || entry.value.startsWith(prefix + ':')))
-        );
+        const type = ElementFields.getBackendType(doc, value.backend, backends);
+        return ElementFields.getTransformOptions(ElementFields.TRANSFORM_PREFIXES[type] || null);
       };
       const transformSelect = this._createSelect(getTransforms(), transform => {
         setTransform(transform);

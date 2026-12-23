@@ -29,6 +29,27 @@ qx.Class.define('cv.ui.manager.form.VirtualSelectBox', {
   ***********************************************
   */
   members: {
+    __grouping: null,
+
+    /**
+     * Show the options in sections
+     * @param grouping {Function|null} returns the name of the section for an option, null for a list without sections
+     */
+    setGrouping(grouping) {
+      if (this.__grouping !== grouping) {
+        this.__grouping = grouping;
+        this.setDelegate({});
+      }
+    },
+
+    // overridden, the incremental search always sets a new delegate
+    _applyDelegate(value, old) {
+      if (value && this.__grouping) {
+        value.group = this.__grouping;
+      }
+      super._applyDelegate(value, old);
+    },
+
     // overridden
     _createChildControlImpl(id, hash) {
       let control;
@@ -45,5 +66,14 @@ qx.Class.define('cv.ui.manager.form.VirtualSelectBox', {
 
       return control || super._createChildControlImpl(id, hash);
     }
+  },
+
+  /*
+  ***********************************************
+    DESTRUCTOR
+  ***********************************************
+  */
+  destruct() {
+    this.__grouping = null;
   }
 });

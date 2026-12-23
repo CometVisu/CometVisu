@@ -36,7 +36,8 @@ Outside of this folder:
 - `cv-translations` is only used by the demo. It is not shown in the settings, and help texts must not mention
   translations.
 - Everything that belongs to an address (backend, data type, mode) stays together with it. The backend is not an
-  advanced setting. The data types are limited to those of the selected backend.
+  advanced setting. The data types are limited to those of the selected backend, and shown without its namespace. All of
+  them are shown in sections if the backend is not known (`ElementFields.getTransformOptions`).
 - The fields of the addresses that a wizard configures are below "Advanced" (`PropertyPanel._moveAddresses`). Addresses
   without a wizard, e.g. of `cv-shutter`, stay in the main part, otherwise beginners could not find them.
 - An error in the preview must never force the user to reload the page. `ErrorBar` shows it above the preview, and the editor
