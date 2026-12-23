@@ -62,15 +62,77 @@ const getConfig = german => `<?xml version="1.0" encoding="UTF-8"?>
 </config>`;
 
 /**
- * The selected widget can be operated after a short delay, that changes its frame
+ * The selected widget can be operated after a short delay, that changes its frame. A wizard covers it.
  * @param {import('@playwright/test').Page} page
  */
 async function waitForOperation(page) {
   await page.waitForFunction(() => {
-    const canvas = cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget().getChildControl('canvas');
-    return !canvas._selected || canvas._operation;
+    const editor = cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget();
+    const canvas = editor.getChildControl('canvas');
+    const wizard = editor.getChildControl('feature-wizard', true);
+    return !canvas._selected || canvas._operation || (wizard && wizard.isVisible());
   });
 }
+
+/**
+ * Open the wizard for a feature of a widget
+ * @param {import('@playwright/test').Page} page
+ * @param {string} id of the wizard
+ * @param {string} selector of the widget
+ * @param {number} step index of the page
+ * @param {string[]} state address and its value as the KNX bus sends it
+ */
+async function openWizard(page, id, selector, step, state) {
+  await page.waitForFunction(() =>
+    cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget().getChildControl('properties').getWizards()
+  );
+  await page.evaluate(
+    ([wizardId, target, [address, value]]) => {
+      const editor = cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget();
+      editor.getChildControl('canvas').getWindow().cv.data.Model.getInstance().onUpdate(address, value);
+      const element = editor._getXmlElement(editor._getRootElement().getNode().querySelector(target));
+      editor.setSelected(element);
+      const wizards = editor.getChildControl('properties').getWizards();
+      editor.openFeature(
+        wizards.find(wizard => wizard.id === wizardId),
+        element
+      );
+    },
+    [id, selector, state]
+  );
+  await page.waitForFunction(() => {
+    const editor = cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget();
+    return editor.getChildControl('feature-wizard').getChildControl('preview').getOpacity() === 1;
+  });
+  await page.evaluate(index => {
+    const editor = cv.ui.manager.control.ActionDispatcher.getInstance().getFocusedWidget();
+    editor.getChildControl('feature-wizard').getChildControl('steps').getChildren()[index].execute();
+  }, step);
+}
+
+// changes of the config that are only needed for one of the figures
+const changes = {
+  'visual-editor-wizard': (config, german) =>
+    config
+      .replace('<cv-switch>', `<cv-switch mapping="${german ? 'Licht' : 'Light'}">`)
+      // it would be used instead of the one of the mapping
+      .replace('<cv-icon slot="icon">ri-lightbulb-line</cv-icon>', ''),
+  'visual-editor-wizard-condition': config =>
+    config.replace(
+      '<cv-dimmer>',
+      '<cv-dimmer><cv-address slot="tileAddress" transform="DPT:5.010" mode="read" target="show-exclude" value="3">1/5/0</cv-address>'
+    ),
+  'visual-editor-wizard-history': (config, german) =>
+    config.replace(
+      '<cv-shutter>',
+      `<cv-info format="%.1f">
+          <cv-address slot="address" transform="DPT:9.001" mode="read">4/2/0</cv-address>
+          <span slot="label">${german ? 'Außentemperatur' : 'Outside'}</span>
+          <span slot="unit">°C</span>
+        </cv-info>
+        <cv-shutter>`
+    )
+};
 
 // what is shown in the figures
 const scenes = {
@@ -88,6 +150,20 @@ const scenes = {
       const [label] = widget.getChildren();
       label.getChildren()[1].execute();
     });
+  },
+  'visual-editor-features': async page => {
+    await scenes['visual-editor'](page);
+    await page.locator('#manager').getByText(/^(Add feature|Funktion hinzufügen)$/).click();
+  },
+  'visual-editor-wizard': async page => {
+    await openWizard(page, 'value', 'cv-switch', 1, ['1/4/0', '01']);
+  },
+  'visual-editor-wizard-condition': async page => {
+    await openWizard(page, 'visibility', 'cv-dimmer', 1, ['1/5/0', '03']);
+  },
+  'visual-editor-wizard-history': async page => {
+    await openWizard(page, 'history', 'cv-info', 0, ['4/2/0', '0348']);
+    await page.getByPlaceholder(/Temperature_Living/).fill('Temperature_Outside');
   },
   'visual-editor-operate': async page => {
     await page.evaluate(() => {
@@ -172,9 +248,12 @@ async function mockFiles(page, config) {
       await route.fulfill({ json: [] });
     }
   });
-  await page.route('**/resource/config/visu_config_previewtemp_visual.xml*', route =>
-    route.fulfill({ contentType: 'text/xml;charset=UTF-8', body: files['visu_config_previewtemp_visual.xml'] })
-  );
+  // the second one is the small preview in the wizards
+  for (const name of ['visu_config_previewtemp_visual.xml', 'visu_config_previewtemp_visual_widget.xml']) {
+    await page.route(`**/resource/config/${name}*`, route =>
+      route.fulfill({ contentType: 'text/xml;charset=UTF-8', body: files[name] })
+    );
+  }
   await page.route('**/rest/manager/environment.php*', route =>
     route.fulfill({ contentType: 'application/json', path: 'source/test/fixtures/environment.php.json' })
   );
@@ -202,7 +281,8 @@ function registerVisualEditorScreenshots(config) {
           try {
             const page = await context.newPage();
             await page.addInitScript(() => localStorage.setItem('cv.custom_visu_config_xsd_missing', 'true'));
-            await mockFiles(page, getConfig(german));
+            const change = changes[name] || (content => content);
+            await mockFiles(page, change(getConfig(german), german));
             await page.goto(new URL(`${config.target}/index.html?testMode=true&manager=1`, baseURL).href);
             await expect(page.locator('#manager')).toBeVisible({ timeout: 15000 });
             await page.evaluate(() =>

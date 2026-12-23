@@ -47,7 +47,7 @@ Preview
 
 Properties
     The title, icon and features of the selected element are set here. "Value" and the other features open a wizard
-    that also asks for the address. Addresses without a wizard, e.g. the one for the brightness of a dimmer, are shown
+    that also asks for the address, see :ref:`visual-editor-features`. Addresses without a wizard, e.g. the one for the brightness of a dimmer, are shown
     directly in the form. Settings that are needed less often are
     found under "Advanced", e.g. the size and the single fields of all other addresses. If the config defines backends, the backend of each address is chosen next
     to it. The list of data types only contains those of the backend the address belongs to. Every change is shown in the preview immediately. The tab "Source code" shows the XML of
@@ -135,6 +135,136 @@ Delete (:kbd:`Del`)
 
 Cut, Copy, Paste (:kbd:`Ctrl+X`, :kbd:`Ctrl+C`, :kbd:`Ctrl+V`)
     A copied element can be pasted several times at the selected place.
+
+.. _visual-editor-features:
+
+Features and wizards
+--------------------
+
+"Features" in the properties shows what the selected widget can do: which value it shows, when it is visible or if it has a
+popup. A click on a feature opens its wizard. "Add feature" sets up another one, only the features the widget supports are
+offered. The trash can removes a feature again. Most widgets need the value, so it cannot be removed.
+
+.. figure:: _static/visual-editor-features.webp
+    :alt: Properties of a switch with the open menu "Add feature"
+    :align: center
+
+    The features a switch can have in addition.
+
+These features are available:
+
+Value
+    The value the widget shows or changes, and what it looks like: address, :ref:`mapping <tile-element-mapping>`,
+    :ref:`styling <tile-element-styling>` and the format, e.g. the number of decimal places.
+
+Visibility
+    Only shows the widget if a condition is fulfilled, e.g. if a device is online. While it is hidden, the other widgets
+    move up or its place stays empty.
+
+Lock
+    The widget can only be operated if a condition is fulfilled.
+
+Up-to-dateness
+    Marks the widget as outdated if its value has not been updated for too long, e.g. because a sensor has failed. This needs
+    an address that contains the time of the last update.
+
+Coloring
+    The color of the value depends on another address, e.g. on a warning. This feature is not offered if the value already has
+    a styling of its own.
+
+Progress
+    Shows another value as a bar around the button or the icon, e.g. the brightness or the charge.
+
+Background image
+    Shows an image behind the content, e.g. the cover of the current song. The address contains the URL of the image.
+
+History
+    Shows how the value has changed over time as a :ref:`chart <tile-component-chart>`.
+
+Popup
+    A click on the widget opens a :ref:`popup <tile-component-popup>` with more details.
+
+Using a wizard
+..............
+
+.. figure:: _static/visual-editor-wizard.webp
+    :alt: Wizard for the value of a switch at the step mapping with one icon each for the values 0 and 1
+    :align: center
+
+    The wizard for the value of a switch.
+
+A preview at the top shows what the widget looks like with the current settings. The state it is shown in is chosen below:
+"as it is now" uses the current value of the address, the buttons next to it show the widget with other values. Any
+value can be tried with "with the value". Nothing is sent to the backend.
+
+The steps are opened with "Next" and "Back" or directly with their names. Which steps there are depends on the feature and
+the widget:
+
+Address
+    The address is entered or chosen from the list of the backend with the magnifier, together with its data type. The current
+    value of the address is shown below as soon as it is known.
+
+Condition
+    Defines for which value the widget is e.g. visible, see :ref:`visual-editor-condition`.
+
+Mapping
+    Shows a text or an icon instead of the value. An existing mapping is chosen, or a new one is created with
+    "Create new...". The entries are edited directly in the wizard.
+
+Styling
+    Defines which color belongs to which value. It is used in the same way as the mapping.
+
+Options
+    Other settings, e.g. the format of the value. There is a list of examples for many of them.
+
+If a mapping or styling is changed that is also used in other places, it is chosen whether the change applies everywhere.
+"Only change it here" creates a copy that is only used by this widget.
+
+"Done" applies all settings to the configuration, that is also possible before the last step. "Undo" reverts them
+together. "Cancel" or :kbd:`Esc` closes the wizard without changing anything.
+
+.. _visual-editor-condition:
+
+Conditions
+..........
+
+.. figure:: _static/visual-editor-wizard-condition.webp
+    :alt: Wizard for the visibility of a dimmer with the condition that the value is equal to 3
+    :align: center
+
+    The dimmer is only visible if the value is 3.
+
+The choice depends on the data type of the address. For addresses with only two states these are offered, e.g. "is on" and
+"is off". For all others there are these possibilities:
+
+* The value exists and is not 0.
+* The value is 0.
+* The value is equal or not equal to a given value.
+* The value is decided by a mapping. This is needed for ranges and for several values, e.g. "visible from 20 on".
+
+Next to the current value is shown whether the condition is fulfilled right now.
+
+History
+.......
+
+.. figure:: _static/visual-editor-wizard-history.webp
+    :alt: Wizard for the history of an outside temperature with an RRD file as data source
+    :align: center
+
+    The history of a temperature in the background of the widget.
+
+The first step chooses the source of the recorded values: openHAB, RRD, InfluxDB or another source that is given as URL.
+For openHAB and RRD the magnifier shows a list to choose from. It is followed by the time span and the appearance as line or bars. The
+preview in the wizard shows sample data, the real data appears in the big preview after "Done".
+
+If a chart contains several data series, the wizard edits the first one. All others are set in the form of the chart.
+
+Popup
+.....
+
+The wizard asks for the title and the size of the popup, whether the visu behind it can still be used, and whether it closes
+itself after some time. A new popup is selected after "Done" and still empty. It gets its content with "Add" in the
+toolbar.
 
 .. _visual-editor-operate:
 
@@ -229,7 +359,7 @@ is a button next to each text that chooses an icon instead, in a styling there i
     A mapping with a range of values.
 
 Below the table is shown in how many places the entry is used. In a widget the mapping and styling are chosen in the
-properties under "Advanced". "Create new..." in this selection creates a new mapping or styling and uses it in the widget
+properties under "Advanced" or in the wizard for the value. "Create new..." in this selection creates a new mapping or styling and uses it in the widget
 at once. The pencil next to it edits the selected one. In both cases the arrow next to the title leads back to the widget.
 When a backend, a mapping or a styling gets another name, it is adapted everywhere it is
 used. Entries that are still used are only deleted after a confirmation.
