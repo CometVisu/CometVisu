@@ -200,6 +200,8 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceEditor', {
       this._editor = monaco.editor.create(domElement, {
         model,
         automaticLayout: true,
+        // the errors and suggestions are often wider than this small editor, they would be cut off at its border
+        fixedOverflowWidgets: true,
         folding: true,
         formatOnPaste: true,
         lineNumbersMinChars: 3,
