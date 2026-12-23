@@ -1836,6 +1836,18 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       }
     },
 
+    _addFeature(wizard, element, value) {
+      const { Features, SourceMap } = cv.ui.manager.editor.visual;
+      const isNew = !!wizard.element && !Features.getElement(wizard, element);
+      this.changeFeature(wizard, element, value);
+      const child = isNew ? Features.getElement(wizard, element) : null;
+      if (child && SourceMap.isContainer(child.getNode())) {
+        // a popup is useless without content
+        this.setSelected(child);
+        this.showProperties();
+      }
+    },
+
     /**
      * Change a feature of a widget, that is one step in the history
      * @param wizard {Map} see {@link cv.ui.manager.editor.visual.Wizards#getWizards}
@@ -2561,7 +2573,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           });
           control.addListener('done', ev => {
             const { wizard, element, value } = ev.getData();
-            this.changeFeature(wizard, element, value);
+            this._addFeature(wizard, element, value);
           });
           break;
         }

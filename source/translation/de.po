@@ -3478,6 +3478,30 @@ msgstr "wird durch ein Mapping bewertet"
 msgid "Options"
 msgstr "Optionen"
 
+#: cv/ui/manager/editor/visual/Features.js
+msgid "No title"
+msgstr "Kein Titel"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Data source"
+msgstr "Datenquelle"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "e.g. %1"
+msgstr "z.B. %1"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Choose from a list"
+msgstr "Aus einer Liste auswählen"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "The preview shows sample data."
+msgstr "Die Vorschau zeigt Beispieldaten."
+
+#: cv/ui/manager/editor/visual/AddressChooser.js
+msgid "There is nothing to choose from. You can enter the name directly into the field."
+msgstr "Es gibt nichts zur Auswahl. Der Name kann direkt in das Feld eingetragen werden."
+
 #: cv/ui/manager/editor/visual/FeatureWizard.js
 msgid "The preview could not be loaded."
 msgstr "Die Vorschau konnte nicht geladen werden."

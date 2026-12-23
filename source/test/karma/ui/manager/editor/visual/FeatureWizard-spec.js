@@ -42,6 +42,8 @@ describe('testing the wizard for the features of the visual editor', () => {
   let upToDate;
   let coloring;
   let progress;
+  let history;
+  let popup;
   let written;
   let done;
   const model = () => cv.data.Model.getInstance();
@@ -60,7 +62,7 @@ describe('testing the wizard for the features of the visual editor', () => {
     });
     const { Wizards } = cv.ui.manager.editor.visual;
     spyOn(Wizards, 'getUrl').and.returnValue('/source/resource/manager/visual-wizards.xml');
-    [value, visibility, , upToDate, coloring, progress] = await Wizards.getWizards();
+    [value, visibility, , upToDate, coloring, progress, , history, popup] = await Wizards.getWizards();
   });
 
   beforeEach(function () {
@@ -670,6 +672,144 @@ describe('testing the wizard for the features of the visual editor', () => {
 
       expect(states).toEqual(['ONLINE']);
     });
+  });
+
+  describe('for a chart or a popup', () => {
+    const buttons = () =>
+      control('preview-states')
+        .getChildren()
+        .filter(child => child instanceof qx.ui.toolbar.RadioButton);
+    const source = () => {
+      const [select, row] = control('content').getChildren();
+      const [textField, choose] = row.getChildren();
+      return { select, textField, choose };
+    };
+    const selectType = type => {
+      const { select } = source();
+      select.setValue(select.getModel().toArray().find(option => option.getValue() === type));
+    };
+
+    it('should ask for the data source, the time span and the type', () => {
+      dialog.openWizard(history, get('used'));
+      // the item of the widget
+      expect(source().textField.getValue()).toBe('Temp');
+      expect(source().choose.isVisible()).toBeTrue();
+      expect(buttons()).toEqual([]);
+      expect(control('done').isEnabled()).toBeTrue();
+      expect(shown().node.querySelector('dataset').getAttribute('src')).toBe('openhab://Temp');
+      source().textField.setValue('');
+      dialog._update();
+
+      expect(control('next').isEnabled()).toBeFalse();
+      expect(control('done').isEnabled()).toBeFalse();
+      // it is only sample data
+      expect(shown().node.querySelector('dataset')).not.toBeNull();
+      selectType('flux');
+
+      expect(source().choose.isVisible()).toBeFalse();
+      source().textField.setValue('a@b/c/d');
+
+      expect(dialog.getValue().source).toBe('flux://a@b/c/d');
+      selectType('');
+
+      expect(source().textField.getValue()).toBe('flux://a@b/c/d');
+      selectType('rrd');
+
+      expect(dialog.getValue().source).toBe('rrd://a@b/c/d');
+      source().textField.setValue('temp');
+      control('next').execute();
+
+      expect(radios().map(radio => [radio.getModel(), radio.getValue()])).toContain(['day', true]);
+      radios()
+        .find(radio => radio.getModel() === 'month')
+        .setValue(true);
+      control('next').execute();
+
+      expect(radios().filter(radio => radio.getValue()).map(radio => radio.getModel())).toEqual(['line', 'true']);
+      radios()[1].setValue(true);
+      radios()[0].setValue(true);
+
+      expect(shown().node.querySelector('cv-chart').getAttribute('series')).toBe('month');
+      control('done').execute();
+
+      expect(done[0].value).toEqual({
+        source: 'rrd://temp',
+        options: { series: 'month', 'chart-type': '', 'show-area': 'true' }
+      });
+    });
+
+    it('should offer the items and the RRD files', () => {
+      dialog.openWizard(history, get('used'));
+      const chooser = control('source-chooser');
+      spyOn(chooser, 'open');
+      source().choose.execute();
+
+      expect(chooser.getOptionsProvider()).toBeNull();
+      expect(['Temp', 'hue:lamp:1', 'number:Lights'].filter(chooser.getFilter())).toEqual(['Temp']);
+      chooser.fireDataEvent('select', { value: 'Light' });
+
+      expect(dialog.getValue().source).toBe('openhab://Light');
+      selectType('rrd');
+      const { Provider } = cv.ui.manager.editor.data;
+      spyOn(Provider, 'get').and.returnValue({ data: 'files' });
+      source().choose.execute();
+
+      expect(chooser.getFilter()).toBeNull();
+      expect(chooser.getOptionsProvider()()).toBe('files');
+      expect(Provider.get).toHaveBeenCalledWith('*@rrd');
+    });
+
+    it('should show the open popup', () => {
+      dialog.openWizard(popup, get('used'));
+
+      expect(buttons().map(button => button.getValue())).toEqual([false, true]);
+      expect(control('done').isEnabled()).toBeTrue();
+      expect(shown().openPopup).toBeTrue();
+      buttons()[0].execute();
+      dialog._update();
+
+      expect(shown().openPopup).toBeFalse();
+      control('next').execute();
+      const [timeout] = control('content')
+        .getChildren()
+        .flatMap(child => (child.getChildren ? child.getChildren() : []))
+        .filter(child => child instanceof qx.ui.form.TextField);
+      timeout.setValue('soon');
+
+      expect(control('done').isEnabled()).toBeFalse();
+      timeout.setValue('30');
+      dialog._update();
+
+      expect(shown().node.querySelector('cv-popup').hasAttribute('auto-close-timeout')).toBeFalse();
+      control('done').execute();
+
+      expect(done[0].value.options['auto-close-timeout']).toBe('30');
+    });
+  });
+
+  it('should use sample data for the charts of the preview', async () => {
+    const { WidgetPreview } = cv.ui.manager.editor.visual;
+    const widget = document.createElement('div');
+    widget.innerHTML = `<cv-address target="flux://a">x</cv-address><cv-address target="popup">y</cv-address>
+      <div><dataset src="flux://a"></dataset><h-line src="flux://a"></h-line><dataset src="openhab://b"></dataset></div>`;
+    WidgetPreview.replaceSources(widget);
+    const sources = Array.from(widget.querySelectorAll('[src]')).map(node => node.getAttribute('src'));
+
+    expect(sources[0]).toMatch(/^plugin\+sample:/);
+    expect(sources[1]).toBe(sources[0]);
+    expect(sources[2]).not.toBe(sources[0]);
+    expect(Array.from(widget.querySelectorAll('[target]')).map(node => node.getAttribute('target'))).toEqual([
+      sources[0],
+      'popup'
+    ]);
+    const source = WidgetPreview.createSampleSource();
+
+    expect(source.getRequestConfig()).toEqual({ fetch: false });
+    const data = await source.fetchData(1000, 1000 + 7 * 86400, 'week');
+
+    expect(data.length).toBe(7);
+    expect(data[1][0]).toBe((1000 + 86400) * 1000);
+    expect(data.every(([, state]) => state > 10 && state < 30)).toBeTrue();
   });
 
   it('should let the visu decide about the condition', () => {

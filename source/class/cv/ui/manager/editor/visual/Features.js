@@ -22,7 +22,8 @@
  * {@link cv.ui.manager.editor.visual.Wizards}.
  *
  * The value of a feature is a map with these keys:
- *  <li>address, transform and backend of its cv-address</li>
+ *  <li>address, transform and backend of its cv-address, they do not exist if the feature is another element</li>
+ *  <li>source: URL of the data source, only exists if the wizard has a step for it</li>
  *  <li>condition: when the feature is active, a map with the key type:
  *    'active' (the value is on or online) and 'inactive' (it is off or offline), 'equals' and 'not' (it is equal to the
  *    key value or not), or 'mapping' (the mapping with the name in the key mapping decides it)</li>
@@ -52,6 +53,8 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
 
     // the part of the target behind the colon, it is handled like an attribute of the address
     TARGET_CONFIG: 'target-config',
+
+    ITEM_NAME: /^[a-z_]\w*$/i,
 
     // data types that only have two values
     SWITCH_TRANSFORMS: /^(DPT:1(\.\d+)?|OH:(switch|contact|thing-status))$/,
@@ -109,7 +112,57 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
      */
     isSupported(wizard, element) {
       const host = this.getHost(element);
-      return !!host && this.__getSlot(wizard, host) !== undefined;
+      return !!host && (this.__isOwnElement(wizard, host) || this.__getSlot(wizard, host) !== undefined);
+    },
+
+    // e.g. a chart always has a history
+    __isOwnElement(wizard, host) {
+      return wizard.self.includes(host.getName());
+    },
+
+    /**
+     * @param wizard {Map}
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
+     * @return {Boolean} true if the widget still makes sense without this feature
+     */
+    isRemovable(wizard, element) {
+      return !wizard.required && !this.__isOwnElement(wizard, this.getHost(element));
+    },
+
+    /**
+     * @param wizard {Map}
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
+     * @return {cv.ui.manager.model.XmlElement|null} the element of a feature that is not an address, e.g. the popup
+     */
+    getElement(wizard, element) {
+      if (!wizard.element || !this.isSupported(wizard, element)) {
+        return null;
+      }
+      const host = this.getHost(element);
+      if (this.__isOwnElement(wizard, host)) {
+        host.load();
+        return host;
+      }
+      const slot = this.__getSlot(wizard, host);
+      const child = this.__findChild(
+        host,
+        wizard.element.nodeName,
+        other => (other.getAttribute('slot') || null) === slot
+      );
+      if (child) {
+        child.load();
+      }
+      return child;
+    },
+
+    __findChild(parent, name, isValid = () => true) {
+      parent.load();
+      return (
+        parent
+          .getChildren()
+          .toArray()
+          .find(child => child.getName() === name && isValid(child)) || null
+      );
     },
 
     /**
@@ -120,6 +173,13 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
      *   calculates the value cannot be configured in a wizard.
      */
     isAvailable(wizard, element) {
+      if (wizard.element) {
+        return (
+          !!this.getElement(wizard, element) ||
+          (this.isSupported(wizard, element) &&
+            cv.ui.manager.editor.visual.ElementFields.isAddable(this.getHost(element), wizard.element.nodeName))
+        );
+      }
       if (this.__findAddresses(wizard, element, 'cv-address-group').length > 0) {
         return false;
       }
@@ -134,14 +194,16 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
     /**
      * @param wizard {Map}
      * @param host {cv.ui.manager.model.XmlElement}
-     * @return {String|null|undefined} slot of the address, null if it does not need one, undefined if it is not possible
+     * @return {String|null|undefined} slot of the address or element, null if it does not need one, undefined if it is not
+     *   possible
      */
     __getSlot(wizard, host) {
-      if (!host.getSchemaElement().isChildElementAllowed('cv-address') || wizard.notFor.includes(host.getName())) {
+      const { nodeName } = wizard.address || wizard.element;
+      if (!host.getSchemaElement().isChildElementAllowed(nodeName) || wizard.notFor.includes(host.getName())) {
         return undefined;
       }
-      const slot = wizard.otherSlots[host.getName()] || wizard.address.getAttribute('slot');
-      if (cv.ui.manager.editor.visual.ElementFields.getSlots(host, 'cv-address').includes(slot)) {
+      const slot = wizard.otherSlots[host.getName()] || (wizard.address || wizard.element).getAttribute('slot');
+      if (cv.ui.manager.editor.visual.ElementFields.getSlots(host, nodeName).includes(slot)) {
         return wizard.onlyFor.length === 0 || wizard.onlyFor.includes(host.getName()) ? slot : undefined;
       }
       return wizard.withoutSlot.includes(host.getName()) ? null : undefined;
@@ -162,7 +224,7 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
     },
 
     __findAddresses(wizard, element, name) {
-      if (!this.isSupported(wizard, element)) {
+      if (!wizard.address || !this.isSupported(wizard, element)) {
         return [];
       }
       const host = this.getHost(element);
@@ -216,12 +278,12 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
         .map(step =>
           step.type === 'options'
             ? Object.assign({}, step, {
-                options: step.options.filter(({ attribute, onWidget }) => !onWidget || !!allowed[attribute])
+                options: step.options.filter(({ attribute, owner }) => owner !== 'widget' || !!allowed[attribute])
               })
             : step
         )
         .filter(({ type, attribute, options }) =>
-          type === 'options' ? options.length > 0 : !attribute || !!allowed[attribute]
+          type === 'options' ? options.length > 0 : type === 'source' || !attribute || !!allowed[attribute]
         );
     },
 
@@ -231,6 +293,10 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
      * @return {Map|null} value of the feature, null if the widget does not use it
      */
     read(wizard, element) {
+      if (wizard.element) {
+        const child = this.getElement(wizard, element);
+        return child ? this.__readElement(wizard, element, child.getNode()) : null;
+      }
       const address = this.getAddress(wizard, element);
       if (!address) {
         return null;
@@ -251,6 +317,28 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       return value;
     },
 
+    // everything that is an attribute of the element of the feature, of its children or of the widget
+    __readElement(wizard, element, node) {
+      const value = { options: {} };
+      for (const { type, attribute, owner, options } of this.getSteps(wizard, element)) {
+        if (type === 'source') {
+          value.source = this.__getOwner(owner, element, node, attribute);
+        }
+        for (const option of type === 'options' ? options : []) {
+          value.options[option.attribute] = this.__getOwner(option.owner, element, node, option.attribute);
+        }
+      }
+      return value;
+    },
+
+    __getOwner(owner, element, node, attribute) {
+      let target = node;
+      if (owner) {
+        target = owner === 'widget' ? this.getHost(element).getNode() : node.querySelector(`:scope > ${owner}`);
+      }
+      return (target && target.getAttribute(attribute)) || '';
+    },
+
     // everything that is an attribute of the address or of the widget
     __readSettings(wizard, element, address, value) {
       const node = this.getHost(element).getNode();
@@ -258,8 +346,8 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
         name === this.TARGET_CONFIG ? this.__getTarget(address).config : owner.getAttribute(name) || '';
       for (const { type, attribute, options } of this.getSteps(wizard, element)) {
         if (type === 'options') {
-          for (const { attribute: name, onWidget } of options) {
-            value.options[name] = get(onWidget ? node : address, name);
+          for (const { attribute: name, owner } of options) {
+            value.options[name] = get(owner === 'widget' ? node : address, name);
           }
         } else if (attribute) {
           value.references = value.references || {};
@@ -274,6 +362,13 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
      * @return {Map} value of a feature that is not used yet
      */
     getDefaults(wizard, element) {
+      if (wizard.element) {
+        const value = this.__readElement(wizard, element, this.__createElement(wizard, element));
+        if (value.source === '') {
+          value.source = this.__getDefaultSource(element);
+        }
+        return value;
+      }
       const node = this.__createAddress(wizard, element.getNode().ownerDocument);
       const value = {
         address: '',
@@ -288,14 +383,31 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       return value;
     },
 
+    // openHAB records the items itself, so the one of the widget is a good start
+    __getDefaultSource(element) {
+      const { ElementFields } = cv.ui.manager.editor.visual;
+      const node = this.getHost(element).getNode();
+      const doc = node.ownerDocument;
+      const address = Array.from(node.children).find(
+        child =>
+          child.nodeName === 'cv-address' &&
+          child.getAttribute('slot') === 'address' &&
+          child.getAttribute('mode') !== 'write' &&
+          ElementFields.getBackendType(doc, child.getAttribute('backend')) === 'openhab'
+      );
+      const name = address ? address.textContent.trim() : '';
+      // no things, and nothing that is calculated from the members of a group
+      return this.ITEM_NAME.test(name) ? 'openhab://' + name : '';
+    },
+
     /**
      * @param value {Map}
      * @return {Boolean} true if everything is set that is needed to write it
      */
-    isComplete({ address, condition, options, references }) {
+    isComplete({ address, source, condition, options, references }) {
       const { TARGET_CONFIG } = this;
       const reference = references && references[TARGET_CONFIG];
-      if (!address || (options && options[TARGET_CONFIG] === '') || (reference && !reference.name)) {
+      if (address === '' || source === '' || (options && options[TARGET_CONFIG] === '') || (reference && !reference.name)) {
         return false;
       }
       switch (condition && condition.type) {
@@ -361,10 +473,15 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
 
     /**
      * @param value {Map} value of a feature
+     * @param wizard {Map?} only needed if the feature is not an address
      * @return {String} short description, e.g. "1/4/0 is on"
      */
-    describe({ address, transform, condition, references }) {
+    describe(value, wizard) {
+      const { address, transform, condition, references } = value;
       const { ElementFields } = cv.ui.manager.editor.visual;
+      if (address === undefined) {
+        return this.__describeElement(value, wizard);
+      }
       const parts = [address || '' + qx.locale.Manager.tr('Required, not configured yet')];
       if (condition) {
         parts.push(this.getConditionLabel(transform, condition.type));
@@ -378,6 +495,17 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
           return `${ElementFields.translate(label)}: ${references[attribute].name}`;
         });
       return [text, ...names].join(', ');
+    },
+
+    // the most important setting comes first
+    __describeElement({ source, options }, wizard) {
+      const [{ attribute, values }] = this.__getOptions(wizard);
+      const current = values.find(({ id }) => id === options[attribute]);
+      const parts = [current ? current.name : cv.ui.manager.editor.visual.ElementNames.stripTranslation(options[attribute])];
+      if (source !== undefined) {
+        parts.unshift(source || '' + qx.locale.Manager.tr('Required, not configured yet'));
+      }
+      return parts.filter(part => part).join(', ') || '' + qx.locale.Manager.tr('No title');
     },
 
     /**
@@ -458,6 +586,9 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       if (!this.isAvailable(wizard, element)) {
         return false;
       }
+      if (wizard.element) {
+        return this.__writeElement(wizard, element, value);
+      }
       const { ElementFields } = cv.ui.manager.editor.visual;
       const old = this.read(wizard, element);
       const { condition } = value;
@@ -487,9 +618,9 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       const attributes = {};
       const widgetAttributes = {};
       for (const { type, attribute, options } of this.getSteps(wizard, element)) {
-        for (const { attribute: name, onWidget } of type === 'options' ? options : []) {
+        for (const { attribute: name, owner } of type === 'options' ? options : []) {
           if (value.options[name] !== undefined) {
-            (onWidget ? widgetAttributes : attributes)[name] = value.options[name];
+            (owner === 'widget' ? widgetAttributes : attributes)[name] = value.options[name];
           }
         }
         const reference = attribute && value.references && value.references[attribute];
@@ -524,6 +655,56 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
         ElementFields.setContent(address, value.address);
       }
       this.__removeUnusedMapping(doc, oldMapping, settings);
+      return true;
+    },
+
+    __writeElement(wizard, element, value) {
+      if (!this.isComplete(value)) {
+        return false;
+      }
+      const { ElementFields } = cv.ui.manager.editor.visual;
+      const host = this.getHost(element);
+      let child = this.getElement(wizard, element);
+      if (!child) {
+        child = ElementFields.insertNode(host, this.__createElement(wizard, element));
+        if (!child) {
+          return false;
+        }
+      }
+      // the attributes of each element that is part of the feature
+      const changes = new Map();
+      const add = (owner, name, text) => {
+        if (text !== undefined) {
+          changes.set(owner, Object.assign(changes.get(owner) || {}, { [name]: text }));
+        }
+      };
+      for (const { type, attribute, owner, options } of this.getSteps(wizard, element)) {
+        if (type === 'source') {
+          add(owner, attribute, value.source);
+        }
+        for (const option of type === 'options' ? options : []) {
+          add(option.owner, option.attribute, value.options[option.attribute]);
+        }
+      }
+      for (const [owner, attributes] of changes) {
+        let target = child;
+        if (owner) {
+          target = owner === 'widget' ? host : this.__findChild(child, owner);
+        }
+        if (!target) {
+          target = ElementFields.insertNode(child, child.getNode().ownerDocument.createElement(owner));
+          if (!target) {
+            return false;
+          }
+        }
+        for (const [name, text] of Object.entries(attributes)) {
+          // an empty one might be there on purpose
+          if (text === (target.getNode().getAttribute(name) || '')) {
+            delete attributes[name];
+          }
+        }
+        target.setAttributes(attributes);
+      }
       return true;
     },
 
@@ -572,12 +753,37 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
      * @param settings {Map} see {@link #write}
      */
     remove(wizard, element, settings) {
+      if (wizard.element) {
+        const child = this.isRemovable(wizard, element) && this.getElement(wizard, element);
+        if (child) {
+          child.remove();
+        }
+        return;
+      }
       const doc = element.getNode().ownerDocument;
       for (const address of this.getAddresses(wizard, element)) {
         const mapping = address.getAttribute('mapping');
         address.remove();
         this.__removeUnusedMapping(doc, mapping, settings);
       }
+    },
+
+    __createElement(wizard, element) {
+      const { ElementNames, Templates } = cv.ui.manager.editor.visual;
+      const host = this.getHost(element);
+      const doc = host.getNode().ownerDocument;
+      const name = ElementNames.getOwnTitle(element.getNode()) || '';
+      const node = Templates.createNode({ content: wizard.element, name }, doc);
+      if (!this.__getSlot(wizard, host)) {
+        node.removeAttribute('slot');
+      }
+      for (const { name: attribute, value } of Array.from(node.attributes)) {
+        if (!value) {
+          // e.g. a widget without a title
+          node.removeAttribute(attribute);
+        }
+      }
+      return node;
     },
 
     // the address of a new feature with the data type that fits to the config

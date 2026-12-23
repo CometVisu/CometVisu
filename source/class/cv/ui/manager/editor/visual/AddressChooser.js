@@ -40,6 +40,25 @@ qx.Class.define('cv.ui.manager.editor.visual.AddressChooser', {
       check: 'Function',
       nullable: true,
       init: null
+    },
+
+    /**
+     * Function that returns (a promise for) the list that is shown instead of the addresses, maps with the keys label and
+     * value
+     */
+    optionsProvider: {
+      check: 'Function',
+      nullable: true,
+      init: null
+    },
+
+    /**
+     * Function that returns true for the values that can be used, default are all
+     */
+    filter: {
+      check: 'Function',
+      nullable: true,
+      init: null
     }
   },
 
@@ -51,26 +70,35 @@ qx.Class.define('cv.ui.manager.editor.visual.AddressChooser', {
   members: {
     // overridden
     async _loadItems() {
-      const getClient = this.getClientProvider();
-      const client = getClient ? await getClient() : null;
-      const { Provider } = cv.ui.manager.editor.data;
-      const [data, things] = await Promise.all([
-        Provider.get('address@#text', client).data,
-        Provider.getInstance().getThings(client)
-      ]);
+      const [data, things] = await this.__loadOptions();
+      const filter = this.getFilter();
       const options = data || [];
       const groups = Object.assign({}, Array.isArray(options) ? { '': options } : options, things);
       const items = [];
       for (const [group, addresses] of Object.entries(groups)) {
-        for (const { label, value, hints } of addresses) {
+        for (const { label, value, hints } of filter ? addresses.filter(option => filter(option.value)) : addresses) {
           items.push({ value, label, group, hints, text: [label, value, group].join(' ').toLowerCase() });
         }
       }
       return items;
     },
 
+    async __loadOptions() {
+      const getOptions = this.getOptionsProvider();
+      if (getOptions) {
+        return [await getOptions(), {}];
+      }
+      const getClient = this.getClientProvider();
+      const client = getClient ? await getClient() : null;
+      const { Provider } = cv.ui.manager.editor.data;
+      return Promise.all([Provider.get('address@#text', client).data, Provider.getInstance().getThings(client)]);
+    },
+
     // overridden
     _getEmptyMessage() {
+      if (this.getOptionsProvider()) {
+        return this.tr('There is nothing to choose from. You can enter the name directly into the field.');
+      }
       return this.tr(
         'The backend does not provide a list of addresses. You can enter the address directly into the field.'
       );

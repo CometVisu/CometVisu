@@ -52,6 +52,8 @@ describe('testing the features of the visual editor', () => {
   let coloring;
   let progress;
   let background;
+  let history;
+  let popup;
   let settings;
 
   beforeAll(async () => {
@@ -70,7 +72,7 @@ describe('testing the features of the visual editor', () => {
     Features = cv.ui.manager.editor.visual.Features;
     const { Wizards } = cv.ui.manager.editor.visual;
     spyOn(Wizards, 'getUrl').and.returnValue('/source/resource/manager/visual-wizards.xml');
-    [value, visibility, lock, upToDate, coloring, progress, background] = await Wizards.getWizards();
+    [value, visibility, lock, upToDate, coloring, progress, background, history, popup] = await Wizards.getWizards();
   });
 
   const load = config => {
@@ -554,22 +556,139 @@ describe('testing the features of the visual editor', () => {
     });
   });
 
+  describe('that are an element of the widget', () => {
+    const CHARTS = `<config><cv-meta><cv-backend type="openhab"/></cv-meta><main><cv-page id="p"><cv-group>
+      <cv-info id="info"><cv-address slot="address" mode="write">Set</cv-address><cv-address slot="address" mode="read">Temp</cv-address><span slot="title">Room</span></cv-info>
+      <cv-status id="group"><cv-address slot="address" mode="read">number:Lights</cv-address></cv-status>
+      <cv-small-status id="small"><cv-address slot="address" mode="read">Temp</cv-address><cv-popup slot="popup" title="Old" class="big"><cv-value/></cv-popup></cv-small-status>
+      <cv-switch id="switch"><cv-address slot="address">Light</cv-address></cv-switch>
+      <cv-widget id="own"><cv-tile><cv-chart id="chart" series="week" selection="week,month"><dataset src="flux://a@b/c/d" chart-type="stacked-bar"/><dataset src="rrd://x"/></cv-chart></cv-tile></cv-widget>
+      <cv-status-chart id="status"><cv-address slot="address" mode="read">Temp</cv-address><span slot="title">Chart</span></cv-status-chart>
+    </cv-group></cv-page></main></config>`;
+    const node = selector => root.getNode().querySelector(selector);
+
+    beforeEach(() => load(CHARTS));
+
+    it('should only be available where the visu supports it', () => {
+      const ids = ['info', 'group', 'small', 'switch', 'own', 'chart', 'status'];
+      const available = wizard => ids.filter(id => Features.isAvailable(wizard, get(id)));
+
+      expect(available(history)).toEqual(['info', 'group', 'chart', 'status']);
+      expect(available(popup)).toEqual(['info', 'group', 'small', 'own']);
+      expect(Features.isRemovable(history, get('info'))).toBeTrue();
+      expect(Features.isRemovable(history, get('chart'))).toBeFalse();
+      expect(Features.isRemovable(value, get('info'))).toBeFalse();
+      expect(Features.isRemovable(popup, get('own'))).toBeTrue();
+    });
+
+    it('should add, change and remove a chart', () => {
+      const before = xml();
+      const defaults = Features.getDefaults(history, get('info'));
+
+      expect(Features.read(history, get('info'))).toBeNull();
+      expect(defaults).toEqual({
+        source: 'openhab://Temp',
+        options: { series: 'day', 'chart-type': '', 'show-area': 'true' }
+      });
+      // that is no item
+      expect(Features.getDefaults(history, get('group')).source).toBe('');
+      expect(Features.write(history, get('group'), Features.getDefaults(history, get('group')), settings)).toBeFalse();
+      expect(xml()).toBe(before);
+      defaults.options.series = 'week';
+
+      expect(Features.write(history, get('info'), defaults, settings)).toBeTrue();
+      expect(node('#info > cv-chart').outerHTML.replace(/>\s+</g, '><')).toBe(
+        '<cv-chart slot="chart" series="week" background="true" show-grid="false" refresh="300">' +
+          '<x-axis hide="true"/><y-axis hide="true"/><dataset show-area="true" src="openhab://Temp"/></cv-chart>'
+      );
+      expect(Features.read(history, get('info'))).toEqual(defaults);
+      expect(Features.describe(defaults, history)).toContain('openhab://Temp, ');
+      Features.write(history, get('info'), { source: 'rrd://a', options: { 'chart-type': 'bar' } }, settings);
+
+      expect(node('#info > cv-chart').getAttribute('series')).toBe('week');
+      expect(node('#info dataset').getAttribute('src')).toBe('rrd://a');
+      expect(node('#info dataset').getAttribute('chart-type')).toBe('bar');
+      Features.remove(history, get('info'), settings);
+
+      expect(xml()).toBe(before);
+    });
+
+    it('should change a widget that is a chart itself', () => {
+      const current = Features.read(history, get('chart'));
+
+      expect(current).toEqual({
+        source: 'flux://a@b/c/d',
+        options: { series: 'week', 'chart-type': 'stacked-bar', 'show-area': '' }
+      });
+      const before = xml();
+
+      expect(Features.write(history, get('chart'), current, settings)).toBeTrue();
+      expect(xml()).toBe(before);
+      Features.write(history, get('chart'), { source: 'rrd://y', options: { series: 'year' } }, settings);
+
+      expect(node('#chart').outerHTML).toBe(
+        '<cv-chart id="chart" series="year" selection="week,month"><dataset src="rrd://y" chart-type="stacked-bar"/>' +
+          '<dataset src="rrd://x"/></cv-chart>'
+      );
+      Features.remove(history, get('chart'), settings);
+
+      expect(node('#chart')).not.toBeNull();
+      // without any data yet
+      expect(Features.read(history, get('status')).source).toBe('');
+      Features.write(history, get('status'), { source: 'rrd://z', options: {} }, settings);
+
+      expect(node('#status > dataset').outerHTML).toBe('<dataset slot="dataset" src="rrd://z"/>');
+    });
+
+    it('should add, change and remove a popup', () => {
+      const before = xml();
+
+      expect(Features.describe(Features.read(popup, get('small')), popup)).toBe('Old');
+      Features.write(popup, get('small'), { options: { title: 'New', fullscreen: 'true' } }, settings);
+
+      expect(node('#small > cv-popup').outerHTML).toBe(
+        '<cv-popup slot="popup" title="New" class="big" fullscreen="true"><cv-value/></cv-popup>'
+      );
+      Features.write(popup, get('small'), { options: { title: 'Old', fullscreen: '' } }, settings);
+
+      expect(xml()).toBe(before);
+      const defaults = Features.getDefaults(popup, get('info'));
+
+      expect(defaults.options).toEqual({ title: 'Room', fullscreen: '', modal: 'true', 'auto-close-timeout': '' });
+      Features.write(popup, get('info'), defaults, settings);
+
+      expect(node('#info > cv-popup').outerHTML).toBe('<cv-popup slot="popup" modal="true" title="Room"/>');
+      Features.write(popup, get('own'), Features.getDefaults(popup, get('own')), settings);
+
+      expect(node('#own > cv-tile > cv-popup').outerHTML).toBe('<cv-popup modal="true"/>');
+      expect(Features.describe(Features.read(popup, get('own')), popup)).toBe('' + qx.locale.Manager.tr('No title'));
+      Features.remove(popup, get('info'), settings);
+      Features.remove(popup, get('own'), settings);
+
+      expect(xml()).toBe(before);
+    });
+  });
+
   it('should not change anything when the features of the demo are written again, or added and removed', async () => {
     load(await (await fetch('/source/resource/demo/visu_config_demo-tile.xml')).text());
     const before = xml();
     const used = {};
     let added = 0;
     for (const element of all()) {
-      for (const wizard of [value, visibility, lock]) {
+      for (const wizard of [value, visibility, lock, history, popup]) {
         const current = Features.read(wizard, element);
         if (current) {
           used[wizard.id] = (used[wizard.id] || 0) + 1;
 
           expect(Features.write(wizard, element, current, settings)).toBe(
-            !!current.address && Features.isAvailable(wizard, element)
+            (wizard.element ? current.source : current.address) !== '' && Features.isAvailable(wizard, element)
           );
         } else if (Features.isSupported(wizard, element)) {
-          const newValue = Object.assign(Features.getDefaults(wizard, element), { address: '1/2/3' });
+          const isAddress = !wizard.element;
+          const newValue = Object.assign(
+            Features.getDefaults(wizard, element),
+            isAddress ? { address: '1/2/3' } : wizard === history ? { source: 'rrd://a' } : {}
+          );
           if (newValue.condition) {
             newValue.condition = { type: 'not', value: '5' };
           }
@@ -588,6 +707,8 @@ describe('testing the features of the visual editor', () => {
 
     expect(used.visibility).toBe(1);
     expect(used.lock).toBeUndefined();
+    expect(used.history).toBeGreaterThan(3);
+    expect(used.popup).toBeGreaterThan(3);
     expect(used.value).toBeGreaterThan(30);
     expect(added).toBeGreaterThan(50);
     expect(xml()).toBe(before);

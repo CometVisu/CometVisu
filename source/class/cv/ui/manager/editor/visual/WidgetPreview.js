@@ -87,7 +87,11 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
     ROOTS: ['cv-widget', 'cv-tile', 'cv-widget-pair', 'cv-flow', 'cv-energy'],
 
     // parts of a tile, they need one to look like in the visu
-    COMPONENTS: ['cv-button', 'cv-value', 'cv-slider', 'cv-spinner', 'cv-image', 'cv-select'],
+    COMPONENTS: ['cv-button', 'cv-value', 'cv-slider', 'cv-spinner', 'cv-image', 'cv-select', 'cv-chart'],
+
+    // data source of all charts, their real ones are not asked
+    SAMPLE_SOURCE: 'sample',
+    SAMPLE_COUNTS: { hour: 30, day: 24, week: 7, month: 30, year: 12 },
 
     // would cover the widget
     REMOVED_SETTINGS: 'cv-backend, cv-state-notification, cv-screensaver, cv-burn-in',
@@ -95,6 +99,7 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
     STYLE: `
       html, body, body > main { overflow: hidden !important; background: transparent !important; }
       body > header, body > footer, body > nav, body > .popup_background, .cv-notification { display: none !important; }
+      cv-popup[open] { min-height: 80px; }
       #cv-visual-test { display: none !important; }
     `,
 
@@ -110,6 +115,43 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
         }
       }
       return root;
+    },
+
+    /**
+     * A plugin for the charts, see {@link cv.io.timeseries.Plugin}
+     * @return {Map}
+     */
+    createSampleSource() {
+      const { SAMPLE_COUNTS } = this;
+      return {
+        getRequestConfig: () => ({ fetch: false }),
+        fetchData: (start, end, series) => {
+          const count = SAMPLE_COUNTS[series] || SAMPLE_COUNTS.day;
+          const getValue = i => 20 + 6 * Math.sin((i / count) * 2 * Math.PI - 2) + 1.5 * Math.sin(i * 1.7);
+          // time stamps in seconds, the chart needs ms
+          const getTime = i => (start + ((end - start) * i) / count) * 1000;
+          return Promise.resolve(Array.from({ length: count }, (_, i) => [getTime(i), Math.round(getValue(i) * 10) / 10]));
+        }
+      };
+    },
+
+    /**
+     * @param element {Element} widget
+     */
+    replaceSources(element) {
+      const sources = new Map();
+      for (const child of element.querySelectorAll('dataset[src], h-line[src], v-line[src]')) {
+        const src = child.getAttribute('src');
+        if (!sources.has(src)) {
+          sources.set(src, `plugin+${this.SAMPLE_SOURCE}://chart/${sources.size}`);
+        }
+        child.setAttribute('src', sources.get(src));
+      }
+      // live updates for a chart
+      for (const address of sources.size > 0 ? element.querySelectorAll('cv-address[target]') : []) {
+        const target = address.getAttribute('target');
+        address.setAttribute('target', sources.get(target) || target);
+      }
     },
 
     /**
@@ -195,6 +237,7 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
      * @param widget {Map} with these keys:
      *  <li>node: the widget in a config, all mappings and stylings in there are used too</li>
      *  <li>states: values, maps with the keys address, state and backend</li>
+     *  <li>openPopup: true if the popup of the widget should be open (optional)</li>
      */
     showWidget(widget) {
       this.__widget = widget;
@@ -282,6 +325,13 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
       doc.head.appendChild(style);
       // it is only a picture, it cannot be used with the mouse or the keyboard
       doc.body.inert = true;
+      const { Plugin } = this.getWindow().cv.io.timeseries || {};
+      if (Plugin) {
+        const { WidgetPreview } = cv.ui.manager.editor.visual;
+        Plugin.registerPlugin(WidgetPreview.SAMPLE_SOURCE, function () {
+          return WidgetPreview.createSampleSource();
+        });
+      }
       this.__resizeObserver = new (this.getWindow().ResizeObserver)(() => this._updateHeight());
       this.__resizeObserver.observe(this._getGroup());
     },
@@ -320,20 +370,35 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
       if (!this.__widget) {
         return;
       }
-      const { node, states } = this.__widget;
+      const { node, states, openPopup } = this.__widget;
       this._updateSettings(node.ownerDocument);
       const model = this.getWindow().cv.data.Model.getInstance();
       for (const { address, state, backend } of states) {
         model.onUpdate(address, state, backend);
       }
       const group = this._getGroup();
+      // it has been moved out of its widget
+      this._togglePopup(this.getDocument().querySelector('cv-popup[open]'), 'close');
       group.querySelectorAll(':scope > *:not(summary)').forEach(element => element.remove());
-      group.append(...this._render([node]));
+      const elements = this._render([node]);
+      elements.forEach(element => cv.ui.manager.editor.visual.WidgetPreview.replaceSources(element));
+      group.append(...elements);
       if (group.querySelector('[data-src]')) {
         // these are loaded when they get visible
         this.getWindow().cv.Application.structureController.observeVisibility();
       }
+      if (openPopup) {
+        this._togglePopup(group.querySelector('cv-popup'), 'open');
+        this.setHeight(cv.ui.manager.editor.visual.WidgetPreview.MAX_HEIGHT);
+      }
       this._updateVisible();
+    },
+
+    _togglePopup(popup, method) {
+      const instance = popup && typeof popup.getInstance === 'function' ? popup.getInstance() : null;
+      if (instance) {
+        instance[method]();
+      }
     },
 
     _updateVisible() {

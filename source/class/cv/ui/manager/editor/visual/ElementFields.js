@@ -1453,7 +1453,6 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
      */
     createChild(element, name, attributes, text, index = -1) {
       const document = element.getNode().ownerDocument;
-      const schemaElement = element.getSchemaElement().getSchemaElementForElementName(name);
       const node = document.createElement(name);
       for (const [key, value] of Object.entries(attributes)) {
         if (value) {
@@ -1463,6 +1462,24 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       if (text) {
         node.appendChild(document.createTextNode(text));
       }
+      return this.__insert(element, node, index);
+    },
+
+    /**
+     * @param element {cv.ui.manager.model.XmlElement}
+     * @param node {Element} new child element with all its content
+     * @return {cv.ui.manager.model.XmlElement|null} the new child element, null if it is not allowed
+     */
+    insertNode(element, node) {
+      const schemaElement = element.getSchemaElement().getSchemaElementForElementName(node.nodeName);
+      if (schemaElement) {
+        this.initRequiredAttributes(node, schemaElement);
+      }
+      return this.__insert(element, node, -1);
+    },
+
+    __insert(element, node, index) {
+      const schemaElement = element.getSchemaElement().getSchemaElementForElementName(node.nodeName);
       const child = new cv.ui.manager.model.XmlElement(node, schemaElement, element.getEditor(), element);
       child.load();
       return element.insertChild(child, index, false, 'added') ? child : null;

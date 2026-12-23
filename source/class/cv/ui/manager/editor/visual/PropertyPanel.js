@@ -785,7 +785,8 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
 
     /**
      * @param element {cv.ui.manager.model.XmlElement}
-     * @return {Map[]} features the element has or can have, with the keys wizard and text (null if it is not used)
+     * @return {Map[]} features the element has or can have, with the keys wizard, text (null if it is not used) and
+     *   removable
      */
     _getFeatures(element) {
       const { Features } = cv.ui.manager.editor.visual;
@@ -795,7 +796,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
             .filter(wizard => Features.isAvailable(wizard, element))
             .map(wizard => {
               const value = Features.read(wizard, element);
-              return { wizard, text: value ? Features.describe(value) : null };
+              return { wizard, removable: Features.isRemovable(wizard, element), text: value ? Features.describe(value, wizard) : null };
             });
     },
 
@@ -809,7 +810,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const escape = text => qx.bom.String.escape(text);
       const widgets = features
         .filter(({ text }) => text !== null)
-        .map(({ wizard, text }) => {
+        .map(({ wizard, text, removable }) => {
           const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
           const button = new qx.ui.form.Button(
             `${IconChooser.getHtml(wizard.icon, 18)} <b>${escape(wizard.name)}</b><br/><small>${escape(text)}</small>`
@@ -817,7 +818,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           button.set({ rich: true, center: false, minWidth: 0, toolTipText: wizard.description });
           button.addListener('execute', () => this.fireDataEvent('openFeature', wizard));
           row.add(button, { flex: 1 });
-          if (!wizard.required) {
+          if (removable) {
             const remove = () => this.fireDataEvent('removeFeature', wizard);
             row.add(this._createSmallButton('delete', this.tr('Remove'), remove));
           }
