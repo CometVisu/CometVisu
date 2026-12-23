@@ -55,7 +55,7 @@ Eigenschaften
     stehen unter „Erweitert“, z.B. die Größe und die einzelnen Felder aller übrigen Adressen. Sind in der Config Backends definiert, wird bei jeder Adresse
     ihr Backend ausgewählt. Die Liste der Datentypen enthält nur die des Backends, zu dem die Adresse gehört. Ist das
     Backend nicht bekannt, stehen dort alle Datentypen, nach Backends in Abschnitte unterteilt. Jede Änderung wird sofort in der Vorschau angezeigt. Über den Reiter „Quelltext“ wird
-    stattdessen das XML des Elements bearbeitet, siehe :ref:`visual-editor-source`.
+    stattdessen das XML des Elements oder der gesamten Konfiguration bearbeitet, siehe :ref:`visual-editor-source`.
     Die Breite der Eigenschaften wird durch Ziehen der Trennlinie zur Vorschau geändert und bleibt im Browser gespeichert.
 
 Oben im Formular steht eine kurze Erklärung des ausgewählten Elements. „Mehr im Handbuch“ öffnet die passende Seite dieses
@@ -308,14 +308,15 @@ Ein geöffnetes Popup wird mit :kbd:`Esc` oder einem Klick daneben geschlossen. 
 
 .. _visual-editor-source:
 
-Quelltext eines Elements
-------------------------
+Quelltext
+---------
 
 Mit dem Reiter „Quelltext“ in den Eigenschaften wird das XML des ausgewählten Elements direkt bearbeitet, z.B. für
-Einstellungen, die das Formular nicht anbietet. Sobald einen Moment lang nichts getippt wird, wird das XML gegen das
-Schema der Konfiguration geprüft und, wenn es gültig ist, übernommen und in der Vorschau angezeigt. Jede übernommene
-Änderung kann mit „Rückgängig“ zurückgenommen werden. Wie im Texteditor schlägt :kbd:`Strg+Leertaste` die an dieser
-Stelle erlaubten Elemente, Attribute und Werte vor.
+Einstellungen, die das Formular nicht anbietet. Ist nichts ausgewählt, zeigt er die gesamte Konfiguration. Dorthin
+führt der Pfeil neben dem Titel, von einem Widget über seine Gruppe und Seite, oder :kbd:`Esc` in der Vorschau. Sobald
+einen Moment lang nichts getippt wird, wird das XML gegen das Schema der Konfiguration geprüft und, wenn es gültig
+ist, übernommen und in der Vorschau angezeigt. Jede übernommene Änderung kann mit „Rückgängig“ zurückgenommen werden.
+Wie im Texteditor schlägt :kbd:`Strg+Leertaste` die an dieser Stelle erlaubten Elemente, Attribute und Werte vor.
 
 .. figure:: _static/visual-editor-source.webp
     :alt: Reiter Quelltext mit dem XML eines ausgewählten Rollladens
@@ -329,6 +330,13 @@ des Elements kann im Quelltext nicht geändert werden.
 
 Fehler, die das Element bereits enthält, werden schon beim Öffnen des Quelltexts markiert. Sie verhindern nicht das
 Verlassen des Quelltexts, Änderungen werden aber erst übernommen, wenn sie behoben sind.
+
+Enthält die Konfiguration bereits Fehler, werden im Quelltext der gesamten Konfiguration alle markiert. „Nächster Fehler“
+springt von einem zum anderen. Sie lassen sich einzeln beheben: Änderungen werden hier übernommen, solange keine weiteren
+Fehler hinzukommen.
+
+Eine Konfiguration, die sich wegen eines Fehlers im XML nicht lesen lässt, wird direkt im Quelltext geöffnet. Sobald der
+markierte Fehler behoben ist, erscheint die Vorschau, und die Konfiguration kann wie gewohnt bearbeitet werden.
 
 .. _visual-editor-settings:
 

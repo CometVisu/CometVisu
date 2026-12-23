@@ -1020,17 +1020,31 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
     /**
      * Replace the attributes and the content of this element, the element itself stays the same.
      * It can also be changed with <code>setAttribute('#source', value)</code>, so that the change can be undone.
+     * The source of the root element is the whole document, including the comments around this element.
      * @param source {String|Map} XML of an element with the same name, or the value of a change this method returned.
      *   With the latter exactly the same nodes are used again, so that other changes that refer to them still work.
      * @return {Map} with the keys changed, attribute, value and old, like {@link #setAttribute}
      */
     setSource(source) {
       const node = this._node;
+      const document = node.ownerDocument;
+      const isRoot = node === document.documentElement;
+      // the comments in front of (true) or behind (false) the root element
+      const getAround = (root, isBefore) => {
+        const nodes = Array.from(root.ownerDocument.childNodes);
+        const index = nodes.indexOf(root);
+        return nodes.filter(
+          (child, i) =>
+            [Node.COMMENT_NODE, Node.PROCESSING_INSTRUCTION_NODE].includes(child.nodeType) && i < index === isBefore
+        );
+      };
       this.load();
       // other changes in the history refer to the nodes and to their XmlElements
       const snapshot = () => ({
         attributes: Array.from(node.attributes).map(attr => [attr.namespaceURI, attr.name, attr.value]),
         childNodes: Array.from(node.childNodes),
+        before: isRoot ? getAround(node, true) : [],
+        after: isRoot ? getAround(node, false) : [],
         children: this.getChildren().toArray().slice()
       });
       const old = snapshot();
@@ -1042,10 +1056,18 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
           this.error('the source of a ' + node.nodeName + ' element must be an element with the same name');
           return { changed: false, attribute: '#source', value: old, old };
         }
+        const importNode = child => document.importNode(child, true);
         newState = {
           attributes: Array.from(root.attributes).map(attr => [attr.namespaceURI, attr.name, attr.value]),
-          childNodes: Array.from(root.childNodes).map(child => node.ownerDocument.importNode(child, true))
+          childNodes: Array.from(root.childNodes).map(importNode),
+          before: isRoot ? getAround(root, true).map(importNode) : [],
+          after: isRoot ? getAround(root, false).map(importNode) : []
         };
+      }
+      if (isRoot) {
+        old.before.concat(old.after).forEach(child => child.remove());
+        node.before(...newState.before);
+        node.after(...newState.after);
       }
       for (const attr of Array.from(node.attributes)) {
         node.removeAttributeNode(attr);

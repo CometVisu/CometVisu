@@ -26,7 +26,7 @@
  *
  * Without an element it can also show a list of the settings of the visu, see {@link #settings}.
  *
- * Experts can also edit the XML of the element. That text is applied by {@link #sourceApplier} as soon as the user
+ * Experts can also edit the XML of the element, or of the whole config if there is none. That text is applied by {@link #sourceApplier} as soon as the user
  * stops typing for a moment, and the form cannot be shown again as long as the text is not valid.
  *
  * @since 0.13.0
@@ -105,6 +105,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
 
     /** The user wants to edit the element that contains the current one */
     showParent: 'qx.event.type.Event',
+
+    /** The user wants to see the source of the whole config instead of the one of an element */
+    showWholeConfig: 'qx.event.type.Event',
 
     /** The user wants to add an element to the current one, data is its name */
     addChild: 'qx.event.type.Data',
@@ -227,7 +230,17 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
-     * Function that returns the XML of an element
+     * True if only the source can be shown, because the config cannot be read
+     */
+    sourceOnly: {
+      check: 'Boolean',
+      init: false,
+      apply: '_applySourceOnly'
+    },
+
+    /**
+     * Function that returns the XML of an element, or of the whole config without an element. Null if there is nothing to
+     * show.
      */
     sourceProvider: {
       check: 'Function',
@@ -236,9 +249,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
-     * Function that gets the element and its new XML, checks it and applies it if it is valid.
+     * Function that gets the element (null for the whole config) and its new XML, checks it and applies it if it is valid.
      * Returns a promise with the errors (maps with the keys message, line, startColumn and endColumn), or with null
-     * when the result is not needed anymore.
+     * when the result is not needed anymore. The XML has been applied nevertheless if all errors have the key existing.
      */
     sourceApplier: {
       check: 'Function',
@@ -318,13 +331,18 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     __openHelp: null,
     // menus are not children of this panel
     __popups: null,
-    // element whose XML is shown
-    __sourceElement: null,
+    // element whose XML is shown, null is the whole config and undefined nothing
+    __sourceElement: undefined,
     // errors of the text that is shown, null while it is checked
     __sourceErrors: null,
     __sourceTimer: null,
     __sourcePromise: null,
     __sourceApplied: true,
+    // what is shown below the source, see _showSourceErrors
+    __shownErrors: null,
+    __errorIndex: 0,
+    __isErrorRevealed: false,
+    __errorMessage: '',
     __switching: false,
 
     _applyElement() {
@@ -338,35 +356,41 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     _showContent() {
-      const isList = this._isSettingsList();
-      if (isList && this.getMode() === 'source') {
-        // the list has no XML
+      if (this._isSettingsList() && this.getMode() === 'source') {
+        // the user wants to see the list, its source is the whole config
         this.setMode('form');
       }
-      const element = this.getElement();
-      const isRoot = !!element && !element.getParent();
-      if (isRoot && this.getMode() === 'source') {
-        // the whole file is edited in the text editor
-        this.setMode('form');
-      }
-      this.getChildControl('tabs').getChildControl('bar').setVisibility(isList || isRoot ? 'excluded' : 'visible');
       this._updateBackButton();
       this.refresh();
     },
 
     _updateBackButton() {
       const target = this._getParent() || (this.isSettings() && this.getOrigin());
+      const hasList = this.isSettings() && !this._isSettingsList();
+      let toolTipText = this.tr('All settings of the visu');
+      if (target) {
+        toolTipText = cv.ui.manager.editor.visual.ElementNames.getTitle(target.getNode());
+      } else if (this._isBelowConfig()) {
+        toolTipText = this.tr('Whole configuration');
+      }
       this.getChildControl('back').set({
-        visibility: target || (this.isSettings() && !this._isSettingsList()) ? 'visible' : 'excluded',
-        toolTipText: target
-          ? cv.ui.manager.editor.visual.ElementNames.getTitle(target.getNode())
-          : this.tr('All settings of the visu')
+        visibility: target || hasList || this._isBelowConfig() ? 'visible' : 'excluded',
+        toolTipText
       });
+    },
+
+    /**
+     * @return {Boolean} true if the source of the whole config is the next one around the source that is shown
+     */
+    _isBelowConfig() {
+      return this.getMode() === 'source' && !this.isSettings() && !this._isWholeConfig() && !this._getParent();
     },
 
     _onBack() {
       if (this._getParent()) {
         this.fireEvent('showParent');
+      } else if (this._isBelowConfig()) {
+        this.fireEvent('showWholeConfig');
       } else {
         this.fireEvent(this.getOrigin() ? 'showOrigin' : 'showSettings');
       }
@@ -379,6 +403,25 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const element = this.getElement();
       const parent = element && !this.isSettings() && element.getName() !== 'cv-page' ? element.getParent() : null;
       return parent && !['config', 'main'].includes(parent.getName()) ? parent : null;
+    },
+
+    /**
+     * @return {Boolean} true if the source is the one of the whole config
+     */
+    _isWholeConfig() {
+      const element = this.getElement();
+      return !element || !element.getParent();
+    },
+
+    _updateTitle() {
+      const element = this.getElement();
+      let title = this._isSettingsList() ? this.tr('Settings of the visu') : this.tr('Properties');
+      if (this.getMode() === 'source' && this._isWholeConfig()) {
+        title = this.tr('Whole configuration');
+      } else if (element) {
+        title = cv.ui.manager.editor.visual.ElementNames.getTypeName(element.getName());
+      }
+      this.getChildControl('title').setValue(title);
     },
 
     _isSettingsList() {
@@ -422,11 +465,6 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       this.__updating = true;
       if (signature !== this.__signature) {
         this.__signature = signature;
-        let title = settings ? this.tr('Settings of the visu') : this.tr('Properties');
-        if (element) {
-          title = cv.ui.manager.editor.visual.ElementNames.getTypeName(element.getName());
-        }
-        this.getChildControl('title').setValue(title);
         this._rebuild(element, fields, addable, settings, children, hint, features, hasWizards);
       }
       for (const field of fields) {
@@ -438,6 +476,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         }
       }
       this.__updating = false;
+      this._updateTitle();
       this._refreshSource();
     },
 
@@ -473,6 +512,26 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
+     * Forget the XML that is shown, another config is loaded
+     */
+    resetSource() {
+      this._cancelSource();
+      this.__sourceElement = undefined;
+      this.getChildControl('source').set({ readOnly: true });
+      this.getChildControl('source').setValue('');
+      this._showSourceErrors([]);
+      this.setSourceOnly(false);
+    },
+
+    _applySourceOnly(value) {
+      this.getTab('form').setEnabled(!value);
+      this.getChildControl('close').setVisibility(value ? 'excluded' : 'visible');
+      if (value) {
+        this.setMode('source');
+      }
+    },
+
+    /**
      * Continue with XML that has not been applied yet
      * @param source {String} see {@link #getPendingSource}
      */
@@ -487,7 +546,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
      * @return {Promise<Boolean>} true if the XML is valid and has been applied
      */
     async applySource() {
-      if (this.getMode() !== 'source' || !this.__sourceElement) {
+      if (this.getMode() !== 'source' || this.__sourceElement === undefined) {
         return true;
       }
       if (this.__sourceTimer) {
@@ -525,9 +584,11 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       this.__switching = true;
       this.getChildControl('tabs').setSelection([this.getTab(mode)]);
       this.__switching = false;
-      this.__sourceElement = null;
+      this.__sourceElement = undefined;
+      this._updateBackButton();
       if (source) {
         this.flush();
+        this._updateTitle();
         this._refreshSource();
       } else {
         this._cancelSource();
@@ -562,7 +623,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
-     * Show the XML of the element, unless the user is changing it
+     * Show the XML of the element or of the whole config, unless the user is changing it
      */
     _refreshSource() {
       if (this.getMode() !== 'source') {
@@ -578,13 +639,16 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       }
       // changes from somewhere else, e.g. undo, are shown as long as the user is not typing
       if (isOther || (this.isSourceApplied() && !editor.hasFocus())) {
-        const text = element && provider ? provider(element) : '';
+        const content = provider ? provider(element) : null;
+        const text = content || '';
         const isChanged = isOther || text !== editor.getValue();
-        editor.set({ readOnly: !element || !element.isEditable() });
+        editor.set({ readOnly: content === null || !(element ? element.isEditable() : this.isEditable()) });
         editor.setValue(text);
         if (isChanged) {
           this._showSourceErrors([]);
-          this._checkExistingSource(element, text);
+          if (content !== null) {
+            this._checkExistingSource(element, text, isOther);
+          }
         }
       }
     },
@@ -594,10 +658,11 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
      * but the XML is not applied before they are fixed.
      * @param element {cv.ui.manager.model.XmlElement|null}
      * @param text {String} its XML
+     * @param reveal {Boolean} scroll to the first error
      */
-    _checkExistingSource(element, text) {
+    _checkExistingSource(element, text, reveal) {
       const checker = this.getSourceChecker();
-      if (!element || !checker) {
+      if (!checker) {
         return;
       }
       Promise.resolve(checker(element, text))
@@ -613,6 +678,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
             this.isSourceApplied();
           if (isCurrent && errors && errors.length > 0) {
             this._showSourceErrors(errors, true);
+            if (reveal) {
+              this._showNextError();
+            }
           }
         });
     },
@@ -637,6 +705,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         cv.ui.manager.editor.visual.PropertyPanel.SOURCE_DELAY
       );
       this.getChildControl('source-message').set({ value: this.tr('Checking...'), textColor: null, visibility: 'visible' });
+      this.getChildControl('next-error').exclude();
       this._updateSourceApplied();
     },
 
@@ -648,7 +717,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const element = this.__sourceElement;
       const applier = this.getSourceApplier();
       const text = this.getChildControl('source').getValue();
-      if (!element || !applier) {
+      if (element === undefined || !applier) {
         return;
       }
       const promise = Promise.resolve(applier(element, text))
@@ -665,7 +734,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           if (isCurrent) {
             this.__sourcePromise = null;
             if (errors) {
-              this._showSourceErrors(errors);
+              this._showSourceErrors(errors, errors.length > 0 && errors.every(error => error.existing));
             }
           }
         });
@@ -674,27 +743,61 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
 
     /**
      * @param errors {Map[]} see {@link #sourceApplier}
-     * @param existing {Boolean?} true if the element already has these errors, the user has not changed anything yet
+     * @param existing {Boolean?} true if these errors are not caused by what the user has changed since the XML has been
+     *   applied, they do not prevent the user from doing something else
      */
     _showSourceErrors(errors, existing) {
       this.__sourceErrors = existing ? [] : errors;
       this.getChildControl('source').setErrors(errors);
+      this.__shownErrors = errors;
+      this.__errorIndex = 0;
+      this.__isErrorRevealed = false;
+      if (!existing) {
+        this.__errorMessage = this.tr('The XML is not valid, so it is not applied.');
+      } else if (this.isSourceOnly()) {
+        this.__errorMessage = this.tr('The configuration cannot be read because of this error.');
+      } else if (this._isWholeConfig()) {
+        this.__errorMessage = this.tr('This configuration has errors. Changes are applied as long as there are no more of them.');
+      } else {
+        this.__errorMessage = this.tr('This element already has errors. Changes are only applied when they are fixed.');
+      }
+      this._updateSourceMessage();
+      this._updateSourceApplied();
+    },
+
+    _updateSourceMessage() {
+      const { length } = this.__shownErrors;
+      const error = this.__shownErrors[this.__errorIndex];
       let message = '';
-      if (errors.length > 0) {
-        const [first] = errors;
-        message =
-          (existing
-            ? this.tr('This element already has errors. Changes are only applied when they are fixed.')
-            : this.tr('The XML is not valid, so it is not applied.')) +
-          '<br/>' +
-          qx.bom.String.escape((first.line ? this.tr('Line %1', first.line) + ': ' : '') + first.message);
+      if (error) {
+        const count = length > 1 ? this.tr('Error %1 of %2', this.__errorIndex + 1, length) + ', ' : '';
+        const line = error.line ? this.tr('Line %1', error.line) + ': ' : '';
+        message = this.__errorMessage + '<br/>' + qx.bom.String.escape(count + line + error.message);
       }
       this.getChildControl('source-message').set({
         value: message,
         textColor: 'invalid-color',
         visibility: message ? 'visible' : 'excluded'
       });
-      this._updateSourceApplied();
+      this.getChildControl('next-error').set({
+        label: length > 1 ? this.tr('Next error') : this.tr('Show error'),
+        visibility: message ? 'visible' : 'excluded'
+      });
+    },
+
+    /**
+     * Scroll to the error that is described below the source, or to the next one if that has already been done
+     */
+    _showNextError() {
+      if (this.__shownErrors.length === 0) {
+        return;
+      }
+      if (this.__isErrorRevealed) {
+        this.__errorIndex = (this.__errorIndex + 1) % this.__shownErrors.length;
+        this._updateSourceMessage();
+      }
+      this.__isErrorRevealed = true;
+      this.getChildControl('source').showError(this.__shownErrors[this.__errorIndex]);
     },
 
     /**
@@ -1929,10 +2032,14 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           control.setPadding(8);
           control.add(this.getChildControl('back'));
           control.add(this.getChildControl('title'), { flex: 1 });
-          control.add(this._createSmallButton('close', this.tr('Close'), () => this.fireEvent('close')));
+          control.add(this.getChildControl('close'));
           this._add(control);
           break;
         }
+
+        case 'close':
+          control = this._createSmallButton('close', this.tr('Close'), () => this.fireEvent('close'));
+          break;
 
         case 'back':
           control = this._createSmallButton('arrow_back', this.tr('All settings of the visu'), () => this._onBack());
@@ -1945,7 +2052,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           // the pages are no child controls, otherwise their buttons would not look like tabs
           control.add(this._createTab('form', this.tr('Form'), 'edit', this.getChildControl('scroll')));
           const sourceTab = this._createTab('source', this.tr('Source code'), 'code', this.getChildControl('source-box'));
-          sourceTab.getChildControl('button').setToolTipText(this.tr('Edit the XML of the element, for experts'));
+          sourceTab.getChildControl('button').setToolTipText(
+            this.tr('Edit the XML of the selected element, or of the whole configuration if nothing is selected. For experts.')
+          );
           control.add(sourceTab);
           control.addListener('changeSelection', ev => {
             const [page] = ev.getData();
@@ -1962,6 +2071,7 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           control.set({ padding: [12, 12, 12, 12] });
           control.add(this.getChildControl('source'), { flex: 1 });
           control.add(this.getChildControl('source-message'));
+          control.add(this.getChildControl('next-error'));
           break;
 
         case 'source':
@@ -1970,6 +2080,15 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           control.setCompletionContext(() => {
             const getContext = this.getSourceContext();
             return getContext && this.__sourceElement ? getContext(this.__sourceElement) : '';
+          });
+          break;
+
+        case 'next-error':
+          control = new qx.ui.form.Button();
+          control.set({ allowGrowX: false, visibility: 'excluded' });
+          control.addListener('execute', () => {
+            this._showNextError();
+            this.getChildControl('source').focus();
           });
           break;
 

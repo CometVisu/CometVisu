@@ -52,7 +52,7 @@ Properties
     found under "Advanced", e.g. the size and the single fields of all other addresses. If the config defines backends, the backend of each address is chosen next
     to it. The list of data types only contains those of the backend the address belongs to. If the backend
     is not known, it contains all data types in one section per backend. Every change is shown in the preview immediately. The tab "Source code" shows the XML of
-    the element instead, see :ref:`visual-editor-source`.
+    the element or of the whole configuration instead, see :ref:`visual-editor-source`.
     The width of the properties is changed by dragging the line between them and the preview, and is stored in the browser.
 
 The form starts with a short explanation of the selected element. "More in the manual" opens the matching page of this
@@ -294,13 +294,15 @@ An open popup is closed with :kbd:`Esc` or a click next to it. Links are not ope
 
 .. _visual-editor-source:
 
-Source code of an element
--------------------------
+Source code
+-----------
 
 The tab "Source code" in the properties edits the XML of the selected element directly, e.g. for settings the form
-does not offer. As soon as nothing is typed for a moment, the XML is checked against the schema of the configuration
-and, if it is valid, applied and shown in the preview. Every applied change can be undone. Like in the text editor, :kbd:`Ctrl+Space`
-suggests the elements, attributes and values that are allowed at this place.
+does not offer. If nothing is selected, it shows the whole configuration. The arrow next to the title leads there,
+from a widget to its group and page, or :kbd:`Esc` in the preview. As soon as nothing is typed for a moment, the XML
+is checked against the schema of the configuration and, if it is valid, applied and shown in the preview. Every
+applied change can be undone. Like in the text editor, :kbd:`Ctrl+Space` suggests the elements, attributes and values
+that are allowed at this place.
 
 .. figure:: _static/visual-editor-source.webp
     :alt: Tab source code with the XML of a selected shutter
@@ -314,6 +316,13 @@ changed in the source code.
 
 Errors the element already has are marked as soon as the source code is shown. They do not prevent leaving the source
 code, but changes are only applied when they are fixed.
+
+If the configuration already contains errors, all of them are marked in the source code of the whole configuration. "Next
+error" jumps from one to the next. They can be fixed one by one: changes are applied here as long as no more errors are
+added.
+
+A configuration that cannot be read because of an error in its XML is opened in the source code right away. As soon as the
+marked error is fixed, the preview is shown and the configuration can be edited as usual.
 
 .. _visual-editor-settings:
 

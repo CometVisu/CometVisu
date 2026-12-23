@@ -961,12 +961,299 @@ describe('testing the visual editor', () => {
     });
   });
 
-  it('should open configs that cannot be read in the text editor', () => {
-    editor.setContent('<config><cv-page></config>');
-    const button = editor.getChildControl('open-with');
+  describe('configs that cannot be read', () => {
+    const BROKEN = CONFIG.replace('<cv-group id="g2" name="Two" open="true"/>', '<cv-group id="g2" name="Two">');
+    const source = () => properties().getChildControl('source');
+    const type = text => {
+      source().setValue(text);
+      source().fireDataEvent('input', text);
+    };
+    const wait = () => new Promise(resolve => setTimeout(resolve, 20));
 
-    expect(button.isVisible()).toBeTrue();
-    expect(button.getUserData('handlerId')).toBe('cv.ui.manager.editor.Source');
+    beforeEach(async () => {
+      editor.setContent(BROKEN);
+      await wait();
+    });
+
+    it('should show the source with the error, or open the text editor', () => {
+      const button = editor.getChildControl('open-with');
+
+      expect(button.isVisible()).toBeTrue();
+      expect(button.getUserData('handlerId')).toBe('cv.ui.manager.editor.Source');
+      expect(properties().isVisible()).toBeTrue();
+      expect(editor.getChildControl('body').isVisible()).toBeTrue();
+      expect(properties().getMode()).toBe('source');
+      expect(properties().getTab('form').isEnabled()).toBeFalse();
+      expect(source().getValue()).toBe(BROKEN);
+      expect(source().getReadOnly()).toBeFalse();
+      expect(properties().getChildControl('source-message').getValue()).toMatch(/cannot be read.*Line \d+/);
+      // nothing has been changed yet
+      expect(properties().isSourceApplied()).toBeTrue();
+      expect(file.isModified()).toBeFalse();
+      expect(editor.hasPendingInput(file)).toBeFalse();
+    });
+
+    it('should show the visu as soon as the error is fixed', async () => {
+      type(BROKEN + ' ');
+
+      expect(await properties().applySource()).toBeFalse();
+      expect(file.isModified()).toBeTrue();
+      expect(editor.hasPendingInput(file)).toBeTrue();
+      type(BROKEN);
+
+      expect(await properties().applySource()).toBeTrue();
+      expect(file.isModified()).toBeFalse();
+      previewContent = null;
+      type(CONFIG);
+
+      expect(await properties().applySource()).toBeTrue();
+      await wait();
+
+      expect(order('g1')).toBe('abc');
+      expect(previewContent).toContain('id="g2"');
+      expect(editor.getChildControl('message').isVisible()).toBeFalse();
+      expect(editor.getChildControl('open-with').isVisible()).toBeFalse();
+      expect(properties().getTab('form').isEnabled()).toBeTrue();
+      // the user can continue there
+      expect(properties().getMode()).toBe('source');
+      expect(source().getValue()).toBe(CONFIG);
+      expect(file.isModified()).toBeTrue();
+      expect(editor.getFileContent(file)).toBe(editor.getCurrentContent());
+      select('b');
+      editor.delete();
+
+      expect(order('g1')).toBe('ac');
+    });
+
+    it('should not accept something this editor cannot show', async () => {
+      for (const text of [
+        '<pages/>',
+        '<config/>',
+        CONFIG.replace('visu_config_tile.xsd', 'visu_config.xsd')
+      ]) {
+        type(text);
+
+        expect(await properties().applySource()).withContext(text).toBeFalse();
+        expect(editor._root).toBeNull();
+      }
+    });
+
+    it('should keep the fix that is not finished while another file is shown', async () => {
+      const other = new cv.ui.manager.model.FileItem('visu_config_other.xml', '/', null);
+      other.set({ type: 'file', readable: true, writeable: true, content: CONFIG });
+      file.setContent(BROKEN);
+      type(BROKEN + '<');
+      await properties().applySource();
+      editor.setFile(other);
+      await wait();
+
+      expect(properties().getMode()).toBe('form');
+      expect(properties().getTab('form').isEnabled()).toBeTrue();
+      expect(order('g1')).toBe('abc');
+      expect(editor.hasPendingInput(file)).toBeTrue();
+      expect(other.isModified()).toBeFalse();
+      editor.setFile(file);
+      await wait();
+
+      expect(source().getValue()).toBe(BROKEN + '<');
+      expect(properties().getTab('form').isEnabled()).toBeFalse();
+      type(CONFIG);
+
+      expect(await properties().applySource()).toBeTrue();
+      expect(order('g1')).toBe('abc');
+      other.dispose();
+    });
+  });
+
+  describe('editing the source of the whole config', () => {
+    const source = () => properties().getChildControl('source');
+    const message = () => properties().getChildControl('source-message');
+    const type = text => {
+      source().setValue(text);
+      source().fireDataEvent('input', text);
+    };
+    const wait = () => new Promise(resolve => setTimeout(resolve, 0));
+    // every "bad" in the config is an error
+    const findErrors = content => {
+      const errors = [];
+      content.split('\n').forEach((text, i) => {
+        const match = /bad\d/.exec(text);
+        if (match) {
+          errors.push({ line: i + 1, startColumn: match.index + 1, endColumn: match.index + 5, message: match[0] });
+        }
+      });
+      return Promise.resolve(errors.length > 0 ? errors : true);
+    };
+
+    beforeEach(() => {
+      editor.resetSelected();
+      properties().setMode('source');
+    });
+
+    it('should be shown if nothing is selected', () => {
+      expect(source().getValue()).toBe(editor.getCurrentContent());
+      expect(source().getReadOnly()).toBeFalse();
+      expect(String(properties().getChildControl('title').getValue())).toBe('Whole configuration');
+      select('a');
+
+      expect(source().getValue()).toBe(editor.getElementSource(element('a')));
+      expect(String(properties().getChildControl('title').getValue())).not.toBe('Whole configuration');
+      editor.resetSelected();
+
+      expect(source().getValue()).toBe(editor.getCurrentContent());
+      // the settings are a list, but this is also possible there
+      editor.showSettings();
+
+      expect(properties().getMode()).toBe('form');
+      properties().setMode('source');
+
+      expect(source().getValue()).toBe(editor.getCurrentContent());
+      editor._selectSetting(editor._root.getNode());
+
+      expect(properties().getMode()).toBe('source');
+      expect(source().getValue()).toBe(editor.getCurrentContent());
+    });
+
+    it('should be reached with the arrow from every element', () => {
+      const back = properties().getChildControl('back');
+      select('a');
+      const names = [];
+      while (back.isVisible()) {
+        names.push(editor.getSelected().getName());
+        back.execute();
+      }
+
+      expect(names).toEqual(['cv-switch', 'cv-group', 'cv-page']);
+      expect(editor.getSelected()).toBeNull();
+      expect(source().getValue()).toBe(editor.getCurrentContent());
+      // there is nothing around a page in the form
+      select('start');
+
+      expect(back.isVisible()).toBeTrue();
+      expect(String(back.getToolTipText())).toBe('Whole configuration');
+      properties().setMode('form');
+
+      expect(back.isVisible()).toBeFalse();
+    });
+
+    it('should apply it as one step that can be undone', async () => {
+      editor.showPage('sub');
+      const original = editor.getCurrentContent();
+      previewContent = null;
+      type('<!-- mine -->\n' + original.replace('<?xml version="1.0" encoding="UTF-8"?>\n', '').replace('1/4/0', '2/0/0'));
+
+      expect(file.isModified()).toBeTrue();
+      expect(await properties().applySource()).toBeTrue();
+      await wait();
+
+      expect(node('a').textContent).toContain('2/0/0');
+      expect(editor.getCurrentContent()).toContain('?>\n<!-- mine -->');
+      expect(previewContent).toContain('2/0/0');
+      expect(editor.getUnDos().length).toBe(1);
+      expect(editor.getCurrentPageId()).toBe('sub');
+      select('b');
+      editor.delete();
+      select('c');
+      editor.undo();
+      editor.undo();
+
+      expect(editor.getCurrentContent()).toBe(original);
+      // the one that was selected does not exist anymore
+      expect(editor.getSelected()).toBeNull();
+      expect(source().getValue()).toBe(original);
+      expect(editor.getCurrentPageId()).toBe('start');
+      expect(file.isModified()).toBeFalse();
+      editor.redo();
+      editor.redo();
+
+      expect(order('g1')).toBe('ac');
+      expect(editor.getCurrentContent()).toContain('<!-- mine -->');
+    });
+
+    it('should show the errors of the config, and not accept more of them', async () => {
+      editor._workerWrapper.validateXmlConfig.and.callFake(findErrors);
+      const original = editor.getCurrentContent();
+      spyOn(source(), 'showError');
+      type(original.replace('1/4/0', 'bad1'));
+
+      expect(await properties().applySource()).toBeFalse();
+      expect(message().getValue()).toContain('not applied');
+      expect(node('a').textContent).toContain('1/4/0');
+      // like a file that already contains errors
+      const broken = original.replace('1/4/0', 'bad1').replace('1/4/1', 'bad2');
+      editor.setContent(broken);
+      await wait();
+      await wait();
+
+      expect(message().getValue()).toMatch(/has errors.*Error 1 of 2, Line \d+: bad1/);
+      expect(source().showError).toHaveBeenCalledTimes(1);
+      expect(source().showError.calls.mostRecent().args[0].message).toBe('bad1');
+      expect(properties().isSourceApplied()).toBeTrue();
+      const button = properties().getChildControl('next-error');
+
+      expect(button.isVisible()).toBeTrue();
+      button.execute();
+
+      expect(message().getValue()).toContain('Error 2 of 2');
+      expect(source().showError.calls.mostRecent().args[0].message).toBe('bad2');
+      // the new one is the interesting one
+      type(broken.replace('1/4/2', 'bad3'));
+
+      expect(await properties().applySource()).toBeFalse();
+      expect(message().getValue()).toContain('bad3');
+      // they can be fixed one after another
+      type(broken.replace('bad1', '1/4/5'));
+
+      expect(await properties().applySource()).toBeTrue();
+      expect(node('a').textContent).toContain('1/4/5');
+      expect(message().getValue()).toContain('bad2');
+      type(original);
+
+      expect(await properties().applySource()).toBeTrue();
+      expect(message().isVisible()).toBeFalse();
+      expect(button.isVisible()).toBeFalse();
+    });
+
+    it('should show the source of the file that is opened', async () => {
+      const other = new cv.ui.manager.model.FileItem('visu_config_other.xml', '/', null);
+      other.set({ type: 'file', readable: true, writeable: true, content: CONFIG.replace('1/4/0', '7/7/7') });
+      editor.showPage('sub');
+      type('<config');
+      await properties().applySource();
+      editor.setFile(other);
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      // not the page with the same ID
+      expect(editor.getCurrentPageId()).toBe('start');
+      expect(source().getValue()).toContain('7/7/7');
+      expect(properties().isSourceApplied()).toBeTrue();
+      expect(other.isModified()).toBeFalse();
+      editor.setFile(file);
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      expect(source().getValue()).toBe('<config');
+      expect(editor.hasPendingInput(file)).toBeTrue();
+      other.dispose();
+    });
+
+    it('should select what has been clicked, although its node is replaced', async () => {
+      const old = node('b');
+      type(editor.getCurrentContent().replace('1/4/0', '2/0/0'));
+      editor.getChildControl('canvas').fireDataEvent('select', old);
+      await properties().applySource();
+      await wait();
+
+      expect(node('b')).not.toBe(old);
+      expect(editor.getSelected()).toBe(element('b'));
+      expect(node('a').textContent).toContain('2/0/0');
+      type(editor.getElementSource(element('b')).replace('1/4/1', '2/0/1'));
+      editor.getChildControl('canvas').fireDataEvent('moveElement', { node: node('b'), target: node('a'), position: 'before' });
+      await properties().applySource();
+      await wait();
+
+      expect(order('g1')).toBe('bac');
+      expect(node('b').textContent).toContain('2/0/1');
+    });
   });
 
   it('can be the default editor for configs', () => {

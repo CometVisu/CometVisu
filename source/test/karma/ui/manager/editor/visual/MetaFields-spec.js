@@ -114,7 +114,6 @@ describe('testing the settings of the visu in the visual editor', () => {
     expect(panel.isSettings()).toBeTrue();
     expect(titles()).toEqual(['main (knxd)', 'broker (mqtt)', 'light', 'color', 'Look of the visu']);
     expect(panel.getChildControl('back').getVisibility()).toBe('excluded');
-    expect(panel.getChildControl('tabs').getChildControl('bar').getVisibility()).toBe('excluded');
 
     openSetting('cv-mapping');
 
@@ -134,7 +133,6 @@ describe('testing the settings of the visu in the visual editor', () => {
 
     expect(panel.getInput('@theme')).toBeDefined();
     expect(panel.getInput('@version')).toBeUndefined();
-    expect(panel.getChildControl('tabs').getChildControl('bar').getVisibility()).toBe('excluded');
     expect(editor._isActionEnabled('delete')).toBeFalse();
     expect(editor._isActionEnabled('duplicate')).toBeFalse();
     panel._commit('@theme', 'light');

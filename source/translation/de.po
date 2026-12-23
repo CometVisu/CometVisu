@@ -1398,16 +1398,16 @@ msgid "Duplicate"
 msgstr "Duplizieren"
 
 #: cv/ui/manager/editor/Visual.js
-msgid "This configuration cannot be read. Please fix it in the text editor first."
-msgstr "Diese Konfiguration kann nicht gelesen werden. Bitte zuerst im Texteditor korrigieren."
+msgid "This configuration cannot be read. The error is marked in the source code, the preview is shown as soon as it has been fixed."
+msgstr "Diese Konfiguration kann nicht gelesen werden. Der Fehler ist im Quelltext markiert, die Vorschau erscheint, sobald er behoben ist."
 
 #: cv/ui/manager/editor/Visual.js
 msgid "The visual editor only supports configurations for the tile structure."
 msgstr "Der visuelle Editor unterstützt nur Konfigurationen für die Tile-Struktur."
 
 #: cv/ui/manager/editor/Visual.js
-msgid "This configuration has %1 error(s). You can check them in the text editor."
-msgstr "Diese Konfiguration enthält %1 Fehler. Details dazu zeigt der Texteditor."
+msgid "This configuration has %1 error(s). They are shown in the tab \"Source code\" if nothing is selected."
+msgstr "Diese Konfiguration enthält %1 Fehler. Sie werden im Reiter „Quelltext“ angezeigt, wenn nichts ausgewählt ist."
 
 #: cv/ui/manager/editor/Visual.js
 msgid "The configuration could not be loaded."
@@ -1907,8 +1907,32 @@ msgid "Source code"
 msgstr "Quelltext"
 
 #: cv/ui/manager/editor/visual/PropertyPanel.js
-msgid "Edit the XML of the element, for experts"
-msgstr "XML des Elements bearbeiten, für Experten"
+msgid "Edit the XML of the selected element, or of the whole configuration if nothing is selected. For experts."
+msgstr "Das XML des ausgewählten Elements bearbeiten, oder das der gesamten Konfiguration, wenn nichts ausgewählt ist. Für Experten."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Whole configuration"
+msgstr "Gesamte Konfiguration"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "The configuration cannot be read because of this error."
+msgstr "Wegen dieses Fehlers kann die Konfiguration nicht gelesen werden."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "This configuration has errors. Changes are applied as long as there are no more of them."
+msgstr "Diese Konfiguration enthält Fehler. Änderungen werden übernommen, solange keine weiteren hinzukommen."
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Error %1 of %2"
+msgstr "Fehler %1 von %2"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Next error"
+msgstr "Nächster Fehler"
+
+#: cv/ui/manager/editor/visual/PropertyPanel.js
+msgid "Show error"
+msgstr "Fehler anzeigen"
 
 #: cv/ui/manager/editor/visual/PropertyPanel.js
 msgid "Checking..."

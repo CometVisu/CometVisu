@@ -150,7 +150,8 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
     /**
      * @param file {cv.ui.manager.model.FileItem} the file that is still shown
      * @return {Map|null} what is needed to continue with the unsaved changes of the file, null if there are none. The
-     *   key root is always needed, the history is added to it.
+     *   key root is always needed (null with the key savedContent if the content cannot be read), the history is added
+     *   to it.
      */
     _createDraft(file) {
       return null;
@@ -463,7 +464,7 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
      * @param file {cv.ui.manager.model.FileItem} the file that is still shown
      */
     _keepDraft(file) {
-      const draft = this._getRootElement() && this._contentFile === file ? this._createDraft(file) : null;
+      const draft = this._contentFile === file ? this._createDraft(file) : null;
       if (!draft) {
         return;
       }
@@ -518,7 +519,10 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
         return this.getCurrentContent();
       }
       const draft = this._drafts.get(file);
-      return draft ? cv.util.Prettifier.xml(draft.root.getNode().ownerDocument) : null;
+      if (!draft) {
+        return null;
+      }
+      return draft.root ? cv.util.Prettifier.xml(draft.root.getNode().ownerDocument) : draft.savedContent;
     },
 
     // overridden
