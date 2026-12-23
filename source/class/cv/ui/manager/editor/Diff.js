@@ -131,6 +131,12 @@ qx.Class.define('cv.ui.manager.editor.Diff', {
       return this._editor.getModifiedEditor().getValue();
     },
 
+    // overridden
+    getFileContent(file) {
+      // the text editor finds the model of the file, but that is not the one with the changes shown here
+      return file && file === this.getFile() ? this.getCurrentContent() : null;
+    },
+
     clear() {
       this._editor.getModel().original.dispose();
       this._editor.getModel().modified.dispose();
@@ -143,8 +149,9 @@ qx.Class.define('cv.ui.manager.editor.Diff', {
         Object.prototype.hasOwnProperty.call(handlerOptions, 'upgradeVersion') &&
         handlerOptions.upgradeVersion === true
       ) {
-        super.save(callback, 'ignore');
+        return super.save(callback, 'ignore');
       }
+      return undefined;
     },
 
     _loadFile(file, old) {
