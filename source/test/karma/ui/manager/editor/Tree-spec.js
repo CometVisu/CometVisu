@@ -329,4 +329,189 @@ describe('testing the tree editor', () => {
     expect(editor.getUnDos().length).toBe(0);
     expect(editor.getReDos().length).toBe(0);
   });
+
+  describe('with several files', () => {
+    let other;
+    let requests;
+
+    beforeEach(() => {
+      other = new cv.ui.manager.model.FileItem('visu_config_treeother.xml', '/', null);
+      // the same content must not be a problem
+      other.set({ type: 'file', readable: true, writeable: true, content: CONFIG });
+      requests = [];
+      spyOn(editor._client, 'updateSync').and.callFake((params, content, callback) =>
+        requests.push({ params, content, finish: err => callback.call(editor, err) })
+      );
+      spyOn(cv.ui.manager.snackbar.Controller, 'info');
+    });
+
+    afterEach(() => {
+      other.dispose();
+    });
+
+    const open = async item => {
+      editor.setFile(item);
+      await new Promise(resolve => setTimeout(resolve, 20));
+    };
+    const remove = id => {
+      editor.setSelected(find(id));
+      editor._onDelete();
+    };
+
+    it('should keep the unsaved changes and the history while another file is shown', async () => {
+      remove('b');
+      remove('a');
+      editor.undo();
+      const group = find('g1');
+      editor.getChildControl('tree').openNodeAndParents(find('a'));
+      editor.getChildControl('tree').setSelection([group]);
+
+      expect(order('g1')).toBe('a');
+      await open(other);
+
+      expect(order('g1')).toBe('ab');
+      expect(other.isModified()).toBeFalse();
+      // the history belongs to the other file
+      expect(editor.getUnDos().length).toBe(0);
+      expect(editor.getReDos().length).toBe(0);
+      await open(file);
+
+      expect(order('g1')).toBe('a');
+      expect(file.isModified()).toBeTrue();
+      expect(find('g1')).toBe(group);
+      expect(editor.getSelected()).toBe(group);
+      expect(editor.getChildControl('tree').isNodeOpen(group)).toBeTrue();
+      editor.redo();
+
+      expect(order('g1')).toBe('');
+      editor.undo();
+      editor.undo();
+
+      expect(order('g1')).toBe('ab');
+      expect(file.isModified()).toBeFalse();
+      expect(other.isModified()).toBeFalse();
+    });
+
+    it('should not mix the changes of the files', async () => {
+      remove('b');
+      // removed elements cannot be highlighted in the preview
+      spyOn(editor, '_updateHighlightWidget').and.callFake(() => {
+        expect(editor.getSelected()).toBeNull();
+      });
+      await open(other);
+      await open(file);
+      await open(other);
+      editor._updateHighlightWidget.and.stub();
+      remove('a');
+      editor.undo();
+
+      expect(other.isModified()).toBeFalse();
+      expect(file.isModified()).toBeTrue();
+    });
+
+    it('should keep a pasted element when cutting it is undone in the other file', async () => {
+      editor.setSelected(find('b'));
+      editor._onCut();
+      await open(other);
+      editor.setSelected(find('g2'));
+      editor._onPaste();
+
+      expect(order('g2')).toBe('b');
+      await open(file);
+      editor.undo();
+
+      expect(order('g1')).toBe('ab');
+      expect(file.isModified()).toBeFalse();
+      await open(other);
+
+      expect(order('g2')).toBe('b');
+      expect(find('g2').getChildren().length).toBe(1);
+      editor.undo();
+
+      expect(order('g2')).toBe('');
+      expect(other.isModified()).toBeFalse();
+    });
+
+    it('should forget changes that have been discarded', async () => {
+      remove('b');
+      file.resetModified();
+      await open(other);
+      await open(file);
+
+      expect(order('g1')).toBe('ab');
+      expect(editor.getUnDos().length).toBe(0);
+      remove('b');
+      await open(other);
+      file.resetModified();
+      await open(file);
+
+      expect(order('g1')).toBe('ab');
+      expect(file.isModified()).toBeFalse();
+    });
+
+    it('should save a file while another one is shown', async () => {
+      remove('b');
+      const content = editor.getCurrentContent();
+      await open(other);
+      remove('a');
+      const saved = editor.saveFile(file);
+
+      expect(requests.length).toBe(1);
+      expect(requests[0].params.path).toBe(file.getFullPath());
+      expect(requests[0].params.hash).toBe(cv.ui.manager.editor.AbstractXmlEditor.getHash(content));
+      expect(requests[0].content).toBe(content);
+      requests[0].finish();
+
+      expect(await saved).toBeTrue();
+      expect(file.isModified()).toBeFalse();
+      expect(other.isModified()).toBeTrue();
+      expect(order('g1')).toBe('b');
+      expect(editor.getUnDos().length).toBe(1);
+    });
+
+    it('should not show the content of a file that is not selected anymore', async () => {
+      const { validateXmlConfig } = editor._workerWrapper;
+      let validated;
+      other.setContent(CONFIG.replace('id="g1"', 'id="g3"'));
+      validateXmlConfig.and.returnValue(new Promise(resolve => (validated = resolve)));
+      editor.setFile(other);
+      validateXmlConfig.and.resolveTo(true);
+      await open(file);
+      validated(true);
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      expect(find('g1')).not.toBeNull();
+      expect(find('g3')).toBeNull();
+      // the same with the response of the server
+      let respond;
+      other.setContent(null);
+      spyOn(editor._client, 'readSync').and.callFake((params, callback) => (respond = callback.bind(editor)));
+      editor.setFile(other);
+      await open(file);
+      respond(null, CONFIG.replace('id="g1"', 'id="g3"'));
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      expect(find('g1')).not.toBeNull();
+      expect(find('g3')).toBeNull();
+    });
+
+    it('should have to save new files even if all changes are undone', () => {
+      file.set({ temporary: true, modified: true });
+      remove('b');
+      editor.undo();
+
+      expect(file.isModified()).toBeTrue();
+    });
+
+    it('should be possible to add elements after another file has been shown', async () => {
+      await open(other);
+
+      expect(editor.getChildControl('add-button').isEnabled()).toBeTrue();
+      remove('b');
+      await open(file);
+      await open(other);
+
+      expect(editor.getChildControl('add-button').isEnabled()).toBeTrue();
+    });
+  });
 });

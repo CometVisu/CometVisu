@@ -121,6 +121,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
     __modifiedPreviewElements: null,
     __searchResults: null,
     __searchResultIndex: 0,
+    __loadCounter: 0,
 
     // overridden
     _getRootElement() {
@@ -189,10 +190,17 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
     showDecorations(path, decorators) {},
 
     _loadFile(file, old) {
-      if (old && this._workerWrapper) {
+      if (old) {
+        this._keepDraft(old);
         this._workerWrapper.close(old);
       }
-      if (file && file.getType() === 'file' && this.isSupported(file)) {
+      this._reset();
+      // otherwise nothing would be loaded, when both files have the same content
+      this.resetContent();
+      if (this._drafts.has(file)) {
+        super._loadFile(null, old);
+        this._restoreDraft(file);
+      } else if (file && file.getType() === 'file' && this.isSupported(file)) {
         super._loadFile(file, old);
       } else {
         super._loadFile(null, old);
@@ -200,6 +208,49 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
           this.getChildControl('preview').resetFile();
         }
         this.resetPreviewState();
+      }
+    },
+
+    // Forget everything that belongs to the content that has been shown
+    _reset() {
+      // stops everything that is still loading
+      this.__loadCounter++;
+      this._contentFile = null;
+      // before the state of the preview changes, that would highlight an element that might have been removed
+      this.resetSelected();
+      this.__modifiedElements = [];
+      this.__modifiedPreviewElements.removeAll();
+      this.__searchResults = null;
+      this.__searchResultIndex = 0;
+      this.clearUnDosReDos();
+      this.getChildControl('tree').resetModel();
+    },
+
+    // overridden
+    _createDraft(file) {
+      // it is not modified anymore if the user has discarded the changes
+      if (!file.isModified() || this.__modifiedElements.length === 0) {
+        return null;
+      }
+      const tree = this.getChildControl('tree');
+      return {
+        root: tree.getModel(),
+        structure: this._structure,
+        modifiedElements: this.__modifiedElements,
+        openNodes: tree.getOpenNodes().slice(),
+        selected: this.getSelected()
+      };
+    },
+
+    // overridden
+    _applyDraft(file, draft) {
+      const tree = this.getChildControl('tree');
+      this._structure = draft.structure;
+      this.__modifiedElements = draft.modifiedElements;
+      this.__showContent(file, draft.root);
+      draft.openNodes.forEach(node => tree.openNodeWithoutScrolling(node));
+      if (draft.selected && draft.root.getNode().contains(draft.selected.getNode())) {
+        tree.setSelection([draft.selected]);
       }
     },
 
@@ -1210,6 +1261,11 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
      * @param element {cv.ui.manager.model.XmlElement}
      */
     updateModified(element) {
+      const file = this._contentFile;
+      if (!file) {
+        // nothing is shown, e.g. while another file is loaded
+        return;
+      }
       const index = this.__modifiedElements.indexOf(element);
       const previewIndex = this.__modifiedPreviewElements.indexOf(element);
       if (element.$$removed) {
@@ -1235,7 +1291,8 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
           this.__modifiedPreviewElements.splice(previewIndex, 1);
         }
       }
-      this.getFile().setModified(this.__modifiedElements.length > 0);
+      // new files have to be saved even without any change
+      file.setModified(file.isTemporary() || this.__modifiedElements.length > 0);
       this._onContentChanged();
     },
 
@@ -1329,8 +1386,10 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
     },
 
     _applyContent(value) {
-      const tree = this.getChildControl('tree');
+      this._reset();
       const file = this.getFile();
+      const id = this.__loadCounter;
+      const isOutdated = () => id !== this.__loadCounter || this.isDisposed();
       this._updatePreview(null, null, true);
       if (value && file) {
         if (this._workerWrapper) {
@@ -1341,20 +1400,23 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
           });
 
           this._workerWrapper.validateXmlConfig(value).then(res => {
+            if (isOutdated()) {
+              // another file has been selected in the meantime
+              return;
+            }
             if (res === true) {
               this.info(file.getPath() + ' is a valid config file');
-              this.__loadContent(value);
+              this.__loadContent(file, value, isOutdated);
             } else {
               const dialog = new cv.ui.manager.dialog.ValidationError(file, value, res);
 
               dialog.addListener('action', ev => {
                 switch (ev.getData()) {
                   case 'proceed':
-                    this.__loadContent(value, res);
+                    this.__loadContent(file, value, isOutdated, res);
                     break;
 
                   case 'open-source': {
-                    const file = this.getFile();
                     cv.ui.manager.Main.getInstance().closeFile(file);
                     qx.event.message.Bus.dispatchByName('cv.manager.openWith', {
                       file: file.getFullPath(),
@@ -1369,7 +1431,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
 
                   case 'cancel':
                     // close this editor
-                    cv.ui.manager.Main.getInstance().closeFile(this.getFile());
+                    cv.ui.manager.Main.getInstance().closeFile(file);
                     break;
                 }
 
@@ -1380,11 +1442,8 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
             }
           });
         }
-      } else {
-        tree.resetModel();
-        if (this.hasChildControl('add-button')) {
-          this.getChildControl('add-button').setEnabled(false);
-        }
+      } else if (this.hasChildControl('add-button')) {
+        this.getChildControl('add-button').setEnabled(false);
       }
     },
 
@@ -1405,43 +1464,26 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
       return file;
     },
 
-    async __loadContent(value, errors) {
+    async __loadContent(file, value, isOutdated, errors) {
       const tree = this.getChildControl('tree');
-      const file = this.getFile();
-      if (file) {
+      if (!isOutdated()) {
         const doc = qx.xml.Document.fromString(value);
         const rootElement = doc.documentElement;
         const schema = await this.getSchema(
           rootElement.getAttributeNS('http://www.w3.org/2001/XMLSchema-instance', 'noNamespaceSchemaLocation')
         );
 
+        if (isOutdated()) {
+          return;
+        }
+        this._contentFile = file;
         const schemaElement = schema.getElementNode(rootElement.nodeName);
         const rootNode = new cv.ui.manager.model.XmlElement(rootElement, schemaElement, this);
 
         this._structure = schema.getStructure();
         rootNode.setEditable(file.getWriteable());
         rootNode.load();
-        tree.setModel(rootNode);
-        if (this.hasChildControl('add-button')) {
-          this.getChildControl('add-button').setVisibility(file.getWriteable() ? 'visible' : 'excluded');
-
-          // extra space für add-button
-          tree.setContentPaddingBottom(file.getWriteable() ? 80 : 0);
-        }
-        if (this.isShowPreview()) {
-          const preview = this.getChildControl('preview');
-          if (file.isWriteable()) {
-            if (!preview.getFile()) {
-              preview.setFile(this.__getPreviewFile());
-            }
-          } else {
-            preview.setFile(file);
-          }
-          this._updatePreview(null, value);
-          if (!preview.isVisible()) {
-            preview.show();
-          }
-        }
+        this.__showContent(file, rootNode, value);
         if (file.isTemporary()) {
           this._onContentChanged();
         }
@@ -1482,15 +1524,44 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
             }
           });
         }
-      } else {
-        this._structure = null;
+      }
+    },
+
+    /**
+     * @param file {cv.ui.manager.model.FileItem}
+     * @param rootNode {cv.ui.manager.model.XmlElement}
+     * @param content {String?} content of the file, default is the current one
+     */
+    __showContent(file, rootNode, content) {
+      const tree = this.getChildControl('tree');
+      tree.setModel(rootNode);
+      if (this.hasChildControl('add-button')) {
+        this.getChildControl('add-button').setEnabled(true);
+        this.getChildControl('add-button').setVisibility(file.getWriteable() ? 'visible' : 'excluded');
+
+        // extra space für add-button
+        tree.setContentPaddingBottom(file.getWriteable() ? 80 : 0);
+      }
+      if (this.isShowPreview()) {
+        const preview = this.getChildControl('preview');
+        if (file.isWriteable()) {
+          if (!preview.getFile()) {
+            preview.setFile(this.__getPreviewFile());
+          }
+        } else {
+          preview.setFile(file);
+        }
+        this._updatePreview(null, content);
+        if (!preview.isVisible()) {
+          preview.show();
+        }
       }
     },
 
     _onContentChanged() {
       const content = this.getCurrentContent();
       if (this._workerWrapper) {
-        this._workerWrapper.contentChanged(this.getFile(), content);
+        this._workerWrapper.contentChanged(this._contentFile, content);
       }
       if (this.isAutoRefreshPreview() && this.isShowPreview()) {
         this._updatePreview(null, content);

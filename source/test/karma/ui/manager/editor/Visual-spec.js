@@ -463,12 +463,12 @@ describe('testing the visual editor', () => {
 
     expect(editor.save).toHaveBeenCalled();
     // needed to save the file, the worker is too slow for that
-    expect(file.getHash()).toBe(cv.ui.manager.editor.Visual.getHash(editor.getCurrentContent()));
+    expect(file.getHash()).toBe(cv.ui.manager.editor.AbstractXmlEditor.getHash(editor.getCurrentContent()));
   });
 
   it('should calculate the checksum of the content', () => {
-    expect(cv.ui.manager.editor.Visual.getHash('123456789')).toBe(0xcbf43926);
-    expect(cv.ui.manager.editor.Visual.getHash('')).toBe(0);
+    expect(cv.ui.manager.editor.AbstractXmlEditor.getHash('123456789')).toBe(0xcbf43926);
+    expect(cv.ui.manager.editor.AbstractXmlEditor.getHash('')).toBe(0);
   });
 
   it('should only offer the data types of the backend', () => {
@@ -2496,7 +2496,7 @@ describe('testing the visual editor', () => {
       const saved = editor.saveFile(file);
 
       expect(requests[0].params.path).toBe(file.getFullPath());
-      expect(requests[0].params.hash).toBe(cv.ui.manager.editor.Visual.getHash(content));
+      expect(requests[0].params.hash).toBe(cv.ui.manager.editor.AbstractXmlEditor.getHash(content));
       expect(requests[0].content).toBe(content);
       requests[0].finish();
 

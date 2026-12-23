@@ -36,7 +36,6 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
   */
   construct() {
     super();
-    this.__drafts = new Map();
     this._setLayout(new qx.ui.layout.VBox());
     this._handledActions = ['save', 'undo', 'redo', 'cut', 'copy', 'paste'];
     this._createChildControl('toolbar');
@@ -151,23 +150,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     MIN_PREVIEW_WIDTH: 320,
     // the last one is only shown when it is needed, this does not move the others
     TOOLBAR: ['create', 'replace', 'duplicate', 'delete', 'edit'],
-    MENU: ['edit', 'replace', 'duplicate', 'delete', '-', 'cut', 'copy', 'paste', '-', 'create'],
-
-    /**
-     * Calculate the CRC-32 checksum that is needed to save a file, it has to be the same as in resource/manager/crc32.js
-     * @param content {String}
-     * @return {Number}
-     */
-    getHash(content) {
-      let crc = 0xffffffff;
-      for (const byte of new window.TextEncoder().encode(content)) {
-        crc ^= byte;
-        for (let i = 0; i < 8; i++) {
-          crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-        }
-      }
-      return (crc ^ 0xffffffff) >>> 0;
-    }
+    MENU: ['edit', 'replace', 'duplicate', 'delete', '-', 'cut', 'copy', 'paste', '-', 'create']
   },
 
   /*
@@ -179,10 +162,6 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     _sourceMap: null,
     _root: null,
     _savedContent: null,
-    // file the content belongs to, the property is already changed while another one is loaded
-    _contentFile: null,
-    // file => what is needed to continue with its unsaved changes, see _keepDraft
-    __drafts: null,
     __loadCounter: 0,
     // the preview is written again after many changes, that must not stop what depends on the file
     __previewCounter: 0,
@@ -213,11 +192,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       this.__requestedPage = null;
       // otherwise nothing would be loaded, when both files have the same content
       this.resetContent();
-      const draft = this.__drafts.get(file);
-      if (draft) {
+      if (this._drafts.has(file)) {
         super._loadFile(null, old);
-        qx.event.message.Bus.subscribe(file.getBusTopic(), this._onChange, this);
-        this._restoreDraft(file, draft);
+        this._restoreDraft(file);
       } else if (file && file.getType() === 'file' && this.isSupported(file)) {
         super._loadFile(file, old);
       } else {
@@ -225,68 +202,36 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       }
     },
 
-    /**
-     * There is only one instance of this editor for all files. Remember the unsaved changes of a file, and how to undo
-     * them, before another one is shown.
-     * @param file {cv.ui.manager.model.FileItem} the file that is still shown
-     */
-    _keepDraft(file) {
-      if (!this._root || this._contentFile !== file) {
-        return;
-      }
+    // overridden
+    _createDraft(file) {
       const properties = this.getChildControl('properties');
       properties.flush();
       const source = properties.getPendingSource();
       // it is not modified anymore if the user has discarded the changes
       if (!file.isModified() || (source === null && this.getCurrentContent() === this._savedContent)) {
-        return;
+        return null;
       }
-      const canvas = this.getChildControl('canvas');
       const draft = {
         root: this._root,
         structure: this._structure,
         sourceMap: this._sourceMap,
         savedContent: this._savedContent,
         page: this._getCurrentPage(),
-        scrollPosition: canvas.getScrollPosition() || this.__scrollPosition,
+        scrollPosition: this.getChildControl('canvas').getScrollPosition() || this.__scrollPosition,
         selected: this.getSelected(),
-        source,
-        unDos: this.getUnDos().toArray().slice(),
-        reDos: this.getReDos().toArray().slice()
+        source
       };
-      draft.listenerId = file.addListener('changeModified', () => {
-        // saved or discarded
-        if (!file.isModified()) {
-          this.forgetFile(file);
-        }
-      });
-      this.__drafts.set(file, draft);
-      // they are still needed, so they must not be disposed
+      // still needed, so it must not be disposed
       this._sourceMap = null;
-      this.getUnDos().removeAll();
-      this.getReDos().removeAll();
+      return draft;
     },
 
-    /**
-     * Continue with the unsaved changes of a file
-     * @param file {cv.ui.manager.model.FileItem}
-     * @param draft {Map} see {@link #_keepDraft}
-     */
-    _restoreDraft(file, draft) {
-      file.removeListenerById(draft.listenerId);
-      this.__drafts.delete(file);
-      this._contentFile = file;
+    // overridden
+    _applyDraft(file, draft) {
       this._root = draft.root;
       this._structure = draft.structure;
       this._sourceMap = draft.sourceMap;
       this._savedContent = draft.savedContent;
-      this.getUnDos().append(draft.unDos);
-      this.getReDos().append(draft.reDos);
-      this._workerWrapper.open(file, this.getCurrentContent(), null, {
-        validate: false,
-        initialValidation: true,
-        modified: false
-      });
       this._showMessage(this.tr('Loading...'));
       this._showContent();
       this.__scrollPosition = draft.scrollPosition;
@@ -302,14 +247,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     // overridden
-    forgetFile(file) {
-      const draft = this.__drafts.get(file);
-      if (draft) {
-        this.__drafts.delete(file);
-        file.removeListenerById(draft.listenerId);
-        draft.sourceMap.dispose();
-        draft.unDos.concat(draft.reDos).forEach(change => change.dispose());
-      }
+    _disposeDraft(draft) {
+      draft.sourceMap.dispose();
+      super._disposeDraft(draft);
     },
 
     _reset() {
@@ -500,36 +440,17 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     // overridden
-    getFileContent(file) {
-      if (file && file === this._contentFile) {
-        return this.getCurrentContent();
-      }
-      const draft = this.__drafts.get(file);
-      return draft ? cv.util.Prettifier.xml(draft.root.getNode().ownerDocument) : null;
-    },
-
-    // overridden
     hasPendingInput(file) {
       if (file && file === this._contentFile) {
         return !this.getChildControl('properties').isSourceApplied();
       }
-      const draft = this.__drafts.get(file);
+      const draft = this._drafts.get(file);
       return !!draft && draft.source !== null;
     },
 
     // overridden
-    saveFile(file, callback, overrideHash) {
-      const content = this.getFileContent(file);
-      if (content !== null) {
-        // the worker needs some time to calculate it
-        file.setHash(cv.ui.manager.editor.Visual.getHash(content));
-      }
-      return super.saveFile(file, callback, overrideHash);
-    },
-
-    // overridden
     _onSaved(file = this.getFile(), content = this.getCurrentContent()) {
-      const draft = this.__drafts.get(file);
+      const draft = this._drafts.get(file);
       if (draft) {
         draft.savedContent = content;
       } else if (file && file === this._contentFile) {
@@ -546,7 +467,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     _onModified() {
       const content = this.getCurrentContent();
       this._workerWrapper.contentChanged(this._contentFile, content);
-      this._contentFile.setHash(cv.ui.manager.editor.Visual.getHash(content));
+      this._contentFile.setHash(cv.ui.manager.editor.AbstractXmlEditor.getHash(content));
       this._updateModified();
     },
 
@@ -3075,9 +2996,7 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     if (file) {
       file.removeListener('changeModified', this._updateFileActions, this);
     }
-    Array.from(this.__drafts.keys()).forEach(file => this.forgetFile(file));
     this._disposeObjects('_sourceMap');
-    this._contentFile = null;
     this._root = null;
   }
 });

@@ -508,9 +508,14 @@ qx.Class.define('cv.ui.manager.editor.AbstractEditor', {
     },
 
     _loadFromFs() {
+      const file = this.getFile();
       this._client.readSync(
-        { path: this.getFile().getFullPath() },
+        { path: file.getFullPath() },
         function (err, res) {
+          if (this.isDisposed() || file !== this.getFile()) {
+            // the content must not end up in the file that has been selected in the meantime
+            return;
+          }
           if (err) {
             cv.ui.manager.snackbar.Controller.error(err);
           } else {
