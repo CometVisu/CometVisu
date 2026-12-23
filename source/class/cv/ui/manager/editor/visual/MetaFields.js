@@ -415,7 +415,7 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
      * @param doc {XMLDocument} config
      * @param elementName {String}
      * @param name {String|null} its name
-     * @return {Map[]} with the keys node and attribute
+     * @return {Map[]} with the keys node, attribute and prefix (text in front of the name)
      */
     getReferences(doc, elementName, name) {
       const type = elementName.replace('cv-', '');
@@ -427,7 +427,9 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
         for (const { name: attribute, value } of node.attributes) {
           // e.g. also progress-mapping or mobile-styling
           if (value === name && (attribute === type || (type !== 'backend' && attribute.endsWith('-' + type)))) {
-            references.push({ node, attribute });
+            references.push({ node, attribute, prefix: '' });
+          } else if (type === 'styling' && attribute === 'target' && value === 'styling:' + name) {
+            references.push({ node, attribute, prefix: 'styling:' });
           }
         }
       }
@@ -470,10 +472,10 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
       if (!name || !oldName || name === oldName || this.getAll(doc, [node.nodeName]).some(isSame)) {
         return;
       }
-      for (const { node: user, attribute } of this.getReferences(doc, node.nodeName, oldName)) {
+      for (const { node: user, attribute, prefix } of this.getReferences(doc, node.nodeName, oldName)) {
         const userElement = getXmlElement(user);
         if (userElement) {
-          userElement.setAttributes({ [attribute]: name });
+          userElement.setAttributes({ [attribute]: prefix + name });
         }
       }
       if (wasDefault && !cv.ui.manager.editor.visual.ElementFields.getBackends(doc).some(({ isDefault }) => isDefault)) {

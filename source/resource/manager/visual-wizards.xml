@@ -14,7 +14,11 @@
       without-slot  elements that can have this address although they do not have the slot. The schema tells which
                     widgets have the slot, they are not listed. Elements that handle their addresses on their own,
                     e.g. cv-list, cv-color and cv-web, do not support it.
+      only-for      the elements with this slot that support the feature, default is all
+      not-for       elements with this slot that do not support it
+      not-with      attribute that must not be used together with this feature
       other-slots   elements that have another slot for this address, as element:slot
+    sample        what the user can look at in the preview: a value, or a time with age="new" or age="old" (older than allowed)
     step          the pages of the wizard in this order, with a question for the user
       type="address"  choose the address
       type="mapping"  what the value of the address means. With result="boolean" it is a condition, and the texts of
@@ -23,7 +27,9 @@
       type="styling"  the color for the value, a styling of the widget that is saved in this attribute
       type="options"  other settings, each option is an attribute of the address with its possible values. If it is the
                       target, the feature is recognized by all of these values. With on="widget" it is an attribute of
-                      the widget. With input="text" any text can be entered, and the values are only examples.
+                      the widget. With input="text" any text can be entered, and the values are only examples. It is the
+                      same with input="number", but a number is required.
+  The attribute "target-config" is the part of the target behind the colon, e.g. 3600 in last-update:3600.
   Steps and options for attributes a widget does not have according to the schema are left out.
 -->
 <wizards>
@@ -164,6 +170,114 @@
                 <name lang="en">locked</name>
                 <name lang="de">gesperrt</name>
             </value>
+        </step>
+    </wizard>
+    <wizard id="up-to-date" icon="ri-history-line">
+        <name lang="en">Up-to-dateness</name>
+        <name lang="de">Aktualität</name>
+        <description lang="en">Marks the widget as outdated if its value has not been updated for too long, e.g. because a sensor has failed</description>
+        <description lang="de">Markiert das Widget als veraltet, wenn sein Wert zu lange nicht aktualisiert wurde, z.B. weil ein Sensor ausgefallen ist</description>
+        <binding without-slot="cv-tile" not-for="cv-widget-pair">
+            <cv-address slot="tileAddress" transform="DPT:10.001" mode="read" target="last-update:3600" openhab="datetime"/>
+        </binding>
+        <sample age="new">
+            <name lang="en">up to date</name>
+            <name lang="de">aktuell</name>
+        </sample>
+        <sample age="old">
+            <name lang="en">outdated</name>
+            <name lang="de">veraltet</name>
+        </sample>
+        <step type="address">
+            <question lang="en">Which address contains the time of the last update?</question>
+            <question lang="de">Welche Adresse enthält die Zeit der letzten Aktualisierung?</question>
+        </step>
+        <step type="options">
+            <question lang="en">When is the value outdated?</question>
+            <question lang="de">Ab wann ist der Wert veraltet?</question>
+            <option attribute="target-config" input="number">
+                <name lang="en">Highest age in seconds</name>
+                <name lang="de">Höchstalter in Sekunden</name>
+                <value id="600">
+                    <name lang="en">10 minutes</name>
+                    <name lang="de">10 Minuten</name>
+                </value>
+                <value id="3600">
+                    <name lang="en">1 hour</name>
+                    <name lang="de">1 Stunde</name>
+                </value>
+                <value id="21600">
+                    <name lang="en">6 hours</name>
+                    <name lang="de">6 Stunden</name>
+                </value>
+                <value id="86400">
+                    <name lang="en">1 day</name>
+                    <name lang="de">1 Tag</name>
+                </value>
+                <value id="604800">
+                    <name lang="en">1 week</name>
+                    <name lang="de">1 Woche</name>
+                </value>
+            </option>
+        </step>
+    </wizard>
+    <wizard id="coloring" icon="ri-palette-line">
+        <name lang="en">Coloring</name>
+        <name lang="de">Färbung</name>
+        <description lang="en">The color of the value depends on another address, e.g. on a warning</description>
+        <description lang="de">Die Farbe des Wertes hängt von einer anderen Adresse ab, z.B. von einer Warnung</description>
+        <binding only-for="cv-info cv-status cv-status-chart" without-slot="cv-value" not-with="styling">
+            <cv-address slot="address" transform="DPT:1.001" mode="read" target="styling" openhab="switch"/>
+        </binding>
+        <step type="address">
+            <question lang="en">Which address decides about the color?</question>
+            <question lang="de">Welche Adresse bestimmt die Farbe?</question>
+        </step>
+        <step type="styling" attribute="target-config">
+            <question lang="en">Which value has which color?</question>
+            <question lang="de">Welcher Wert hat welche Farbe?</question>
+        </step>
+    </wizard>
+    <wizard id="progress" icon="ri-donut-chart-line">
+        <name lang="en">Progress</name>
+        <name lang="de">Fortschritt</name>
+        <description lang="en">Shows another value as a bar around the button or the icon, e.g. the brightness or the charge</description>
+        <description lang="de">Zeigt einen weiteren Wert als Balken um den Button oder das Icon an, z.B. die Helligkeit oder den Ladestand</description>
+        <binding only-for="cv-switch" without-slot="cv-button cv-svg-round-value cv-power-entity">
+            <cv-address slot="address" transform="DPT:5.001" mode="read" target="progress" openhab="number"/>
+        </binding>
+        <sample value="25">
+            <name lang="en">25 %</name>
+            <name lang="de">25 %</name>
+        </sample>
+        <sample value="50">
+            <name lang="en">50 %</name>
+            <name lang="de">50 %</name>
+        </sample>
+        <sample value="100">
+            <name lang="en">100 %</name>
+            <name lang="de">100 %</name>
+        </sample>
+        <step type="address">
+            <question lang="en">Which address contains the progress?</question>
+            <question lang="de">Welche Adresse enthält den Fortschritt?</question>
+        </step>
+        <step type="mapping" attribute="progress-mapping">
+            <question lang="en">Does the value have to be converted to a range from 0 to 100?</question>
+            <question lang="de">Muss der Wert in den Bereich von 0 bis 100 umgerechnet werden?</question>
+        </step>
+    </wizard>
+    <wizard id="background" icon="ri-image-line">
+        <name lang="en">Background image</name>
+        <name lang="de">Hintergrundbild</name>
+        <description lang="en">Shows an image behind the content, e.g. the cover of the current song</description>
+        <description lang="de">Zeigt ein Bild hinter dem Inhalt an, z.B. das Cover des aktuellen Liedes</description>
+        <binding without-slot="cv-tile" not-for="cv-widget-pair">
+            <cv-address slot="tileAddress" transform="DPT:24.001" mode="read" target="background-image" openhab="string"/>
+        </binding>
+        <step type="address">
+            <question lang="en">Which address contains the URL of the image?</question>
+            <question lang="de">Welche Adresse enthält die URL des Bildes?</question>
         </step>
     </wizard>
 </wizards>

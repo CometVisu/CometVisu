@@ -25,8 +25,8 @@ Unreleased
   element can be edited as well. The settings of the visu (backends, mappings, stylings, ...) and its pages are also managed there.
   It is opened with "Open with..." and can be selected as the default editor for configs in the preferences. Configs of the pure
   structure are still edited in the text or tree editor.
-  Wizards with a live preview configure the value of a widget (address, mapping, styling, format), when it is visible and when it
-  can be operated.
+  Wizards with a live preview configure the value of a widget (address, mapping, styling, format), when it is visible, can be
+  operated or is outdated, its color, its progress and its background image.
 - **manager:** `Ctrl+E` opens the config of a running visu of the tile structure in the visual editor, and leads back to the visu. It
   is loaded again if changes have been saved.
 - **manager:** a new config is created from a template for either the tile or the pure structure.

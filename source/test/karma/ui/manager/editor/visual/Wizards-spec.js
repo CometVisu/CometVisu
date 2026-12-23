@@ -93,7 +93,15 @@ describe('testing the wizards of the visual editor', () => {
       return null;
     };
 
-    expect(wizards.map(({ id }) => id)).toEqual(['value', 'visibility', 'lock']);
+    expect(wizards.map(({ id }) => id)).toEqual([
+      'value',
+      'visibility',
+      'lock',
+      'up-to-date',
+      'coloring',
+      'progress',
+      'background'
+    ]);
     for (const { id, icon, address, withoutSlot, otherSlots, steps } of wizards) {
       expect(icons).toMatch(new RegExp(`\\.${icon}::?before`));
       if (address.hasAttribute('transform')) {
@@ -120,7 +128,7 @@ describe('testing the wizards of the visual editor', () => {
         }
         for (const { attribute, values } of steps
           .flatMap(({ options }) => options || [])
-          .filter(({ onWidget }) => !onWidget)) {
+          .filter(({ onWidget, isText }) => !onWidget && !isText)) {
           // the default has to be one of them
           expect(values.map(value => value.id)).toContain(address.getAttribute(attribute));
           for (const value of values) {
