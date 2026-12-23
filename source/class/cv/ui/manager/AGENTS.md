@@ -128,7 +128,8 @@ Elements that are not marked themselves (addresses, datasets, options) refresh t
 - If only a part of the shown widget is edited, e.g. a button in a tile, it is marked with `WidgetPreview.EDITED_ATTRIBUTE` in
   the copy and gets a blue frame. The frame is drawn around everything that belongs to the element (`WidgetPreview.getFrame`),
   because the label and the progress of a button are outside of its box. The big preview uses the same frame for parts of a
-  tile (`TileCanvas._getFrame`), but the real box to find or operate an element.
+  tile (`TileCanvas._getFrame`), but the real box to find or operate an element. Only the label of a button also selects it
+  (`_getButtonByLabel`), if nothing else is at this position.
 - Charts get sample data in the small preview (`WidgetPreview.replaceSources`, a plugin for `cv.io.timeseries.Plugin`), their
   real data sources are never asked. The popup of the widget is opened there with `openPopup`.
 - openHAB does not send the current state of an address that is subscribed later, `AddressWatcher` asks for it with

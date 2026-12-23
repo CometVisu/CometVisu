@@ -239,6 +239,26 @@ describe('testing the canvas of the visual editor', () => {
     expect(getFrame()).toEqual([100, 40, 200, 200]);
   });
 
+  it('should also find a button by its label', () => {
+    const box = (left, top, width, height) =>
+      `style="display:block;position:absolute;left:${left}px;top:${top}px;width:${width}px;height:${height}px"`;
+    // the label of the first button is not in its row, the slider covers a part of it
+    rendered('g1').style.height = '300px';
+    rendered('g1').innerHTML = `<cv-tile data-cv-src="tile" ${box(100, 40, 200, 200)}>
+      <cv-row data-cv-src="row" ${box(0, 50, 200, 40)}>
+        <cv-button id="named" data-cv-src="named" ${box(50, 0, 40, 40)}><label class="button-label" ${box(-10, 40, 60, 20)}></label></cv-button>
+      </cv-row>
+      <cv-slider id="slider" data-cv-src="slider" ${box(0, 105, 200, 10)}></cv-slider>
+      <cv-button ${box(150, 150, 20, 20)}><label class="button-label" ${box(0, 20, 20, 20)}></label></cv-button></cv-tile>`;
+
+    expect(canvas._hitTest(170, 110).id).toBe('named');
+    expect(canvas._hitTest(170, 135).id).toBe('named');
+    expect(canvas._hitTest(170, 150).id).toBe('slider');
+    expect(canvas._hitTest(120, 135).localName).toBe('cv-tile');
+    // it belongs to the template of a widget
+    expect(canvas._hitTest(260, 220).localName).toBe('cv-tile');
+  });
+
   it('should have a button to edit the selected element', () => {
     const events = [];
     const { edit } = canvas._boxes;

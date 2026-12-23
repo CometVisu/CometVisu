@@ -1056,8 +1056,27 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         const isOpen = this._isOpenContainer(found);
         next = children.find(child => (isOpen || SourceMap.isSummary(child)) && this._isHit(child, x, y));
       }
+      const button = found && SourceMap.hasEditableChildren(found) ? this._getButtonByLabel(found, x, y) : null;
+      if (button) {
+        return button;
+      }
       // the title bar stands for its group, only what is in it can be selected
       return found && SourceMap.isSummary(found) ? found.parentElement : found;
+    },
+
+    /**
+     * The label of a button is below its box, and might even be outside of its row
+     * @param container {HTMLElement} innermost element at this position
+     * @param x {Number}
+     * @param y {Number}
+     * @return {HTMLElement|null} button whose label is at this position
+     */
+    _getButtonByLabel(container, x, y) {
+      const { ATTRIBUTE } = cv.ui.manager.editor.visual.SourceMap;
+      const scope = container.closest('cv-tile, cv-group > summary');
+      const labels = scope ? Array.from(scope.querySelectorAll(`cv-button[${ATTRIBUTE}] > label.button-label`)) : [];
+      const label = labels.find(elem => elem.getClientRects().length > 0 && this._contains(elem, x, y));
+      return label ? label.parentElement : null;
     },
 
     /**
