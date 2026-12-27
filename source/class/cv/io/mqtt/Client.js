@@ -113,13 +113,27 @@ qx.Class.define('cv.io.mqtt.Client', {
      */
     subscribe(addresses, filters) {
       this.addresses = addresses ? addresses : [];
-      addresses.forEach(value => this._client.subscribe(value));
+      this.__subscribeToAddresses(this.addresses);
     },
 
     addSubscription(address) {
+      if (!this.addresses) {
+        this.addresses = [];
+      }
       if (!this.addresses.includes(address)) {
         this.addresses.push(address);
-        this._client.subscribe(address);
+        this.__subscribeToAddresses([address]);
+      }
+    },
+
+    /**
+     * The broker only accepts subscriptions while it is connected, all others are made up for when the connection has
+     * been established.
+     * @param addresses {String[]}
+     */
+    __subscribeToAddresses(addresses) {
+      if (this.isConnected()) {
+        addresses.forEach(address => this._client.subscribe(address));
       }
     },
 
@@ -141,8 +155,12 @@ qx.Class.define('cv.io.mqtt.Client', {
        */
       function onConnect(param) {
         self.setConnected(true);
+        // this is also called after a reconnect, the broker has forgotten the subscriptions then
+        self.__subscribeToAddresses(self.addresses || []);
         if (callback) {
-          callback.call(context);
+          const loggedIn = callback;
+          callback = null;
+          loggedIn.call(context);
         }
       }
 
@@ -205,7 +223,12 @@ qx.Class.define('cv.io.mqtt.Client', {
 
       this._client.onMessageArrived = function (message) {
         let update = {};
-        update[message.topic] = message.payloadString;
+        try {
+          update[message.topic] = message.payloadString;
+        } catch (e) {
+          self.warn('ignoring message of topic "' + message.topic + '", its content is no text:', e);
+          return;
+        }
 
         self.record('update', update);
         self.update(update);
@@ -272,10 +295,10 @@ qx.Class.define('cv.io.mqtt.Client', {
       if (this.isConnected()) {
         let message = new Paho.MQTT.Message(value.toString());
         message.destinationName = address;
-        if (options.qos !== undefined) {
+        if (options?.qos !== undefined) {
           message.qos = options.qos;
         }
-        if (options.retain !== undefined) {
+        if (options?.retain !== undefined) {
           message.retained = options.retain;
         }
         this._client.send(message);
@@ -324,15 +347,19 @@ qx.Class.define('cv.io.mqtt.Client', {
       if (this.isConnected()) {
         this._client.disconnect();
       }
-    },
+    }
+  },
 
-    /**
-     * Destructor
-     */
-    destruct() {
-      if (this.isConnected()) {
-        this._client.disconnect();
-      }
+  /*
+  ***********************************************
+    DESTRUCTOR
+  ***********************************************
+  */
+  destruct() {
+    if (this._client) {
+      this._client.onConnectionLost = null;
+      this._client.onMessageArrived = null;
+      this.terminate();
       this._client = null;
     }
   }

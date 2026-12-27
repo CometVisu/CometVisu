@@ -180,14 +180,23 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
      * @return {Boolean} true if there is a page with this ID
      */
     hasPage(pageId) {
-      return Array.from(document.querySelectorAll('cv-page')).some(page => page.id === pageId);
+      return !!this.__getPage(pageId);
+    },
+
+    /**
+     * The ID might come from the URL, so it can contain characters that are not allowed in a selector.
+     * @param pageId {String}
+     * @return {Element|undefined}
+     */
+    __getPage(pageId) {
+      return Array.from(document.querySelectorAll('cv-page')).find(page => page.id === pageId);
     },
 
     scrollToPage(pageId, skipHistory) {
       if (!pageId) {
         return;
       }
-      const page = document.querySelector('cv-page#' + pageId);
+      const page = this.__getPage(pageId);
       if (page) {
         if (!page.classList.contains('active')) {
           for (let oldPage of document.querySelectorAll('cv-page.active')) {
@@ -463,8 +472,12 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
       if (match) {
         language = match[1];
       }
-      if (rememberKeys) {
+      if (rememberKeys || !this._trKeys) {
         this._trKeys = {};
+      }
+      const translations = new Map();
+      for (const entry of doc.querySelectorAll(`cv-translations > language[name="${language}"] > tr`)) {
+        translations.set(entry.getAttribute('key'), entry.textContent.trim());
       }
       for (const attr of ['name', 'label', 'title', 'format']) {
         for (const trNameElement of doc.querySelectorAll(`*[${attr}^="tr("]`)) {
@@ -476,15 +489,9 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
             continue;
           }
           const key = useKeys ? this._trKeys[trNameElement.getAttribute(attr)] : match[1];
-          const translation = doc.querySelector(
-            `cv-translations > language[name="${language}"] > tr[key='${key}']`
-          );
-
-          if (translation) {
-            if (rememberKeys) {
-              this._trKeys[translation.textContent.trim()] = key;
-            }
-            trNameElement.setAttribute(attr, translation.textContent.trim());
+          if (translations.has(key)) {
+            this._trKeys[translations.get(key)] = key;
+            trNameElement.setAttribute(attr, translations.get(key));
           } else {
             trNameElement.setAttribute(attr, key);
             this.warn(`[${language}] no translation found for: "${key}"`);
@@ -492,16 +499,13 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
         }
       }
       for (const trTextElement of doc.querySelectorAll('*[tr="true"]')) {
-        const key = useKeys ? this._trKeys[trTextElement.textContent.trim()] : trTextElement.textContent.trim();
-        const translation = doc.querySelector(
-          `cv-translations > language[name="${language}"] > tr[key='${key}']`
-        );
+        const text = trTextElement.textContent.trim();
+        // texts that have not been translated so far still show their key
+        const key = (useKeys && this._trKeys[text]) || text;
 
-        if (translation) {
-          if (rememberKeys) {
-            this._trKeys[translation.textContent.trim()] = key;
-          }
-          trTextElement.textContent = translation.textContent.trim();
+        if (translations.has(key)) {
+          this._trKeys[translations.get(key)] = key;
+          trTextElement.textContent = translations.get(key);
         } else {
           trTextElement.textContent = key;
           this.warn(`[${language}] no translation found for: "${key}"`);
@@ -527,7 +531,7 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
     getInitialAddresses(backendName) {
       const hash = document.location.hash;
       const pageId = hash ? hash.substring(1) : this.getInitialPageId();
-      const page = document.querySelector('cv-page#' + pageId);
+      const page = this.__getPage(pageId);
       if (!page) {
         return [];
       }

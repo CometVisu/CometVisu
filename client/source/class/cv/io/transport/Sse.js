@@ -48,6 +48,13 @@ qx.Class.define('cv.io.transport.Sse', {
     client: null,
     eventSource: null,
     __additionalTopics: null,
+
+    /** Delay in ms before a connection that has been closed by the browser is established again. */
+    RECONNECT_DELAY: 5000,
+
+    /** ID of the timeout for the next connection attempt */
+    __reconnectTimer: null,
+
     /**
      * This function gets called once the communication is established
      * and session information is available
@@ -72,6 +79,7 @@ qx.Class.define('cv.io.transport.Sse', {
      * Establish the SSE connection
      */
     connect() {
+      this.__close();
       // send first request
       this.running = true;
       this.client.setDataReceived(false);
@@ -129,7 +137,8 @@ qx.Class.define('cv.io.transport.Sse', {
         this.__additionalTopics[topic] = [];
       }
       this.__additionalTopics[topic].push([callback, context]);
-      if (this.isConnectionRunning()) {
+      // later callbacks for the same topic are called by the already existing listener
+      if (this.eventSource && this.__additionalTopics[topic].length === 1) {
         this.__addRecordedEventListener(topic);
       }
     },
@@ -146,15 +155,12 @@ qx.Class.define('cv.io.transport.Sse', {
     },
 
     /**
-     * Handle errors
-     * @param e
+     * Handle errors. The browser reconnects itself after a lost connection, but not when the server has responded with
+     * an error.
      */
-    handleError(e) {
-      if (e.readyState === EventSource.CLOSED) {
-        // Connection was closed.
-        this.running = false;
-        // reconnect
-        this.connect();
+    handleError() {
+      if (this.running && this.eventSource?.readyState === EventSource.CLOSED && !this.__reconnectTimer) {
+        this.__reconnectTimer = setTimeout(() => this.connect(), this.RECONNECT_DELAY);
       }
     },
 
@@ -164,7 +170,7 @@ qx.Class.define('cv.io.transport.Sse', {
      * @return {Boolean}
      */
     isConnectionRunning() {
-      return this.eventSource && this.eventSource.readyState === EventSource.OPEN;
+      return this.eventSource?.readyState === EventSource.OPEN;
     },
 
     /**
@@ -172,21 +178,46 @@ qx.Class.define('cv.io.transport.Sse', {
      * @param doFullReload
      */
     restart(doFullReload) {
-      if (doFullReload || this.eventSource.readyState === EventSource.CLOSED) {
-        this.abort();
+      if (doFullReload || !this.eventSource || this.eventSource.readyState === EventSource.CLOSED) {
         this.connect();
       }
     },
 
     /**
      * Abort the read request properly
-     *
-     *
      */
     abort() {
-      if (this.isConnectionRunning() === true) {
+      this.running = false;
+      if (this.eventSource) {
+        this.__close();
+        if (!this.client.isDisposed()) {
+          // otherwise nobody knows that a restart is needed
+          this.client.setConnected(false);
+        }
+      }
+    },
+
+    /**
+     * Close the current connection and forget planned ones
+     */
+    __close() {
+      clearTimeout(this.__reconnectTimer);
+      this.__reconnectTimer = null;
+      if (this.eventSource) {
         this.eventSource.close();
+        this.eventSource = null;
       }
     }
+  },
+
+  /*
+   ******************************************************
+   DESTRUCTOR
+   ******************************************************
+   */
+  destruct() {
+    this.running = false;
+    this.__close();
+    this.client = null;
   }
 });

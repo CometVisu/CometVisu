@@ -257,7 +257,9 @@ qx.Class.define('cv.util.ConfigLoader', {
      * @param additionalErrorInfo {String} error message
      */
     configError(textStatus, additionalErrorInfo) {
-      const configSuffix = cv.Config.configSuffix ? cv.Config.configSuffix : '';
+      // This comes from the URL and is used as javascript string inside of an URL, which the browser decodes before it
+      // executes it. Without encoding it could contain any code.
+      const configSuffix = encodeURIComponent(JSON.stringify(cv.Config.configSuffix || ''));
       const title = qx.locale.Manager.tr('Config-File Error!').translate().toString();
       let message = '';
       let actions;
@@ -265,9 +267,9 @@ qx.Class.define('cv.util.ConfigLoader', {
         case 'parsererror':
           message =
             qx.locale.Manager.tr('Invalid config file!') +
-            '<br/><a href="javascript:showConfigErrors(\'' +
+            '<br/><a href="javascript:showConfigErrors(' +
             configSuffix +
-            '\')">' +
+            ')">' +
             qx.locale.Manager.tr('Please check!') +
             '</a>';
           break;
@@ -285,7 +287,7 @@ qx.Class.define('cv.util.ConfigLoader', {
             '<p>' +
             qx.locale.Manager.tr(
               'You can run the %1Configuration Upgrader%2.',
-              '<a href="javascript:showConfigErrors(\'' + configSuffix + '\', {upgradeVersion: true})">',
+              '<a href="javascript:showConfigErrors(' + configSuffix + ', {upgradeVersion: true})">',
               '</a>'
             )
               .translate()

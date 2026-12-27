@@ -70,6 +70,30 @@ Unreleased
 - **manager:** the view of a folder does not show the files of the previous one anymore, and the icons are not shown
   several times.
 - **manager:** messages also disappear when they were shown below another one that has been closed.
+- **pure structure:** the URL parameter `startpage` also works with the name of a page again, if the config is not
+  loaded from the cache.
+- **pure structure:** `shownavbar-bottom="false"` hides the bottom navbar, and the navbar of a page is not shown on
+  other pages with a similar ID anymore (e.g. the one of `id_1_` on `id_10_`).
+- **pure structure:** the names of pages in links can contain a `%`, and a path that ends with an escaped slash does not
+  freeze the browser anymore.
+- **pure structure:** the color chooser and the clock keep working when the browser interrupts dragging on a touch
+  screen, e.g. to scroll the page. The color chooser can also be used before it has received a value.
+- **pure structure:** no more errors when the size of the window changes after a slider has been removed.
+- **pure structure:** with the URL parameter `enableQueue`, the addresses of the start page are really requested first.
+- **tile structure:** IDs of pages and texts to translate can contain any character. The visu could not be loaded before
+  if e.g. a translated text contained an apostrophe. Changing the language more than once does not remove texts anymore.
+- **openHAB:** the connection is also restored when openHAB was not reachable while the visu was loaded, and "Restart
+  connection" in the error message works.
+- **openHAB:** the status of things is also updated when they are only used on a page that is opened later.
+- **MQTT:** addresses that are added while the connection is lost do not cause an error and are subscribed as soon as it
+  is back. Messages with binary content are ignored.
+- **knxd:** no more parallel read requests after several restarts of the connection in a short time, e.g. when a device
+  wakes up. Paths of resources set for one backend are not used for others anymore.
+- **backends with Server-Sent-Events:** the connection is restored after the page was in the background, and after the
+  server has responded with an error.
+- a cache of the config that is broken or cannot be read does not prevent the visu from loading anymore.
+- **security:** the name of the config in the URL could contain code, which was executed when a link in the message
+  about an invalid or outdated config was clicked.
 
 1.0.0
 =====

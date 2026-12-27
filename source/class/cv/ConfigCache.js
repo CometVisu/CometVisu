@@ -225,14 +225,23 @@ qx.Class.define('cv.ConfigCache', {
           const objectStore = cv.ConfigCache.DB.transaction(['data'], 'readonly').objectStore('data');
           const dataRequest = objectStore.get(cv.Config.configSuffix === null ? 'NULL' : cv.Config.configSuffix);
 
+          // the config is loaded without the cache, when it cannot be read
+          dataRequest.onerror = () => resolve(null);
           dataRequest.onsuccess = function (event) {
             if (!dataRequest.result) {
               resolve(null);
             } else {
-              this._parseCacheData = dataRequest.result;
-              // parse stringified data
-              this._parseCacheData.data = JSON.parse(this._parseCacheData.data);
-              this._parseCacheData.configSettings = JSON.parse(this._parseCacheData.configSettings);
+              const cache = dataRequest.result;
+              try {
+                // parse stringified data
+                cache.data = JSON.parse(cache.data);
+                cache.configSettings = JSON.parse(cache.configSettings);
+              } catch (e) {
+                qx.log.Logger.error(this, 'ignoring invalid cache', e);
+                resolve(null);
+                return;
+              }
+              this._parseCacheData = cache;
 
               if (key) {
                 resolve(this._parseCacheData[key]);

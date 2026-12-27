@@ -432,6 +432,7 @@ qx.Class.define('cv.plugins.Clock', {
           }
           document.addEventListener('pointermove', this);
           document.addEventListener('pointerup', this);
+          document.addEventListener('pointercancel', this);
           event.preventDefault();
           event.stopPropagation();
           break;
@@ -451,10 +452,14 @@ qx.Class.define('cv.plugins.Clock', {
         // eslint-disable-next-line no-fallthrough
         case 'pointerup':
         case 'pointercancel':
-          this.dragHelper(event);
+          if (event.type !== 'pointercancel') {
+            // a canceled event has no usable coordinates
+            this.dragHelper(event);
+          }
           this.__inDrag = dragMode.none;
           document.removeEventListener('pointermove', this);
           document.removeEventListener('pointerup', this);
+          document.removeEventListener('pointercancel', this);
           break;
       }
 

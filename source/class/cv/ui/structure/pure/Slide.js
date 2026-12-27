@@ -42,7 +42,12 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
       // reading the available spaces is valid.
       // Just to be sure, wait for two frames
       window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(this.__invalidateScreensize.bind(this));
+        window.requestAnimationFrame(() => {
+          // the animator does not exist anymore, when the slider has been removed in the meantime
+          if (this.__animator) {
+            this.__invalidateScreensize();
+          }
+        });
       });
     });
     this.__lastBusValue = {};

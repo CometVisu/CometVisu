@@ -70,6 +70,9 @@ qx.Class.define('cv.io.transport.LongPolling', {
     /** timer of the pending read request while knxd is not available */
     __knxdRetryTimer: null,
 
+    /** timer of a planned restart */
+    __restartTimer: null,
+
     /**
      * This function gets called once the communication is established
      * and this.client information is available.
@@ -248,14 +251,10 @@ qx.Class.define('cv.io.transport.LongPolling', {
             // watchdog has been stopped in the abort function -> restart it
             this.watchdog.start(5);
           }
-          qx.event.Timer.once(
-            function () {
-              this.__startReading();
-              this.watchdog.ping(true);
-            },
-            this,
-            delay
-          );
+          this.__planRestart(() => {
+            this.__startReading();
+            this.watchdog.ping(true);
+          }, delay);
         }
         return;
       }
@@ -279,14 +278,10 @@ qx.Class.define('cv.io.transport.LongPolling', {
           // Restart with exponential backoff delay
           const delay = 1000 * Math.pow(2, this.__backendErrorRetryCount - 2);
           this.watchdog.stop();
-          qx.event.Timer.once(
-            function () {
-              this.restart();
-              this.watchdog.start(5);
-            },
-            this,
-            delay
-          );
+          this.__planRestart(() => {
+            this.restart();
+            this.watchdog.start(5);
+          }, delay);
           return;
         }
 
@@ -365,8 +360,14 @@ qx.Class.define('cv.io.transport.LongPolling', {
             diffAddresses.push(this.client.addresses[i]);
           }
         }
-        const data = this.client.buildRequest(diffAddresses);
-        data.t = 0;
+        const data = this.client.buildRequest(diffAddresses.length ? diffAddresses : null);
+        if (!diffAddresses.length && typeof json?.i === 'number') {
+          // everything has been read already, only new values are needed
+          this.lastIndex = json.i;
+          data.i = this.lastIndex;
+        } else {
+          data.t = 0;
+        }
         const url = this.xhr.getUrl().split('?').shift() + '?' + this.client.getQueryString(data);
         this.xhr.setUrl(url);
         this.xhr.removeListener('success', this.handleReadStart, this);
@@ -377,14 +378,37 @@ qx.Class.define('cv.io.transport.LongPolling', {
     },
 
     /**
-     * Stop and dispose a pending read retry that was scheduled during a knxd
+     * Restart the read requests later. There is only one planned restart at a time, two of them would lead to two
+     * parallel read requests, that never end.
+     * @param callback {Function}
+     * @param delay {Number} in ms
+     */
+    __planRestart(callback, delay) {
+      this.__clearTimers();
+      this.__restartTimer = qx.event.Timer.once(
+        function () {
+          this.__restartTimer = null;
+          callback();
+        },
+        this,
+        delay
+      );
+    },
+
+    /**
+     * Stop and dispose the timers of a planned restart and of a pending read retry that was scheduled during a knxd
      * outage.
      */
-    __clearKnxdRetryTimer() {
+    __clearTimers() {
       if (this.__knxdRetryTimer) {
         this.__knxdRetryTimer.stop();
         this.__knxdRetryTimer.dispose();
         this.__knxdRetryTimer = null;
+      }
+      if (this.__restartTimer) {
+        this.__restartTimer.stop();
+        this.__restartTimer.dispose();
+        this.__restartTimer = null;
       }
     },
 
@@ -540,7 +564,7 @@ qx.Class.define('cv.io.transport.LongPolling', {
      */
     abort() {
       this.watchdog.stop();
-      this.__clearKnxdRetryTimer();
+      this.__clearTimers();
       if (this.xhr && this.xhr.abort) {
         this.xhr.abort();
         this.xhr = null;
@@ -565,7 +589,7 @@ qx.Class.define('cv.io.transport.LongPolling', {
     }
 
     this.watchdog.stop();
-    this.__clearKnxdRetryTimer();
+    this.__clearTimers();
     if (this.xhr && this.xhr.abort) {
       this.xhr.abort();
       this.xhr = null;

@@ -391,9 +391,9 @@ qx.Class.define('cv.ui.structure.pure.navigation.PagePartsHandler', {
       document.querySelectorAll('.navbar.navbarActive').forEach(function (elem) {
         let navBarPath = elem.getAttribute('id').split('_');
         // skip last 2 elements e.g. '_top_navbar'
-        navBarPath = navBarPath.slice(0, navBarPath.length - 2).join('_');
-        const expr = new RegExp('^' + navBarPath + '.*', 'i');
-        if (navBarPath !== page_id && !expr.test(page_id)) {
+        // the trailing '_' is needed to distinguish between 'id_1_' and 'id_10_'
+        navBarPath = navBarPath.slice(0, navBarPath.length - 2).join('_') + '_';
+        if (!page_id.startsWith(navBarPath)) {
           elem.classList.remove('navbarActive');
         }
       });

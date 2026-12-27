@@ -339,11 +339,14 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
     getInitialAddresses(backendName) {
       const startPageAddresses = {};
       const pageWidget = cv.ui.structure.WidgetFactory.getInstanceById(cv.Config.initialPage);
+      if (!pageWidget) {
+        return [];
+      }
 
       pageWidget.getChildWidgets().forEach(function (child) {
         const address = child.getAddress ? child.getAddress() : {};
         for (let addr in address) {
-          if (Object.prototype.hasOwnProperty.call(address, addr) && addr.backendType === backendName) {
+          if (address[addr].backendType === backendName && cv.data.Model.isReadAddress(address[addr])) {
             startPageAddresses[addr] = 1;
           }
         }
@@ -544,6 +547,10 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
         cv.Config.initialPage = startpage;
         return startpage;
       }
+      if (cv.TemplateEngine.getInstance().isDomFinished()) {
+        cv.Config.initialPage = this.getPageIdByPath(startpage) || 'id_';
+        return cv.Config.initialPage;
+      }
       // wait for DOM to be ready and detect the page id then
       return new Promise(resolve => {
         qx.event.message.Bus.subscribe('setup.dom.finished.before', () => {
@@ -585,11 +592,8 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
       let index = path.indexOf('/');
       if (index >= 1) {
         // skip escaped slashes like \/
-        while (path.substr(index - 1, 1) === '\\') {
-          const next = path.indexOf('/', index + 1);
-          if (next >= 0) {
-            index = next;
-          }
+        while (index > 0 && path.substr(index - 1, 1) === '\\') {
+          index = path.indexOf('/', index + 1);
         }
       }
       //    console.log("traversePath("+path+","+root_page_id+")");
@@ -617,7 +621,12 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
       // decode html code (e.g. like &apos; => ')
       page_name = cv.util.String.decodeHtmlEntities(page_name);
       // remove escaped slashes
-      page_name = decodeURI(page_name.replace('\\/', '/'));
+      page_name = page_name.replaceAll('\\/', '/');
+      try {
+        page_name = decodeURI(page_name);
+      } catch (e) {
+        // not encoded, the name just contains a '%'
+      }
 
       //      console.log("Page: "+page_name+", Scope: "+scope);
       const selector = scope !== undefined && scope !== null ? '.page[id^="' + scope + '"] h1' : '.page h1';
