@@ -155,6 +155,16 @@ All files require GPL-3.0 license header with copyright notice:
 - Resource loading: `cv.util.ScriptLoader.includeScript()`
 - Deferred initialization: `new qx.util.DeferredCall(callback).schedule()`
 
+## Code Style
+
+- The authoritative style is enforced by ESLint (`eslint.config.cjs` / `@qooxdoo/eslint-config-qx`). Run `npm run lint` before finishing and fix all reported problems.
+- Match the surrounding code: 2-space indentation, single quotes, semicolons, no trailing whitespace, LF line endings, and a maximum line length of 120 characters (Prettier `printWidth` 120 in `.prettierrc.json`).
+- Do not use tab characters in source files, except where a global convention requires them (e.g. Makefiles).
+- Use JSDoc comments for classes and non-obvious methods, and keep the GPL-3.0 license header on every source file.
+- Prefer Qooxdoo idioms over plain JavaScript (properties, `qx.log.Logger`, etc.) and follow the naming conventions above.
+- It is the AI's responsibility to follow the conventions where no automatic lint enforces them — e.g. documentation (reStructuredText) and manual prose have style rules but no automated checker.
+- Keep edits minimal and scoped; do not reformat or restyle unrelated code.
+
 ## Key Patterns
 
 ### State Management
@@ -234,3 +244,8 @@ Declare external assets in class header:
   `grunt screenshots-pw --source=doc/manual/_screenshots/ --files=screensavers --target=source --forced`
   after building the source target. The documentation screenshot workflow
   also fills in missing figures.
+
+## AI Contribution Attribution
+
+- Mentioning AI involvement in commits or pull requests is allowed but optional — it does not have to be listed.
+- Never name the specific AI model used: no advertising. If attribution is given, keep it generic (e.g. a neutral AI-assisted note) without a model name.
