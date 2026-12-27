@@ -423,6 +423,8 @@ beforeAll(function (done) {
 beforeEach(function () {
   cv.Application.structureController = cv.ui.structure.pure.Controller.getInstance();
   cv.Config.loadedStructure = 'pure';
+  // creates the DOM of the structure, but only when the value changes: it might already be set before the first test
+  qx.core.Init.getApplication().resetStructureLoaded();
   qx.core.Init.getApplication().setStructureLoaded(true);
   cv.Config.unitTesting = true;
 

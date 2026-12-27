@@ -141,7 +141,10 @@ describe('testing a colorchooser', function() {
           element.querySelectorAll('.hue').forEach(hue => (hue.style.width = '200px'));
           element.querySelectorAll('.sv_box, .sv_triangle').forEach(inner => (inner.style.width = '100px'));
         });
-        spyOn(cv.io.BackendConnections.getClient(), 'write').and.callFake((id, value) => sent.push([id, value]));
+        spyOn(cv.io.BackendConnections, 'getClient').and.returnValue({
+          isConnected: () => false,
+          write: (id, value) => sent.push([id, value])
+        });
         this.initWidget(chooser);
         if (sizesKnown) {
           chooser.invalidateScreensize();
