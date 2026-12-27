@@ -56,14 +56,15 @@ qx.Class.define('cv.ui.manager.editor.visual.Wizards', {
      *  <li>notWith: name of an attribute that cannot be used at the same time, or null</li>
      *  <li>samples: what can be shown in the preview, maps with the keys name and value, age or open</li>
      *  <li>otherSlots: map with the slots of the elements that use another one for this address</li>
-     *  <li>steps: maps with the keys type, question and name (null for the usual one), for the type 'mapping' also result
-     *    and values, for the types 'mapping' and 'styling' also attribute (of the widget, null if it is a condition),
-     *    for the type 'source' also attribute, owner and values, for the type 'component' also slot, withClass and values,
-     *    and for the type 'options' also options, which are maps with the keys attribute, owner, isText, isNumber (a text
-     *    that has to be a number), isSigned (this number can be negative), isOptional, name and values. The owner of an
-     *    attribute is 'widget', the name of a child element or null for the address or element of the feature. All values
-     *    are maps with the keys id and name, those of an option also have isDefault, those of a source chooser and example,
-     *    and those of a component isDefault, description, defaults (map with the attributes of a new one) and options.</li>
+     *  <li>steps: maps with the keys type, question and name (null for the usual one), for the type 'mapping' also
+     *    result and values, for the types 'mapping' and 'styling' also attribute (of the widget, null if it is a
+     *    condition), for the type 'source' also attribute, owner and values, for the type 'component' also slot,
+     *    withClass and values, and for the type 'options' also options, which are maps with the keys attribute, owner,
+     *    isText, isNumber (a text that has to be a number), isSigned (this number can be negative), isOptional, name
+     *    and values. The owner of an attribute is 'widget', the name of a child element or null for the address or
+     *    element of the feature. All values are maps with the keys id and name, those of an option also have isDefault,
+     *    those of a source chooser and example, and those of a component isDefault, description, defaults (map with the
+     *    attributes of a new one) and options.</li>
      */
     async getWizards() {
       const { Definitions } = cv.ui.manager.editor.visual;

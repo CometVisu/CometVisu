@@ -505,7 +505,8 @@ qx.Class.define('cv.ui.manager.editor.Source', {
     // overridden
     getFileContent(file) {
       // every opened file has a model of its own, the one of a file that has just been selected might not be shown yet
-      const model = file && window.monaco ? window.monaco.editor.getModel(window.monaco.Uri.parse(file.getUri())) : null;
+      const model =
+        file && window.monaco ? window.monaco.editor.getModel(window.monaco.Uri.parse(file.getUri())) : null;
       return model ? model.getValue() : null;
     },
 

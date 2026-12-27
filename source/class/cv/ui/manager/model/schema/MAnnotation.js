@@ -149,7 +149,9 @@ qx.Mixin.define('cv.ui.manager.model.schema.MAnnotation', {
           );
           const base = extension && extension.getAttribute('base');
           if (base && !base.startsWith('xsd:')) {
-            documentation.push(...this.__getDocumentationOfNode(this.getSchema().getReferencedNode('complexType', base)));
+            documentation.push(
+              ...this.__getDocumentationOfNode(this.getSchema().getReferencedNode('complexType', base))
+            );
           }
         }
       } else if (type === 'attribute') {
@@ -162,7 +164,9 @@ qx.Mixin.define('cv.ui.manager.model.schema.MAnnotation', {
         const typeName = definition.getAttribute('type');
         if (documentation.length === 0 && typeName && !typeName.startsWith('xsd:')) {
           // all attributes of this type have the same meaning
-          documentation.push(...this.__getDocumentationOfNode(this.getSchema().getReferencedNode('simpleType', typeName)));
+          documentation.push(
+            ...this.__getDocumentationOfNode(this.getSchema().getReferencedNode('simpleType', typeName))
+          );
         }
       }
       return documentation;
@@ -193,7 +197,9 @@ qx.Mixin.define('cv.ui.manager.model.schema.MAnnotation', {
     },
 
     _toPlainText(text) {
-      return text.replace(this.__linkRegex, (match, contents) => contents.replace(/ *<[^<]*>$/, '')).replaceAll('``', '');
+      return text
+        .replace(this.__linkRegex, (match, contents) => contents.replace(/ *<[^<]*>$/, ''))
+        .replaceAll('``', '');
     },
 
     /**

@@ -296,7 +296,14 @@ describe('testing the canvas of the visual editor', () => {
     expect([edit.style.left, edit.style.top]).toEqual([right - 14 + 'px', top - 14 + 'px']);
     const { PointerEvent, MouseEvent } = frame.contentWindow;
     edit.dispatchEvent(
-      new PointerEvent('pointerdown', { clientX: right, clientY: top, button: 0, pointerId: 1, bubbles: true, composed: true })
+      new PointerEvent('pointerdown', {
+        clientX: right,
+        clientY: top,
+        button: 0,
+        pointerId: 1,
+        bubbles: true,
+        composed: true
+      })
     );
 
     // neither selects nor drags what is below it
@@ -410,7 +417,10 @@ describe('testing the canvas of the visual editor', () => {
       expect(hide).not.toHaveBeenCalled();
 
       // parts of a widget that cannot be selected
-      new AbstractComponent(frame.contentDocument.createElement('div'), 'visible')._applyVisibility('hidden', 'visible');
+      new AbstractComponent(frame.contentDocument.createElement('div'), 'visible')._applyVisibility(
+        'hidden',
+        'visible'
+      );
 
       expect(hide).toHaveBeenCalledOnceWith('hidden', 'visible');
     });
@@ -931,7 +941,9 @@ describe('testing the canvas of the visual editor', () => {
     canvas.sync(group);
 
     expect(ids('p')).toBe('g1g2g3g4');
-    expect(Array.from(rendered('g4').children).map(child => canvas._getNode(child))).toEqual(Array.from(group.children));
+    expect(Array.from(rendered('g4').children).map(child => canvas._getNode(child))).toEqual(
+      Array.from(group.children)
+    );
   });
 
   it('should maintain the empty state of groups', () => {
@@ -1374,7 +1386,10 @@ describe('testing the canvas of the visual editor', () => {
     });
 
     it('should use the next possible place if a row is full', () => {
-      canvas.setDropValidator((elem, elemTarget, position) => (position === 'inside' ? elemTarget : elemTarget.parentNode).nodeName === 'cv-tile');
+      canvas.setDropValidator(
+        (elem, elemTarget, position) =>
+          (position === 'inside' ? elemTarget : elemTarget.parentNode).nodeName === 'cv-tile'
+      );
 
       expect(target(125, 50, 'b1')).toBe('before r3');
     });

@@ -43,8 +43,8 @@ qx.Class.define('cv.ui.manager.editor.visual.AddressChooser', {
     },
 
     /**
-     * Function that returns (a promise for) the list that is shown instead of the addresses, maps with the keys label and
-     * value
+     * Function that returns (a promise for) the list that is shown instead of the addresses, maps with the keys label
+     * and value
      */
     optionsProvider: {
       check: 'Function',

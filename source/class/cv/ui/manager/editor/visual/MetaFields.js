@@ -283,7 +283,11 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
      * @return {Boolean} true if another one can be added
      */
     canAdd(doc, name) {
-      return this.isSupported(name) && name !== 'config' && !(this.DEFINITIONS[name].single && this.getAll(doc, [name]).length > 0);
+      return (
+        this.isSupported(name) &&
+        name !== 'config' &&
+        !(this.DEFINITIONS[name].single && this.getAll(doc, [name]).length > 0)
+      );
     },
 
     /**
@@ -492,7 +496,10 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
           userElement.setAttributes({ [attribute]: prefix + name + suffix });
         }
       }
-      if (wasDefault && !cv.ui.manager.editor.visual.ElementFields.getBackends(doc).some(({ isDefault }) => isDefault)) {
+      if (
+        wasDefault &&
+        !cv.ui.manager.editor.visual.ElementFields.getBackends(doc).some(({ isDefault }) => isDefault)
+      ) {
         // only the name "main" makes a backend the default one
         element.setAttributes({ default: 'true' });
       }
@@ -586,7 +593,9 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
       const node = element.getNode();
       const { general, labels, options, hidden = [] } = this.DEFINITIONS[element.getName()];
       const names = (general || []).filter(name => this.__isGeneral(node, name));
-      const fields = ElementFields.getAttributeFields(element, names, labels).filter(({ name }) => !hidden.includes(name));
+      const fields = ElementFields.getAttributeFields(element, names, labels).filter(
+        ({ name }) => !hidden.includes(name)
+      );
       return fields.map(field => {
         const { name } = field;
         // translations are not available here, and icons have other names than in the widgets
@@ -652,7 +661,16 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
       } else {
         value = qx.locale.Manager.tr('Not used yet. It is selected in the advanced settings of a widget.');
       }
-      return { id: 'usage', type: 'info', section: 'general', label: '', help: '', value: '' + value, element, child: null };
+      return {
+        id: 'usage',
+        type: 'info',
+        section: 'general',
+        label: '',
+        help: '',
+        value: '' + value,
+        element,
+        child: null
+      };
     },
 
     __getChildHelp(element, name) {
@@ -786,7 +804,10 @@ qx.Class.define('cv.ui.manager.editor.visual.MetaFields', {
         .getChildren()
         .toArray()
         .find(child => child.getName() === 'cv-addresses');
-      return container || (create ? cv.ui.manager.editor.visual.ElementFields.createChild(element, 'cv-addresses', {}) : null);
+      return (
+        container ||
+        (create ? cv.ui.manager.editor.visual.ElementFields.createChild(element, 'cv-addresses', {}) : null)
+      );
     },
 
     // Text without the indentation it has in the file

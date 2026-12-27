@@ -239,7 +239,9 @@ qx.Class.define('cv.ui.manager.editor.visual.TemplateChooser', {
           break;
 
         case 'hint':
-          control = new qx.ui.basic.Label(this.tr('Click to add it after the selection, or drag it to the wanted place.'));
+          control = new qx.ui.basic.Label(
+            this.tr('Click to add it after the selection, or drag it to the wanted place.')
+          );
           control.set({ rich: true, opacity: 0.75, paddingLeft: 4 });
           this._add(control);
           break;

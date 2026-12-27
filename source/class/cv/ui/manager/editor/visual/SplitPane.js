@@ -45,7 +45,8 @@ qx.Class.define('cv.ui.manager.editor.visual.SplitPane', {
     // overridden
     _onPointerDown(ev) {
       this.__moved = false;
-      // After a click in the preview its iframe has the focus. Getting it back later would end the capturing of the pointer.
+      // After a click in the preview its iframe has the focus. Getting it back later would end the capturing of the
+      // pointer.
       window.focus();
       super._onPointerDown(ev);
     },

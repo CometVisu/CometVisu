@@ -82,8 +82,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     // see getSchema
     SUPPORTED_SCHEMA: /^(\.\.\/)?visu_config_tile\.xsd$/,
 
-    // Actions of the toolbar and the context menu. The labels have to be translated again when they are used, because the
-    // language might not be known yet when this class is loaded.
+    // Actions of the toolbar and the context menu. The labels have to be translated again when they are used, because
+    // the language might not be known yet when this class is loaded.
     ACTIONS: {
       create: { label: qx.locale.Manager.tr('Add'), icon: 'add' },
       edit: { label: qx.locale.Manager.tr('Edit'), icon: 'edit' },
@@ -103,7 +103,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       'page-duplicate': { label: qx.locale.Manager.tr('Duplicate page'), icon: 'copy' },
       'page-up': { label: qx.locale.Manager.tr('Move up'), icon: 'arrow_upward' },
       'page-down': { label: qx.locale.Manager.tr('Move down'), icon: 'arrow_downward' },
-      'page-indent': { label: qx.locale.Manager.tr('Make sub page of the previous page'), icon: 'format_indent_increase' },
+      'page-indent': {
+        label: qx.locale.Manager.tr('Make sub page of the previous page'),
+        icon: 'format_indent_increase'
+      },
       'page-outdent': { label: qx.locale.Manager.tr('Move one level up'), icon: 'format_indent_decrease' },
       'page-delete': { label: qx.locale.Manager.tr('Delete page'), icon: 'delete' }
     },
@@ -400,8 +403,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
-     * There is nothing but the source of a config that cannot be read, the user can fix it there. After that it is shown
-     * like any other config, see {@link #_applyFixedSource}
+     * There is nothing but the source of a config that cannot be read, the user can fix it there. After that it is
+     * shown like any other config, see {@link #_applyFixedSource}
      * @param content {String}
      */
     _showUnreadable(content) {
@@ -410,7 +413,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       this._unreadable = content;
       this._savedContent = content;
       this._showMessage(
-        this.tr('This configuration cannot be read. The error is marked in the source code, the preview is shown as soon as it has been fixed.'),
+        this.tr(
+          'This configuration cannot be read. The error is marked in the source code, the preview is shown as soon as it has been fixed.'
+        ),
         cv.ui.manager.editor.Source
       );
       // the errors of the last preview have nothing to do with this file
@@ -690,7 +695,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const methods = { before: 'moveBefore', after: 'moveAfter', inside: 'moveInside' };
       const oldParent = element.getParent();
       const newParent = position === 'inside' ? targetElement : targetElement.getParent();
-      // the cell in the old tile might already be used in the new one, both elements would be shown on top of each other
+      // the cell in the old tile might already be used in the new one, both elements would be shown on top of each
+      // other
       const cell =
         oldParent !== newParent && oldParent.getName() === 'cv-tile'
           ? ['row', 'column'].filter(name => node.hasAttribute(name))
@@ -740,7 +746,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const referenceType = cv.ui.manager.editor.visual.MetaFields.getReferenceType(attribute.getName());
       if (referenceType && def.type === 'TextField') {
         const { MetaFields } = cv.ui.manager.editor.visual;
-        const names = MetaFields.getAll(element.getNode().ownerDocument, [referenceType]).map(node => MetaFields.getName(node));
+        const names = MetaFields.getAll(element.getNode().ownerDocument, [referenceType]).map(node =>
+          MetaFields.getName(node)
+        );
         def.type = 'SelectBox';
         def.options = ['', ...names.filter(name => name)].map(name => ({ label: name, value: name }));
       }
@@ -788,7 +796,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       if (MetaFields.isMeta(node) || (parent !== this._root && MetaFields.isMeta(parent.getNode()))) {
         // it might change every widget
         this._reloadPreview();
-        this._selectSetting(node === this._root.getNode() ? node : MetaFields.getEntry(exists ? node : parent.getNode()));
+        this._selectSetting(
+          node === this._root.getNode() ? node : MetaFields.getEntry(exists ? node : parent.getNode())
+        );
         this.getChildControl('properties').refresh();
         return;
       }
@@ -798,7 +808,13 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const visible = this._getVisibleNode(exists ? node : parent.getNode());
       const selected = this.getSelected();
       const selectedNode = selected && selected.getNode();
-      if (exists && node.nodeName === 'cv-data' && selectedNode && selectedNode !== node && selectedNode.contains(node)) {
+      if (
+        exists &&
+        node.nodeName === 'cv-data' &&
+        selectedNode &&
+        selectedNode !== node &&
+        selectedNode.contains(node)
+      ) {
         // the entry of a list has been changed in the properties of the list
         this.getChildControl('canvas').setSelected(this._getCanvasNode(selected));
       } else if (
@@ -844,7 +860,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const { SourceMap } = cv.ui.manager.editor.visual;
       const isElement = node.nodeType === Node.ELEMENT_NODE;
       const isPart =
-        (isElement && (node.nodeName === 'cv-popup' || node.nodeName === 'summary')) || this._isRenderedWithParent(parentNode);
+        (isElement && (node.nodeName === 'cv-popup' || node.nodeName === 'summary')) ||
+        this._isRenderedWithParent(parentNode);
       if (SourceMap.hasEditableChildren(parentNode) && isElement && !isPart) {
         return contentChanged ? canvas.refresh(node) : canvas.sync(node);
       }
@@ -866,7 +883,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      */
     _isRenderedWithParent(node) {
       const { SourceMap } = cv.ui.manager.editor.visual;
-      return SourceMap.isSummary(node) || (SourceMap.isComposed(node) && !['cv-widget-pair', 'cv-widget'].includes(node.nodeName));
+      return (
+        SourceMap.isSummary(node) ||
+        (SourceMap.isComposed(node) && !['cv-widget-pair', 'cv-widget'].includes(node.nodeName))
+      );
     },
 
     /**
@@ -1161,7 +1181,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       }
       if (name === 'cv-popup' && !SourceMap.isContainer(node)) {
         // it is opened by this widget
-        return cv.ui.manager.editor.visual.ElementFields.isAddable(element, name) && !node.querySelector(':scope > cv-popup')
+        return cv.ui.manager.editor.visual.ElementFields.isAddable(element, name) &&
+          !node.querySelector(':scope > cv-popup')
           ? { target: element, position: 'inside' }
           : null;
       }
@@ -1173,7 +1194,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         }
       }
       const isInside =
-        SourceMap.isContainer(node) || (SourceMap.isComposed(node) && !['cv-widget-pair', 'cv-widget'].includes(node.nodeName));
+        SourceMap.isContainer(node) ||
+        (SourceMap.isComposed(node) && !['cv-widget-pair', 'cv-widget'].includes(node.nodeName));
       if (isInside && isAllowed(element)) {
         return { target: element, position: 'inside' };
       }
@@ -1627,8 +1649,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      * Change an element with its XML, but only if the whole config is still valid after that
      * @param element {cv.ui.manager.model.XmlElement|null} null for the whole config
      * @param source {String} XML of the element
-     * @return {Promise<Map[]|null>} errors, null if the element cannot be changed anymore. It has been changed nevertheless
-     *   if all of them have the key existing.
+     * @return {Promise<Map[]|null>} errors, null if the element cannot be changed anymore. It has been changed
+     *   nevertheless if all of them have the key existing.
      */
     async applyElementSource(element, source) {
       if (this._isWholeConfig(element)) {
@@ -1684,8 +1706,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
     },
 
     /**
-     * Change the whole config with its XML. The config might already have errors that have nothing to do with this change,
-     * so it only must not get more of them.
+     * Change the whole config with its XML. The config might already have errors that have nothing to do with this
+     * change, so it only must not get more of them.
      * @param source {String} XML of the config
      * @return {Promise<Map[]|null>} see {@link #applyElementSource}
      */
@@ -1873,10 +1895,12 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
      * @param element {cv.ui.manager.model.XmlElement}
      * @param source {String} XML of the element
      * @param force {Boolean?} also check it if it is not different from the current XML of the element
-     * @return {Promise<Map[]|null>} errors with the line and column in the source, null if the element cannot be changed
+     * @return {Promise<Map[]|null>} errors with the line and column in the source, null if the element cannot be
+     *   changed
      */
     async _checkSource(element, source, force) {
-      const isChangeable = () => this._isWriteable() && !!this._root && this._root.getNode().contains(element.getNode());
+      const isChangeable = () =>
+        this._isWriteable() && !!this._root && this._root.getNode().contains(element.getNode());
       if (!isChangeable()) {
         return null;
       }
@@ -1953,7 +1977,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         const [first] = outside;
         errors.push({
           line: 1,
-          message: this.tr('This change is not allowed at this place: %1', first.message || first.title || '' + first).toString()
+          message: this.tr(
+            'This change is not allowed at this place: %1',
+            first.message || first.title || '' + first
+          ).toString()
         });
       }
       return errors;
@@ -2596,7 +2623,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         case 'copy':
           return !!element;
         case 'paste':
-          if (this.getClipboard() && cv.ui.manager.editor.visual.MetaFields.isSupported(this.getClipboard().getName())) {
+          if (
+            this.getClipboard() &&
+            cv.ui.manager.editor.visual.MetaFields.isSupported(this.getClipboard().getName())
+          ) {
             return (
               this._isWriteable() &&
               cv.ui.manager.editor.visual.MetaFields.canAdd(
@@ -3108,7 +3138,9 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
             dragValidator: () => false,
             showOther: false
           });
-          control.getChildControl('hint').setValue(this.tr('Click to replace the selected widget. It keeps its title.'));
+          control
+            .getChildControl('hint')
+            .setValue(this.tr('Click to replace the selected widget. It keeps its title.'));
           control.addListener('select', ev => {
             const element = this.getSelected();
             if (element) {

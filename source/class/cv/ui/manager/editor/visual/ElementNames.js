@@ -33,7 +33,8 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementNames', {
   statics: {
     MAX_LENGTH: 40,
 
-    // they have to be translated again when they are used, the language might not be known yet when this class is loaded
+    // they have to be translated again when they are used, the language might not be known yet when this class is
+    // loaded
     NAMES: {
       'cv-page': qx.locale.Manager.tr('Page'),
       'cv-group': qx.locale.Manager.tr('Group'),
@@ -167,7 +168,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementNames', {
       }
       // new elements that need a text have a dash as placeholder
       return (
-        candidates.map(candidate => (candidate || '').trim().replace(/\s+/g, ' ')).find(value => value && value !== '-') || ''
+        candidates
+          .map(candidate => (candidate || '').trim().replace(/\s+/g, ' '))
+          .find(value => value && value !== '-') || ''
       );
     }
   }

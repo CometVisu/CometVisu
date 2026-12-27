@@ -82,8 +82,8 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
   */
   properties: {
     /**
-     * Function that saves the config for the preview of the widget and returns a promise for the address of the visu that
-     * shows it
+     * Function that saves the config for the preview of the widget and returns a promise for the address of the visu
+     * that shows it
      */
     configWriter: {
       check: 'Function',
@@ -728,7 +728,8 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
         const setting =
           node || MetaFields.getAll(doc, ['cv-' + type]).find(other => other.getAttribute('name') === name);
         for (const entry of setting ? setting.querySelectorAll(':scope > entry') : []) {
-          const value = entry.getAttribute('value') || entry.getAttribute('range-min') || entry.getAttribute('range-max');
+          const value =
+            entry.getAttribute('value') || entry.getAttribute('range-min') || entry.getAttribute('range-max');
           if (value && ![MetaFields.EMPTY_VALUE, MetaFields.OTHER_VALUE].includes(value)) {
             samples.add(value);
           }
@@ -846,7 +847,9 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       this.getChildControl('done').setEnabled(complete);
       this.getChildControl('steps')
         .getChildren()
-        .forEach((button, index) => button.setEnabled(index <= this.__step || (hasAddress && (index === 1 || complete))));
+        .forEach((button, index) =>
+          button.setEnabled(index <= this.__step || (hasAddress && (index === 1 || complete)))
+        );
     },
 
     _createAddressStep(content) {
@@ -906,7 +909,9 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
           ? this.tr('Default backend (%1)', defaultBackend.name)
           : this.tr('Default backend');
         const backendSelect = this._createSelect(
-          [{ label, value: '' }].concat(backends.map(({ name, type }) => ({ label: `${name} (${type})`, value: name }))),
+          [{ label, value: '' }].concat(
+            backends.map(({ name, type }) => ({ label: `${name} (${type})`, value: name }))
+          ),
           backend => {
             value.backend = backend;
             transformSelect.setOptions(getTransforms());
@@ -1207,7 +1212,8 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     },
 
     /**
-     * @return {Map} the selected element that shows the value, see {@link cv.ui.manager.editor.visual.Wizards#getWizards}
+     * @return {Map} the selected element that shows the value, see
+     *   {@link cv.ui.manager.editor.visual.Wizards#getWizards}
      */
     _getComponent() {
       const { values } = this.__steps.find(({ type }) => type === 'component');
@@ -1268,7 +1274,9 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       if (values.length > 0) {
         const getExample = () => (values.some(({ id }) => id === textField.getValue()) ? textField.getValue() : '');
         const select = this._createSelect(
-          [{ label: this.tr('Examples'), value: '' }].concat(values.map(({ id, name: text }) => ({ label: text, value: id }))),
+          [{ label: this.tr('Examples'), value: '' }].concat(
+            values.map(({ id, name: text }) => ({ label: text, value: id }))
+          ),
           id => id && textField.setValue(id)
         );
         select.update(getExample());

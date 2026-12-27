@@ -58,8 +58,8 @@ qx.Class.define('cv.util.Location', {
     },
 
     /**
-     * Load the page again with another URI. This also works when only the hash is different, and there is no new entry in
-     * the history of the browser.
+     * Load the page again with another URI. This also works when only the hash is different, and there is no new entry
+     * in the history of the browser.
      *
      * @param loc {String} URI in the same origin
      */

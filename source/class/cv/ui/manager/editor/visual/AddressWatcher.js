@@ -18,8 +18,8 @@
  */
 
 /**
- * Tells the current value of an address, no matter if the config already uses it. The values come from the preview, because
- * only that one is connected to the backends of the edited config. Nothing is ever written.
+ * Tells the current value of an address, no matter if the config already uses it. The values come from the preview,
+ * because only that one is connected to the backends of the edited config. Nothing is ever written.
  *
  * @since 0.13.0
  */

@@ -88,7 +88,9 @@ describe('testing the fields of the visual editor', () => {
   it('should only show the namespace of the data types if it is needed', () => {
     const labels = prefix => {
       const options = Fields.getTransformOptions(prefix);
-      return Object.fromEntries(options.map(({ value, label, group }) => [value, group ? `${group}: ${label}` : label]));
+      return Object.fromEntries(
+        options.map(({ value, label, group }) => [value, group ? `${group}: ${label}` : label])
+      );
     };
     const knx = labels('DPT');
 
@@ -219,7 +221,13 @@ describe('testing the fields of the visual editor', () => {
         expect(Fields.getManualUrl(element)).withContext(name).toContain('/config/structure-tile/');
       }
 
-      expect(Fields.getFields(element).filter(field => !field.help).map(field => field.id)).withContext(name).toEqual([]);
+      expect(
+        Fields.getFields(element)
+          .filter(field => !field.help)
+          .map(field => field.id)
+      )
+        .withContext(name)
+        .toEqual([]);
     }
   });
 
@@ -382,9 +390,9 @@ describe('testing the fields of the visual editor', () => {
     expect(fields(get('cv-page'))['@visible-on'].help).toContain('<i>Small screens</i>');
     const names = { a: 'First', b: 'b' };
 
-    expect(Fields.nameValues('<code>a</code> = First, <code>b</code> = <code>c</code>.', value => names[value] || value)).toBe(
-      '<i>First</i>, <code>b</code> = <code>c</code>.'
-    );
+    expect(
+      Fields.nameValues('<code>a</code> = First, <code>b</code> = <code>c</code>.', value => names[value] || value)
+    ).toBe('<i>First</i>, <code>b</code> = <code>c</code>.');
   });
 
   it('should link to the online manual', () => {
@@ -401,9 +409,14 @@ describe('testing the fields of the visual editor', () => {
   });
 
   it('should convert the texts of the schema to HTML and to plain text', () => {
-    const { mapping, mode } = get('cv-switch').getSchemaElement().getSchemaElementForElementName('cv-address').getAllowedAttributes();
+    const { mapping, mode } = get('cv-switch')
+      .getSchemaElement()
+      .getSchemaElementForElementName('cv-address')
+      .getAllowedAttributes();
 
-    expect(mapping.getDocumentation()[0]).toMatch(/See also <a class="doclink"[^>]* href="https:[^"]*#tile-element-mapping">Mapping<\/a>\./);
+    expect(mapping.getDocumentation()[0]).toMatch(
+      /See also <a class="doclink"[^>]* href="https:[^"]*#tile-element-mapping">Mapping<\/a>\./
+    );
     expect(mapping.getPlainDocumentation()[0]).toMatch(/See also Mapping\.$/);
     expect(mode.getDocumentation()[0]).toContain('<code>read</code>');
     expect(mode.getPlainDocumentation()[0]).not.toMatch(/[<`]/);
@@ -736,8 +749,8 @@ describe('testing the fields of the visual editor', () => {
     expect(labels(add('cv-info', '<cv-info><cv-address slot="address">1/4/0</cv-address></cv-info>'))[0]).toBe('Title');
     expect(labels(add('cv-web', '<cv-web src="https://example.org"/>'))).toContain('Web address');
     const button = addresses =>
-      labels(add('cv-button', `<cv-widget><cv-tile><cv-button>${addresses}</cv-button></cv-tile></cv-widget>`)).filter(label =>
-        /Address/.test(label)
+      labels(add('cv-button', `<cv-widget><cv-tile><cv-button>${addresses}</cv-button></cv-tile></cv-widget>`)).filter(
+        label => /Address/.test(label)
       );
 
     expect(

@@ -185,8 +185,12 @@ describe('testing the <cv-chart> component of the tile structure', () => {
       return element;
     };
 
-    it('should hide the axes, but use their settings', async function() {
-      const element = await create(this, {}, '<x-axis hide="true"></x-axis><y-axis hide="true" min="10" max="20"></y-axis>');
+    it('should hide the axes, but use their settings', async function () {
+      const element = await create(
+        this,
+        {},
+        '<x-axis hide="true"></x-axis><y-axis hide="true" min="10" max="20"></y-axis>'
+      );
 
       expect(element._instance.getXAxis().getShow()).toBeFalse();
       expect(element._instance.getYAxis().getShow()).toBeFalse();

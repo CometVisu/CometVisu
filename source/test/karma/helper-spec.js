@@ -160,8 +160,8 @@ const resetApplication = function() {
 };
 
 /**
- * Replacement for the root widget of the manager, which only exists when the manager is shown. Dialogs can be added to it.
- * The part with the manager must have been loaded.
+ * Replacement for the root widget of the manager, which only exists when the manager is shown. Dialogs can be added to
+ * it. The part with the manager must have been loaded.
  * @return {qx.ui.container.Composite}
  */
 const createManagerRoot = function () {

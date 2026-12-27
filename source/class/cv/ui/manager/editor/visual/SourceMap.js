@@ -25,7 +25,8 @@
  *
  * Only pages, groups and the widgets they contain are marked, but not the content of the widgets. The same applies to
  * the areas around the pages (header, footer and sidebars) and the navigation in them. Widgets that
- * consist of other elements (e.g. a widget pair or a cv-widget) also have those marked, and all popups with their content.
+ * consist of other elements (e.g. a widget pair or a cv-widget) also have those marked, and all popups with their
+ * content.
  *
  * @since 0.13.0
  */
@@ -99,7 +100,12 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
      * @return {Boolean} true for pages, groups and the areas around the pages, new elements can be added to them
      */
     isContainer(node) {
-      return this.CONTAINERS.includes(node.nodeName.toLowerCase()) || this.isArea(node) || this.isNavigation(node) || this.isSummary(node);
+      return (
+        this.CONTAINERS.includes(node.nodeName.toLowerCase()) ||
+        this.isArea(node) ||
+        this.isNavigation(node) ||
+        this.isSummary(node)
+      );
     },
 
     /**
@@ -149,7 +155,9 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
      * @return {Boolean} true if it is an entry of a list, that is shown with the template of the list
      */
     isEntry(node) {
-      return node.nodeName === 'cv-data' && !!node.parentNode && this.getEntries(node.parentNode.parentNode).includes(node);
+      return (
+        node.nodeName === 'cv-data' && !!node.parentNode && this.getEntries(node.parentNode.parentNode).includes(node)
+      );
     },
 
     /**
@@ -157,7 +165,8 @@ qx.Class.define('cv.ui.manager.editor.visual.SourceMap', {
      * @return {Element[]} its entries, empty if they come from somewhere else, e.g. a script or the backend
      */
     getEntries(list) {
-      const model = list && list.nodeName === 'cv-list' && Array.from(list.children).find(child => child.nodeName === 'model');
+      const model =
+        list && list.nodeName === 'cv-list' && Array.from(list.children).find(child => child.nodeName === 'model');
       if (!model || model.hasAttribute('src') || model.hasAttribute('class')) {
         return [];
       }

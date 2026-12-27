@@ -399,7 +399,12 @@ describe('testing the features of the visual editor', () => {
     });
 
     it('should add a missing address', () => {
-      Features.write(value, get('missing'), Object.assign(Features.getDefaults(value, get('missing')), { address: 'x' }), settings);
+      Features.write(
+        value,
+        get('missing'),
+        Object.assign(Features.getDefaults(value, get('missing')), { address: 'x' }),
+        settings
+      );
 
       expect(node('#missing > cv-address').outerHTML).toBe('<cv-address slot="address" mode="read">x</cv-address>');
     });
@@ -534,7 +539,12 @@ describe('testing the features of the visual editor', () => {
     it('should also create the mapping of a condition', () => {
       const warm = parse('<cv-mapping name="Warm" type="boolean"><entry range-min="20">true</entry></cv-mapping>');
       const condition = { type: 'mapping', mapping: 'Warm', node: warm, scope: 'new' };
-      Features.write(visibility, get('info'), Object.assign(Features.read(visibility, get('info')), { condition }), settings);
+      Features.write(
+        visibility,
+        get('info'),
+        Object.assign(Features.read(visibility, get('info')), { condition }),
+        settings
+      );
 
       expect(mappings()).toEqual(['Light', 'Warm']);
       expect(address('info').getAttribute('mapping')).toBe('Warm');
@@ -607,7 +617,10 @@ describe('testing the features of the visual editor', () => {
       expect(Features.describe(current)).toMatch(/^1\/4\/1, .+: Red$/);
       // it is not the value of the widget
       expect(Features.read(value, get('info')).address).toBe('1/4/0');
-      const green = new DOMParser().parseFromString('<cv-styling name="x"><entry value="1">green</entry></cv-styling>', 'text/xml');
+      const green = new DOMParser().parseFromString(
+        '<cv-styling name="x"><entry value="1">green</entry></cv-styling>',
+        'text/xml'
+      );
       current.references = { 'target-config': { name: 'Green', node: green.documentElement, scope: 'new' } };
       Features.write(coloring, get('info'), current, settings);
 

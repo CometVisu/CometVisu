@@ -73,7 +73,9 @@ describe('testing the templates of the visual editor', () => {
 
   it('should only contain valid elements', () => {
     const find = path =>
-      path.split(' ').reduce((elem, name) => elem.getSchemaElementForElementName(name), schema.getElementNode('config'));
+      path
+        .split(' ')
+        .reduce((elem, name) => elem.getSchemaElementForElementName(name), schema.getElementNode('config'));
     const page = find('main cv-page');
     // everything else can be added to a page
     const parents = {
@@ -172,9 +174,9 @@ describe('testing the templates of the visual editor', () => {
     const title = content => ElementNames.getTitle(doc(content).documentElement.firstElementChild);
 
     expect(title('<cv-switch><cv-address>1/4/0</cv-address></cv-switch>')).toBe('Switch');
-    expect(title('<cv-switch><span slot="secondaryLabel">b</span><span slot="primaryLabel"> a\n c</span></cv-switch>')).toBe(
-      'Switch "a c"'
-    );
+    expect(
+      title('<cv-switch><span slot="secondaryLabel">b</span><span slot="primaryLabel"> a\n c</span></cv-switch>')
+    ).toBe('Switch "a c"');
 
     expect(title('<cv-page name="tr(\'kitchen\')"/>')).toBe('Page "kitchen"');
     expect(title('<h1>-</h1>')).toBe('Heading');

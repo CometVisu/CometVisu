@@ -54,7 +54,12 @@ qx.Theme.define('cv.theme.dark.Appearance', {
       include: 'button',
       alias: 'button',
       style(states) {
-        return { padding: 1, decorator: null, backgroundColor: 'transparent', opacity: states.hovered || states.focused ? 1 : 0.6 };
+        return {
+          padding: 1,
+          decorator: null,
+          backgroundColor: 'transparent',
+          opacity: states.hovered || states.focused ? 1 : 0.6
+        };
       }
     },
 

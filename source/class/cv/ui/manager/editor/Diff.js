@@ -159,7 +159,8 @@ qx.Class.define('cv.ui.manager.editor.Diff', {
      * @return {Promise<Boolean>} false if it could not be saved, the user has been informed about the reason then
      */
     async _applyUpgrade() {
-      // without a callback, because the file would still be marked as modified and the browser would warn about lost changes
+      // without a callback, because the file would still be marked as modified and the browser would warn about lost
+      // changes
       const saved = await this.save();
       if (saved) {
         this._startVisu();

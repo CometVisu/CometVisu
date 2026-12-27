@@ -18,8 +18,8 @@
  */
 
 /**
- * Shows the errors of the visu in the preview. It does not cover anything, so the user can continue, undo the last change
- * or load the preview again.
+ * Shows the errors of the visu in the preview. It does not cover anything, so the user can continue, undo the last
+ * change or load the preview again.
  *
  * @since 0.13.0
  */

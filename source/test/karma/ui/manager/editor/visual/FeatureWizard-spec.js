@@ -247,7 +247,8 @@ describe('testing the wizard for the features of the visual editor', () => {
   });
 
   it('should mark the edited element if it is only a part of the widget', () => {
-    const marked = () => Array.from(shown().node.parentElement.querySelectorAll('[data-cv-edited]')).map(({ id }) => id);
+    const marked = () =>
+      Array.from(shown().node.parentElement.querySelectorAll('[data-cv-edited]')).map(({ id }) => id);
     const before = root.getNode().outerHTML;
     open('button');
 
@@ -372,7 +373,10 @@ describe('testing the wizard for the features of the visual editor', () => {
     </cv-page>
   </main>
 </config>`;
-    const editor = () => control('content').getChildren().find(child => child instanceof cv.ui.manager.editor.visual.ReferenceEditor);
+    const editor = () =>
+      control('content')
+        .getChildren()
+        .find(child => child instanceof cv.ui.manager.editor.visual.ReferenceEditor);
     const list = () => editor().getChildControl('list');
     const field = (index, key) => list().getRow(index).textFields[key];
     const select = (widget, option) =>
@@ -735,7 +739,9 @@ describe('testing the wizard for the features of the visual editor', () => {
 
       expect(control('done').isEnabled()).toBeFalse();
       dialog._showStep(1);
-      const editor = control('content').getChildren().find(child => child instanceof cv.ui.manager.editor.visual.ReferenceEditor);
+      const editor = control('content')
+        .getChildren()
+        .find(child => child instanceof cv.ui.manager.editor.visual.ReferenceEditor);
       const select = editor.getChildControl('select');
       select.setValue(select.getModel().toArray().find(entry => entry.getValue() === '#new'));
       dialog._update();
@@ -965,7 +971,9 @@ describe('testing the wizard for the features of the visual editor', () => {
     const frames = () => Array.from(document.querySelectorAll('body > .cv-edited-frame'));
     widgetPreview._updateFrames();
 
-    expect(frames().map(({ style }) => [style.left, style.top, style.width, style.height])).toEqual([['85px', '95px', '80px', '80px']]);
+    expect(frames().map(({ style }) => [style.left, style.top, style.width, style.height])).toEqual([
+      ['85px', '95px', '80px', '80px']
+    ]);
     button.style.left = '110px';
     widgetPreview._updateFrames();
 

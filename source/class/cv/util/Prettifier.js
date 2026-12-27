@@ -30,7 +30,8 @@ qx.Class.define('cv.util.Prettifier', {
   */
   statics: {
     /**
-     * Dumps an XML file with formatted content, including what is around the root element (e.g. a comment with the license)
+     * Dumps an XML file with formatted content, including what is around the root element (e.g. a comment with the
+     * license)
      * @param xml {XMLDocument}
      * @returns {string}
      */

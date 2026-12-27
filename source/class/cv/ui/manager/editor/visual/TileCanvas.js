@@ -21,9 +21,10 @@
  * Shows the rendered config of a tile structure and lets the user select and move elements in it.
  *
  * The config is rendered in an iframe. A transparent layer on top of it receives all events, so that nothing can be
- * operated while editing. Only the selected widget can be operated: the layer has a hole there. What the widget sends is
- * only shown, it does not reach the backend unless the operation mode is 'live'. This class does not change the config: it only tells the editor what the user wants to do
- * and updates the rendered elements afterwards. All elements in its public methods and events are config elements.
+ * operated while editing. Only the selected widget can be operated: the layer has a hole there. What the widget sends
+ * is only shown, it does not reach the backend unless the operation mode is 'live'. This class does not change the
+ * config: it only tells the editor what the user wants to do and updates the rendered elements afterwards. All elements
+ * in its public methods and events are config elements.
  *
  * @ignore(DOMRect)
  * @since 0.13.0
@@ -76,8 +77,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     menu: 'qx.event.type.Data',
 
     /**
-     * The visu wants to show an error, data is a map with the keys topic, title, text and isActive. The last one is false if
-     * the problem does not exist anymore.
+     * The visu wants to show an error, data is a map with the keys topic, title, text and isActive. The last one is
+     * false if the problem does not exist anymore.
      */
     message: 'qx.event.type.Data',
 
@@ -130,8 +131,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
-     * What happens with the values that are sent by the selected widget: they are only shown ('test') or also sent to the
-     * backend ('live')
+     * What happens with the values that are sent by the selected widget: they are only shown ('test') or also sent to
+     * the backend ('live')
      */
     operationMode: {
       check: ['test', 'live'],
@@ -346,7 +347,12 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     _disconnectObservers() {
-      for (const observer of [this.__resizeObserver, this.__styleObserver, this.__entriesObserver, this.__bodyObserver]) {
+      for (const observer of [
+        this.__resizeObserver,
+        this.__styleObserver,
+        this.__entriesObserver,
+        this.__bodyObserver
+      ]) {
         if (observer) {
           observer.disconnect();
         }
@@ -426,7 +432,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
           popups.unshift(element);
         }
       }
-      const isSame = popups.length === this._editedPopups.length && popups.every((popup, i) => popup === this._editedPopups[i]);
+      const isSame =
+        popups.length === this._editedPopups.length && popups.every((popup, i) => popup === this._editedPopups[i]);
       if (isSame && popups.every(popup => popup.hasAttribute('open'))) {
         return;
       }
@@ -600,7 +607,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
-     * Creates the HTML element for a config element, in the same way as the tile structure does it for the whole config.
+     * Creates the HTML element for a config element, in the same way as the tile structure does it for the whole
+     * config.
      * @param node {Element}
      * @return {HTMLElement} element that is not part of the document yet
      */
@@ -752,7 +760,18 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       style.textContent = cv.ui.manager.editor.visual.TileCanvas.LAYER_STYLE;
       root.append(style, catcher);
       this._boxes = {};
-      for (const name of ['hover', 'selection', 'indicator', 'hint', 'size', 'handle', 'move', 'edit', 'edit-popup', 'sent']) {
+      for (const name of [
+        'hover',
+        'selection',
+        'indicator',
+        'hint',
+        'size',
+        'handle',
+        'move',
+        'edit',
+        'edit-popup',
+        'sent'
+      ]) {
         const box = doc.createElement('div');
         box.className = 'box ' + name;
         root.appendChild(box);
@@ -799,7 +818,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       this._interceptWrites(doc.defaultView);
       this._interceptVisibility(doc.defaultView);
       doc.defaultView.addEventListener('resize', repaint);
-      // an observer of this window reports errors ("ResizeObserver loop completed...") for elements inside of the iframe
+      // an observer of this window reports errors ("ResizeObserver loop completed...") for elements inside of the
+      // iframe
       this.__resizeObserver = new doc.defaultView.ResizeObserver(repaint);
       for (const element of [...doc.querySelectorAll('cv-page'), ...this._getAreas()]) {
         this.__resizeObserver.observe(element);
@@ -822,7 +842,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       doc.documentElement.appendChild(layer);
 
       // The blocker of the iframe widget covers the iframe after it has been excluded, although its display style
-      // is already set to none. It has to be changed first, otherwise release() does nothing and the first click is lost.
+      // is already set to none. It has to be changed first, otherwise release() does nothing and the first click is
+      // lost.
       this.block();
       this.release();
     },
@@ -882,7 +903,9 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      */
     _getAreas() {
       const { SourceMap } = cv.ui.manager.editor.visual;
-      const selector = ['body > header', 'body > footer', 'main > aside'].map(name => `${name}[${SourceMap.ATTRIBUTE}]`);
+      const selector = ['body > header', 'body > footer', 'main > aside'].map(
+        name => `${name}[${SourceMap.ATTRIBUTE}]`
+      );
       return Array.from(this.getDocument().querySelectorAll(selector.join(', ')));
     },
 
@@ -898,8 +921,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     /**
      * @param x {Number}
      * @param y {Number}
-     * @return {HTMLElement|null} the element that contains everything that can be edited at this position: the popup that
-     *   is edited, one of the areas, a widget that is not on a page, or the current page
+     * @return {HTMLElement|null} the element that contains everything that can be edited at this position: the popup
+     *   that is edited, one of the areas, a widget that is not on a page, or the current page
      */
     _getRootAt(x, y) {
       const popup = this._getEditedPopup();
@@ -1006,7 +1029,9 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
      */
     _getShownContent(element) {
       return element.localName === 'cv-dynamic'
-        ? Array.from(element.querySelectorAll(':scope > cv-ref[active] > *')).filter(child => child.getClientRects().length > 0)
+        ? Array.from(element.querySelectorAll(':scope > cv-ref[active] > *')).filter(
+            child => child.getClientRects().length > 0
+          )
         : [];
     },
 
@@ -1028,8 +1053,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
 
     /**
      * @param element {HTMLElement}
-     * @return {DOMRect} the area of the frame around the element. Parts of a tile get the same one as in the wizards, it
-     *   also contains what is outside of their box, e.g. the label of a button.
+     * @return {DOMRect} the area of the frame around the element. Parts of a tile get the same one as in the wizards,
+     *   it also contains what is outside of their box, e.g. the label of a button.
      */
     _getFrame(element) {
       const { SourceMap, WidgetPreview } = cv.ui.manager.editor.visual;
@@ -1096,7 +1121,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       const element = this._findSelectableElement(x, y, keepPage);
       const selected = this._findRendered(this._selected);
       // the first click selects the list, the second one its entry
-      return (element && element.localName === 'cv-list' && element.contains(selected) && this._getEntryAt(element, x, y)) || element;
+      return (
+        (element && element.localName === 'cv-list' && element.contains(selected) && this._getEntryAt(element, x, y)) ||
+        element
+      );
     },
 
     /**
@@ -1131,8 +1159,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       return this._getEntries(list).find(entry => this._contains(entry, x, y)) || null;
     },
 
-    // Lists create the elements of their entries some time after they have been rendered, and again with every change. The
-    // content of a cv-dynamic changes with its value.
+    // Lists create the elements of their entries some time after they have been rendered, and again with every change.
+    // The content of a cv-dynamic changes with its value.
     _observeEntries() {
       if (this.__entriesObserver) {
         this.__entriesObserver.disconnect();
@@ -1140,7 +1168,10 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       }
       const isEntry = !!this._selected && cv.ui.manager.editor.visual.SourceMap.isEntry(this._selected);
       const isDynamic = !!this._selected && this._selected.nodeName === 'cv-dynamic';
-      const list = isEntry || isDynamic ? this._findRendered(isEntry ? this._selected.parentNode.parentNode : this._selected) : null;
+      const list =
+        isEntry || isDynamic
+          ? this._findRendered(isEntry ? this._selected.parentNode.parentNode : this._selected)
+          : null;
       if (list) {
         this.__entriesObserver = new (this.getWindow().MutationObserver)(() => {
           this._updateOperation();
@@ -1707,7 +1738,14 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       const edge = cv.ui.manager.editor.visual.TileCanvas.SCROLL_EDGE;
       const main = this.getDocument().querySelector('main');
       const rect = main.getBoundingClientRect();
-      const step = drag.outside || this._getAreaAt(drag.x, drag.y) ? 0 : drag.y < rect.top + edge ? -8 : drag.y > rect.bottom - edge ? 8 : 0;
+      const step =
+        drag.outside || this._getAreaAt(drag.x, drag.y)
+          ? 0
+          : drag.y < rect.top + edge
+            ? -8
+            : drag.y > rect.bottom - edge
+              ? 8
+              : 0;
       if (step) {
         this._scroll(this._getEditedPopup() || this._getActivePage(), 0, step);
         this._updateDropTarget();
@@ -1977,7 +2015,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
-     * The popups of the visu for its errors cannot be closed, and they cover everything. The editor shows them somewhere else.
+     * The popups of the visu for its errors cannot be closed, and they cover everything. The editor shows them
+     * somewhere else.
      * @param win {Window|null}
      */
     _interceptMessages(win) {
@@ -1990,7 +2029,12 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       const send = (topic, title, html, isActive) => {
         // the visu might already have been replaced
         if (!this.isDisposed() && handler === this.__popupHandler) {
-          this.fireDataEvent('message', { topic, title: '' + (title || ''), text: TileCanvas.getPlainText(html), isActive });
+          this.fireDataEvent('message', {
+            topic,
+            title: '' + (title || ''),
+            text: TileCanvas.getPlainText(html),
+            isActive
+          });
         }
       };
       const handleMessage = handler.handleMessage;
@@ -2078,7 +2122,9 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         }
       };
       // some have already been hidden
-      for (const { _instance: component } of win.document.querySelectorAll(`[${ATTRIBUTE}]:not(cv-page), [${ATTRIBUTE}] > cv-tile`)) {
+      for (const { _instance: component } of win.document.querySelectorAll(
+        `[${ATTRIBUTE}]:not(cv-page), [${ATTRIBUTE}] > cv-tile`
+      )) {
         if (component && component.getVisibility && ['hidden', 'excluded'].includes(component.getVisibility())) {
           const target = getTarget(component);
           if (target) {
@@ -2314,8 +2360,8 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     },
 
     /**
-     * The buttons to move and to edit the selected element at its upper corners. They stay visible as long as a part of the
-     * element is.
+     * The buttons to move and to edit the selected element at its upper corners. They stay visible as long as a part of
+     * the element is.
      * @param selected {HTMLElement|null}
      */
     _paintButtons(selected) {
@@ -2397,9 +2443,21 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
       if (target.position === 'inside') {
         this._place(indicator.style, rect.left, rect.top, rect.width, rect.height);
       } else if (target.horizontal) {
-        this._place(indicator.style, target.position === 'before' ? rect.left - 5 : rect.right + 1, rect.top, 4, rect.height);
+        this._place(
+          indicator.style,
+          target.position === 'before' ? rect.left - 5 : rect.right + 1,
+          rect.top,
+          4,
+          rect.height
+        );
       } else {
-        this._place(indicator.style, rect.left, target.position === 'before' ? rect.top - 5 : rect.bottom + 1, rect.width, 4);
+        this._place(
+          indicator.style,
+          rect.left,
+          target.position === 'before' ? rect.top - 5 : rect.bottom + 1,
+          rect.width,
+          4
+        );
       }
     },
 

@@ -457,8 +457,8 @@ qx.Class.define('cv.ui.manager.editor.AbstractEditor', {
     },
 
     /**
-     * Take over what is still being typed as far as that is possible without waiting, e.g. before the user is asked what
-     * should happen with the unsaved changes
+     * Take over what is still being typed as far as that is possible without waiting, e.g. before the user is asked
+     * what should happen with the unsaved changes
      */
     commitInput() {},
 

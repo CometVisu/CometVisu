@@ -18,8 +18,8 @@
  */
 
 /**
- * Loads the files that define what the visual editor offers, e.g. the templates and the wizards. They contain their texts
- * in several languages.
+ * Loads the files that define what the visual editor offers, e.g. the templates and the wizards. They contain their
+ * texts in several languages.
  *
  * @since 0.13.0
  */

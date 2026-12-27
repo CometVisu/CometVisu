@@ -341,7 +341,8 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
     },
 
     /**
-     * @return {Boolean} true if this element can have attributes with any name and value (<code>xsd:anyAttribute</code>)
+     * @return {Boolean} true if this element can have attributes with any name and value
+     *   (<code>xsd:anyAttribute</code>)
      */
     isAnyAttributeAllowed() {
       const extendedElement = this.getExtendedElement();
@@ -453,8 +454,8 @@ qx.Class.define('cv.ui.manager.model.schema.Element', {
     },
 
     /**
-     * Get the slots this element needs child elements for. The schema marks them with an appinfo, because this cannot be
-     * expressed in XSD 1.0. The worker checks the same rules, see resource/manager/slot-rules.js
+     * Get the slots this element needs child elements for. The schema marks them with an appinfo, because this cannot
+     * be expressed in XSD 1.0. The worker checks the same rules, see resource/manager/slot-rules.js
      *
      * @return {Map} with the keys required {String[]} and atLeastOne {String[]}, the latter are slots of which at least
      *   one is needed

@@ -74,7 +74,9 @@ ${content}
     ]);
 
     expect(errors[0].message).toBe('Missing child element. Expected is cv-address with slot="address".');
-    expect(errors[1].message).toContain('one of the slots "downAddress", "stopAddress", "upAddress", "positionAddress"');
+    expect(errors[1].message).toContain(
+      'one of the slots "downAddress", "stopAddress", "upAddress", "positionAddress"'
+    );
   });
 
   it('should report them together with the errors of the schema', async () => {

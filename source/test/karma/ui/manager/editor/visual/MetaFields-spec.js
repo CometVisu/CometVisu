@@ -354,7 +354,8 @@ describe('testing the settings of the visu in the visual editor', () => {
     const entries = () =>
       Array.from(query('cv-mapping').children).map(
         node =>
-          (node.getAttribute('value') || node.getAttribute('range-min') + '..' + (node.getAttribute('range-max') || '')) +
+          (node.getAttribute('value') ||
+            node.getAttribute('range-min') + '..' + (node.getAttribute('range-max') || '')) +
           '=' +
           node.textContent
       );
@@ -439,7 +440,9 @@ describe('testing the settings of the visu in the visual editor', () => {
   });
 
   it('should keep entries that are more than a text', async () => {
-    await open('<cv-meta><cv-mapping name="m"><entry value="1"><cv-icon>ri-home-line</cv-icon></entry></cv-mapping></cv-meta>');
+    await open(
+      '<cv-meta><cv-mapping name="m"><entry value="1"><cv-icon>ri-home-line</cv-icon></entry></cv-mapping></cv-meta>'
+    );
     openSetting('cv-mapping');
 
     expect(list().getRow(0).textFields.content).toBeUndefined();

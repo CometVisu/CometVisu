@@ -88,7 +88,9 @@ describe('testing undo and redo of moved elements in the manager', () => {
           const page = get('page');
 
           expect(get(moved)[method](get(target))).toBeTrue();
-          const expected = 'abcd'.replace(moved, '').replace(target, method === 'moveBefore' ? moved + target : target + moved);
+          const expected = 'abcd'
+            .replace(moved, '')
+            .replace(target, method === 'moveBefore' ? moved + target : target + moved);
           const change = changes.pop();
           const name = `${moved} ${method} ${target}`;
 
@@ -161,7 +163,12 @@ describe('testing undo and redo of moved elements in the manager', () => {
     const get = load(WIDGETS);
     const page = get('page');
     const orders = [order(page)];
-    for (const [moved, method, target] of [['d', 'moveBefore', 'a'], ['b', 'moveAfter', 'c'], ['c', 'moveBefore', 'd'], ['a', 'moveAfter', 'b']]) {
+    for (const [moved, method, target] of [
+      ['d', 'moveBefore', 'a'],
+      ['b', 'moveAfter', 'c'],
+      ['c', 'moveBefore', 'd'],
+      ['a', 'moveAfter', 'b']
+    ]) {
       get(moved)[method](get(target));
       orders.push(order(page));
     }

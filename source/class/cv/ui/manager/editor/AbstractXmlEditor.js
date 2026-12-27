@@ -18,10 +18,11 @@
  */
 
 /**
- * Base class for editors that work on the elements of a config file, using the {@link cv.ui.manager.model.XmlElement} model.
+ * Base class for editors that work on the elements of a config file, using the {@link cv.ui.manager.model.XmlElement}
+ * model.
  *
- * It provides everything that does not depend on how the elements are shown: loading the schema, the forms to create and
- * edit elements, the clipboard and the history of changes.
+ * It provides everything that does not depend on how the elements are shown: loading the schema, the forms to create
+ * and edit elements, the clipboard and the history of changes.
  *
  * @since 0.13.0
  */
@@ -51,7 +52,8 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
   */
   statics: {
     /**
-     * Calculate the CRC-32 checksum that is needed to save a file, it has to be the same as in resource/manager/crc32.js
+     * Calculate the CRC-32 checksum that is needed to save a file, it has to be the same as in
+     * resource/manager/crc32.js
      * @param content {String}
      * @return {Number}
      */
@@ -904,7 +906,8 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
             nodeName = newNodeName;
           }
 
-          // special handling for status content: check of source editor supports the type and use it instead of a plain TextArea
+          // special handling for status content: check of source editor supports the type and use it instead of a plain
+          // TextArea
           if (type && cv.ui.manager.editor.Source.SUPPORTED_FILES('test.' + type)) { // eslint-disable-line new-cap
             formData[nodeName].type = 'SourceEditor';
             formData[nodeName].language = language || type;

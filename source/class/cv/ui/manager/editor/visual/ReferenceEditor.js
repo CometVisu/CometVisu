@@ -18,8 +18,8 @@
  */
 
 /**
- * Selects the mapping or styling of a widget, changes its entries or creates a new one. It works with a copy, the config is
- * not changed. Used by the wizards, see {@link cv.ui.manager.editor.visual.FeatureWizard}.
+ * Selects the mapping or styling of a widget, changes its entries or creates a new one. It works with a copy, the
+ * config is not changed. Used by the wizards, see {@link cv.ui.manager.editor.visual.FeatureWizard}.
  *
  * @since 0.13.0
  */
@@ -120,7 +120,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ReferenceEditor', {
 
     _findNode(name) {
       const { doc, type } = this.__options;
-      return cv.ui.manager.editor.visual.MetaFields.getAll(doc, [type]).find(node => node.getAttribute('name') === name);
+      return cv.ui.manager.editor.visual.MetaFields.getAll(doc, [type]).find(
+        node => node.getAttribute('name') === name
+      );
     },
 
     /**
@@ -207,7 +209,12 @@ qx.Class.define('cv.ui.manager.editor.visual.ReferenceEditor', {
       scope.setVisibility(needsScope ? 'visible' : 'excluded');
       if (needsScope) {
         this.getChildControl('scope-label').setValue(
-          this.trn('It is also used in one other place.', 'It is also used in %1 other places.', this.__others, this.__others)
+          this.trn(
+            'It is also used in one other place.',
+            'It is also used in %1 other places.',
+            this.__others,
+            this.__others
+          )
         );
         scope.getUserData('group').setModelSelection([this.__reference.scope]);
       }

@@ -18,8 +18,8 @@
  */
 
 /**
- * Small XML editor for the source of a single element or of the whole config. Every instance has its own model, so it does not interfere
- * with the source editor of the manager.
+ * Small XML editor for the source of a single element or of the whole config. Every instance has its own model, so it
+ * does not interfere with the source editor of the manager.
  *
  * @since 0.13.0
  */

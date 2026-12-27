@@ -481,20 +481,43 @@ describe('testing the visual editor', () => {
     select('a');
     const input = properties().getInput('cv-address:address:0');
     const [, second, backend] = input.widget.getChildren()[2].getChildren();
-    const values = box => box.getModel().toArray().map(option => option.getValue());
-    const prefixes = () => [...new Set(values(second.getChildren()[0]).filter(value => value).map(value => value.split(':')[0]))];
+    const values = box =>
+      box
+        .getModel()
+        .toArray()
+        .map(option => option.getValue());
+    const prefixes = () => [
+      ...new Set(
+        values(second.getChildren()[0])
+          .filter(value => value)
+          .map(value => value.split(':')[0])
+      )
+    ];
 
     expect(prefixes()).toEqual(['DPT']);
     // it belongs to the address, not to the advanced settings
     expect(backend.isVisible()).toBeTrue();
 
-    expect(properties().getInput('cv-address:address:0').widget.getChildren()[2].getChildren()[2].isVisible()).toBeTrue();
-    expect(values(properties().getInput('cv-address:address:0').widget.getChildren()[2].getChildren()[2])).toEqual(['', 'main', 'oh']);
+    expect(
+      properties().getInput('cv-address:address:0').widget.getChildren()[2].getChildren()[2].isVisible()
+    ).toBeTrue();
+    expect(values(properties().getInput('cv-address:address:0').widget.getChildren()[2].getChildren()[2])).toEqual([
+      '',
+      'main',
+      'oh'
+    ]);
 
-    properties().fireDataEvent('change', { field: properties().getInput('cv-address:address:0').field, value: { backend: 'oh' } });
+    properties().fireDataEvent('change', {
+      field: properties().getInput('cv-address:address:0').field,
+      value: { backend: 'oh' }
+    });
 
     expect(node('a').querySelector('cv-address').getAttribute('backend')).toBe('oh');
-    const transforms = properties().getInput('cv-address:address:0').widget.getChildren()[2].getChildren()[1].getChildren()[0];
+    const transforms = properties()
+      .getInput('cv-address:address:0')
+      .widget.getChildren()[2]
+      .getChildren()[1]
+      .getChildren()[0];
 
     expect([...new Set(values(transforms).filter(value => value).map(value => value.split(':')[0]))]).toEqual(['OH']);
   });
@@ -1202,7 +1225,9 @@ describe('testing the visual editor', () => {
       editor.showPage('sub');
       const original = editor.getCurrentContent();
       previewContent = null;
-      type('<!-- mine -->\n' + original.replace('<?xml version="1.0" encoding="UTF-8"?>\n', '').replace('1/4/0', '2/0/0'));
+      type(
+        '<!-- mine -->\n' + original.replace('<?xml version="1.0" encoding="UTF-8"?>\n', '').replace('1/4/0', '2/0/0')
+      );
 
       expect(file.isModified()).toBeTrue();
       expect(await properties().applySource()).toBeTrue();
@@ -1332,7 +1357,9 @@ describe('testing the visual editor', () => {
       expect(editor.getSelected()).toBe(element('b'));
       expect(node('a').textContent).toContain('2/0/0');
       type(editor.getElementSource(element('b')).replace('1/4/1', '2/0/1'));
-      editor.getChildControl('canvas').fireDataEvent('moveElement', { node: node('b'), target: node('a'), position: 'before' });
+      editor
+        .getChildControl('canvas')
+        .fireDataEvent('moveElement', { node: node('b'), target: node('a'), position: 'before' });
       await properties().applySource();
       await wait();
 
@@ -1533,7 +1560,9 @@ describe('testing the visual editor', () => {
 
     it('should edit the widgets of a widget pair on their own', async () => {
       expect(previewContent).toContain('data-cv-src');
-      expect(new DOMParser().parseFromString(previewContent, 'text/xml').querySelector('#top').hasAttribute('data-cv-src')).toBeTrue();
+      expect(
+        new DOMParser().parseFromString(previewContent, 'text/xml').querySelector('#top').hasAttribute('data-cv-src')
+      ).toBeTrue();
 
       // the pair lists its widgets
       select('pair');
@@ -1888,7 +1917,9 @@ describe('testing the visual editor', () => {
       select('b');
       await new Promise(resolve => setTimeout(resolve, 0));
 
-      expect(source().setErrors).toHaveBeenCalledWith([{ line: 2, startColumn: 1, endColumn: 1, message: 'old error' }]);
+      expect(source().setErrors).toHaveBeenCalledWith([
+        { line: 2, startColumn: 1, endColumn: 1, message: 'old error' }
+      ]);
       const message = properties().getChildControl('source-message');
 
       expect(message.isVisible()).toBeTrue();
@@ -2017,7 +2048,10 @@ describe('testing the visual editor', () => {
       // there can only be one of them
       expect(editor._findPlace('header')).toBeNull();
       expect(editor._findPlace('footer')).toBeNull();
-      const marked = new DOMParser().parseFromString(editor._sourceMap.getMarkedContent(root().ownerDocument), 'text/xml');
+      const marked = new DOMParser().parseFromString(
+        editor._sourceMap.getMarkedContent(root().ownerDocument),
+        'text/xml'
+      );
       for (const name of ['header', 'header > cv-group', 'cv-small-status', 'footer', 'nav', 'cv-menu']) {
         expect(marked.querySelector(name).hasAttribute('data-cv-src')).withContext(name).toBeTrue();
       }
@@ -2183,8 +2217,10 @@ describe('testing the visual editor', () => {
     it('should edit everything in a tile', () => {
       select('g2');
       editor._addNode(
-        new DOMParser().parseFromString('<cv-widget><cv-tile><cv-list><model/></cv-list></cv-tile></cv-widget>', 'text/xml')
-          .documentElement,
+        new DOMParser().parseFromString(
+          '<cv-widget><cv-tile><cv-list><model/></cv-list></cv-tile></cv-widget>',
+          'text/xml'
+        ).documentElement,
         editor._findPlace('cv-widget')
       );
 
@@ -2225,7 +2261,10 @@ describe('testing the visual editor', () => {
             <cv-button id="b3" row="2" column="3"/></cv-tile></cv-widget>`
         ]) {
           select('g2');
-          editor._addNode(new DOMParser().parseFromString(xml, 'text/xml').documentElement, editor._findPlace('cv-widget'));
+          editor._addNode(
+            new DOMParser().parseFromString(xml, 'text/xml').documentElement,
+            editor._findPlace('cv-widget')
+          );
         }
         updates.length = 0;
       });
@@ -2579,7 +2618,8 @@ describe('testing the visual editor', () => {
 
     it('should create a mapping for a widget and lead back to it', () => {
       const attribute = () => node('a').getAttribute('mapping');
-      const open = isNew => properties().fireDataEvent('editReference', { field: properties().getInput('@mapping').field, isNew });
+      const open = isNew =>
+        properties().fireDataEvent('editReference', { field: properties().getInput('@mapping').field, isNew });
       properties().setAdvanced(true);
       select('a');
       open(true);
@@ -2678,7 +2718,9 @@ describe('testing the visual editor', () => {
       editor.addMenu();
       select(find('header'));
       const content = '<cv-small-status><cv-address slot="address">-</cv-address></cv-small-status>';
-      spyOn(editor, '_createNode').and.callFake(({ element }) => (element === 'cv-small-status' ? create(content) : create('<h1>Title</h1>')));
+      spyOn(editor, '_createNode').and.callFake(({ element }) =>
+        element === 'cv-small-status' ? create(content) : create('<h1>Title</h1>')
+      );
       const undos = editor.getUnDos().length;
       const validator = editor.getChildControl('template-chooser').getValidator();
 
@@ -2785,8 +2827,16 @@ describe('testing the visual editor', () => {
     };
     const before = xml();
     change({
-      mapping: { name: 'Mine', node: create('<cv-mapping name="x"><entry value="0">Off</entry></cv-mapping>'), scope: 'new' },
-      styling: { name: 'Mine', node: create('<cv-styling name="x"><entry value="0">red</entry></cv-styling>'), scope: 'new' }
+      mapping: {
+        name: 'Mine',
+        node: create('<cv-mapping name="x"><entry value="0">Off</entry></cv-mapping>'),
+        scope: 'new'
+      },
+      styling: {
+        name: 'Mine',
+        node: create('<cv-styling name="x"><entry value="0">red</entry></cv-styling>'),
+        scope: 'new'
+      }
     });
 
     expect(editor.getUnDos().length).toBe(1);
@@ -2794,7 +2844,11 @@ describe('testing the visual editor', () => {
     expect(node('a').getAttribute('styling')).toBe('Mine');
     const added = xml();
     change({
-      mapping: { name: 'Mine', node: create('<cv-mapping name="Mine"><entry value="0">Dark</entry></cv-mapping>'), scope: 'all' }
+      mapping: {
+        name: 'Mine',
+        node: create('<cv-mapping name="Mine"><entry value="0">Dark</entry></cv-mapping>'),
+        scope: 'all'
+      }
     });
 
     expect(editor.getUnDos().length).toBe(2);
@@ -3118,7 +3172,8 @@ describe('testing the visual editor', () => {
       const widget = editor.addTemplate({ element: 'cv-info', content, name: '' });
       const count = editor.getUnDos().length;
       const before = editor.getCurrentContent();
-      const done = value => editor.getChildControl('feature-wizard').fireDataEvent('done', { wizard, element: widget, value });
+      const done = value =>
+        editor.getChildControl('feature-wizard').fireDataEvent('done', { wizard, element: widget, value });
       done(Features.getDefaults(wizard, widget));
 
       expect(editor.getSelected().getNode()).toBe(widget.getNode().querySelector(':scope > cv-popup'));

@@ -281,7 +281,14 @@ qx.Class.define('cv.ui.manager.Main', {
           break;
 
         case 'new-config-file':
-          this._onCreate('config', null, cv.ui.manager.model.FileItem.ROOT, null, null, cv.ui.manager.Main.CONFIG_TEMPLATES);
+          this._onCreate(
+            'config',
+            null,
+            cv.ui.manager.model.FileItem.ROOT,
+            null,
+            null,
+            cv.ui.manager.Main.CONFIG_TEMPLATES
+          );
           break;
 
         case 'clone':
@@ -564,8 +571,8 @@ qx.Class.define('cv.ui.manager.Main', {
     },
 
     /**
-     * @return {Boolean} true if a file has been saved that might be used by the visu: its config, or anything else that is
-     *         not a config, e.g. an included file
+     * @return {Boolean} true if a file has been saved that might be used by the visu: its config, or anything else that
+     *         is not a config, e.g. an included file
      */
     _isVisuOutdated() {
       return Array.from(this._savedFiles).some(
@@ -1172,7 +1179,12 @@ qx.Class.define('cv.ui.manager.Main', {
         existsMessage = qx.locale.Manager.tr('A folder with this name already exists.');
       }
       let prompt;
-      let options = templates && templates.map(({ label }, index) => ({ label: '' + (label.translate ? label.translate() : label), selected: index === 0 }));
+      let options =
+        templates &&
+        templates.map(({ label }, index) => ({
+          label: '' + (label.translate ? label.translate() : label),
+          selected: index === 0
+        }));
       const handlePrompt = function (name) {
         if (!name) {
           // canceled

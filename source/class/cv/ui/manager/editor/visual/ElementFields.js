@@ -25,7 +25,8 @@
  * <ul>
  *   <li>id {String} unique and still the same after other fields have been changed</li>
  *   <li>type {String} one of 'attribute', 'text', 'icon', 'address' or 'element'</li>
- *   <li>section {String} one of 'general', 'addresses' or 'advanced'. The form also moves addresses to 'advanced-addresses'</li>
+ *   <li>section {String} one of 'general', 'addresses' or 'advanced'. The form also moves addresses to
+ *     'advanced-addresses'</li>
  *   <li>label {String}</li>
  *   <li>help {String} explains the field, HTML, might be empty</li>
  *   <li>value {String|Map} what is currently configured, empty if there is nothing</li>
@@ -728,8 +729,8 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
 
     /**
      * @param element {cv.ui.manager.model.XmlElement}
-     * @return {String[]} names of the elements that can be added to it, without those that already have a field and those
-     *   that are added in the preview
+     * @return {String[]} names of the elements that can be added to it, without those that already have a field and
+     *   those that are added in the preview
      */
     getAddableElements(element) {
       const { SourceMap } = cv.ui.manager.editor.visual;
@@ -1132,7 +1133,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         slots.push(null);
       }
       for (const slot of slots) {
-        const addresses = existing.filter(child => !handled.has(child) && (!slot || child.getAttribute('slot') === slot));
+        const addresses = existing.filter(
+          child => !handled.has(child) && (!slot || child.getAttribute('slot') === slot)
+        );
         if (addresses.length === 0) {
           if (this.ADVANCED_SLOTS.includes(slot) || !this.isAddable(element, 'cv-address')) {
             // it still can be added, but most users do not need it
@@ -1257,7 +1260,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         return null;
       }
       try {
-        const found = Array.from(node.ownerDocument.querySelectorAll(selector)).filter(element => main.contains(element));
+        const found = Array.from(node.ownerDocument.querySelectorAll(selector)).filter(element =>
+          main.contains(element)
+        );
         return found.length === 1 && found[0].nodeName === 'cv-group' ? found[0] : null;
       } catch (e) {
         // not a valid selector
@@ -1318,7 +1323,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           value: group === current ? selector : this.getSelector(group),
           label: this.getPathTitle(group)
         }));
-      return selector ? options : [{ value: '', label: '' + qx.locale.Manager.tr('Not configured yet') }].concat(options);
+      return selector
+        ? options
+        : [{ value: '', label: '' + qx.locale.Manager.tr('Not configured yet') }].concat(options);
     },
 
     /**
@@ -1342,13 +1349,21 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
           const translation = value.match(this.TRANSLATION);
           const transforms = addresses.get(name);
           let help = used.includes(name)
-            ? qx.locale.Manager.tr('This value is shown where the template of the list contains %1.', '<code>${' + name + '}</code>').toString()
+            ? qx.locale.Manager.tr(
+                'This value is shown where the template of the list contains %1.',
+                '<code>${' + name + '}</code>'
+              ).toString()
             : qx.locale.Manager.tr('The template of the list does not use this value.').toString();
           if (transforms) {
             help = qx.locale.Manager.tr('The template of the list uses this value as address.').toString();
             if (transforms.length > 0) {
               // that cannot be changed by the entry
-              help += ' ' + qx.locale.Manager.tr('It must have the data type %1.', transforms.map(transform => `<code>${qx.bom.String.escape(transform)}</code>`).join(', ')).toString();
+              help +=
+                ' ' +
+                qx.locale.Manager.tr(
+                  'It must have the data type %1.',
+                  transforms.map(transform => `<code>${qx.bom.String.escape(transform)}</code>`).join(', ')
+                ).toString();
             }
           }
           return {
@@ -1382,7 +1397,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
      */
     getTemplateAddresses(list) {
       const addresses = new Map();
-      for (const address of this.__getTemplates(list).flatMap(node => Array.from(node.querySelectorAll('cv-address')))) {
+      for (const address of this.__getTemplates(list).flatMap(node =>
+        Array.from(node.querySelectorAll('cv-address'))
+      )) {
         const transform = address.getAttribute('transform');
         for (const name of this.__getPlaceholders(address.textContent)) {
           const transforms = addresses.get(name) || [];

@@ -128,10 +128,11 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
     },
 
     /**
-     * The box of an element does not contain everything the user sees, e.g. the label of a button is below of it and the
-     * progress is around it.
+     * The box of an element does not contain everything the user sees, e.g. the label of a button is below of it and
+     * the progress is around it.
      * @param element {HTMLElement} rendered element
-     * @return {Map|null} area of the frame with the keys left, top, right, bottom and radius, null if nothing is visible
+     * @return {Map|null} area of the frame with the keys left, top, right, bottom and radius, null if nothing is
+     *   visible
      */
     getFrame(element) {
       const win = element.ownerDocument.defaultView;
@@ -186,7 +187,9 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
           const getValue = i => 20 + 6 * Math.sin((i / count) * 2 * Math.PI - 2) + 1.5 * Math.sin(i * 1.7);
           // time stamps in seconds, the chart needs ms
           const getTime = i => (start + ((end - start) * i) / count) * 1000;
-          return Promise.resolve(Array.from({ length: count }, (_, i) => [getTime(i), Math.round(getValue(i) * 10) / 10]));
+          return Promise.resolve(
+            Array.from({ length: count }, (_, i) => [getTime(i), Math.round(getValue(i) * 10) / 10])
+          );
         }
       };
     },
@@ -321,8 +324,8 @@ qx.Class.define('cv.ui.manager.editor.visual.WidgetPreview', {
     },
 
     /**
-     * Let the visu find out what a value means for an address, the event result is sent then. This does not change what is
-     * shown.
+     * Let the visu find out what a value means for an address, the event result is sent then. This does not change what
+     * is shown.
      * @param node {Element|null} cv-address with all its settings
      * @param state {var} value as it has been received from the backend
      */

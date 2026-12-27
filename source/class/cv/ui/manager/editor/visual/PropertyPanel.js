@@ -26,8 +26,9 @@
  *
  * Without an element it can also show a list of the settings of the visu, see {@link #settings}.
  *
- * Experts can also edit the XML of the element, or of the whole config if there is none. That text is applied by {@link #sourceApplier} as soon as the user
- * stops typing for a moment, and the form cannot be shown again as long as the text is not valid.
+ * Experts can also edit the XML of the element, or of the whole config if there is none. That text is applied by
+ * {@link #sourceApplier} as soon as the user stops typing for a moment, and the form cannot be shown again as long as
+ * the text is not valid.
  *
  * @since 0.13.0
  */
@@ -115,7 +116,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /** The user wants to add a value to an element that can have any, data is its name */
     addValue: 'qx.event.type.Data',
 
-    /** The user wants to move a child element, data is a map with the keys field, target and position (before or after) */
+    /**
+     * The user wants to move a child element, data is a map with the keys field, target and position (before or after)
+     */
     moveChild: 'qx.event.type.Data',
 
     /** A file that is used by the config has another content now */
@@ -155,8 +158,8 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
-     * Function that returns (a promise for) the client of a backend of the edited config. Gets the name of the backend as
-     * parameter, it is empty for the default one.
+     * Function that returns (a promise for) the client of a backend of the edited config. Gets the name of the backend
+     * as parameter, it is empty for the default one.
      */
     clientProvider: {
       check: 'Function',
@@ -239,8 +242,8 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
-     * Function that returns the XML of an element, or of the whole config without an element. Null if there is nothing to
-     * show.
+     * Function that returns the XML of an element, or of the whole config without an element. Null if there is nothing
+     * to show.
      */
     sourceProvider: {
       check: 'Function',
@@ -249,9 +252,10 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
-     * Function that gets the element (null for the whole config) and its new XML, checks it and applies it if it is valid.
-     * Returns a promise with the errors (maps with the keys message, line, startColumn and endColumn), or with null
-     * when the result is not needed anymore. The XML has been applied nevertheless if all errors have the key existing.
+     * Function that gets the element (null for the whole config) and its new XML, checks it and applies it if it is
+     * valid. Returns a promise with the errors (maps with the keys message, line, startColumn and endColumn), or with
+     * null when the result is not needed anymore. The XML has been applied nevertheless if all errors have the key
+     * existing.
      */
     sourceApplier: {
       check: 'Function',
@@ -704,7 +708,11 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
         () => this._applySource(),
         cv.ui.manager.editor.visual.PropertyPanel.SOURCE_DELAY
       );
-      this.getChildControl('source-message').set({ value: this.tr('Checking...'), textColor: null, visibility: 'visible' });
+      this.getChildControl('source-message').set({
+        value: this.tr('Checking...'),
+        textColor: null,
+        visibility: 'visible'
+      });
       this.getChildControl('next-error').exclude();
       this._updateSourceApplied();
     },
@@ -743,8 +751,8 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
 
     /**
      * @param errors {Map[]} see {@link #sourceApplier}
-     * @param existing {Boolean?} true if these errors are not caused by what the user has changed since the XML has been
-     *   applied, they do not prevent the user from doing something else
+     * @param existing {Boolean?} true if these errors are not caused by what the user has changed since the XML has
+     *   been applied, they do not prevent the user from doing something else
      */
     _showSourceErrors(errors, existing) {
       this.__sourceErrors = existing ? [] : errors;
@@ -757,7 +765,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       } else if (this.isSourceOnly()) {
         this.__errorMessage = this.tr('The configuration cannot be read because of this error.');
       } else if (this._isWholeConfig()) {
-        this.__errorMessage = this.tr('This configuration has errors. Changes are applied as long as there are no more of them.');
+        this.__errorMessage = this.tr(
+          'This configuration has errors. Changes are applied as long as there are no more of them.'
+        );
       } else {
         this.__errorMessage = this.tr('This element already has errors. Changes are only applied when they are fixed.');
       }
@@ -836,7 +846,8 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
-     * What is shown is not always the same as in the config, e.g. without spaces at the end. That is no change of the user.
+     * What is shown is not always the same as in the config, e.g. without spaces at the end. That is no change of the
+     * user.
      * @param textField {qx.ui.core.Widget}
      * @return {Boolean} true if the user has not changed the text
      */
@@ -847,8 +858,8 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
-     * Set the focus to the first text, so that the one of a template can be replaced by typing. Without any text it is the
-     * first field.
+     * Set the focus to the first text, so that the one of a template can be replaced by typing. Without any text it is
+     * the first field.
      */
     focusFirst() {
       const inputs = this.getInputs();
@@ -937,7 +948,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       if (!this._isSettingsList() && editable && element.getSchemaElement().isAnyAttributeAllowed()) {
         form.add(this._createAddValue(fields));
       } else if (fields.length === 0 && addable.length === 0 && children.length === 0) {
-        const hint = new qx.ui.basic.Label(this.tr('This element has no settings here. It can be edited in the source code.'));
+        const hint = new qx.ui.basic.Label(
+          this.tr('This element has no settings here. It can be edited in the source code.')
+        );
         hint.set({ rich: true });
         form.add(hint);
       }
@@ -1124,7 +1137,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       const button = new qx.ui.form.Button(showType && title !== type ? `${type}: ${title}` : title);
       button.set({ center: false, minWidth: 0 });
       button.addListener('execute', () => this.fireDataEvent('openSetting', node));
-      const remove = this._createSmallButton('delete', this.tr('Delete'), () => this.fireDataEvent('deleteSetting', node));
+      const remove = this._createSmallButton('delete', this.tr('Delete'), () =>
+        this.fireDataEvent('deleteSetting', node)
+      );
       remove.set({ enabled: this.isEditable(), visibility: node.nodeName === 'config' ? 'excluded' : 'visible' });
       row.add(button, { flex: 1 });
       row.add(remove);
@@ -1229,7 +1244,8 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     /**
      * @param field {Map}
      * @param editable {Boolean}
-     * @return {Map} with the keys widget, update(field), updateHelp(field), focus() and for text fields also textField and commitText()
+     * @return {Map} with the keys widget, update(field), updateHelp(field), focus() and for text fields also textField
+     *   and commitText()
      */
     _createInput(field, editable) {
       let input;
@@ -1345,7 +1361,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       }
       const url = ElementFields.getManualUrl(element);
       if (url) {
-        parts.push(`<a class="doclink" target="_blank" rel="noopener" href="${url}">${this.tr('More in the manual')}</a>`);
+        parts.push(
+          `<a class="doclink" target="_blank" rel="noopener" href="${url}">${this.tr('More in the manual')}</a>`
+        );
       }
       if (parts.length === 0) {
         return null;
@@ -1702,8 +1720,8 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
     },
 
     /**
-     * A default value is not written to the config, it is the same as no value. Therefore it must not be another option, the
-     * selection would seem to be lost otherwise.
+     * A default value is not written to the config, it is the same as no value. Therefore it must not be another
+     * option, the selection would seem to be lost otherwise.
      * @param field {Map} its attribute is the one of the schema
      * @param field.attribute {cv.ui.manager.model.schema.Attribute}
      * @param options {Map[]}
@@ -1809,7 +1827,9 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
       first.add(remove);
 
       const { ElementFields } = cv.ui.manager.editor.visual;
-      const transform = this._createSelect(ElementFields.getTransformOptions(null), value => this._commit(id, { transform: value }));
+      const transform = this._createSelect(ElementFields.getTransformOptions(null), value =>
+        this._commit(id, { transform: value })
+      );
       transform.widget.setToolTipText(this.tr('Data type'));
       const mode = this._createSelect(
         [
@@ -2062,9 +2082,16 @@ qx.Class.define('cv.ui.manager.editor.visual.PropertyPanel', {
           control.setContentPadding(0);
           // the pages are no child controls, otherwise their buttons would not look like tabs
           control.add(this._createTab('form', this.tr('Form'), 'edit', this.getChildControl('scroll')));
-          const sourceTab = this._createTab('source', this.tr('Source code'), 'code', this.getChildControl('source-box'));
+          const sourceTab = this._createTab(
+            'source',
+            this.tr('Source code'),
+            'code',
+            this.getChildControl('source-box')
+          );
           sourceTab.getChildControl('button').setToolTipText(
-            this.tr('Edit the XML of the selected element, or of the whole configuration if nothing is selected. For experts.')
+            this.tr(
+              'Edit the XML of the selected element, or of the whole configuration if nothing is selected. For experts.'
+            )
           );
           control.add(sourceTab);
           control.addListener('changeSelection', ev => {
