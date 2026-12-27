@@ -725,6 +725,10 @@ msgid "The backend did send an invalid response to a %1read%2 request: Missing \
 msgstr "Das Backend hat eine ungültige Antwort für eine %1Lese%2-Anfrage gesendet: Fehlender \"i\" Wert."
 
 #: cv/util/ConfigUpgrader.js
+msgid "The version of the config file is unknown"
+msgstr "Die Version der Konfigurationsdatei ist unbekannt"
+
+#: cv/util/ConfigUpgrader.js
 msgid "Upgrader from version %1 not implemented"
 msgstr "Aktualisieren von Version %1 nicht implementiert"
 

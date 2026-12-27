@@ -78,6 +78,9 @@ Unreleased
 - **manager:** the view of a folder does not show the files of the previous one anymore, and the icons are not shown
   several times.
 - **manager:** messages also disappear when they were shown below another one that has been closed.
+- **manager:** the upgrade of a config does not fail anymore if there is no whitespace in front of an obsolete plugin, and
+  keeps the order of more than nine buttons of a `multitrigger`. An error is shown if the version of the config is
+  missing, before the upgrade seemed to be successful, but the config could still not be loaded.
 - **tile:** charts with data of an RRD file do not cause an error anymore, their values are converted to numbers.
 - **tile:** `cv-slider` supports decimal numbers for `min`, `max` and `step-width`.
 - **tile:** `cv-spinner` does not send values outside of `min` and `max` anymore.

@@ -729,6 +729,10 @@ msgid "The backend did send an invalid response to a %1read%2 request: Missing \
 msgstr ""
 
 #: cv/util/ConfigUpgrader.js
+msgid "The version of the config file is unknown"
+msgstr ""
+
+#: cv/util/ConfigUpgrader.js
 msgid "Upgrader from version %1 not implemented"
 msgstr ""
 
