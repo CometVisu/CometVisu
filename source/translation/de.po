@@ -3709,6 +3709,14 @@ msgid "Date format, order and the confirmation of the entries have to be configu
 msgstr "Datumsformat, Reihenfolge und das Bestätigen der Einträge müssen neu konfiguriert werden."
 
 #: cv/ui/manager/dialog/ConversionReport.js
+msgid "A conversion can never be complete, because Pure and Tile follow different concepts."
+msgstr "Eine Konvertierung kann nie vollständig sein, weil Pure und Tile unterschiedliche Konzepte verfolgen."
+
+#: cv/ui/manager/dialog/ConversionReport.js
+msgid "The new file is only meant as a starting point for your own configuration."
+msgstr "Die neue Datei ist daher lediglich als Starthilfe für die eigene Konfiguration zu verstehen."
+
+#: cv/ui/manager/dialog/ConversionReport.js
 msgid "Not converted"
 msgstr "Nicht konvertiert"
 

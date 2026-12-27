@@ -84,6 +84,8 @@ describe('testing cv.ui.manager.dialog.ConversionReport', () => {
     expect(texts).not.toContain('Start: 5');
     expect(texts).toContain(qx.locale.Manager.tr('and %1 more', 3).toString());
 
+    expect(dialog.getChildControl('hint').getValue().toString()).toContain('starting point');
+
     dialog.open();
 
     expect(dialog.isVisible()).toBeTrue();
@@ -92,6 +94,14 @@ describe('testing cv.ui.manager.dialog.ConversionReport', () => {
 
     expect(dialog.isVisible()).toBeFalse();
 
+    dialog.destroy();
+  });
+
+  it('should only show the general hint if there are no problems', () => {
+    const dialog = new cv.ui.manager.dialog.ConversionReport([]);
+
+    expect(dialog.getChildControl('hint').getValue().toString()).toContain('starting point');
+    expect(dialog.getChildControl('scroll', true)).toBeFalsy();
     dialog.destroy();
   });
 });

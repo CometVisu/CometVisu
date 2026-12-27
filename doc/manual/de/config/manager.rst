@@ -51,8 +51,10 @@ In Tile-Struktur konvertieren
   ``infotrigger``, ``infoaction``, ``text``, ``pagejump``, ``image``, ``web``, ``colorchooser``, ``diagram``,
   ``diagram_info``, ``gauge``, ``rsslog``, ``openweathermap`` und ``link``. Die Anordnung der Widgets bleibt nicht
   erhalten. Alles andere, z.B. Navbars, bleibt als Kommentar in der neuen Datei erhalten und muss von Hand konvertiert
-  werden. Nach der Konvertierung wird aufgelistet, was nicht konvertiert wurde und was geprüft werden sollte. Für
-  Konfigurationen, die bereits die Tile-Struktur nutzen, steht der Eintrag nicht zur Verfügung.
+  werden. Nach der Konvertierung wird aufgelistet, was nicht konvertiert wurde und was geprüft werden sollte. Eine
+  Konvertierung kann nie vollständig sein, weil Pure und Tile unterschiedliche Konzepte verfolgen. Die neue Datei ist
+  daher lediglich als Starthilfe zu verstehen. Für Konfigurationen, die bereits die Tile-Struktur nutzen, steht der
+  Eintrag nicht zur Verfügung.
 
 Öffnen
   Öffnet die Konfiguration mit dem voreingestellen Standard-Editor (Diese Einstellung kann über die oberste Menüleiste

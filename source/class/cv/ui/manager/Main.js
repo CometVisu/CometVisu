@@ -370,15 +370,13 @@ qx.Class.define('cv.ui.manager.Main', {
     },
 
     /**
-     * Tell the user what could not be converted to the tile structure
+     * Tell the user that the new config is only a starting point, and what could not be converted to the tile structure
      * @param report {Map[]} see {@link cv.util.PureToTileConverter#getReport}
      */
     _showConversionReport(report) {
-      if (report.length > 0) {
-        const dialog = new cv.ui.manager.dialog.ConversionReport(report);
-        dialog.addListenerOnce('close', () => dialog.destroy());
-        dialog.open();
-      }
+      const dialog = new cv.ui.manager.dialog.ConversionReport(report);
+      dialog.addListenerOnce('close', () => dialog.destroy());
+      dialog.open();
     },
 
     /**

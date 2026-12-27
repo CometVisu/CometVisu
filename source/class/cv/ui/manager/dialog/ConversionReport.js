@@ -18,7 +18,8 @@
  */
 
 /**
- * Shows what has not been converted to the tile structure and what the user has to check
+ * Tells the user that the result of a conversion to the tile structure is only a starting point, and shows what has not
+ * been converted and what has to be checked
  *
  * @since 0.13.0
  */
@@ -52,7 +53,10 @@ qx.Class.define('cv.ui.manager.dialog.ConversionReport', {
     this.getChildControl('close-button').set({ icon: cv.theme.dark.Images.getIcon('close', 18), padding: 4 });
     this.addListener('resize', () => this.isVisible() && this.center());
     this.__sections = cv.ui.manager.dialog.ConversionReport.getSections(report);
-    this._createChildControl('scroll');
+    this._createChildControl('hint');
+    if (this.__sections.length > 0) {
+      this._createChildControl('scroll');
+    }
     this._createChildControl('close');
   },
 
@@ -123,6 +127,20 @@ qx.Class.define('cv.ui.manager.dialog.ConversionReport', {
     _createChildControlImpl(id) {
       let control;
       switch (id) {
+        case 'hint':
+          control = new qx.ui.basic.Label(
+            [
+              qx.locale.Manager.tr(
+                'A conversion can never be complete, because Pure and Tile follow different concepts.'
+              ),
+              qx.locale.Manager.tr('The new file is only meant as a starting point for your own configuration.')
+            ].join(' ')
+          );
+          // only rich labels wrap their text
+          control.setRich(true);
+          this.add(control);
+          break;
+
         case 'content':
           control = this._createContent();
           // the height of texts with several lines is only known after they have been rendered
