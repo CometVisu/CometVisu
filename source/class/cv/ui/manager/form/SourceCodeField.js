@@ -178,9 +178,10 @@ qx.Class.define('cv.ui.manager.form.SourceCodeField', {
             const uri = monaco.Uri.parse('cv://SourceCode.' + this.getType());
             let newModel = window.monaco.editor.getModel(uri);
             if (!newModel) {
-              newModel = window.monaco.editor.createModel(this.__delayedValue, this.getType(), uri);
+              newModel = window.monaco.editor.createModel(this.__delayedValue || '', this.getType(), uri);
             } else {
-              newModel.setValue(this.__delayedValue);
+              // it might still have the content of another field
+              newModel.setValue(this.__delayedValue || '');
             }
             if (model !== newModel) {
               newModel.updateOptions({

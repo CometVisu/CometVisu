@@ -67,15 +67,8 @@ qx.Class.define('cv.parser.pure.WidgetParser', {
             .trim();
           const helperNode = elem.ownerDocument.createElement('template');
           helperNode.innerHTML = renderedString.substring(6, renderedString.length - 7).trim();
-          // replace existing element with the rendered templates child
-          const replacement = helperNode.firstElementChild;
-          const next = elem.nextElementSibling;
-          const parent = elem.parentNode;
-          parent.replaceChild(replacement, elem);
-          while (helperNode.children.length > 0) {
-            // append the rest
-            parent.insertBefore(helperNode.children[0], next);
-          }
+          // replace existing element with the rendered templates children, there might be none
+          elem.replaceWith(...helperNode.children);
         }
       }, this);
     },
@@ -300,29 +293,6 @@ qx.Class.define('cv.parser.pure.WidgetParser', {
         ret_val += 'height:' + layout.height + ';';
       }
 
-      return ret_val;
-    },
-
-    extractLayout3d(layout) {
-      const ret_val = {};
-      if (layout.getAttribute('x')) {
-        ret_val.x = layout.getAttribute('x');
-      }
-      if (layout.getAttribute('y')) {
-        ret_val.y = layout.getAttribute('y');
-      }
-      if (layout.getAttribute('z')) {
-        ret_val.z = layout.getAttribute('z');
-      }
-      if (layout.getAttribute('floor')) {
-        ret_val.floor = layout.getAttribute('floor');
-      }
-      if (layout.getAttribute('floorFilter')) {
-        ret_val.floorFilter = layout.getAttribute('floorFilter');
-      }
-      if (layout.getAttribute('roomFilter')) {
-        ret_val.roomFilter = layout.getAttribute('roomFilter');
-      }
       return ret_val;
     },
 

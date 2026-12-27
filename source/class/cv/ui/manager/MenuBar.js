@@ -46,7 +46,6 @@ qx.Class.define('cv.ui.manager.MenuBar', {
     _commandGroup: null,
     __buttons: null,
     __defaultButtonConfiguration: null,
-    __buttonConfiguration: null,
 
     _draw() {
       this._createChildControl('file');
@@ -242,7 +241,7 @@ qx.Class.define('cv.ui.manager.MenuBar', {
         }
       };
 
-      this.maintainButtons();
+      this.__createButtons();
 
       const prefs = cv.ui.manager.model.Preferences.getInstance();
 
@@ -267,64 +266,33 @@ qx.Class.define('cv.ui.manager.MenuBar', {
       button.bind('value', prefs, preferenceName);
     },
 
-    maintainButtons(config) {
-      if (!config) {
-        config = this.__defaultButtonConfiguration;
-      } else {
-        config = Object.merge(this.__defaultButtonConfiguration, config);
-        this.__buttonConfiguration = config;
-      }
-      Object.keys(config).forEach(function (id) {
-        let button;
-        const buttonConf = config[id];
-        if (!Object.prototype.hasOwnProperty.call(this.__buttons, id)) {
-          // create button
-          const label = buttonConf.args[0];
-          const icon = buttonConf.args[1];
-          const command = buttonConf.args[2];
-          const ButtonClass = buttonConf.clazz || qx.ui.menu.Button;
-          if (qx.lang.Type.isString(command) || !command) {
-            // no command connected
-            button = new ButtonClass(label, icon);
-            if (command) {
-              // just add the string as shortcut hint
-              button.getChildControl('shortcut').setValue(command);
-            }
-          } else {
-            button = new ButtonClass(label, icon, command);
-            if (qx.core.Environment.get('qx.command.bindEnabled')) {
-              button.bind('enabled', command, 'enabled');
-            }
-          }
-          button.addListener('execute', () => {
-            qx.event.message.Bus.dispatchByName('cv.manager.action.' + id);
-          });
-          if (!buttonConf.hidden) {
-            const menu = this.getChildControl(buttonConf.menu);
-            if (!menu) {
-              throw new Error('no menu named ' + buttonConf.menu + ' found!');
-            }
-            if (buttonConf.separator === 'before') {
-              menu.add(new qx.ui.menu.Separator());
-            }
-            menu.add(button);
-            if (buttonConf.separator === 'after') {
-              menu.add(new qx.ui.menu.Separator());
-            }
-          }
-          this.__buttons[id] = button;
-
-          if (Object.prototype.hasOwnProperty.call(buttonConf, 'onAfterCreate')) {
-            buttonConf.onAfterCreate(button);
-          }
-        } else {
-          button = this.__buttons[id];
+    __createButtons() {
+      Object.entries(this.__defaultButtonConfiguration).forEach(([id, buttonConf]) => {
+        const [label, icon, command] = buttonConf.args;
+        const ButtonClass = buttonConf.clazz || qx.ui.menu.Button;
+        const button = command ? new ButtonClass(label, icon, command) : new ButtonClass(label, icon);
+        if (command && qx.core.Environment.get('qx.command.bindEnabled')) {
+          button.bind('enabled', command, 'enabled');
         }
+        button.addListener('execute', () => {
+          qx.event.message.Bus.dispatchByName('cv.manager.action.' + id);
+        });
+        if (!buttonConf.hidden) {
+          const menu = this.getChildControl(buttonConf.menu);
+          if (buttonConf.separator === 'before') {
+            menu.add(new qx.ui.menu.Separator());
+          }
+          menu.add(button);
+          if (buttonConf.separator === 'after') {
+            menu.add(new qx.ui.menu.Separator());
+          }
+        }
+        this.__buttons[id] = button;
         button.setEnabled(buttonConf.enabled);
         if (buttonConf.properties) {
           button.set(buttonConf.properties);
         }
-      }, this);
+      });
     },
 
     getButton(id) {
@@ -332,7 +300,7 @@ qx.Class.define('cv.ui.manager.MenuBar', {
     },
 
     getButtonConfiguration() {
-      return this.__buttonConfiguration || this.__defaultButtonConfiguration;
+      return this.__defaultButtonConfiguration;
     },
 
     // overridden

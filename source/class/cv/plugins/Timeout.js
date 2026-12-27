@@ -132,23 +132,16 @@ qx.Class.define('cv.plugins.Timeout', {
       qx.event.Registration.addListener(window, 'useraction', this._onUserAction, this);
 
       // Keep track of current page
-      qx.event.message.Bus.subscribe(
-        'path.pageChanged',
-        function (ev) {
-          const path = ev.getData();
-          this.__timeoutCurrentPage = path;
-          this.__timeoutCurrentPageTitle = document.querySelector('#' + path + ' div > h1').innerText;
-          this.__timeoutIdleCount = 0;
-          /* We could trun on and off the above binds if we are already on the right page
-        if (timeoutCurrentPage === timeoutTargetPage) {
-        console.log("XXXXXX TIMEOUT: Scrolled to Target Page: " + path);
-        } else {
-        console.log("XXXXXX TIMEOUT: Scrolled to: " + path + " ("+timeoutTargetPage + ")");
-        }
-        */
-        },
-        this
-      );
+      qx.event.message.Bus.subscribe('path.pageChanged', this._onPageChanged, this);
+    },
+
+    _onPageChanged(ev) {
+      const path = ev.getData();
+      const heading = document.querySelector('#' + path + ' div > h1');
+      this.__timeoutCurrentPage = path;
+      // not every page has a visible name
+      this.__timeoutCurrentPageTitle = heading ? heading.innerText : null;
+      this.__timeoutIdleCount = 0;
     },
 
     _onUserAction() {
@@ -191,6 +184,8 @@ qx.Class.define('cv.plugins.Timeout', {
   ******************************************************
   */
   destruct() {
+    qx.event.Registration.removeListener(window, 'useraction', this._onUserAction, this);
+    qx.event.message.Bus.unsubscribe('path.pageChanged', this._onPageChanged, this);
     this._disposeObjects('__timer');
   },
 

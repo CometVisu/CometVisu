@@ -132,7 +132,7 @@ qx.Class.define('cv.ui.manager.Start', {
         this._ignoreSelectionChanges = true;
 
         // unselect the other lists
-        ['configs', 'demo-configs', 'media'].forEach(function (name) {
+        ['configs', 'demo-configs', 'media', 'misc'].forEach(function (name) {
           const control = this.getChildControl(name);
           if (control !== list) {
             control.resetSelection();

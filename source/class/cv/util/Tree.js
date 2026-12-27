@@ -83,29 +83,6 @@ qx.Class.define('cv.util.Tree', {
      * Widget data tree helper functions
      * ********************************************************
      */
-    getParentPageData(path) {
-      let data = {};
-      const isPage = path.substr(-1, 1) === '_'; // path ends with _
-      if (!isPage) {
-        path = path.substr(0, path.length - 1);
-      }
-      let parentPath = path;
-      if (parentPath === 'id_') {
-        return null;
-      }
-      const model = cv.data.Model.getInstance();
-      while (Object.keys(data).length === 0 && parentPath.length > 2) {
-        data = model.getWidgetData(parentPath);
-        if (parentPath === 'id_') {
-          break;
-        }
-        const parts = parentPath.substr(0, parentPath.length - 1).split('_');
-        parts.pop();
-        parentPath = parts.join('_') + '_';
-      }
-      return data;
-    },
-
     /**
      * Returns the data for the parent entry of the given path
      * @param path {String}
@@ -149,29 +126,10 @@ qx.Class.define('cv.util.Tree', {
      * DOM-Element tree helper functions
      * ********************************************************
      */
-    getChildElements(element, selector) {
-      return Array.from(element.childNodes).filter(function (child) {
-        if (selector) {
-          return Array.prototype.filter.call(child, function (m) {
-            return m.matches(selector);
-          });
-        }
-        return true;
-      }, this);
-    },
-
-    getParentPage(element) {
-      return this.getParent(element, '#pages', '.page', 1)[0];
-    },
-
-    getParentGroup(element) {
-      return this.getParent(element, '#pages', '.group', 1)[0];
-    },
-
     getParent(element, until, selector, limit) {
       let parents = [];
       let parent = element.parentNode;
-      while (parent && parent.getAttribute('id') !== 'pages') {
+      while (parent && parent.nodeType === Node.ELEMENT_NODE && parent.getAttribute('id') !== 'pages') {
         let found = [parent];
         if (selector) {
           found = Array.prototype.filter.call(found, function (m) {

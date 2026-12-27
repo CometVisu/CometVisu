@@ -67,20 +67,24 @@ qx.Class.define('cv.plugins.Rss', {
     },
 
     getAttributeToPropertyMappings() {
+      const bool = {
+        default: 'true',
+        transform: value => value === 'true' || value === '1'
+      };
       return {
         src: {},
         width: { default: '' },
         height: { default: '' },
-        limit: { default: 10 },
-        header: { default: true },
-        date: { default: true },
-        content: { default: true },
-        snippet: { default: true },
-        showerror: { default: true },
-        ssl: { default: false },
+        limit: { default: 10, transform: value => parseInt(value, 10) || 0 },
+        header: bool,
+        date: bool,
+        content: bool,
+        snippet: bool,
+        showerror: bool,
+        ssl: { ...bool, default: 'false' },
         linktarget: { default: '_new' },
-        link: { default: true },
-        title: { default: true }
+        link: bool,
+        title: bool
       };
     }
   },
@@ -147,8 +151,11 @@ qx.Class.define('cv.plugins.Rss', {
 
     refreshRSS() {
       this._parser.parseURL(this.getSrc(), (err, feed) => {
+        if (this.isDisposed()) {
+          return;
+        }
         const actor = this.getActor();
-        let target = actor.querySelector('.rss_inline');
+        const target = actor.querySelector('.rss_inline');
         if (err) {
           this.error(err);
           if (this.getShowerror()) {
@@ -165,65 +172,47 @@ qx.Class.define('cv.plugins.Rss', {
           headline.textContent = feed.title;
         }
 
-        const elements = target.querySelectorAll(':scope > li');
-        for (let i = elements.length; i >= feed.items.length; i--) {
-          elements[i].remove();
-        }
-
-        const useLink = this.getLink();
-        const showContent = this.getContent();
-        const showDate = this.getDate();
-
-        feed.items.some((entry, i) => {
-          let elem = target.querySelector(':scope > li[data-row="' + i + '"]');
-          let a;
-          let content;
-          let date;
-          if (!elem) {
-            elem = document.createElement('li');
-            if (useLink) {
-              a = document.createElement('a');
-              a.setAttribute('target', this.getLinktarget());
-              elem.appendChild(a);
-            }
-            if (showContent) {
-              content = document.createElement('p');
-              content.classList.add('content');
-              elem.appendChild(content);
-            }
-            if (showDate) {
-              date = document.createElement('p');
-              date.classList.add('date');
-              elem.appendChild(date);
-            }
-            elem.setAttribute('data-row', '' + i);
-            target.appendChild(elem);
-          } else {
-            if (useLink) {
-              a = elem.querySelector(':scope > a');
-            }
-            if (showContent) {
-              content = elem.querySelector(':scope > p.content');
-            }
-            if (showDate) {
-              date = elem.querySelector(':scope > p.date');
-            }
-          }
-          if (useLink) {
-            a.textContent = entry.title;
-            a.setAttribute('href', entry.link);
-          } else {
-            elem.textContent = entry.title;
-          }
-          if (showContent) {
-            content.innerHTML = this.getSnippet() ? entry.contentSnippet : entry.content;
-          }
-          if (showDate) {
-            date.innerText = new Date(entry.isoDate).toLocaleString();
-          }
-          return i >= this.getLimit();
-        });
+        const limit = this.getLimit();
+        const items = limit > 0 ? feed.items.slice(0, limit) : feed.items;
+        target.replaceChildren(...items.map((entry, i) => this.__createRow(entry, i)));
       });
+    },
+
+    /**
+     * @param entry {Map} entry of the feed
+     * @param index {Number} position in the list
+     * @return {Element}
+     */
+    __createRow(entry, index) {
+      const row = document.createElement('li');
+      row.setAttribute('data-row', '' + index);
+      if (this.getLink()) {
+        const link = document.createElement('a');
+        link.setAttribute('target', this.getLinktarget());
+        link.setAttribute('href', entry.link);
+        link.textContent = entry.title;
+        row.appendChild(link);
+      } else {
+        row.textContent = entry.title;
+      }
+      if (this.getContent()) {
+        const content = document.createElement('p');
+        content.classList.add('content');
+        if (this.getSnippet()) {
+          // the snippet is plain text
+          content.textContent = entry.contentSnippet || '';
+        } else {
+          content.innerHTML = entry.content || '';
+        }
+        row.appendChild(content);
+      }
+      if (this.getDate()) {
+        const date = document.createElement('p');
+        date.classList.add('date');
+        date.textContent = entry.isoDate ? new Date(entry.isoDate).toLocaleString() : '';
+        row.appendChild(date);
+      }
+      return row;
     }
   },
 

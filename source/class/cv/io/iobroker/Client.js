@@ -612,13 +612,15 @@ qx.Class.define('cv.io.iobroker.Client', {
     terminate() {
       this.__terminated = true;
       this.__closeConnection();
-    },
-
-    /**
-     * Destructor
-     */
-    destruct() {
-      this.__closeConnection();
     }
+  },
+
+  /*
+  ******************************************************
+    DESTRUCTOR
+  ******************************************************
+  */
+  destruct() {
+    this.__closeConnection();
   }
 });

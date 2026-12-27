@@ -214,12 +214,23 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
       return realValue;
     },
 
-    __updateHandlePosition(ratio) {
+    __cacheElements() {
       if (this.__button === undefined) {
         let element = this.getDomElement();
         this.__button = element ? element.querySelector('button') : null;
         this.__range = element ? element.querySelector('.ui-slider-range') : null;
       }
+    },
+
+    __stopDrag() {
+      this.__inDrag = false;
+      document.removeEventListener('pointermove', this);
+      document.removeEventListener('pointerup', this);
+      document.removeEventListener('pointercancel', this);
+    },
+
+    __updateHandlePosition(ratio) {
+      this.__cacheElements();
       if (this.__button === null) {
         // most likely reason: the widget / DOM tree was deleted (e.g. due to
         // browsing to a new page or during unit tests)
@@ -247,6 +258,7 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
           this.__inDrag = true;
           document.addEventListener('pointermove', this);
           document.addEventListener('pointerup', this);
+          document.addEventListener('pointercancel', this);
           let boundingRect = event.currentTarget.getBoundingClientRect();
           let computedStyle = window.getComputedStyle(event.currentTarget);
           this.__coordMin = boundingRect.left + parseFloat(computedStyle.paddingLeft);
@@ -261,10 +273,13 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
           newRatio = (event.clientX - this.__coordMin) / this.__getActorWidth();
           break;
 
+        case 'pointercancel':
+          // the browser has taken over, e.g. to scroll the page, this event has no usable coordinates
+          this.__stopDrag();
+          return;
+
         case 'pointerup':
-          this.__inDrag = false;
-          document.removeEventListener('pointermove', this);
-          document.removeEventListener('pointerup', this);
+          this.__stopDrag();
           newRatio = (event.clientX - this.__coordMin) / this.__getActorWidth();
           break;
       }
@@ -286,6 +301,8 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
         if (cv.ui.structure.pure.layout.ResizeHandler.states.isPageSizeInvalid()) {
           return 1e10; // a no valid value that doesn't break other calculations
         }
+        // the slider might be used before it has received a value
+        this.__cacheElements();
         let actor = this.getDomElement().querySelector('.actor');
         let actorStyles = window.getComputedStyle(actor);
         this.__actorWidth = parseFloat(actorStyles.getPropertyValue('width'));

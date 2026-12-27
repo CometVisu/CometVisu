@@ -860,10 +860,6 @@ msgstr ""
 msgid "Drag to move"
 msgstr ""
 
-#: cv/ui/manager/viewer/Config.js
-msgid "This configuration has been opened in another window. When you close this file, the window will also be closed. Click here top jump the the window."
-msgstr ""
-
 #. NO LONGER USED
 msgid "<h3>Search for elements</h3>          <p>You can search for element names (tag names or content of name attribute) by typing a search value here.          All elements whose tag name or name-attribute start with the search term will be found</p>          <p>Search will start automatically when the search term is at least 2 characters long.</p>          <p>The first found element will be opened and selected in the element tree. You can jump to the next          found element with 'Enter' or the 'Down' key. Accordingly you can jump the the previous found element          with the 'Up' key.</p>"
 msgstr ""

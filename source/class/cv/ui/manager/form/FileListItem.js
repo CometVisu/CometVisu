@@ -101,7 +101,8 @@ qx.Class.define('cv.ui.manager.form.FileListItem', {
       check: 'String',
       nullable: true,
       themeable: true,
-      event: 'changeIcon'
+      event: 'changeIcon',
+      apply: '_applyIcon'
     },
 
     /**
@@ -259,15 +260,21 @@ qx.Class.define('cv.ui.manager.form.FileListItem', {
 
     _onDrop(ev) {
       ev.preventDefault();
+      // the files are not accessible anymore after the event has been handled
+      const [newFile] = cv.ui.manager.upload.MDragUpload.getFiles(ev);
+      if (!newFile) {
+        // type is not supported
+        this._onStopDragging(ev);
+        return;
+      }
       if (this.getModel().getSpecial() === 'add-file') {
-        cv.ui.manager.upload.MDragUpload.uploadFile(cv.ui.manager.upload.MDragUpload.getFiles(ev)[0]);
+        cv.ui.manager.upload.MDragUpload.uploadFile(newFile);
       } else {
         qxl.dialog.Dialog.confirm(
           this.tr('Do you really want to replace the \'%1\' with the uploaded files content?', this.getModel().getName()),
 
           function (confirmed) {
             if (confirmed) {
-              const newFile = cv.ui.manager.upload.MDragUpload.getFiles(ev)[0];
               cv.ui.manager.upload.MDragUpload.uploadFile(newFile, this.getModel());
             }
           },
@@ -337,10 +344,10 @@ qx.Class.define('cv.ui.manager.form.FileListItem', {
       });
     },
 
-    _applyIcon(value, old) {
-      super._applyIcon(value, old);
+    _applyIcon(value) {
+      const control = this.getChildControl('atom').getChildControl('icon');
+      control.resetPadding();
       if (value && !value.startsWith('@')) {
-        const control = this.getChildControl('atom').getChildControl('icon');
         if (!cv.ui.manager.viewer.Image.getImageData(value)) {
           // wait for image to be loaded
           control.addListenerOnce('loaded', this.__scaleWithAspect, this);
@@ -398,6 +405,10 @@ qx.Class.define('cv.ui.manager.form.FileListItem', {
 
     __scaleWithAspect() {
       const data = cv.ui.manager.viewer.Image.getImageData(this.getIcon());
+      if (!data) {
+        // another icon has been set in the meantime
+        return;
+      }
       const control = this.getChildControl('atom').getChildControl('icon');
       const sizeHint = control.getSizeHint();
       let width = sizeHint.width;
@@ -521,7 +532,7 @@ qx.Class.define('cv.ui.manager.form.FileListItem', {
     // overridden
     capture() {
       // do not fire capture method for upload-items (see: com.zenesis.qx.upload.MUploadButton)
-      if (!this.getFile() || this.getFile().getSpecial() !== 'add-file') {
+      if (!this.getModel() || this.getModel().getSpecial() !== 'add-file') {
         super.capture();
       }
     },
@@ -529,7 +540,7 @@ qx.Class.define('cv.ui.manager.form.FileListItem', {
     // overridden
     releaseCapture() {
       // do not fire capture method for upload-items (see: com.zenesis.qx.upload.MUploadButton)
-      if (!this.getFile() || this.getFile().getSpecial() !== 'add-file') {
+      if (!this.getModel() || this.getModel().getSpecial() !== 'add-file') {
         super.releaseCapture();
       }
     }

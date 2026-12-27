@@ -440,6 +440,9 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
             if (variant === '') {
               return; // no valid data in the value
             }
+            if (variant === 'Y') {
+              value = value.Y;
+            }
           } else {
             showInvalidDataErrorMessage();
             return; // nothing that can be done with this data

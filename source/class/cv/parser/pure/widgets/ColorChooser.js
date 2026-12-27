@@ -65,156 +65,37 @@ qx.Class.define('cv.parser.pure.widgets.ColorChooser', {
         w: { x: 0.3127, y: 0.329, Y: 1 }
       };
 
-      let r_x = xml.getAttribute('r_x');
-      let r_y = xml.getAttribute('r_y');
-      let r_wavelength = xml.getAttribute('r_wavelength');
-      let r_strength = xml.getAttribute('r_strength');
-      let r_curve = xml.getAttribute('r_curve');
-      let r_scale = xml.getAttribute('r_scale');
-      let g_x = xml.getAttribute('g_x');
-      let g_y = xml.getAttribute('g_y');
-      let g_wavelength = xml.getAttribute('g_wavelength');
-      let g_strength = xml.getAttribute('g_strength');
-      let g_curve = xml.getAttribute('g_curve');
-      let g_scale = xml.getAttribute('g_scale');
-      let b_x = xml.getAttribute('b_x');
-      let b_y = xml.getAttribute('b_y');
-      let b_wavelength = xml.getAttribute('b_wavelength');
-      let b_strength = xml.getAttribute('b_strength');
-      let b_curve = xml.getAttribute('b_curve');
-      let b_scale = xml.getAttribute('b_scale');
-      let w_x = xml.getAttribute('w_x');
-      let w_y = xml.getAttribute('w_y');
-      let w_strength = xml.getAttribute('w_strength');
-      let w_curve = xml.getAttribute('w_curve');
-      let w_scale = xml.getAttribute('w_scale');
+      Object.entries(data.baseColors).forEach(([name, color]) => {
+        const get = attribute => xml.getAttribute(name + '_' + attribute);
+        const wavelength = name === 'w' ? null : get('wavelength');
+        if (wavelength) {
+          Object.assign(color, cv.util.Color.wavelength2xy(parseFloat(wavelength)));
+        }
+        Object.entries({ x: 'x', y: 'y', Y: 'strength' }).forEach(([key, attribute]) => {
+          if (get(attribute)) {
+            color[key] = parseFloat(get(attribute));
+          }
+        });
+        color.scale = get('scale') ? parseFloat(get('scale')) : 100;
+        const curve = get('curve');
+        switch (curve) {
+          case 'exponential':
+            color.curve = 'exp';
+            break;
 
-      if (r_wavelength) {
-        let xy = cv.util.Color.wavelength2xy(parseFloat(r_wavelength));
-        data.baseColors.r.x = xy.x;
-        data.baseColors.r.y = xy.y;
-      }
-      if (r_x) {
-        data.baseColors.r.x = parseFloat(r_x);
-      }
-      if (r_y) {
-        data.baseColors.r.y = parseFloat(r_y);
-      }
-      if (r_strength) {
-        data.baseColors.r.Y = parseFloat(r_strength);
-      }
-      data.baseColors.r.scale = r_scale ? parseFloat(r_scale) : 100;
-      switch (r_curve) {
-        case 'exponential':
-          data.baseColors.r.curve = 'exp';
-          break;
+          case 'logarithmic':
+            color.curve = 'log';
+            break;
 
-        case 'logarithmic':
-          data.baseColors.r.curve = 'log';
-          break;
+          case 'linear':
+          case null:
+            color.curve = [1];
+            break;
 
-        case 'linear':
-        case null:
-          data.baseColors.r.curve = [1];
-          break;
-
-        default:
-          data.baseColors.r.curve = r_curve.split(';').map(x => parseFloat(x));
-      }
-
-      if (g_wavelength) {
-        let xy = cv.util.Color.wavelength2xy(parseFloat(g_wavelength));
-        data.baseColors.g.x = xy.x;
-        data.baseColors.g.y = xy.y;
-      }
-      if (g_x) {
-        data.baseColors.g.x = parseFloat(g_x);
-      }
-      if (g_y) {
-        data.baseColors.g.y = parseFloat(g_y);
-      }
-      if (g_strength) {
-        data.baseColors.g.Y = parseFloat(g_strength);
-      }
-      data.baseColors.g.scale = g_scale ? parseFloat(g_scale) : 100;
-      switch (g_curve) {
-        case 'exponential':
-          data.baseColors.g.curve = 'exp';
-          break;
-
-        case 'logarithmic':
-          data.baseColors.g.curve = 'log';
-          break;
-
-        case 'linear':
-        case null:
-          data.baseColors.g.curve = [1];
-          break;
-
-        default:
-          data.baseColors.g.curve = g_curve.split(';').map(x => parseFloat(x));
-      }
-
-      if (b_wavelength) {
-        let xy = cv.util.Color.wavelength2xy(parseFloat(b_wavelength));
-        data.baseColors.b.x = xy.x;
-        data.baseColors.b.y = xy.y;
-      }
-      if (b_x) {
-        data.baseColors.b.x = parseFloat(b_x);
-      }
-      if (b_y) {
-        data.baseColors.b.y = parseFloat(b_y);
-      }
-      if (b_strength) {
-        data.baseColors.b.Y = parseFloat(b_strength);
-      }
-      data.baseColors.b.scale = b_scale ? parseFloat(b_scale) : 100;
-      switch (b_curve) {
-        case 'exponential':
-          data.baseColors.b.curve = 'exp';
-          break;
-
-        case 'logarithmic':
-          data.baseColors.b.curve = 'log';
-          break;
-
-        case 'linear':
-        case null:
-          data.baseColors.b.curve = [1];
-          break;
-
-        default:
-          data.baseColors.b.curve = b_curve.split(';').map(x => parseFloat(x));
-      }
-
-      if (w_x) {
-        data.baseColors.w.x = parseFloat(w_x);
-      }
-      if (w_y) {
-        data.baseColors.w.y = parseFloat(w_y);
-      }
-      if (w_strength) {
-        data.baseColors.w.Y = parseFloat(w_strength);
-      }
-      data.baseColors.w.scale = w_scale ? parseFloat(w_scale) : 100;
-      switch (w_curve) {
-        case 'exponential':
-          data.baseColors.w.curve = 'exp';
-          break;
-
-        case 'logarithmic':
-          data.baseColors.w.curve = 'log';
-          break;
-
-        case 'linear':
-        case null:
-          data.baseColors.w.curve = [1];
-          break;
-
-        default:
-          data.baseColors.w.curve = w_curve.split(';').map(x => parseFloat(x));
-      }
+          default:
+            color.curve = curve.split(';').map(x => parseFloat(x));
+        }
+      });
     },
 
     makeAddressListFn(src, transform, mode, variant) {

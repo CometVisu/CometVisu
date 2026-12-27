@@ -91,13 +91,11 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
       let defaultBackendName = '';
       if (pagesElement.getAttribute('backend') !== null) {
         settings.backend = pagesElement.getAttribute('backend');
-        defaultBackendName = settings.backend.split(',')[0];
+        defaultBackendName = cv.io.BackendConnections.getBackendTypes(settings.backend)[0];
       } else {
-        defaultBackendName = (
-          cv.Config.URL.backend ||
-          cv.Config.server.backend ||
-          'knxd'
-        ).split(',')[0];
+        defaultBackendName = cv.io.BackendConnections.getBackendTypes(
+          cv.Config.URL.backend || cv.Config.server.backend || 'knxd'
+        )[0];
       }
       if (pagesElement.getAttribute('backend-url') !== null) {
         settings.backendUrl = pagesElement.getAttribute('backend-url');
@@ -194,7 +192,7 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
 
       const globalClass = pagesElement.getAttribute('class');
       if (globalClass !== null) {
-        document.querySelector('body').classList.add(globalClass);
+        document.body.classList.add(...globalClass.split(/\s+/).filter(Boolean));
       }
       if (pagesElement.getAttribute('scroll_speed') === null) {
         settings.scrollSpeed = 400;

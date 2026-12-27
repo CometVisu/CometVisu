@@ -35,15 +35,8 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
 
     this.__modifiedElements = [];
     this.__modifiedPreviewElements = new qx.data.Array();
-    this.__modifiedPreviewElements.addListener('changeLength', ev => {
-      if (ev.getData() === 0) {
-        this.setPreviewState('synced');
-      } else {
-        const structureChanges = this.__modifiedPreviewElements.some(element => element.hasChildrenModified());
-
-        this.setPreviewState(structureChanges ? 'structureChanged' : 'changed');
-      }
-    });
+    this.__modifiedPreviewElements.addListener('changeLength', this.__updatePreviewState, this);
+    this.__previewedChanges = new Map();
     qx.core.Init.getApplication().getRoot().addListener('keyup', this._onElementKeyUp, this);
     this.addListener('resize', this._maintainPreviewVisibility, this);
     this._draw();
@@ -119,6 +112,8 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
   members: {
     __modifiedElements: null,
     __modifiedPreviewElements: null,
+    // elements whose changes are part of the preview, with the information if their structure has been changed
+    __previewedChanges: null,
     __searchResults: null,
     __searchResultIndex: 0,
     __loadCounter: 0,
@@ -219,6 +214,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
       // before the state of the preview changes, that would highlight an element that might have been removed
       this.resetSelected();
       this.__modifiedElements = [];
+      this.__previewedChanges.clear();
       this.__modifiedPreviewElements.removeAll();
       this.__searchResults = null;
       this.__searchResultIndex = 0;
@@ -611,9 +607,8 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
 
     openByQuerySelector(selector, edit) {
       return new Promise((resolve, reject) => {
-        const tree = this.getChildControl('tree');
-        const rootNode = tree.getModel().getNode();
-        const result = rootNode.querySelector(selector);
+        const root = this.getChildControl('tree').getModel();
+        const result = root ? root.getNode().querySelector(selector) : null;
         if (result) {
           this.__searchResults = [result];
           this.__searchResultIndex = 0;
@@ -632,10 +627,9 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
       const value = ev.getData();
       this.__searchResults = [];
       this.__searchResultIndex = 0;
-      if (value.length > 2) {
-        const tree = this.getChildControl('tree');
-        const rootNode = tree.getModel().getNode();
-        this.__searchResults = Array.from(rootNode.querySelectorAll('*')).filter(function (el) {
+      const root = this.getChildControl('tree').getModel();
+      if (value && value.length >= 2 && root) {
+        this.__searchResults = Array.from(root.getNode().querySelectorAll('*')).filter(function (el) {
           return el.tagName.startsWith(value) || (el.hasAttribute('name') && el.getAttribute('name').startsWith(value));
         });
         this.__showSearchResult();
@@ -699,12 +693,12 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
         let element;
         if (dragTarget instanceof cv.ui.manager.tree.VirtualElementItem) {
           element = dragTarget.getModel();
-          element.setDragging(true);
           if (!element.isEditable() || !element.isDeletable()) {
             ev.preventDefault();
             ev.stopPropagation();
             return;
           }
+          element.setDragging(true);
           ev.addAction('copy');
           if (element.isDeletable()) {
             ev.addAction('move');
@@ -782,6 +776,9 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
             this.debug('drop target not found');
             return;
           }
+          if (target instanceof cv.ui.manager.tree.VirtualElementItem) {
+            lastTreeItem = target;
+          }
         }
         if (!addNew && !element) {
           // not for us
@@ -793,6 +790,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
         const model = target.getModel();
         const parent = model.getParent();
         accepted.target = model;
+        accepted.mode = Allowed.NONE;
 
         if (parent) {
           const parentSchemaElement = parent.getSchemaElement();
@@ -877,9 +875,9 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
                 }
               } else if (model.getChildren().length > 0) {
                 const firstChild = model.getChildren().getItem(0);
-                let firstChildPosition = allowedSorting[firstChild.getName()];
-                if (firstChildPosition !== undefined && firstChildPosition > 0) {
-                  // first child is not on position 0
+                const firstChildPosition = allowedSorting[firstChild.getName()];
+                if (model.getAddableChildren().some(name => allowedSorting[name] <= firstChildPosition)) {
+                  // there are elements that can be added before the current first child
                   accepted.mode |= Allowed.FIRST_CHILD;
                 }
               } else if (Object.keys(allowedSorting).length > 0) {
@@ -946,7 +944,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
             }
             lastTreeItem = orig;
           } else if (orig !== indicator) {
-            if (orig === treeContainer) {
+            if (orig === treeContainer && lastTreeItem) {
               const lastCoords = lastTreeItem.getContentLocation();
               const distance = ev.getDocumentTop() - lastCoords.bottom;
               if (distance <= 20 && accepted.mode & Allowed.AFTER) {
@@ -1139,7 +1137,11 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
 
               switch (action) {
                 case 'move':
-                  if (element.moveBefore(target.getChildren().getItem(0))) {
+                  if (
+                    target.getChildren().length > 0
+                      ? element.moveBefore(target.getChildren().getItem(0))
+                      : element.moveInside(target)
+                  ) {
                     cv.ui.manager.snackbar.Controller.info(
                       this.tr('"%1" has been moved into "%2" as first child', elementName, target.getDisplayName())
                     );
@@ -1147,7 +1149,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
                   break;
 
                 case 'copy':
-                  if (element.insertBefore(target.getChildren().getItem(0))) {
+                  if (target.insertChild(element, 0, false, 'added')) {
                     cv.ui.manager.snackbar.Controller.info(
                       this.tr('"%1" has been copied into "%2" as first child', elementName, target.getDisplayName())
                     );
@@ -1276,24 +1278,47 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
         if (previewIndex >= 0) {
           this.__modifiedPreviewElements.splice(previewIndex, 1);
         }
-      } else if (element.isModified()) {
-        if (index === -1) {
-          this.__modifiedElements.push(element);
-        }
-        if (previewIndex === -1) {
-          this.__modifiedPreviewElements.push(element);
-        }
       } else {
-        if (index >= 0) {
+        const modified = element.isModified();
+        if (modified && index === -1) {
+          this.__modifiedElements.push(element);
+        } else if (!modified && index >= 0) {
           this.__modifiedElements.splice(index, 1);
         }
-        if (previewIndex >= 0) {
+        // a change that has been reverted is still shown in the preview
+        const outdated = modified || this.__previewedChanges.has(element);
+        if (outdated && previewIndex === -1) {
+          this.__modifiedPreviewElements.push(element);
+        } else if (!outdated && previewIndex >= 0) {
           this.__modifiedPreviewElements.splice(previewIndex, 1);
         }
       }
+      this.__updatePreviewState();
       // new files have to be saved even without any change
       file.setModified(file.isTemporary() || this.__modifiedElements.length > 0);
       this._onContentChanged();
+    },
+
+    __updatePreviewState() {
+      const elements = this.__modifiedPreviewElements;
+      if (elements.length === 0) {
+        this.setPreviewState('synced');
+      } else {
+        const structureChanges = elements.some(
+          element => element.hasChildrenModified() || this.__previewedChanges.get(element)
+        );
+
+        this.setPreviewState(structureChanges ? 'structureChanged' : 'changed');
+      }
+    },
+
+    // The preview shows the current state of the editor
+    __onPreviewSynced() {
+      this.__previewedChanges = new Map(
+        this.__modifiedElements.map(element => [element, element.hasChildrenModified()])
+      );
+      this.__modifiedPreviewElements.removeAll();
+      this.resetPreviewState();
     },
 
     _draw() {
@@ -1491,12 +1516,15 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
           errors.forEach(error => {
             if (error.path && (error.path.startsWith('/pages') || error.path.startsWith('/config'))) {
               let current = rootNode;
+              // comments and texts are not counted in the path, and elements that are not allowed are not in the tree
+              let node = rootElement;
               let parts = error.path.substr(1).split('/');
               while (parts.length > 0) {
                 let part = parts.shift();
                 let match = /^([^[]+)\[(\d+)\]$/.exec(part);
                 if (match) {
-                  current = current.getChildren().getItem(parseInt(match[2]));
+                  node = node.children[parseInt(match[2])];
+                  current = (node && node.$$widget) || null;
                   if (current) {
                     try {
                       // this can always lead to a loading error, because the element is invalid
@@ -1599,8 +1627,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
                   data: content,
                   source: this
                 });
-                this.__modifiedPreviewElements.removeAll();
-                this.resetPreviewState();
+                this.__onPreviewSynced();
                 previewFile.resetTemporary();
               }
             },
@@ -1624,8 +1651,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
                   source: this
                 });
 
-                this.__modifiedPreviewElements.removeAll();
-                this.resetPreviewState();
+                this.__onPreviewSynced();
               }
             },
             this
@@ -1654,6 +1680,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
         return;
       }
       this.__modifiedElements.forEach(elem => elem.onSaved());
+      this.__previewedChanges.clear();
       this.__modifiedElements = [];
       this.clearUnDosReDos();
     },

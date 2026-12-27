@@ -782,6 +782,7 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
       element.load();
       const formData = {};
       const typeElement = element.getSchemaElement();
+      let convertToCData = false;
       if (isNew) {
         title = this.tr('Create new %1 element', element.getName());
         caption = this.tr(
@@ -873,7 +874,6 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
           let type = '';
           let language = '';
           const parent = element.getParent();
-          let convertToCData = false;
           switch (parent.getName()) {
             case 'status':
               type = element.getParent().getAttribute('type');
@@ -892,15 +892,16 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
               break;
 
             case 'dataset':
-              if (parent.getAttribute('src').startsWith('flux://')) {
+              if ((parent.getAttribute('src') || '').startsWith('flux://')) {
                 type = 'flux';
               }
               convertToCData = true;
               break;
           }
-          if (convertToCData && element.getNode().nodeType === Node.TEXT_NODE) {
-            element.convertTextNodeType(Node.CDATA_SECTION_NODE);
-            const newNodeName = element.getNode().nodeName;
+          convertToCData = convertToCData && element.getNode().nodeType === Node.TEXT_NODE;
+          if (convertToCData) {
+            // the element itself is not converted before the changes are saved
+            const newNodeName = '#cdata-section';
             formData[newNodeName] = formData[nodeName];
             delete formData[nodeName];
             nodeName = newNodeName;
@@ -935,6 +936,9 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
       return formDialog.promise().then(data => {
         if (data && element.isEditable()) {
           // save changes
+          if (convertToCData) {
+            element.convertTextNodeType(Node.CDATA_SECTION_NODE);
+          }
           element.setAttributes(data);
           this.clearReDos();
           if (
@@ -975,7 +979,10 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
       switch (attribute.getTypeString()) {
         case 'boolean':
           def.type = 'CheckBox';
-          def.value = def.value === '' || def.value === null || def.value === undefined ? null : def.value === 'true';
+          def.value =
+            def.value === '' || def.value === null || def.value === undefined
+              ? null
+              : ['true', '1'].includes(def.value);
           delete def.placeholder;
           break;
 
@@ -1028,6 +1035,11 @@ qx.Class.define('cv.ui.manager.editor.AbstractXmlEditor', {
           const name = element.getAttribute('name');
           formData.options.push({ label: name, value: name });
         });
+        const { value } = formData;
+        if (value && !formData.options.some(option => option.value === value)) {
+          // must not get lost when the form is saved, e.g. if it is added to the config later
+          formData.options.push({ label: value, value });
+        }
       }
       if (formData.type.endsWith('SelectBox')) {
         // not allowed here

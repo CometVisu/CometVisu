@@ -169,10 +169,7 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
           min: elem.getAttribute('min') || null,
           max: elem.getAttribute('max') || null,
           unit: unit,
-          tickDecimals: elem.getAttribute('decimals') || null,
-          tickFormatter(v, axis) {
-            return v.toFixed(axis.tickDecimals) + unit;
-          }
+          tickDecimals: elem.getAttribute('decimals') || null
         };
 
         retVal.axesnum++;
@@ -351,6 +348,8 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
           (ts.authentication ? '&auth=' + encodeURIComponent(ts.authentication) : '');
         key = url + (ts.tsType === 'rrd' ? '|' + ts.dsIndex : '');
       }
+      // the processed data is cached
+      key += '|' + ts.scaling + '|' + ts.offset;
       let urlNotInCache = !(key in this.cache);
       let doLoad =
         force ||
@@ -377,7 +376,8 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
           xhr.addListener('success', ev => {
             this._onSuccess(ts, key, ev, forceNowDatapoint);
           });
-          xhr.addListener('statusError', ev => {
+          // also sent when there has been no or no valid answer
+          xhr.addListener('fail', ev => {
             this._onStatusError(ts, key, ev);
           });
           this.cache[key].xhr = xhr;
@@ -472,31 +472,29 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
         return; // early exit
       }
 
-      let tsdata = ev.getTarget().getResponse();
-      if (tsdata !== null) {
-        const client = cv.io.BackendConnections.getClient();
-        // never convert influx data
-        if (ts.tsType !== 'influx' && client.hasCustomChartsDataProcessor(tsdata)) {
-          tsdata = client.processChartsData(tsdata, ts);
-        } else {
-          if (!(Array.isArray(tsdata))) {
-            this._onStatusError(ts, key, ev, qx.locale.Manager.tr('Data is not in an array.'));
-            return; // early exit
-          }
-          tsdata = this._scaleTsData(ts, tsdata);
+      let tsdata = ev.getTarget().getResponse() || [];
+      const client = cv.io.BackendConnections.getClient();
+      // never convert influx data
+      if (ts.tsType !== 'influx' && client.hasCustomChartsDataProcessor(tsdata)) {
+        tsdata = client.processChartsData(tsdata, ts);
+      } else {
+        if (!(Array.isArray(tsdata))) {
+          this._onStatusError(ts, key, ev, qx.locale.Manager.tr('Data is not in an array.'));
+          return; // early exit
         }
-        let now = Date.now();
-
-        tsdata = this._addNowDatapoint(tsdata, forceNowDatapoint);
-
-        this.cache[key].data = tsdata;
-        this.cache[key].timestamp = now;
-
-        this.cache[key].waitingCallbacks.forEach(function (waitingCallback) {
-          waitingCallback[0](tsdata, waitingCallback[1]);
-        }, this);
-        this.cache[key].waitingCallbacks.length = 0; // empty array
+        tsdata = this._scaleTsData(ts, tsdata);
       }
+      let now = Date.now();
+
+      tsdata = this._addNowDatapoint(tsdata, forceNowDatapoint);
+
+      this.cache[key].data = tsdata;
+      this.cache[key].timestamp = now;
+
+      this.cache[key].waitingCallbacks.forEach(function (waitingCallback) {
+        waitingCallback[0](tsdata, waitingCallback[1]);
+      }, this);
+      this.cache[key].waitingCallbacks.length = 0; // empty array
     },
 
     _onStatusError(ts, key, ev, additionalErrorMessage = '') {
@@ -714,10 +712,8 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
         page: this.getParentPage().getPath()
       });
 
-      // this will be called when the popup is being closed.
-      // NOTE: this will be called twice, one time for the foreground and one
-      //       time for the background.
-      popup.addListener('close', () => {
+      // this will be called when the popup is being closed, only once because the popup is shared
+      popup.addListenerOnce('close', () => {
         this._stopRefresh(this._timerPopup);
         qx.event.Registration.removeAllListeners(popupDiagram);
         if (this.popupplot) {
@@ -816,7 +812,12 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
           triggerOnDrag: false
         },
 
-        yaxes: JSON.parse(JSON.stringify(this.getContent().axes)), // deep copy to prevent side effects
+        // copy to prevent side effects
+        yaxes: this.getContent().axes.map(axis =>
+          Object.assign({}, axis, {
+            tickFormatter: (value, { tickDecimals }) => value.toFixed(tickDecimals) + axis.unit
+          })
+        ),
         xaxes: [
           {
             mode: 'time',
@@ -992,14 +993,13 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
       }
 
       // init
-      let loadedData = [];
+      const loadedData = [];
       let tsloaded = 0;
-      let tsSuccessful = 0;
       // get all time series data
       this.getContent().ts.forEach(function (ts, index) {
         const res = Number.isFinite(ts.resol) ? ts.resol : series.res;
         const forceNowDatapoint = this.getForceNowDatapoint();
-        const refresh = this.getRefresh() ? this.getRefresh() : res;
+        const refresh = this.getRefresh() ? this.getRefresh() / 1000 : res;
 
         cv.plugins.diagram.AbstractDiagram.lookupTsCache(
           ts,
@@ -1011,61 +1011,35 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
           forceReload,
           function (tsdata) {
             tsloaded++;
-            if (tsdata !== null) {
-              tsSuccessful++;
+            // store the data for diagram plotting
+            loadedData[index] = {
+              label: ts.label,
+              color: ts.color,
+              data: tsdata,
+              yaxis: parseInt(ts.axisIndex),
+              bars: {
+                show: ts.style === 'bars',
+                fill: ts.fill,
+                barWidth: parseInt(ts.barWidth),
+                align: ts.align
+              },
 
-              // store the data for diagram plotting
-              loadedData[index] = {
-                label: ts.label,
-                color: ts.color,
-                data: tsdata,
-                yaxis: parseInt(ts.axisIndex),
-                bars: {
-                  show: ts.style === 'bars',
-                  fill: ts.fill,
-                  barWidth: parseInt(ts.barWidth),
-                  align: ts.align
-                },
+              lines: {
+                show: ts.style === 'lines',
+                steps: ts.steps,
+                fill: ts.fill,
+                zero: false
+              },
 
-                lines: {
-                  show: ts.style === 'lines',
-                  steps: ts.steps,
-                  fill: ts.fill,
-                  zero: false
-                },
-
-                points: { show: ts.style === 'points', fill: ts.fill }
-              };
-            }
+              points: { show: ts.style === 'points', fill: ts.fill }
+            };
 
             // if loading has finished, i.e. all time series have been retrieved,
             // go on and plot the diagram
             if (tsloaded === this.getContent().tsnum) {
-              let fulldata;
-              // If all time series were successfully loaded, no extra action is needed.
-              // Otherwise we need to reduce the array to the loaded data.
-              if (tsSuccessful === tsloaded) {
-                fulldata = loadedData;
-              } else {
-                fulldata = [];
-                let loadedIndex = -1;
-                for (let j = 0; j < tsSuccessful; j++) {
-                  for (let k = loadedIndex + 1; k < loadedData.length; k++) {
-                    if (loadedData[k] !== null) {
-                      fulldata[j] = loadedData[k];
-                      loadedIndex = k;
-                      break;
-                    }
-                  }
-                }
-              }
-
-              // plot
-              plot.setData(fulldata);
+              plot.setData(loadedData);
               plot.setupGrid();
               plot.draw();
-
-              loadedData = [];
             }
           }.bind(this)
         );
@@ -1082,6 +1056,14 @@ qx.Class.define('cv.plugins.diagram.AbstractDiagram', {
     if (this._offModeChange) {
       this._offModeChange();
       this._offModeChange = null;
+    }
+    if (this.plot) {
+      this.plot.shutdown();
+      this.plot = null;
+    }
+    if (this.popupplot) {
+      this.popupplot.shutdown();
+      this.popupplot = null;
     }
     if (this._timerPopup) {
       this._disposeObjects('_timerPopup');

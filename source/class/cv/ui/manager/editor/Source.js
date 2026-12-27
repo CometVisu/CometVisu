@@ -331,6 +331,8 @@ qx.Class.define('cv.ui.manager.editor.Source', {
       }
       if (this._editor) {
         if (file && file.getType() === 'file' && this.isSupported(file)) {
+          // otherwise the model of the old file is still used if both files have the same content
+          this.resetContent();
           super._loadFile(file, old);
         } else {
           super._loadFile(null, old);
@@ -423,6 +425,11 @@ qx.Class.define('cv.ui.manager.editor.Source', {
       if (!file) {
         return;
       }
+      if (value === null) {
+        // nothing is loaded, the content of the last file must not be edited anymore
+        this._editor.setModel(null);
+        return;
+      }
       const model = this._editor.getModel();
       if (this._workerWrapper) {
         this._workerWrapper.open(file, value);
@@ -479,7 +486,7 @@ qx.Class.define('cv.ui.manager.editor.Source', {
         const [err, res] = this._upgradeConfig(content);
         if (err) {
           this.error(err);
-        } else {
+        } else if (res) {
           this._editor.setValue(this._convertToString(res));
         }
       }

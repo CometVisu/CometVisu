@@ -254,12 +254,12 @@ qx.Class.define('cv.io.rest.Client', {
 
         this.__dpClient = new qx.io.rest.Resource(config);
         this.__dpClient.setBaseUrl(this.getBaseUrl());
-        if (cv.Config.transactionId) {
-          this.__dpClient.configureRequest(function (req, action, params) {
+        this.__dpClient.configureRequest(function (req, action, params) {
+          if (cv.Config.transactionId) {
             req.setRequestHeader('X-Transaction-ID', cv.Config.transactionId);
-            cv.io.rest.Client.checkAuth(req);
-          });
-        }
+          }
+          cv.io.rest.Client.checkAuth(req);
+        });
 
         this._enableSync(this.__dpClient, config);
       }

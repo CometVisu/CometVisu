@@ -120,10 +120,15 @@ qx.Class.define('cv.ui.manager.editor.Diff', {
         const modifiedModel = window.monaco.editor.createModel(modified, this._getLanguage(modifiedFile));
 
         modifiedModel.updateOptions(this._getDefaultModelOptions());
+        const oldModel = this._editor.getModel();
         this._editor.setModel({
           original: originalModel,
           modified: modifiedModel
         });
+        if (oldModel) {
+          oldModel.original.dispose();
+          oldModel.modified.dispose();
+        }
       }
     },
 

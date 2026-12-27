@@ -39,34 +39,16 @@ qx.Class.define('cv.ui.manager.form.ElementFormRenderer', {
         this._row++;
       }
       for (let i = 0; i < items.length; i++) {
-        let item = items[i];
-        let widget;
+        const widget = items[i];
         let label;
-        if (item instanceof qx.ui.form.RadioGroup) {
-          if (item.getUserData('orientation') === 'horizontal') {
-            widget = this._createHBoxForRadioGroup(item);
-          } else {
-            widget = this._createWidgetForRadioGroup(item);
-          }
-        } else {
-          widget = item;
-        }
-        if (names[i] && item.getUserData('excluded')) {
-          label = new qx.ui.basic.Label(names[i]);
-          label.setRich(true);
-          this._add(label, {
-            row: this._row,
-            column: 0,
-            colSpan: 2
-          });
-        } else if (!names[i]) {
+        if (!names[i]) {
           this._add(widget, {
             row: this._row,
             column: 0,
             colSpan: 2
           });
         } else {
-          label = this._createLabel(names[i], item);
+          label = this._createLabel(names[i], widget);
           label.setRich(true);
           this._add(label, {
             row: this._row,
@@ -79,8 +61,8 @@ qx.Class.define('cv.ui.manager.form.ElementFormRenderer', {
           });
         }
         this._row++;
-        if (item.getUserData('help')) {
-          label = new qx.ui.basic.Label(item.getUserData('help'));
+        if (widget.getUserData('help')) {
+          label = new qx.ui.basic.Label(widget.getUserData('help'));
           label.setRich(true);
           label.setAppearance('helptext');
           this._add(label, {

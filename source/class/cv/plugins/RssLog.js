@@ -154,8 +154,7 @@ qx.Class.define('cv.plugins.RssLog', {
         limit: { default: 0, transform: parseFloat },
         timeformat: {},
         itemack: { default: 'modify' }, // allowed: modify, display, disable
-        future: {},
-        query: {}
+        future: {}
       };
     }
   },
@@ -189,10 +188,19 @@ qx.Class.define('cv.plugins.RssLog', {
         value = value.substring(0, value.indexOf('?'));
         this.__fixedRequestData = parts.queryKey;
       }
-      if (this.getDatabase()) {
-        this.__fixedRequestData.database = this.getDatabase();
-      }
       return value;
+    },
+
+    /**
+     * Data that has to be sent with every request
+     * @return {Map}
+     */
+    __getFixedRequestData() {
+      const data = Object.assign({}, this.__fixedRequestData);
+      if (this.getDatabase()) {
+        data.database = this.getDatabase();
+      }
+      return data;
     },
 
     // property apply
@@ -287,20 +295,19 @@ qx.Class.define('cv.plugins.RssLog', {
         this
       );
 
-      qx.event.Registration.addListener(
-        popup,
+      // only once, because the popup is shared
+      popup.addListenerOnce(
         'close',
         function () {
-          // reload main data - but only once (popup and popup_background are caught
-          // here).
-          // But delay it so that any change done to the data has a chance to
+          if (this.isDisposed()) {
+            return;
+          }
+          if (this._timer) {
+            this._timer.start();
+          }
+          // reload main data, but delay it so that any change done to the data has a chance to
           // arrive here.
-
-          if (
-            popup.getCurrentDomElement() &&
-            popup.getCurrentDomElement().classList.contains('popup') &&
-            this.getItemack() === 'modify'
-          ) {
+          if (this.getItemack() === 'modify') {
             qx.event.Timer.once(
               function () {
                 this.refreshRSSlog();
@@ -335,25 +342,15 @@ qx.Class.define('cv.plugins.RssLog', {
         this.error('no src given, aborting RSS-Log refresh');
         return;
       }
+      if (this.__external) {
+        this.error('external sources are no longer supported');
+        return;
+      }
       if (!this.__request) {
-        if (!this.__external) {
-          this.__refreshRss();
-        } else {
-          this.error('external sources are no longer supported');
-        }
+        this.__refreshRss();
       }
       this.__request.setUserData('big', isBig);
-      if (this.__request instanceof qx.io.request.Xhr) {
-        this.__request.send();
-      }
-
-      const refresh = this.getRefresh();
-      if (typeof refresh !== 'undefined' && refresh) {
-        // reload regularly
-        if (this._timer && this._timer.isEnabled()) {
-          this._timer.start();
-        }
-      }
+      this.__request.send();
     },
 
     /**
@@ -361,7 +358,7 @@ qx.Class.define('cv.plugins.RssLog', {
      */
     __refreshRss() {
       const src = this.getSrc();
-      const requestData = Object.assign({}, this.__fixedRequestData);
+      const requestData = this.__getFixedRequestData();
       if (this.getFilter()) {
         requestData.f = this.getFilter();
       }
@@ -381,7 +378,7 @@ qx.Class.define('cv.plugins.RssLog', {
       });
 
       this.__request.addListener('success', this.__updateRssContent, this);
-      this.__request.addListener('error', ev => {
+      this.__request.addListener('fail', ev => {
         this.error('C: #rss_%s, Error: %s, Feed: %s', this.getPath(), ev.getTarget().getResponse(), src);
       });
     },
@@ -433,6 +430,11 @@ qx.Class.define('cv.plugins.RssLog', {
       const itemack =
         isBig === true ? this.getItemack() : this.getItemack() === 'modify' ? 'display' : this.getItemack();
 
+      if (!c) {
+        // popup has been closed in the meantime
+        return;
+      }
+
       this.debug('ID: ' + c.getAttribute('id') + ', Feed: ' + this.getSrc());
 
       const ul = document.createElement('ul');
@@ -475,7 +477,7 @@ qx.Class.define('cv.plugins.RssLog', {
         idx = i >= itemnum ? (idx -= itemnum) : idx;
 
         const item = items[idx];
-        const itemHtml = this.__getItemHtml(item, isBig);
+        const itemHtml = this.__getItemHtml(item);
 
         const rowElem = qx.dom.Element.create('li', {
           class: 'rsslogRow ' + row
@@ -507,15 +509,8 @@ qx.Class.define('cv.plugins.RssLog', {
         rowElem.dataset.id = item.id;
         rowElem.dataset.mapping = item.mapping;
         if (item.tags) {
-          const tmp = rowElem.querySelector('span');
-          if (Array.isArray(item.tags)) {
-            const tags = item.tags.filter(x => x !== '').map(x => x.trim());
-            if (tags.length > 0) {
-              tmp.classList.add.apply(tmp.classList, tags);
-            }
-          } else {
-            tmp.classList.add(item.tags.trim());
-          }
+          const tags = [].concat(item.tags).join(' ').split(/\s+/).filter(tag => tag !== '');
+          rowElem.querySelector('span').classList.add(...tags);
         }
         if (item.state === '1' && itemack !== 'disable') {
           rowElem.classList.add('rsslog_ack');
@@ -531,36 +526,18 @@ qx.Class.define('cv.plugins.RssLog', {
       }
     },
 
-    __getItemHtml(item, isBig) {
-      let itemHtml = '';
-      if (!this.__external) {
-        itemHtml = this.__html;
+    __getItemHtml(item) {
+      const entryDate = new Date(item.publishedDate);
+      const date = this.getTimeformat()
+        ? entryDate.strftime(this.getTimeformat())
+        : entryDate.toLocaleDateString() + ' ' + entryDate.toLocaleTimeString();
+      const thisday = entryDate.strftime('%d');
+      this.__separatoradd = this.__separatordate > 0 && this.__separatordate !== thisday;
+      this.__separatordate = thisday;
+      this.__isFuture = entryDate > new Date();
 
-        itemHtml = itemHtml.replace(/\{text\}/, item.content);
-        const entryDate = new Date(item.publishedDate);
-        if (entryDate) {
-          itemHtml = this.getTimeformat()
-            ? itemHtml.replace(/\{date\}/, entryDate.strftime(this.getTimeformat()) + '&nbsp;')
-            : itemHtml.replace(
-                /\{date\}/,
-                entryDate.toLocaleDateString() + ' ' + entryDate.toLocaleTimeString() + '&nbsp;'
-              );
-
-          const thisday = entryDate.strftime('%d');
-          this.__separatoradd = this.__separatordate > 0 && this.__separatordate !== thisday;
-          this.__separatordate = thisday;
-          this.__isFuture = entryDate > new Date();
-        } else {
-          itemHtml = itemHtml.replace(/\{date\}/, '');
-        }
-      } else {
-        if (isBig) {
-          return '<b><a href="' + item.getLink() + '">' + item.getTitle() + '</a></b><br/>' + item.getDescription();
-        }
-        return '<b>' + item.getTitle() + '</b><br/>' + item.getDescription();
-      }
-
-      return itemHtml;
+      // functions, because "$" has a special meaning in a replacement string
+      return this.__html.replace('{date}', () => date + '&nbsp;').replace('{text}', () => item.content);
     },
 
     _onTap(ev) {
@@ -579,7 +556,7 @@ qx.Class.define('cv.plugins.RssLog', {
       const req = new qx.io.request.Xhr(this.__request.getUrl());
       req.set({
         method: 'GET',
-        requestData: Object.assign({}, this.__fixedRequestData, {
+        requestData: Object.assign(this.__getFixedRequestData(), {
           u: id,
           state: state
         }),

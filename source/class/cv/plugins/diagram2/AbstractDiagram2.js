@@ -755,10 +755,8 @@ qx.Class.define('cv.plugins.diagram2.AbstractDiagram2', {
         page: this.getParentPage().getPath()
       });
 
-      // this will be called when the popup is being closed.
-      // NOTE: this will be called twice, one time for the foreground and one
-      //       time for the background.
-      popup.addListener('close', () => {
+      // this will be called when the popup is being closed, only once because the popup is shared
+      popup.addListenerOnce('close', () => {
         this._stopRefresh(this._timerPopup);
         qx.event.Registration.removeAllListeners(popupDiagram);
         if (this.popupplot) {
@@ -943,7 +941,7 @@ qx.Class.define('cv.plugins.diagram2.AbstractDiagram2', {
       const forceNowDatapoint = this.getForceNowDatapoint();
       const promises = this.getContent().ts.map(ts => {
         const res = Number.isFinite(ts.resol) ? ts.resol : settings.res;
-        const refresh = this.getRefresh() ? this.getRefresh() : res;
+        const refresh = this.getRefresh() ? this.getRefresh() / 1000 : res;
 
         return statics
           .fetchSeries(ts, settings, this.getSeries(), this.getPeriod(), res, refresh, forceReload)

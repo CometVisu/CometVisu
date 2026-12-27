@@ -74,25 +74,11 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
     // prefix for all custom components uses/provided by this structure
     PREFIX: 'cv-',
     __MAP: {},
-    __I: {},
 
     MAPPING_PARAM_REGEX: /^(.+)\(([^)]+)\)$/,
 
     register(webComponentName, qxClass) {
       this.__MAP[webComponentName] = qxClass;
-    },
-
-    onComponentCreated(element) {
-      const name = element.tagName.toLowerCase();
-      if (Object.prototype.hasOwnProperty.call(this, name)) {
-        const QxClass = this.__MAP[name];
-        if (!Object.prototype.hasOwnProperty.call(this, name)) {
-          this.__I[name] = [];
-        }
-        this.__I[name].push(new QxClass(element));
-      } else {
-        qx.log.Logger.error(this, 'no QxClass registered for custom element ' + name);
-      }
     }
   },
 
@@ -325,11 +311,10 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
                     // we need at least one element that has a defined height, to get a working animation
                     canAnimate = !!elem.style.height;
                   }
-                  shrinkHeight += parseInt(style.height) +
-                    parseInt(style.paddingTop) +
-                    parseInt(style.paddingBottom) +
-                    parseInt(style.marginTop) +
-                    parseInt(style.marginBottom);
+                  for (const name of ['height', 'paddingTop', 'paddingBottom', 'marginTop', 'marginBottom']) {
+                    // might be "auto", e.g. for elements that are not shown
+                    shrinkHeight += parseInt(style[name]) || 0;
+                  }
                 }
               }
               if (!this.isScrolled() && main.scrollTop > shrinkHeight) {
@@ -347,11 +332,8 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
 
           this.enablePullToRefresh();
         });
-        ajaxRequest.addListener('statusError', e => {
-          const status = e.getTarget().getTransport().status;
-          if (!qx.util.Request.isSuccessful(status)) {
-            this.error('filenotfound', this.__templates);
-          }
+        ajaxRequest.addListenerOnce('fail', () => {
+          this.error('templates could not be loaded', this.__templates);
           document.body.classList.remove('loading-structure');
         });
 
@@ -675,13 +657,14 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
         }
       };
       const onEnd = () => {
+        const reload = refreshSpinner.classList.contains('visible');
         finish();
-        if (refreshSpinner.classList.contains('visible')) {
-          refreshSpinner.classList.remove('visible');
-          location.reload();
+        if (reload) {
+          cv.util.Location.reload();
         }
       };
       const finish = () => {
+        refreshSpinner.classList.remove('visible');
         eventSource.removeEventListener('touchmove', onMove);
         eventSource.removeEventListener('touchend', onEnd);
         eventSource.removeEventListener('touchcancel', finish);
@@ -847,7 +830,7 @@ class TemplatedElement extends QxConnector {
               if (newNode.hasAttribute(attrName)) {
                 if (attrName === 'class') {
                   // append it
-                  newNode.classList.add(attrs[attrName]);
+                  newNode.classList.add(...attrs[attrName].split(/\s+/).filter(Boolean));
                 } else {
                   qx.log.Logger.debug(controller, '[' + templateId + '] attribute', attrName, 'already set, skipping');
                 }
@@ -892,9 +875,9 @@ class TemplatedElement extends QxConnector {
         let value = this.getAttribute(name);
         const slotAttributeName = `slot-${name}`;
         const targets = content.querySelectorAll(`[${slotAttributeName}]`);
-        let targetName = name;
 
         for (const target of targets) {
+          let targetName = name;
           if (target.hasAttribute(slotAttributeName)) {
             const targetValue = target.getAttribute(slotAttributeName);
             if (targetValue.startsWith(':')) {

@@ -498,163 +498,170 @@ qx.Class.define('cv.Config', {
       Object.keys(cv.Version.TAGS).forEach(function (tag) {
         window.Sentry.setTag(tag, cv.Version.TAGS[tag]);
       });
+    },
+
+    /**
+     * Apply the settings from the parameters of an URL
+     * @param req {Map} URL parsed by {@link qx.util.Uri#parseUri}
+     */
+    _applyUrlParameters(req) {
+      if (req.queryKey.timeoutStructureLoad) {
+        cv.Config.timeoutStructureLoad = parseInt(req.queryKey.timeoutStructureLoad, 10);
+      }
+
+      if (req.queryKey.enableQueue) {
+        cv.Config.enableAddressQueue = true;
+      }
+
+      if (req.queryKey.libraryCheck) {
+        cv.Config.libraryCheck = req.queryKey.libraryCheck !== 'false'; // true unless set to false
+      }
+
+      if (req.queryKey.backend) {
+        cv.Config.URL = { backend: req.queryKey.backend };
+      } else {
+        cv.Config.URL = { backend: undefined };
+      }
+
+      if (req.queryKey.clientID) {
+        cv.Config.clientID = req.queryKey.clientID;
+      }
+
+      const { screensaver, burn_in: burnIn } = req.queryKey;
+      if (screensaver === 'true' || screensaver === 'false') {
+        cv.Config.screensaver = screensaver === 'true';
+      }
+      if (burnIn === 'true' || burnIn === 'false') {
+        cv.Config.burnIn = burnIn === 'true';
+      }
+
+      if (req.queryKey.design) {
+        cv.Config.clientDesign = req.queryKey.design;
+      }
+
+      if (req.queryKey.structure) {
+        cv.Config.clientStructure = req.queryKey.structure;
+      }
+
+      if (req.queryKey.startpage) {
+        cv.Config.startpage = req.queryKey.startpage;
+      }
+
+      if (req.queryKey.reportErrors) {
+        cv.Config.enableErrorReporting(true);
+      }
+
+      // store for later usage
+      cv.Config.request = req;
+
+      if (qx.core.Environment.get('cv.testMode') !== false) {
+        cv.Config.testMode = true;
+      } else if (req.queryKey.testMode) {
+        cv.Config.testMode = req.queryKey.testMode === 'true' || req.queryKey.testMode === '1';
+      }
+
+      // propagate to the client
+      cv.io.Client.TEST_MODE = cv.Config.testMode;
+
+      if (req.queryKey.config) {
+        cv.Config.configSuffix = req.queryKey.config;
+      }
+
+      if (req.queryKey.forceReload) {
+        cv.Config.forceReload = req.queryKey.forceReload !== 'false'; // true unless set to false
+      }
+
+      if (req.queryKey.reporting) {
+        cv.Config.reporting = req.queryKey.reporting === 'true';
+      }
+
+      // caching is only possible when localStorage is available
+      if (qx.core.Environment.get('html.storage.local') === false) {
+        cv.Config.enableCache = false;
+        qx.log.Logger.warn(
+          this,
+          'localStorage is not available in your browser. Some advanced features, like caching will not work!'
+        );
+      } else if (req.queryKey.enableCache === 'invalid') {
+        cv.ConfigCache.clear(cv.Config.configSuffix);
+        cv.Config.enableCache = true;
+      } else {
+        cv.Config.enableCache = req.queryKey.enableCache
+          ? req.queryKey.enableCache === 'true'
+          : !qx.core.Environment.get('qx.debug');
+      }
+
+      cv.Config.enableLogging = qx.core.Environment.get('html.console');
+      if (req.queryKey.log === 'false') {
+        cv.Config.enableLogging = false;
+      } else if (req.queryKey.log === 'true') {
+        cv.Config.enableLogging = true;
+      }
+
+      cv.Config.loadManager = cv.Config.request.queryKey.manager || window.location.hash === '#manager';
+      cv.Config.managerOptions = {
+        action: cv.Config.request.queryKey.open ? 'open' : '',
+        data: cv.Config.request.queryKey.open ? cv.Config.request.queryKey.open : undefined
+      };
+
+      // "Bug"-Fix for ID: 3204682 "Caching on web server"
+      // Config isn't a real fix for the problem as that's part of the web browser,
+      // but
+      // it helps to avoid the problems on the client, e.g. when the config file
+      // has changed but the browser doesn't even ask the server about it...
+      cv.Config.forceReload = true;
+
+      if (req.queryKey.forceDevice) {
+        // overwrite detection when set by URL
+        switch (req.queryKey.forceDevice) {
+          case 'mobile':
+            cv.Config.mobileDevice = true;
+            break;
+
+          case 'nonmobile':
+            cv.Config.mobileDevice = false;
+            break;
+        }
+      }
+
+      // Kiosk mode and device ergonomics overrides
+      cv.Config.kiosk = req.queryKey.kiosk === 'true' || req.queryKey.kiosk === '1';
+      if (['panel', 'tablet', 'mobile'].indexOf(req.queryKey.device) >= 0) {
+        cv.Config.forcedDevice = req.queryKey.device;
+      }
+      if (['touch', 'pointer'].indexOf(req.queryKey.input) >= 0) {
+        cv.Config.forcedInput = req.queryKey.input;
+      }
+
+      // Disable features that aren't ready yet
+      // Config can be overwritten in the URL with the parameter "maturity"
+
+      if (req.queryKey.maturity) {
+        cv.Config.url_maturity = req.queryKey.maturity;
+        if (!isNaN(cv.Config.url_maturity - 0)) {
+          cv.Config.use_maturity = cv.Config.url_maturity - 0; // given directly as number
+        } else {
+          cv.Config.use_maturity = this.Maturity[cv.Config.url_maturity]; // or as the ENUM name
+        }
+      }
+
+      if (isNaN(cv.Config.use_maturity)) {
+        cv.Config.use_maturity = this.Maturity.release; // default to release
+      }
+
+      cv.Config.useServiceWorker =
+        'serviceWorker' in navigator && (req.protocol === 'https' || req.host === 'localhost');
+
+      if (cv.Config.useServiceWorker) {
+        if (qx.core.Environment.get('qx.debug')) {
+          // disable service worker in dev environment unless the user wants it
+          cv.Config.useServiceWorker = req.queryKey.worker === 'true';
+        }
+      }
     }
   },
 
   defer(statics) {
-    const req = qx.util.Uri.parseUri(window.location.href);
-
-    if (req.queryKey.timeoutStructureLoad) {
-      cv.Config.timeoutStructureLoad = parseInt(req.queryKey.timeoutStructureLoad, 10);
-    }
-
-    if (req.queryKey.enableQueue) {
-      cv.Config.enableAddressQueue = true;
-    }
-
-    if (req.queryKey.libraryCheck) {
-      cv.Config.libraryCheck = req.queryKey.libraryCheck !== 'false'; // true unless set to false
-    }
-
-    if (req.queryKey.backend) {
-      cv.Config.URL = { backend: req.queryKey.backend };
-    } else {
-      cv.Config.URL = { backend: undefined };
-    }
-
-    if (req.queryKey.clientID) {
-      cv.Config.clientID = req.queryKey.clientID;
-    }
-
-    const { screensaver, burn_in: burnIn } = req.queryKey;
-    if (screensaver === 'true' || screensaver === 'false') {
-      cv.Config.screensaver = screensaver === 'true';
-    }
-    if (burnIn === 'true' || burnIn === 'false') {
-      cv.Config.burnIn = burnIn === 'true';
-    }
-
-    if (req.queryKey.design) {
-      cv.Config.clientDesign = req.queryKey.design;
-    }
-
-    if (req.queryKey.structure) {
-      cv.Config.clientStructure = req.queryKey.structure;
-    }
-
-    if (req.queryKey.startpage) {
-      cv.Config.startpage = req.queryKey.startpage;
-    }
-
-    if (req.queryKey.reportErrors) {
-      cv.Config.enableErrorReporting(true);
-    }
-
-    // store for later usage
-    cv.Config.request = req;
-
-    if (qx.core.Environment.get('cv.testMode') !== false) {
-      cv.Config.testMode = true;
-    } else if (req.queryKey.testMode) {
-      cv.Config.testMode = req.queryKey.testMode === 'true' || req.queryKey.testMode === '1';
-    }
-
-    // propagate to the client
-    cv.io.Client.TEST_MODE = cv.Config.testMode;
-
-    if (req.queryKey.config) {
-      cv.Config.configSuffix = req.queryKey.config;
-    }
-
-    if (req.queryKey.forceReload) {
-      cv.Config.forceReload = req.queryKey.forceReload !== 'false'; // true unless set to false
-    }
-
-    if (req.queryKey.reporting) {
-      cv.Config.reporting = req.queryKey.reporting === 'true';
-    }
-
-    // caching is only possible when localStorage is available
-    if (qx.core.Environment.get('html.storage.local') === false) {
-      cv.Config.enableCache = false;
-      qx.log.Logger.warn(
-        statics,
-        'localStorage is not available in your browser. Some advanced features, like caching will not work!'
-      );
-    } else if (req.queryKey.enableCache === 'invalid') {
-      cv.ConfigCache.clear(cv.Config.configSuffix);
-      cv.Config.enableCache = true;
-    } else {
-      cv.Config.enableCache = req.queryKey.enableCache
-        ? req.queryKey.enableCache === 'true'
-        : !qx.core.Environment.get('qx.debug');
-    }
-
-    cv.Config.enableLogging = qx.core.Environment.get('html.console');
-    if (req.queryKey.log === 'false') {
-      cv.Config.enableLogging = false;
-    } else if (req.queryKey.log === 'true') {
-      cv.Config.enableLogging = true;
-    }
-
-    cv.Config.loadManager = cv.Config.request.queryKey.manager || window.location.hash === '#manager';
-    cv.Config.managerOptions = {
-      action: cv.Config.request.queryKey.open ? 'open' : '',
-      data: cv.Config.request.queryKey.open ? cv.Config.request.queryKey.open : undefined
-    };
-
-    // "Bug"-Fix for ID: 3204682 "Caching on web server"
-    // Config isn't a real fix for the problem as that's part of the web browser,
-    // but
-    // it helps to avoid the problems on the client, e.g. when the config file
-    // has changed but the browser doesn't even ask the server about it...
-    cv.Config.forceReload = true;
-
-    if (req.queryKey.forceDevice) {
-      // overwrite detection when set by URL
-      switch (req.queryKey.forceDevice) {
-        case 'mobile':
-          cv.Config.mobileDevice = true;
-          break;
-
-        case 'nonmobile':
-          cv.Config.mobileDevice = false;
-          break;
-      }
-    }
-
-    // Kiosk mode and device ergonomics overrides
-    cv.Config.kiosk = req.queryKey.kiosk === 'true' || req.queryKey.kiosk === '1';
-    if (['panel', 'tablet', 'mobile'].indexOf(req.queryKey.device) >= 0) {
-      cv.Config.forcedDevice = req.queryKey.device;
-    }
-    if (['touch', 'pointer'].indexOf(req.queryKey.input) >= 0) {
-      cv.Config.forcedInput = req.queryKey.input;
-    }
-
-    // Disable features that aren't ready yet
-    // Config can be overwritten in the URL with the parameter "maturity"
-
-    if (req.queryKey.maturity) {
-      cv.Config.url_maturity = req.queryKey.maturity;
-      if (!isNaN(cv.Config.url_maturity - 0)) {
-        cv.Config.use_maturity = cv.Config.url_maturity - 0; // given directly as number
-      } else {
-        cv.Config.use_maturity = statics.Maturity[cv.Config.url_maturity]; // or as the ENUM name
-      }
-    }
-
-    if (isNaN(cv.Config.use_maturity)) {
-      cv.Config.use_maturity = statics.Maturity.release; // default to release
-    }
-
-    cv.Config.useServiceWorker = 'serviceWorker' in navigator && (req.protocol === 'https' || req.host === 'localhost');
-
-    if (cv.Config.useServiceWorker) {
-      if (qx.core.Environment.get('qx.debug')) {
-        // disable service worker in dev environment unless the user wants it
-        cv.Config.useServiceWorker = req.queryKey.worker === 'true';
-      }
-    }
+    statics._applyUrlParameters(qx.util.Uri.parseUri(window.location.href));
   }
 });

@@ -50,14 +50,13 @@ qx.Class.define('cv.io.Fetch', {
           return entry.data;
         }
       }
-      if (options && Object.prototype.hasOwnProperty.call(options, 'ttl')) {
-        delete options.ttl;
-      }
-      const ps = cv.io.Fetch.fetch(resource, options, proxy, client);
+      // the options of the caller must not be changed
+      const { ttl, ...fetchOptions } = options || {};
+      const ps = cv.io.Fetch.fetch(resource, fetchOptions, proxy, client);
       const cacheEntry = {
         data: ps,
         time: 0,
-        ttl: options.ttl || cv.io.Fetch.DEFAULT_CACHE_TTL
+        ttl: ttl || cv.io.Fetch.DEFAULT_CACHE_TTL
       };
       cache[resource] = cacheEntry;
       ps.then(() => {
@@ -69,7 +68,7 @@ qx.Class.define('cv.io.Fetch', {
       if (!cv.io.Fetch.__gcInterval) {
         cv.io.Fetch.__gcInterval = setInterval(() => {
           cv.io.Fetch._gc();
-        }, cv.io.Fetch.DEFAULT_CACHE_TTL);
+        }, cv.io.Fetch.DEFAULT_CACHE_TTL * 1000);
       }
       return ps;
     },
@@ -83,6 +82,8 @@ qx.Class.define('cv.io.Fetch', {
      * @returns {Promise<String>}
      */
     async fetch(resource, options = {}, proxy = false, client = undefined) {
+      // the options of the caller must not be changed
+      options = Object.assign({}, options);
       if (proxy) {
         const url = new URL(cv.io.rest.Client.getBaseUrl() + '/proxy', window.location.origin);
         if (resource) {
@@ -162,7 +163,8 @@ qx.Class.define('cv.io.Fetch', {
       let eol = Date.now() - maxAge;
       for (const resource in cv.io.Fetch.__cache) {
         entry = cv.io.Fetch.__cache[resource];
-        if (entry.time <= eol && entry.ttl*1000 < maxAge) {
+        // time is 0 while the request is still running
+        if (entry.time > 0 && entry.time <= eol && entry.ttl*1000 < maxAge) {
           delete cv.io.Fetch.__cache[resource];
         }
       }

@@ -385,16 +385,16 @@ qx.Class.define('cv.ui.structure.tile.widgets.Tile', {
             this.debug('unhandled address target', ev.detail.target);
         }
       }
-    },
-
-    /*
-    ***********************************************
-      DESTRUCTOR
-    ***********************************************
-    */
-    destruct() {
-      this._disposeObjects('_autoCloseTimer', '_dateFormat', '_hideTimer');
     }
+  },
+
+  /*
+  ******************************************************
+    DESTRUCTOR
+  ******************************************************
+  */
+  destruct() {
+    this._disposeObjects('_autoCloseTimer', '_dateFormat', '_hideTimer');
   },
 
   defer(QxClass) {
