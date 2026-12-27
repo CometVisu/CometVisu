@@ -127,7 +127,9 @@
  "mode": "real",
  "opaque": true,
  "background": "#061923",
- "config": "http://localhost:8000/build/index.html?config=demo-tile&design=ocean",
+ "config": "demo-tile",
+ "target": "build",
+ "urlParams": { "design": "ocean" },
  "structure": "tile",
  "fullElement": true,
  "extraViewports": [

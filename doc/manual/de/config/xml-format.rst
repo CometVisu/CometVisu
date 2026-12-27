@@ -57,6 +57,9 @@ In der zweiten Zeile sind folgende Einstellungen relevant:
 | ``lib_version="10"``       | Version der CometVisu-library. Dieser Wert ist nur für die korrekte Funktion des Upgrade-Scripts notwendig.  | In der CometVisu Version 1.1.0 muss der Wert ``10`` sein                                | JA         |
 +----------------------------+--------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------+------------+
 
+Das optionale Attribut ``theme`` wählt ``light``, ``dark`` oder ``system``. Fehlt
+es oder steht es auf ``system``, gilt die Betriebssystem-Einstellung; wenn auch
+diese keine Angabe liefert, wird das dunkle Theme verwendet.
 
 Das optionale Attribut ``theme`` wählt ``light``, ``dark`` oder ``system``. Fehlt
 es oder steht es auf ``system``, gilt die Betriebssystem-Einstellung; wenn auch

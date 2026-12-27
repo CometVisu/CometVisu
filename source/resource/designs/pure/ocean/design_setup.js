@@ -8,7 +8,7 @@
  * any later version.
  */
 
-qx.event.message.Bus.subscribe('setup.dom.finished.before', function () {
+cv.ui.DesignLifecycle.onDesignInit(function () {
   // A multi-trigger is a segmented selector: its "selected" state uses the same
   // state class that the transient button-press animation toggles. Without
   // this the tapped segment would flash as selected before the backend echo

@@ -9,9 +9,13 @@
  */
 
 let lastWindowWidth = 0;
-window.addEventListener('resize', () => {
+
+/**
+ * Schedule the tile width recalculation for the next animation frame.
+ */
+function scheduleResize() {
   window.requestAnimationFrame(resizeTiles);
-});
+}
 
 /**
  * Resize tile width to consume the available screen width.
@@ -42,9 +46,10 @@ function resizeTiles() {
   }
 }
 
-if (document.body) {
+cv.ui.DesignLifecycle.onDesignInit(() => {
   document.body.classList.add('design-ocean-tile');
-} else {
-  window.addEventListener('DOMContentLoaded', () => document.body.classList.add('design-ocean-tile'), { once: true });
-}
-setTimeout(resizeTiles, 100);
+  scheduleResize();
+  setTimeout(resizeTiles, 100);
+});
+cv.ui.DesignLifecycle.onResize(scheduleResize);
+cv.ui.DesignLifecycle.onPageChange(scheduleResize);

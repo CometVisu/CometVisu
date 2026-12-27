@@ -77,6 +77,11 @@ ohne Countdown.
 Verfügbare Bildschirmschoner
 ----------------------------
 
+Das Erscheinungsbild der Bildschirmschoner (Farben, Schriften, Abstände) stammt
+vom aktiven Design. Design-spezifische Details sind auf der Design-Seite
+beschrieben, zum Beispiel unter :doc:`Ocean <designs/ocean>` oder
+:doc:`Alpine <designs/alpine>`.
+
 Schwarzer Bildschirm (``black``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

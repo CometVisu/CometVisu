@@ -6,8 +6,7 @@ surfaces, cyan horizon lines, bathymetric contours and a warm brass accent.
 ## Usage
 
 - Structure: `pure`
-- Default theme: dark
-- Light theme: `themetoggle` widget or `data-theme="light"`
+- Light/dark theme: follows the system setting or the configured theme; dark when nothing is specified
 
 ```text
 /?config=demo&design=ocean
@@ -65,6 +64,33 @@ contrast text.
 - Fonts: Inter (`../../shared/fonts/inter/`) and JetBrains Mono (`../../shared/fonts/jetbrains-mono/`)
 - Icons: KNX-UF from the `pure` base design
 - No remote font or image URLs
+
+## Plugin and chart tokens
+
+The shared plugin/chart contract (`--cv-plugin-*`, `--cv-chart-*`) from
+`designs/designglobals.css` is driven by these source tokens:
+
+- surfaces/text aliases: `--primaryText`, `--secondaryText`, `--buttonBackground`,
+  `--tileBackground`, `--borderColor`, `--primaryColor` (mapped to the `--cv-*` tokens)
+- series: `--chart-series-1` … `--chart-series-5`
+- chart surfaces: `--chart-grid-color`, `--chart-background`, `--chart-label-color`,
+  `--chart-legend-background`, `--chart-legend-border`, `--tooltip-background`,
+  `--tooltip-border`, `--tooltip-text`
+- gauge: `--gaugeSurface`, `--gaugeValueColor`, `--gaugePointerColor`
+
+## Screen savers and ambient standby
+
+The built-in screen savers (`clock`, `black`, `slideshow`, `video`, `snowfall`,
+`fireworks`, `scary`) are themed through the `--cv-screensaver-*` tokens
+(documented on the design manual page). Burn-in protection is design-agnostic
+(configured via `<burn-in>` / `<cv-burn-in>`). The optimistic state hooks (`data-pending`, `data-error`,
+`data-moving`) and the `data-input`/`data-kiosk` device hooks are styled in
+`basic.css`.
+
+## Design lifecycle
+
+`design_setup.js` uses the documented `cv.ui.DesignLifecycle` hooks
+(`onDesignInit`, `onResize`, `onPageChange`).
 
 ## Known limitations
 

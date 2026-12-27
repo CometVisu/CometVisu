@@ -127,7 +127,9 @@
  "mode": "real",
  "opaque": true,
  "background": "#f4f0e8",
- "config": "http://localhost:8000/build/index.html?config=demo-tile&design=alpine",
+ "config": "demo-tile",
+ "target": "build",
+ "urlParams": { "design": "alpine" },
  "structure": "tile",
  "fullElement": true,
  "extraViewports": [

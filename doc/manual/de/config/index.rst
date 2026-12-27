@@ -112,6 +112,9 @@ Die verfügbaren Strukturen "Pure" und "Tile" unterstützen unterschiedliche Des
 |                   | Pure                             |                        |
 +-------------------+----------------------------------+------------------------+
 
+Das Design :doc:`Ocean <designs/ocean>` ist für beide Strukturen verfügbar.
+Das Design :doc:`Alpine <designs/alpine>` ist für beide Strukturen verfügbar.
+
 .. HINT::
 
     Diese beiden Strukturen sind nicht miteinander kompatibel, d.h. je nachdem welches Design man nutzen möchte muss
@@ -140,6 +143,8 @@ Tags umschlossen aufgenommen werden:
 
     xml-format
     screensavers
+    designs/ocean
+    designs/alpine
 
 
 Navigationselemente in der Pure-Struktur

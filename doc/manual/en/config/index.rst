@@ -120,6 +120,9 @@ The available structures "Pure" and "Tile" support different designs:
 |                    | Pure                             |                        |
 +--------------------+----------------------------------+------------------------+
 
+The :doc:`Ocean <designs/ocean>` design is available for both structures.
+The :doc:`Alpine <designs/alpine>` design is available for both structures.
+
 .. HINT::
 
     These two structures are not compatible with each other, i.e. depending on which design you want to use, you must
@@ -147,6 +150,8 @@ nested and enclosed by tags:
 
     xml-format
     screensavers
+    designs/ocean
+    designs/alpine
 
 Navigation elements in the CometVisu
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

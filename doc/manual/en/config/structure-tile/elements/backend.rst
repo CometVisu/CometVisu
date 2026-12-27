@@ -207,6 +207,8 @@ The theme follows this cascade: a persisted manual choice (for example made with
 the switch above) wins over a value from an address. Next is the attribute ``theme``
 of the ``<config>`` element (``light`` or ``dark``). If it is missing or set to
 ``system``, the operating system preference (``prefers-color-scheme``) is used.
+If the operating system does not report a preference either, the dark theme is
+used.
 
 Switch the design by address
 ............................

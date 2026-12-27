@@ -56,6 +56,34 @@
   --chart-series-2: #6e876c;
   --chart-series-3: #c9a36a;
   --chart-series-4: #c08a99;
+  --chart-series-5: #8fa3c6;
+  --chart-background: #111612;
+  --chart-label-color: #a8ad9e;
+  --chart-legend-background: rgba(17, 22, 18, 0.86);
+  --chart-legend-border: rgba(201, 163, 106, 0.18);
+  --tooltip-background: #1b221c;
+  --tooltip-border: rgba(201, 163, 106, 0.36);
+  --tooltip-text: #f2ece1;
+  --gaugeSurface: linear-gradient(#232c24, #111612);
+  --gaugeValueColor: #c9a36a;
+  --gaugePointerColor: #c96a4a;
+
+  /* Screen savers and ambient standby (Fireside Slate). */
+  --cv-screensaver-background: #0c0b0a;
+  --cv-screensaver-color: #ebe5dc;
+  --cv-screensaver-font-family: 'Roboto', Arial, sans-serif;
+  --cv-screensaver-blend-duration: 900ms;
+  --cv-screensaver-start-size: 1.7em;
+  --cv-screensaver-start-icon-size: 0.95em;
+  --cv-screensaver-time-font: 'Alpine Display', 'Iowan Old Style', 'Palatino Linotype', Palatino, serif;
+  --cv-screensaver-date-font: 'Roboto', Arial, sans-serif;
+  --cv-screensaver-value-font: 'Roboto', Arial, sans-serif;
+  --cv-screensaver-label-font: 'Roboto', Arial, sans-serif;
+  --cv-screensaver-fireworks-color: #d48244;
+  --cv-screensaver-fireworks-font: 'Alpine Display', 'Iowan Old Style', Palatino, serif;
+  --cv-screensaver-fireworks-weight: 400;
+  --cv-screensaver-snowfall-tint: rgba(12, 11, 10, 0.5);
+
   --spacing: 8px;
   --defaultButtonSize: 56px;
 
@@ -114,6 +142,17 @@
   --chart-series-2: #5f7354;
   --chart-series-3: #b08d57;
   --chart-series-4: #8e5a66;
+  --chart-series-5: #5b7196;
+  --chart-background: #fffdf8;
+  --chart-label-color: #6d7267;
+  --chart-legend-background: rgba(255, 253, 248, 0.9);
+  --chart-legend-border: rgba(31, 39, 35, 0.14);
+  --tooltip-background: #fffdf8;
+  --tooltip-border: rgba(31, 39, 35, 0.2);
+  --tooltip-text: #1f2723;
+  --gaugeSurface: linear-gradient(#f9f5ee, #e6dfd2);
+  --gaugeValueColor: #a9552f;
+  --gaugePointerColor: #4f5d4a;
 
   --alpine-stone: rgba(255, 252, 247, 0.92);
   --alpine-line: rgba(31, 39, 35, 0.14);
@@ -1429,4 +1468,70 @@ body {
   body main > cv-page.active {
     padding-bottom: var(--spacing);
   }
+}
+
+/* Optimistic state contract (#1531 / #1541): attributes propagated to the tile host. */
+cv-tile[data-pending='true'] {
+  outline: 1px solid var(--cv-border-active);
+  outline-offset: -1px;
+  animation: alpine-tile-pending 1.2s ease-in-out infinite;
+}
+
+@keyframes alpine-tile-pending {
+  0%,
+  100% {
+    outline-color: var(--cv-border-active);
+  }
+  50% {
+    outline-color: transparent;
+  }
+}
+
+cv-tile[data-error='true'] {
+  outline: 1px solid var(--cv-accent-alert);
+  outline-offset: -1px;
+}
+
+cv-tile[data-moving='true'] {
+  outline: 2px dashed var(--alpine-copper);
+  outline-offset: -2px;
+  animation: alpine-tile-pending 1s linear infinite;
+}
+
+/* Kiosk mode and device/input hooks (#1533). */
+[data-kiosk='true'] {
+  scrollbar-width: none;
+}
+
+[data-kiosk='true'] ::-webkit-scrollbar {
+  display: none;
+}
+
+[data-input='touch'] cv-slider input[type='range'] {
+  touch-action: none;
+}
+
+/* Screen savers — Fireside Slate ambient standby (#1530). */
+.cv-screensaver-time {
+  font-weight: 400;
+  color: var(--cv-screensaver-color);
+}
+
+.cv-screensaver-date,
+.cv-screensaver-label {
+  color: var(--cv-screensaver-color);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cv-screensaver-overlay[data-screensaver='clock'] {
+  background:
+    radial-gradient(900px 520px at 50% 32%, rgba(212, 130, 68, 0.14), transparent 62%),
+    var(--cv-screensaver-background);
+}
+
+.cv-screensaver-start {
+  border-color: var(--alpine-line-strong);
+  color: var(--alpine-ink);
+  background: var(--alpine-stone);
 }

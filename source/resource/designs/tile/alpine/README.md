@@ -7,8 +7,7 @@ headings, timber/copper accents and local fonts.
 ## Usage
 
 - Structure: `tile`
-- Default theme: dark
-- Light theme: `data-theme="light"` / CometVisu theme control
+- Light/dark theme: follows the system setting or the configured theme; dark when nothing is specified
 
 ```text
 /?config=demo-tile&design=alpine
@@ -57,6 +56,32 @@ The notification centre, severity badges, toasts and popup notifications use
 - Text font: Plus Jakarta Sans (`../../shared/fonts/plus-jakarta-sans/PlusJakartaSans-Variable.ttf`, OFL)
 - Icons: Remix Icon (`../../shared/fonts/remixicon/remixicon.*`)
 - No remote font or image URLs
+
+## Plugin and chart tokens
+
+The shared plugin/chart contract (`--cv-plugin-*`, `--cv-chart-*`) from
+`designs/designglobals.css` is driven by these source tokens:
+
+- surfaces/text: `--primaryText`, `--secondaryText`, `--buttonBackground`,
+  `--tileBackground`, `--borderColor`, `--primaryColor`
+- series: `--chart-series-1` … `--chart-series-5`
+- chart surfaces: `--chart-grid-color`, `--chart-background`, `--chart-label-color`,
+  `--chart-legend-background`, `--chart-legend-border`, `--tooltip-background`,
+  `--tooltip-border`, `--tooltip-text`
+- gauge: `--gaugeSurface`, `--gaugeValueColor`, `--gaugePointerColor`
+
+## Screen savers and ambient standby
+
+The built-in screen savers (`clock`, `black`, `slideshow`, `video`, `snowfall`,
+`fireworks`, `scary`) are themed through the `--cv-screensaver-*` tokens
+(documented on the design manual page). Burn-in protection is design-agnostic
+(configured via `<burn-in>` / `<cv-burn-in>`). The optimistic state hooks (`data-pending`, `data-error`,
+`data-moving`) are propagated to the `<cv-tile>` host and styled in `basic.scss`.
+
+## Design lifecycle
+
+`design_setup.js` uses the documented `cv.ui.DesignLifecycle` hooks
+(`onDesignInit`, `onResize`, `onPageChange`).
 
 ## Known limitations
 

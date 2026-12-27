@@ -33,11 +33,12 @@ class CometVisuDemo extends BasePage {
    * @param {string} [options.target='source'] - 'source' or 'build'
    * @param {string} [options.structure='pure'] - 'pure' or 'tile'
    * @param {string} [options.pageLoaded] - CSS selector for the ready page
+   * @param {object} [options.extraParams] - additional URL query parameters
    */
-  constructor(page, configName, { target = 'source', structure = 'pure', pageLoaded } = {}) {
+  constructor(page, configName, { target = 'source', structure = 'pure', pageLoaded, extraParams } = {}) {
     super(page, structure, target);
     this.readySelector = pageLoaded ?? (structure === 'tile' ? 'cv-page.active' : '#id_');
-    const query = new URLSearchParams({ config: configName, enableCache: 'false' });
+    const query = new URLSearchParams({ config: configName, enableCache: 'false', ...extraParams });
     this.url = this.baseUrl + '/' + this.target + '/index.html?' + query;
   }
 

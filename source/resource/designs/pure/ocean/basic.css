@@ -58,6 +58,42 @@
   --chart-series-2: #3ca4b8;
   --chart-series-3: #d95f4e;
   --chart-series-4: #a8864d;
+  --chart-series-5: #a78fce;
+  --chart-grid-color: rgba(132, 219, 228, 0.16);
+  --chart-background: #04121a;
+  --chart-label-color: #8eb2ba;
+  --chart-legend-background: rgba(4, 18, 26, 0.85);
+  --chart-legend-border: rgba(132, 219, 228, 0.18);
+  --tooltip-background: #071e2a;
+  --tooltip-border: rgba(132, 219, 228, 0.36);
+  --tooltip-text: #e7f6f8;
+  --gaugeSurface: linear-gradient(#0a2836, #04121a);
+  --gaugeValueColor: #d4a359;
+  --gaugePointerColor: #3ca4b8;
+
+  /* Aliases consumed by the shared plugin contract in designglobals.css. */
+  --primaryText: var(--cv-text-primary);
+  --secondaryText: var(--cv-text-secondary);
+  --buttonBackground: var(--cv-bg-elevated);
+  --tileBackground: var(--cv-bg-elevated);
+  --borderColor: var(--cv-border-hairline);
+  --primaryColor: var(--cv-accent-cool);
+
+  /* Screen savers and ambient standby (Abyssal Night Watch). */
+  --cv-screensaver-background: #04080d;
+  --cv-screensaver-color: #8ea4ba;
+  --cv-screensaver-font-family: 'Ocean Sans', Arial, sans-serif;
+  --cv-screensaver-blend-duration: 900ms;
+  --cv-screensaver-start-size: 1.7em;
+  --cv-screensaver-start-icon-size: 0.95em;
+  --cv-screensaver-time-font: 'Ocean Sans', Arial, sans-serif;
+  --cv-screensaver-date-font: 'Ocean Sans', Arial, sans-serif;
+  --cv-screensaver-value-font: 'Ocean Mono', monospace;
+  --cv-screensaver-label-font: 'Ocean Sans', Arial, sans-serif;
+  --cv-screensaver-fireworks-color: #d4a359;
+  --cv-screensaver-fireworks-font: 'Ocean Sans', Arial, sans-serif;
+  --cv-screensaver-fireworks-weight: 300;
+  --cv-screensaver-snowfall-tint: rgba(4, 8, 13, 0.45);
 }
 
 .group,
@@ -1118,6 +1154,18 @@ a:focus-visible {
   --chart-series-2: #1e5b70;
   --chart-series-3: #b84a39;
   --chart-series-4: #6e5a3d;
+  --chart-series-5: #6d5f8a;
+  --chart-grid-color: rgba(15, 30, 46, 0.12);
+  --chart-background: #f8fcfc;
+  --chart-label-color: #5e6e7e;
+  --chart-legend-background: rgba(255, 255, 255, 0.9);
+  --chart-legend-border: rgba(15, 30, 46, 0.12);
+  --tooltip-background: #ffffff;
+  --tooltip-border: rgba(15, 30, 46, 0.16);
+  --tooltip-text: #0f1e2e;
+  --gaugeSurface: linear-gradient(#f4f8f9, #e7eff0);
+  --gaugeValueColor: #a8864d;
+  --gaugePointerColor: #1e5b70;
 }
 
 [data-theme='light'] body {
@@ -2329,4 +2377,90 @@ body {
 /* A slider without a value has nothing to point at: hide the empty handle. */
 #main .widget .ui-slider-handle:empty {
   display: none;
+}
+
+/* Optimistic state contract (#1531 / #1537). */
+.widget_container[data-pending='true'] {
+  outline: 1px solid var(--cv-border-active);
+  outline-offset: -1px;
+  animation: ocean-pending 1.2s ease-in-out infinite;
+}
+
+@keyframes ocean-pending {
+  0%,
+  100% {
+    outline-color: var(--cv-border-active);
+  }
+  50% {
+    outline-color: transparent;
+  }
+}
+
+.widget_container[data-error='true'] {
+  outline: 1px solid var(--cv-accent-alert);
+  outline-offset: -1px;
+}
+
+.widget_container[data-moving='true'] {
+  outline: 2px dashed var(--ocean-accent);
+  outline-offset: -2px;
+  animation: ocean-pending 1s linear infinite;
+}
+
+/* Kiosk mode and device/input hooks (#1533). */
+[data-kiosk='true'] {
+  scrollbar-width: none;
+}
+
+[data-kiosk='true'] ::-webkit-scrollbar {
+  display: none;
+}
+
+[data-input='touch'] .widget.slide .ui-slider {
+  touch-action: none;
+}
+
+/* Page transition hooks (#1538). */
+.page-enter {
+  animation: ocean-page-enter 220ms ease-out;
+}
+
+@keyframes ocean-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Screen savers — Abyssal Night Watch ambient standby (#1530). */
+.cv-screensaver-overlay {
+  letter-spacing: 0.02em;
+}
+
+.cv-screensaver-time {
+  font-weight: 200;
+  color: var(--cv-screensaver-color);
+}
+
+.cv-screensaver-date,
+.cv-screensaver-label {
+  color: var(--cv-screensaver-color);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cv-screensaver-overlay[data-screensaver='clock'] {
+  background:
+    radial-gradient(900px 520px at 50% 30%, rgba(60, 164, 184, 0.12), transparent 62%),
+    var(--cv-screensaver-background);
+}
+
+.cv-screensaver-start {
+  border-color: var(--ocean-line-strong);
+  color: var(--ocean-ink);
+  background: var(--ocean-surface);
 }

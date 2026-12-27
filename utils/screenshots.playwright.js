@@ -622,9 +622,10 @@ test.describe('Screenshot Generation', () => {
 
       if (settings.mode === 'real') {
         mockup = new CometVisuDemo(page, settings.config, {
-          target: config.target,
+          target: settings.target || config.target,
           structure: settings.structure,
-          pageLoaded: settings.pageLoaded
+          pageLoaded: settings.pageLoaded,
+          extraParams: settings.urlParams
         });
       } else if (loadManager) {
         mockup = new CometVisuEditorMockup(page, config.target);

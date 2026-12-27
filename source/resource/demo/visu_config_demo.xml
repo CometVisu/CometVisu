@@ -139,6 +139,10 @@
     <systemtrigger target="page" select="Subpage" value="1">
       <address transform="DPT:1.001" mode="readwrite">12/7/100</address>
     </systemtrigger>
+    <screensaver name="clock" delay="600" values="Outside: ${outside} °C&#10;Inside: ${inside} °C">
+      <address variant="outside" transform="DPT:9.001" mode="read">12/7/9</address>
+      <address variant="inside" transform="DPT:9.001" mode="read">12/7/15</address>
+    </screensaver>
   </meta>
   <page name="CometVisu Widget Demo">
     <navbar position="left" dynamic="true" width="200px">
