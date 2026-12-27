@@ -392,7 +392,10 @@ Popup
 
 Custom widgets and tiles
     In a ``cv-widget`` the first click selects the whole widget, a second click the element in it that has been clicked,
-    e.g. a button or a text.
+    e.g. a button or a text. It is then dragged with the mouse to another place in the tile or into another tile. This is
+    only possible with tiles whose content is part of the configuration, not with ready-made widgets like ``cv-switch``.
+    A row (``cv-row``) contains up to three elements. In another tile the ``row`` and ``column`` of an element do not
+    apply anymore, it gets the next free place there.
 
 Lists
     The first click selects the list, a second click the entry that has been clicked. It can then be operated, deleted and

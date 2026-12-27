@@ -1296,6 +1296,114 @@ describe('testing the canvas of the visual editor', () => {
     });
   });
 
+  describe('with several tiles', () => {
+    beforeAll(() => {
+      source = `<config><main><cv-page id="p"><cv-group id="g" open="true">
+        <summary id="sum"><cv-button id="b0"/></summary>
+        <cv-widget id="w1"><cv-tile id="t1"><cv-row id="r1"><cv-button id="b1"/><cv-button id="b2"/></cv-row><cv-row id="r2"/></cv-tile></cv-widget>
+        <cv-widget id="w2"><cv-tile id="t2"><cv-row id="r3"><cv-button id="b3"/></cv-row></cv-tile></cv-widget>
+        <cv-widget id="w3"><cv-tile id="t3"/></cv-widget>
+        <cv-switch id="s"/>
+      </cv-group></cv-page></main></config>`;
+    });
+
+    afterAll(() => {
+      source = CONFIG;
+    });
+
+    beforeEach(() => {
+      const style = frame.contentDocument.createElement('style');
+      // the widgets are at 0, 120, 240 and 360, their rows at 40 and 90 with a height of 40
+      style.textContent = `cv-group { flex-wrap: wrap; height: auto; margin: 0 }
+        cv-group > summary { display: block; width: 600px; height: 40px }
+        cv-widget, cv-group > cv-switch { display: block; width: 100px; height: 150px; margin: 0 20px 0 0 }
+        cv-tile { display: block; height: 150px } cv-row { display: flex; height: 40px; margin-bottom: 10px }
+        cv-button { display: block; width: 30px; height: 30px }`;
+      frame.contentDocument.head.appendChild(style);
+      // like the schema: buttons in title bars, tiles and rows, rows only in tiles, widgets only in groups
+      const parents = {
+        'cv-button': ['summary', 'cv-tile', 'cv-row'],
+        'cv-row': ['cv-tile'],
+        'cv-widget': ['cv-group'],
+        'cv-switch': ['cv-group']
+      };
+      canvas.setDropValidator((elem, target, position) => {
+        const parent = position === 'inside' ? target : target.parentNode;
+        return parents[elem.nodeName].includes(parent.nodeName);
+      });
+    });
+
+    afterEach(() => {
+      canvas._drag = null;
+    });
+
+    const target = (x, y, id) => {
+      canvas._drag = { node: node(id), element: rendered(id) };
+      const res = canvas._findDropTarget(x, y, rendered(id));
+      return res && `${res.position} ${res.element.id}`;
+    };
+
+    it('should drop parts of a tile in another one', () => {
+      expect(target(125, 55, 'b1')).toBe('before b3');
+      expect(target(200, 55, 'b1')).toBe('after b3');
+      // below the only row
+      expect(target(150, 170, 'b1')).toBe('after r3');
+      // a tile without content
+      expect(target(270, 100, 'b1')).toBe('inside t3');
+      // from the title bar
+      expect(target(125, 55, 'b0')).toBe('before b3');
+    });
+
+    it('should drop parts in another row of the same tile', () => {
+      expect(target(50, 110, 'b1')).toBe('inside r2');
+      expect(target(35, 55, 'b1')).toBe('before b2');
+      // it is already there
+      expect(target(10, 50, 'b1')).toBeNull();
+    });
+
+    it('should drop rows next to other rows', () => {
+      expect(target(150, 45, 'r2')).toBe('before r3');
+      expect(target(150, 75, 'r2')).toBe('after r3');
+      expect(target(50, 45, 'r2')).toBe('before r1');
+      expect(target(270, 100, 'r2')).toBe('inside t3');
+    });
+
+    it('should still drop widgets next to each other', () => {
+      expect(target(130, 55, 's')).toBe('before w2');
+      expect(target(210, 55, 'w1')).toBe('after w2');
+    });
+
+    it('should use the next possible place if a row is full', () => {
+      canvas.setDropValidator((elem, elemTarget, position) => (position === 'inside' ? elemTarget : elemTarget.parentNode).nodeName === 'cv-tile');
+
+      expect(target(125, 50, 'b1')).toBe('before r3');
+    });
+
+    it('should drop new parts in tiles, but new widgets next to them', () => {
+      const add = (x, y, name) => {
+        canvas._drag = { node: config.createElement(name), element: null };
+        const res = canvas._findDropTarget(x, y, null);
+        return `${res.position} ${res.element.id}`;
+      };
+
+      expect(add(200, 55, 'cv-button')).toBe('after b3');
+      expect(add(130, 55, 'cv-switch')).toBe('before w2');
+    });
+
+    it('should move a part with the mouse', () => {
+      const moved = [];
+      canvas.addListener('moveElement', ev => moved.push(ev.getData()));
+      // the first click selects the widget
+      fire('pointerdown', 10, 50);
+      fire('pointerup', 10, 50);
+      fire('pointerdown', 10, 50);
+      fire('pointermove', 200, 55);
+      fire('pointerup', 200, 55);
+
+      expect(moved).toEqual([{ node: node('b1'), target: node('b3'), position: 'after' }]);
+    });
+  });
+
   describe('with a widget pair', () => {
     beforeAll(() => {
       source = `<config><main><cv-page id="p">

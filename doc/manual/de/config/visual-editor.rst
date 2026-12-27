@@ -408,7 +408,10 @@ Popup
 
 Eigene Widgets und Kacheln
     In einem ``cv-widget`` wählt der erste Klick das ganze Widget aus, ein zweiter Klick das angeklickte Element darin,
-    z.B. einen Button oder einen Text.
+    z.B. einen Button oder einen Text. Danach wird es mit der Maus an eine andere Stelle in der Kachel oder in eine andere
+    Kachel gezogen. Das geht nur mit Kacheln, deren Inhalt in der Konfiguration steht, nicht mit fertigen Widgets wie
+    ``cv-switch``. Eine Zeile (``cv-row``) enthält höchstens drei Elemente. In einer anderen Kachel gelten ``row`` und
+    ``column`` eines Elements nicht mehr, es bekommt dort die nächste freie Stelle.
 
 Listen
     Der erste Klick wählt die Liste aus, ein zweiter Klick den angeklickten Eintrag. Er kann dann bedient, gelöscht und

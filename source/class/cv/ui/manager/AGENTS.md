@@ -150,6 +150,9 @@ Elements that are not marked themselves (addresses, datasets, options) refresh t
 - The first click selects the outermost composed element (`cv-widget`, `cv-widget-pair`), the next one the element that
   has been clicked. In a list the second click selects the entry. `Esc` leads back to the surrounding element.
 - The title bar (`summary`) stands for its group, only what is in it can be selected.
+- Parts of a tile or title bar are dropped in the tile at this position, also in another one, everything else next to its
+  widget (`TileCanvas._isForContentOf`). `Visual.move` removes their `row` and `column` when they leave the tile, the
+  cell might already be used in the new one. `Visual._hasRoom` checks the total number of elements in a tile or row.
 - A popup stays open as long as it or something in it is selected, and nothing outside of it can be hit.
 - Entries of a list (`cv-data`) are not marked, the list creates them from its template. They are found with
   `data-row` and `$$model.index`. This is the position in the config, it differs from the shown one in sorted lists.

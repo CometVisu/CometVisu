@@ -1203,8 +1203,14 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
           return this._findNearest(container, children.filter(child => child !== dragged), x, y);
         }
         const rect = this._getRect(child);
-        // the widgets of a widget pair can only change their places with each other
         const isComposed = SourceMap.isComposed(child);
+        if (isComposed && this._isForContentOf(container, child, x, y, dragged)) {
+          if (dragged && child.contains(dragged) && this._isHit(dragged, x, y)) {
+            return null;
+          }
+          return this._findPlaceInside(child, x, y, dragged) || this._getSide(container, child, x, y);
+        }
+        // the widgets of a widget pair can only change their places with each other
         if (SourceMap.isSummary(child)) {
           container = child;
           continue;
@@ -1228,6 +1234,61 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
         container = child;
       }
       return null;
+    },
+
+    /**
+     * Decides if an element is dropped in a tile, or next to the widget the tile belongs to
+     * @param container {HTMLElement} element that contains the widget
+     * @param widget {HTMLElement} widget that consists of other elements
+     * @param x {Number}
+     * @param y {Number}
+     * @param dragged {HTMLElement|null} null for something that is not rendered yet
+     * @return {Boolean} true for parts of a tile or title bar, and for new elements that cannot be next to the widget
+     */
+    _isForContentOf(container, widget, x, y, dragged) {
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      const parent = dragged && dragged.parentElement;
+      if (parent && !SourceMap.isPair(parent) && (SourceMap.isComposed(parent) || SourceMap.isSummary(parent))) {
+        return true;
+      }
+      return !dragged && !!this._drag && !this._isDropAllowed(this._getSide(container, widget, x, y));
+    },
+
+    /**
+     * Find the position in a tile or one of its rows
+     * @param container {HTMLElement} widget, tile or row
+     * @param x {Number}
+     * @param y {Number}
+     * @param dragged {HTMLElement|null}
+     * @return {Map|null} see {@link #_findDropTarget}, null if the element cannot be dropped in there
+     */
+    _findPlaceInside(container, x, y, dragged) {
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      const children = this._getEditableChildren(container).filter(child => child !== dragged);
+      const hit = children.find(child => this._isHit(child, x, y));
+      if (hit && SourceMap.isComposed(hit)) {
+        const target = this._findPlaceInside(hit, x, y, dragged);
+        if (target || (dragged && hit.contains(dragged))) {
+          return target;
+        }
+      }
+      const nearest = this._findNearest(container, children, x, y);
+      if (this._isDropAllowed(nearest)) {
+        return nearest;
+      }
+      // e.g. a widget only contains its tile, so everything near the tile belongs in there
+      return !hit && nearest.element !== container && SourceMap.isComposed(nearest.element)
+        ? this._findPlaceInside(nearest.element, x, y, dragged)
+        : null;
+    },
+
+    /**
+     * @param target {Map} see {@link #_findDropTarget}
+     * @return {Boolean} true if the editor allows to drop the dragged element there
+     */
+    _isDropAllowed(target) {
+      const validator = this.getDropValidator();
+      return !validator || (!!this._drag && validator(this._drag.node, this._getNode(target.element), target.position));
     },
 
     /**
@@ -1418,9 +1479,7 @@ qx.Class.define('cv.ui.manager.editor.visual.TileCanvas', {
     _updateDropTarget() {
       const drag = this._drag;
       const target = drag.outside ? null : this._findDropTarget(drag.x, drag.y, drag.element);
-      const validator = this.getDropValidator();
-      const allowed =
-        !!target && (!validator || validator(drag.node, this._getNode(target.element), target.position));
+      const allowed = !!target && this._isDropAllowed(target);
       drag.target = allowed ? target : null;
       this._layer.classList.toggle('forbidden', !!target && !allowed);
       this._schedulePaint();

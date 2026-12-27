@@ -2215,6 +2215,89 @@ describe('testing the visual editor', () => {
       });
     });
 
+    describe('moving parts to another tile', () => {
+      beforeEach(() => {
+        select('g2');
+        for (const xml of [
+          `<cv-widget id="w1"><cv-tile id="t1"><cv-row id="r1" row="1"><cv-button id="b1"/><label id="l1">One</label></cv-row>
+            <cv-button id="b2" row="2" column="3" colspan="2"/></cv-tile></cv-widget>`,
+          `<cv-widget id="w2"><cv-tile id="t2"><cv-row id="r2" row="1"><cv-value id="v1"/><label id="l2">Two</label></cv-row>
+            <cv-button id="b3" row="2" column="3"/></cv-tile></cv-widget>`
+        ]) {
+          select('g2');
+          editor._addNode(new DOMParser().parseFromString(xml, 'text/xml').documentElement, editor._findPlace('cv-widget'));
+        }
+        updates.length = 0;
+      });
+
+      it('should move them and undo it', () => {
+        expect(editor.canMove(node('b1'))).toBeTrue();
+        expect(editor.move(node('b1'), node('v1'), 'after')).toBeTrue();
+        expect(order('r1')).toBe('l1');
+        expect(order('r2')).toBe('v1b1l2');
+        // the element is moved, and its new widget is rendered again
+        expect(updates).toEqual(['sync b1', 'refresh w2']);
+        updates.length = 0;
+        editor.undo();
+
+        expect(order('r1')).toBe('b1l1');
+        expect(order('r2')).toBe('v1l2');
+        expect(updates).toEqual(['sync b1', 'refresh w1']);
+        editor.redo();
+
+        expect(order('r2')).toBe('v1b1l2');
+      });
+
+      it('should not use the cell of the former tile', () => {
+        const steps = editor.getUnDos().length;
+
+        expect(editor.move(node('b2'), node('b3'), 'after')).toBeTrue();
+        expect(order('t2')).toBe('r2b3b2');
+        expect(node('b2').hasAttribute('row')).toBeFalse();
+        expect(node('b2').hasAttribute('column')).toBeFalse();
+        expect(node('b2').getAttribute('colspan')).toBe('2');
+        expect(editor.getUnDos().length).toBe(steps + 1);
+        updates.length = 0;
+        editor.undo();
+
+        expect(order('t1')).toBe('r1b2');
+        expect(node('b2').getAttribute('row')).toBe('2');
+        expect(node('b2').getAttribute('column')).toBe('3');
+        // it would still be shown in the other tile without the first one
+        expect(updates).toEqual(['sync b2', 'refresh w1']);
+        editor.redo();
+
+        expect(order('t2')).toBe('r2b3b2');
+        expect(node('b2').hasAttribute('row')).toBeFalse();
+      });
+
+      it('should keep the cell inside of the same tile', () => {
+        expect(editor.move(node('b2'), node('r1'), 'before')).toBeTrue();
+        expect(node('b2').getAttribute('row')).toBe('2');
+      });
+
+      it('should not put more elements in a row than allowed', () => {
+        expect(editor.move(node('b1'), node('v1'), 'after')).toBeTrue();
+        // three different elements
+        expect(editor.canDrop(node('b2'), node('v1'), 'before')).toBeFalse();
+        expect(editor.canDrop(node('b2'), node('r2'), 'inside')).toBeFalse();
+        expect(editor.canDrop(node('b2'), node('r2'), 'after')).toBeTrue();
+        const button = node('b2').ownerDocument.createElement('cv-button');
+
+        expect(editor.canDrop(button, node('v1'), 'before')).toBeFalse();
+        expect(editor.canDrop(button, node('l1'), 'before')).toBeTrue();
+        // the order in the row can still be changed
+        expect(editor.canDrop(node('b1'), node('v1'), 'before')).toBeTrue();
+      });
+
+      it('should not allow parts outside of tiles', () => {
+        expect(editor.canDrop(node('b1'), node('a'), 'before')).toBeFalse();
+        expect(editor.canDrop(node('b1'), node('w2'), 'after')).toBeFalse();
+        expect(editor.canDrop(node('a'), node('v1'), 'after')).toBeFalse();
+        expect(editor.canDrop(node('t1'), node('t2'), 'after')).toBeFalse();
+      });
+    });
+
     it('should edit the values of the entries of a list', () => {
       select('g2');
       editor._addNode(

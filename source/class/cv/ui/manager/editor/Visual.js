@@ -632,7 +632,8 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         return (
           this._canRemove(element) &&
           !cv.ui.manager.editor.visual.SourceMap.isPair(parent.getNode()) &&
-          parent.getAddableChildren().includes(element.getName())
+          parent.getAddableChildren().includes(element.getName()) &&
+          this._hasRoom(parent, element.getName(), targetElement, position)
         );
       }
       if (position === 'inside') {
@@ -642,6 +643,35 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const neighbour = position === 'before' ? target.previousElementSibling : target.nextElementSibling;
       const index = parent.getChildren().indexOf(targetElement) + (position === 'after' ? 1 : 0);
       return neighbour !== node && parent.isChildAllowedAtPosition(element, index);
+    },
+
+    /**
+     * The number of elements in a tile or row is limited, no matter which ones they are. The bounds of a single element
+     * name do not tell that.
+     * @param parent {cv.ui.manager.model.XmlElement} new parent
+     * @param name {String} name of the element that is added to it
+     * @param target {cv.ui.manager.model.XmlElement} see {@link #canDrop}
+     * @param position {String} see {@link #canDrop}
+     * @return {Boolean} true if the schema allows another element there
+     */
+    _hasRoom(parent, name, target, position) {
+      const { SourceMap } = cv.ui.manager.editor.visual;
+      if (!SourceMap.isComposed(parent.getNode())) {
+        return true;
+      }
+      const children = parent.getChildren().toArray();
+      const index = position === 'inside' ? children.length : children.indexOf(target) + (position === 'after' ? 1 : 0);
+      const regex = new RegExp(`^${parent.getSchemaElement().getChildrenRegex(';', true)}$`);
+      const isValid = names =>
+        regex.test(
+          names
+            .filter(child => !child.startsWith('#'))
+            .map(child => child + ';')
+            .join('')
+        );
+      const names = children.map(child => child.getName());
+      // something else is wrong in there, that is no reason to reject this element
+      return !isValid(names) || isValid([...names.slice(0, index), name, ...names.slice(index)]);
     },
 
     /**
@@ -658,7 +688,26 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
       const element = this._getXmlElement(node);
       const targetElement = this._getXmlElement(target);
       const methods = { before: 'moveBefore', after: 'moveAfter', inside: 'moveInside' };
-      if (!element[methods[position]](targetElement)) {
+      const oldParent = element.getParent();
+      const newParent = position === 'inside' ? targetElement : targetElement.getParent();
+      // the cell in the old tile might already be used in the new one, both elements would be shown on top of each other
+      const cell =
+        oldParent !== newParent && oldParent.getName() === 'cv-tile'
+          ? ['row', 'column'].filter(name => node.hasAttribute(name))
+          : [];
+      let success = false;
+      const change = () => {
+        success = element[methods[position]](targetElement);
+        if (success && cell.length > 0) {
+          element.setAttributes(Object.fromEntries(cell.map(name => [name, ''])));
+        }
+      };
+      if (cell.length > 0) {
+        this._groupChanges(element, change, this.tr('Move %1', element.getTitle()));
+      } else {
+        change();
+      }
+      if (!success) {
         return false;
       }
       this.clearReDos();
@@ -859,7 +908,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
           this._updateActions();
           return;
         }
-        this._afterChange(element, element.getParent(), true);
+        const isMoved = elementChange.getChanges().some(
+          change => change instanceof cv.ui.manager.model.ElementChange && change.getChangeType() === 'moved'
+        );
+        this._afterChange(element, element.getParent(), !isMoved);
       } else {
         const { child, parent } = elementChange.getChanges()[0];
         this._afterChange(child, child.getNode().parentNode ? child.getParent() : parent);
@@ -1020,7 +1072,10 @@ qx.Class.define('cv.ui.manager.editor.Visual', {
         return false;
       }
       const index = parent.getChildren().indexOf(target) + (position === 'after' ? 1 : 0);
-      return position === 'inside' || parent.isChildAllowedAtPosition(name, index);
+      return (
+        (position === 'inside' || parent.isChildAllowedAtPosition(name, index)) &&
+        this._hasRoom(parent, name, target, position)
+      );
     },
 
     /**

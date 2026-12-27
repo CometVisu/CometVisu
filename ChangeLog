@@ -27,6 +27,7 @@ Unreleased
   structure are still edited in the text or tree editor.
   Wizards with a live preview configure the value of a widget (address, mapping, styling, format), when it is visible, can be
   operated or is outdated, its color, its progress, its background image, its history as a chart and its popup.
+  Parts of a tile, e.g. buttons or texts, can be dragged into another tile.
   Errors of the preview are shown in a bar above it, the config can still be edited and the preview can be loaded again.
 - **manager:** the popup for unexpected errors can be closed in the manager, so that unsaved changes are not lost.
 - **manager:** `Ctrl+E` opens the config of a running visu of the tile structure in the visual editor, and leads back to the visu. It
@@ -46,9 +47,9 @@ Unreleased
 - **manager:** the tree and the visual editor keep comments that are in front of or behind the root element of a config, and do not
   add spaces behind comments in a text anymore.
 - **manager:** changes that are made while a file is being saved are not marked as saved anymore.
-- **manager:** configs of the tile structure are also validated if there is no `custom_visu_config.xsd` in the config folder. No
 - **manager:** no warning about unsaved changes after an upgraded config has been saved with "Apply". If it cannot be saved, the
   error is shown and the page is not loaded again.
+- **manager:** configs of the tile structure are also validated if there is no `custom_visu_config.xsd` in the config folder. No
   errors were shown before in that case.
 
 1.0.0
