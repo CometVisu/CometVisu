@@ -9,6 +9,7 @@ Ocean is available for both CometVisu structures under the same design name.
 .. spelling:word-list::
 
     bathymetric
+    chartroom
 
 Usage
 -----

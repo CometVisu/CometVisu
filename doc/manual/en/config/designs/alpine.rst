@@ -50,7 +50,7 @@ Screen savers
 -------------
 
 The built-in screen savers use the Alpine fireside appearance: Cormorant Garamond
-numerals on a matte charred-larch canvas, warm-chalk text and ember-coloured
+numerals on a matte charred-larch canvas, warm-chalk text and ember-colored
 fireworks. The appearance is provided by the ``--cv-screensaver-*`` tokens in the
 design CSS. Configuration is described in
 :doc:`Screen savers <../screensavers>`. Burn-in protection is independent of the
