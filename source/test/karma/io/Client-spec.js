@@ -167,4 +167,151 @@ describe('testing cv.io.Client', () => {
       expect(client.delayedRestart).not.toHaveBeenCalled();
     });
   });
+
+  describe('login and subscription', () => {
+    let client;
+    let transport;
+    let respond;
+
+    beforeEach(() => {
+      client = new cv.io.Client('knxd', '/proxy/cgi-bin/l');
+      transport = client.getCurrentTransport();
+      spyOn(transport, 'connect');
+      spyOn(client, 'doRequest').and.callFake((url, data, callback, context) => {
+        respond = (response, server = 'Apache') =>
+          callback.call(context, {
+            getTarget: () => ({ getResponse: () => response, getResponseHeader: () => server })
+          });
+      });
+    });
+
+    afterEach(() => {
+      client.dispose();
+    });
+
+    it('should connect when there are addresses to read', () => {
+      const context = {};
+      const callback = jasmine.createSpy('callback');
+      client.login(true, null, callback, context);
+
+      expect(client.doRequest.calls.mostRecent().args[0]).toBe('/proxy/cgi-bin/l');
+      respond({ v: '0.0.1', s: 'SESSION-ID' });
+
+      expect(client.getServer()).toBe('Apache');
+      expect(callback.calls.mostRecent().object).toBe(context);
+      expect(transport.connect).not.toHaveBeenCalled();
+      client.subscribe(['1/2/3']);
+
+      expect(transport.connect).toHaveBeenCalledTimes(1);
+      expect(client.buildRequest()).toEqual({ s: 'SESSION-ID', a: ['1/2/3'] });
+    });
+
+    it('should inform everyone who wants to login', () => {
+      const first = jasmine.createSpy('first');
+      const second = jasmine.createSpy('second');
+      const context = {};
+      client.login(true, null, first);
+      respond({ v: '0.0.1', s: '0' });
+      client.login(true, null, second, context);
+
+      expect(client.doRequest).toHaveBeenCalledTimes(1);
+      expect(first).toHaveBeenCalledTimes(1);
+      expect(second).toHaveBeenCalledTimes(1);
+      expect(second.calls.mostRecent().object).toBe(context);
+      expect(() => client.login(true)).not.toThrow();
+    });
+
+    it('should login again after it has been stopped', () => {
+      spyOn(transport, 'abort');
+      client.login(true);
+      respond({ v: '0.0.1', s: '0' });
+      client.subscribe(['1/2/3']);
+      client.subscribe([]);
+
+      expect(transport.abort).toHaveBeenCalledTimes(1);
+      client.subscribe(['1/2/4']);
+
+      expect(client.doRequest).toHaveBeenCalledTimes(2);
+      respond({ v: '0.0.1', s: '0' });
+
+      expect(transport.connect).toHaveBeenCalledTimes(2);
+    });
+
+    it('should apply the configuration sent by the backend', () => {
+      client.login(true);
+      respond({ v: '0.0.1', s: '0', c: { baseURL: '/other', transport: 'sse', resources: { read: 'events' } } });
+
+      expect(client.getCurrentTransport()).toBeInstanceOf(cv.io.transport.Sse);
+      expect(transport.isDisposed()).toBeTrue();
+      expect(client.getResourcePath('read')).toBe('/other/events');
+      expect(client.getResourcePath('write')).toBeNull();
+    });
+
+    it('should not share the resources with other clients', () => {
+      const other = new cv.io.Client('knxd');
+      client.setResourcePath('charts', 'my-charts');
+
+      expect(client.getResourcePath('charts')).toBe('/proxy/cgi-bin/my-charts');
+      expect(other.getResourcePath('charts')).toBeNull();
+      other.dispose();
+    });
+  });
+
+  describe('requests', () => {
+    let client;
+
+    beforeEach(() => {
+      client = new cv.io.Client('knxd');
+      client.session = 'ID';
+      client.addresses = ['1/2/3', '1/2/4'];
+    });
+
+    afterEach(() => {
+      client.dispose();
+    });
+
+    it('should create the parameters', () => {
+      expect(client.buildRequest(['1/1/1'])).toEqual({ s: 'ID', a: ['1/1/1'] });
+      client.filters = ['f1'];
+
+      expect(client.buildRequest()).toEqual({ s: 'ID', a: ['1/2/3', '1/2/4'], f: ['f1'] });
+      expect(client.buildRequest(null, true)).toBe('s=ID&a=1/2/3&a=1/2/4&f=f1');
+
+      // index and time have to be the first ones
+      expect(client.getQueryString({ s: 'ID', a: ['1', '2'], i: 5 })).toBe('i=5&s=ID&a=1&a=2');
+      expect(client.getQueryString({ t: 0 })).toBe('t=0');
+      expect(client.getQueryString(null)).toBe('');
+    });
+
+    it('should send values', () => {
+      spyOn(client, 'doRequest');
+      client.write('1/2/3', '80');
+      const [url, data] = client.doRequest.calls.mostRecent().args;
+
+      expect(url).toBe('/cgi-bin/w');
+      expect(data.s).toBe('ID');
+      expect(data.a).toBe('1/2/3');
+      expect(data.v).toBe('80');
+    });
+
+    it('should remember the last error until it is connected again', () => {
+      const req = {
+        getStatus: () => 500,
+        getStatusText: () => 'Server error',
+        getResponse: () => 'failed',
+        getUrl: () => '/cgi-bin/r'
+      };
+      client.setConnected(true);
+      client._onError({ getTarget: () => Object.assign({ serverErrorHandled: true }, req) });
+
+      expect(client.isConnected()).toBeTrue();
+      client._onError({ getTarget: () => req });
+
+      expect(client.isConnected()).toBeFalse();
+      expect(client.getLastError()).toEqual(jasmine.objectContaining({ code: 500, text: 'Server error' }));
+      client.setConnected(true);
+
+      expect(client.getLastError()).toBeNull();
+    });
+  });
 });

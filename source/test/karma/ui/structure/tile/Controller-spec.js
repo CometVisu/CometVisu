@@ -125,4 +125,155 @@ describe('testing the tile structure controller', () => {
     expect(mediaQueryOne.removeEventListener).toHaveBeenCalledTimes(1);
     expect(mediaQueryTwo.addEventListener).toHaveBeenCalledTimes(1);
   });
+
+  describe('pages', () => {
+    beforeEach(() => {
+      spyOn(qx.bom.History.getInstance(), 'addToHistory');
+      main.innerHTML = `<cv-page id="first" name="First">
+          <cv-address>Item_1</cv-address>
+          <cv-address mode="write">Item_2</cv-address>
+          <cv-address backend="other">Item_3</cv-address>
+          <cv-address mode="read"> </cv-address>
+          <cv-page id="sub"><cv-address>Item_4</cv-address></cv-page>
+        </cv-page>
+        <cv-page id="1. floor"></cv-page>`;
+    });
+
+    it('should show a page', () => {
+      const changed = jasmine.createSpy('changed');
+      qx.event.message.Bus.subscribe('cv.ui.structure.tile.currentPage', changed);
+      controller.scrollToPage('first', true);
+      controller.scrollToPage('sub', true);
+      controller.scrollToPage('sub', true);
+      controller.scrollToPage('');
+
+      expect(controller.getCurrentPageId()).toBe('sub');
+      expect(document.querySelectorAll('cv-page.active').length).toBe(1);
+      expect(document.querySelector('#first')).toHaveClass('sub-active');
+      expect(changed).toHaveBeenCalledTimes(2);
+      controller.onHistoryRequest('first');
+
+      expect(controller.getCurrentPageId()).toBe('first');
+      expect(document.querySelectorAll('.sub-active').length).toBe(0);
+    });
+
+    it('should support any ID', () => {
+      spyOn(controller, 'warn');
+      controller.scrollToPage('1. floor', true);
+
+      expect(controller.getCurrentPageId()).toBe('1. floor');
+      expect(() => controller.onHistoryRequest('/unknown?')).not.toThrow();
+      expect(controller.warn).toHaveBeenCalledTimes(1);
+      expect(controller.getCurrentPageId()).toBe('1. floor');
+    });
+
+    it('should open the page of the screensaver', () => {
+      const { screensave_page: page } = cv.Config.configSettings;
+      cv.Config.configSettings.screensave_page = 'sub';
+      controller.doScreenSave();
+      cv.Config.configSettings.screensave_page = page;
+
+      expect(controller.getCurrentPageId()).toBe('sub');
+    });
+
+    it('should provide the addresses of the start page', () => {
+      const name = cv.data.Model.getInstance().getDefaultBackendName();
+
+      expect(controller.getInitialPageId()).toBe('first');
+      expect(controller.getInitialAddresses(name)).toEqual(['Item_1', 'Item_4']);
+      expect(controller.getInitialAddresses('other')).toEqual(['Item_3']);
+      expect(controller.getInitialAddresses()).toEqual(['Item_1', 'Item_3', 'Item_4']);
+    });
+
+    it('should not need a page', () => {
+      main.innerHTML = '';
+
+      expect(controller.getInitialPageId()).toBe('');
+      expect(controller.getInitialAddresses()).toEqual([]);
+    });
+  });
+
+  describe('translations', () => {
+    const texts = doc => Array.from(doc.querySelectorAll('p')).map(p => p.textContent);
+    let language;
+
+    beforeEach(() => {
+      language = spyOn(qx.locale.Manager.getInstance(), 'getLanguage').and.returnValue('de');
+      spyOn(controller, 'warn');
+    });
+
+    it('should translate the texts of the config', () => {
+      const doc = new DOMParser().parseFromString(
+        `<config>
+          <cv-translations>
+            <language name="de"><tr key="Kitchen">Küche</tr><tr key="Don't">Nicht</tr></language>
+            <language name="en"><tr key="Kitchen">Kitchen</tr><tr key="Don't">Do not</tr></language>
+          </cv-translations>
+          <cv-page name="tr('Kitchen')"/><cv-page name="tr('Bath')"/><cv-page name="tr(invalid"/><cv-page name="Hall"/>
+          <p tr="true">Kitchen</p><p tr="true">Don't</p><p tr="true">Bath</p><p>Kitchen</p>
+        </config>`,
+        'text/xml'
+      );
+      controller.translate(doc, true);
+
+      expect(Array.from(doc.querySelectorAll('cv-page')).map(page => page.getAttribute('name'))).toEqual([
+        'Küche', 'Bath', 'tr(invalid', 'Hall'
+      ]);
+
+      expect(texts(doc)).toEqual(['Küche', 'Nicht', 'Bath', 'Kitchen']);
+
+      // the language can be changed more than once
+      language.and.returnValue('en');
+      controller.translate(doc, false, true);
+
+      expect(texts(doc)).toEqual(['Kitchen', 'Do not', 'Bath', 'Kitchen']);
+      language.and.returnValue('de');
+      controller.translate(doc, false, true);
+
+      expect(texts(doc)).toEqual(['Küche', 'Nicht', 'Bath', 'Kitchen']);
+    });
+  });
+
+  describe('mappings and stylings', () => {
+    afterEach(() => {
+      controller.removeMapping('test');
+      controller.removeStyling('test');
+    });
+
+    it('should use the registered ones', () => {
+      const entry = {
+        mapValue: jasmine.createSpy('mapValue').and.callFake(value => 'mapped ' + value),
+        hasEntry: value => value === '1'
+      };
+      const store = {};
+
+      expect(controller.mapValue('test', '1')).toBe('1');
+      expect(controller.styleValue('test', '1')).toBe('');
+      controller.addMapping('test', entry);
+      controller.addStyling('test', entry);
+
+      expect(controller.mapValue('test', '1', store)).toBe('mapped 1');
+      expect(entry.mapValue).toHaveBeenCalledWith('1', store, []);
+      expect(controller.mapValue('test(\'a\', 2)', '1', store)).toBe('mapped 1');
+      expect(entry.mapValue).toHaveBeenCalledWith('1', store, ['a', 2]);
+      expect(controller.styleValue('test', '1', store)).toBe('mapped 1');
+      expect(controller.hasMappingEntry('test(2)', '1')).toBeTrue();
+      expect(controller.hasMappingEntry('test', '2')).toBeFalse();
+      expect(controller.hasMappingEntry('other', '1')).toBeFalse();
+      expect(controller.hasStylingEntry('test', '1')).toBeTrue();
+      controller.removeMapping('test');
+
+      expect(controller.mapValue('test', '1')).toBe('1');
+    });
+
+    it('should ignore invalid parameters', () => {
+      const entry = { mapValue: jasmine.createSpy('mapValue') };
+      spyOn(controller, 'error');
+      controller.addMapping('test', entry);
+      controller.mapValue('test(a b)', '1');
+
+      expect(controller.error).toHaveBeenCalledTimes(1);
+      expect(entry.mapValue).toHaveBeenCalledWith('1', undefined, []);
+    });
+  });
 });

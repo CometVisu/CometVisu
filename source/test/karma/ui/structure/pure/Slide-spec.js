@@ -67,4 +67,28 @@ describe('testing a slide widget', function() {
     expect(widgetInstance.getBasicValue()).toBe(100);
     expect(widgetInstance.sendToBackend).not.toHaveBeenCalled();
   });
+
+  it('should ignore size changes after it has been removed', function() {
+    const slide = this.createTestElement('slide');
+    const frames = [];
+    const resize = () => {
+      cv.ui.structure.pure.layout.ResizeHandler.states.fireDataEvent('changePageSizeInvalid', true);
+
+      expect(frames.length).toBeGreaterThan(0);
+      while (frames.length) {
+        frames.shift()();
+      }
+    };
+    spyOn(window, 'requestAnimationFrame').and.callFake(callback => frames.push(callback));
+    // the element is removed first, the widget later
+    this.container.remove();
+    slide.setDomElement(null);
+
+    expect(resize).not.toThrow();
+    expect(resize).not.toThrow();
+    cv.ui.structure.pure.layout.ResizeHandler.states.fireDataEvent('changePageSizeInvalid', true);
+    slide.dispose();
+
+    expect(() => frames.forEach(callback => callback())).not.toThrow();
+  });
 });

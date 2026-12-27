@@ -203,6 +203,17 @@ const flushDisposeQueue = function () {
   }
 };
 
+/**
+ * Send throttled values immediately. Delayed ones would be sent while one of the next tests is running, where the mocks
+ * of the current one do not exist anymore.
+ */
+const disableThrottling = function () {
+  spyOn(cv.util.Function, 'throttle').and.callFake((callback, interval, options, context) => ({
+    call: (...args) => callback.apply(context, args),
+    abort: () => {}
+  }));
+};
+
 // DOM Helpers
 
 const findChild = function(elem, selector) {
@@ -428,6 +439,7 @@ beforeEach(function () {
   this.createManagerRoot = createManagerRoot;
   this.createSingleton = createSingleton;
   this.flushDisposeQueue = flushDisposeQueue;
+  this.disableThrottling = disableThrottling;
   this.initWidget = function(widget) {
     if (widget.getVisibilityParent) {
       const parent = widget.getVisibilityParent();
