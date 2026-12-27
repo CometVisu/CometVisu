@@ -28,6 +28,7 @@
  */
 qx.Class.define('cv.util.PureToTileConverter', {
   extend: qx.core.Object,
+  include: cv.util.MPureToTileDiagram,
 
   /*
   ***********************************************
@@ -51,7 +52,16 @@ qx.Class.define('cv.util.PureToTileConverter', {
       info: '_convertInfo',
       infotrigger: '_convertInfoTrigger',
       infoaction: '_convertInfoAction',
-      pagejump: '_convertPageJump'
+      pagejump: '_convertPageJump',
+      image: '_convertImage',
+      web: '_convertWeb',
+      colorchooser: '_convertColorChooser',
+      diagram: '_convertDiagram',
+      diagram_info: '_convertDiagramInfo',
+      gauge: '_convertGauge',
+      link: '_convertLink',
+      openweathermap: '_convertOpenWeatherMap',
+      rsslog: '_convertRssLog'
     },
 
     /**
@@ -88,6 +98,26 @@ qx.Class.define('cv.util.PureToTileConverter', {
       '<': 'ri-arrow-left-s-line',
       '>': 'ri-arrow-right-s-line'
     },
+
+    /**
+     * Values of an address of the colorchooser
+     */
+    COLOR_VARIANTS: {
+      r: 'RGB-r',
+      g: 'RGB-g',
+      b: 'RGB-b',
+      ...Object.fromEntries(
+        [
+          ...['rgb', 'RGB-r', 'RGB-g', 'RGB-b', 'rgbw', 'RGBW-r', 'RGBW-g', 'RGBW-b', 'RGBW-w'],
+          ...['hsv', 'h', 's', 'v', 'xy', 'xyY', 'x', 'y', 'Y']
+        ].map(name => [name, name])
+      )
+    },
+
+    /**
+     * Colors of a gauge that have the same name in CSS
+     */
+    GAUGE_COLORS: ['RED', 'GREEN', 'BLUE', 'ORANGE', 'YELLOW', 'CYAN', 'MAGENTA', 'WHITE', 'GRAY', 'BLACK'],
 
     /**
      * Attributes that addresses have in both structures
@@ -141,6 +171,7 @@ qx.Class.define('cv.util.PureToTileConverter', {
     _pageIds: null,
     _usedTemplates: null,
     _backends: null,
+    _report: null,
 
     /**
      * @param source {XMLDocument|String} config of the pure structure, it is not changed
@@ -158,6 +189,7 @@ qx.Class.define('cv.util.PureToTileConverter', {
         return [error, ''];
       }
 
+      this._report = [];
       this._renderTemplates();
       // links might lead to pages that have not been converted yet
       this._pageIds = new Map(
@@ -182,6 +214,52 @@ qx.Class.define('cv.util.PureToTileConverter', {
         .forEach(node => this._convertNode(node, this._main));
 
       return ['', cv.util.Prettifier.xml(this._target)];
+    },
+
+    /**
+     * What the user has to know about the last conversion
+     * @return {Map[]} one entry for each problem:
+     *   <ul>
+     *     <li>type: name of the element in the pure config, e.g. "gauge", empty if it is about the whole config</li>
+     *     <li>label: text to recognize the element, might be empty</li>
+     *     <li>page: names of the pages that lead to it, empty if it is not on a page</li>
+     *     <li>message: what is different now, null if it has not been converted at all</li>
+     *   </ul>
+     */
+    getReport() {
+      return this._report || [];
+    },
+
+    /**
+     * Something that works in another way than before, or that the user has to check
+     * @param element {Element|null} null if it is not about a single element, it is only reported once then
+     * @param message {String|null} null if the element has not been converted
+     */
+    _addNote(element, message) {
+      message = message === null ? null : '' + message;
+      if (!element) {
+        if (!this._report.some(entry => entry.message === message)) {
+          this._report.push({ type: '', label: '', page: '', message });
+        }
+        return;
+      }
+      const pages = [];
+      let page = element.parentElement && element.parentElement.closest('page');
+      while (page) {
+        pages.unshift(page.getAttribute('name') || '');
+        page = page.parentElement && page.parentElement.closest('page');
+      }
+      const label =
+        this._getLabelText(element) ||
+        ['label', 'titleString', 'title', 'name', 'src', 'target']
+          .map(name => element.getAttribute(name))
+          .find(text => !!text);
+      this._report.push({
+        type: element.tagName.toLowerCase(),
+        label: label || '',
+        page: pages.join(' / '),
+        message
+      });
     },
 
     /**
@@ -216,7 +294,30 @@ qx.Class.define('cv.util.PureToTileConverter', {
      * @param target {Element}
      */
     _addUnsupported(element, target) {
-      this.info('cannot convert', element.nodeName);
+      this._addNote(element, null);
+      this._addSource(
+        element,
+        target,
+        `
+###########################################################
+### Automatic conversion to tile-structure not possible ###
+###########################################################
+`
+      );
+    },
+
+    /**
+     * Report that something is missing in the converted element and keep its source as a comment
+     * @param element {Element}
+     * @param target {Element}
+     * @param message {String}
+     */
+    _addPartlyConverted(element, target, message) {
+      this._addNote(element, message);
+      this._addSource(element, target, '\n### Only partly converted to tile-structure ###\n');
+    },
+
+    _addSource(element, target, title) {
       const { previousSibling } = element;
       // the indentation of the first line
       const prefix =
@@ -225,14 +326,7 @@ qx.Class.define('cv.util.PureToTileConverter', {
           : '\n';
       // "--" is not allowed in comments
       const source = element.outerHTML.replaceAll('<!--', '').replaceAll('-->', '').replaceAll('--', '-&#45;');
-      target.appendChild(
-        this._target.createComment(`
-
-###########################################################
-### Automatic conversion to tile-structure not possible ###
-###########################################################
-${prefix}${source}`)
-      );
+      target.appendChild(this._target.createComment(`\n${title}${prefix}${source}`));
     },
 
     /**
@@ -595,8 +689,7 @@ ${prefix}${source}`)
         this._append(widget, 'cv-icon', { slot: 'icon' }).textContent = this._getIconName(icon);
       }
       this._addAddresses(element, widget, 'address');
-      const label = element.querySelector(':scope > label');
-      const text = label ? label.textContent.trim() : '';
+      const text = this._getLabelText(element);
       if (text) {
         this._append(widget, 'span', { slot: 'label' }).textContent = text;
       }
@@ -703,10 +796,7 @@ ${prefix}${source}`)
     },
 
     _convertText(element, target) {
-      const label = element.querySelector(':scope > label');
-      if (label && (label.textContent.trim() || label.querySelector('icon'))) {
-        this._addLabel(element, this._append(target, 'p'), 'label');
-      }
+      this._addLabelText(element, target);
     },
 
     _convertPageJump(element, target) {
@@ -765,6 +855,187 @@ ${prefix}${source}`)
       return pages.find(page => page.contains(current) || current.contains(page)) || pages[0];
     },
 
+    _convertImage(element, target) {
+      const src = element.getAttribute('src');
+      if (!src || this._hasAddress(element)) {
+        // the backend sends the URL of the image, that is not possible in the tile structure
+        this._addUnsupported(element, target);
+        return;
+      }
+      const isLarge = ['width', 'height'].some(name => /^\d+(px)?$/.test(element.getAttribute(name)) &&
+        parseInt(element.getAttribute(name)) >= 300);
+      const widget = this._append(target, 'cv-widget', { size: isLarge ? '2x2' : '2x1' });
+      this._addHeader(element, widget);
+      this._append(this._append(widget, 'cv-tile'), 'cv-image', { src, refresh: element.getAttribute('refresh') });
+      if (element.hasAttribute('crop-top') || element.hasAttribute('crop-bottom')) {
+        this._addNote(element, qx.locale.Manager.tr('Images cannot be cropped, the whole image is shown.'));
+      }
+    },
+
+    _convertWeb(element, target) {
+      const src = element.getAttribute('src');
+      if (!src) {
+        this._addUnsupported(element, target);
+        return;
+      }
+      this._addLabelText(element, target);
+      const getSize = (name, defaultValue) => {
+        const value = element.getAttribute(name) || defaultValue;
+        return /^\d+$/.test(value) ? value + 'px' : value;
+      };
+      this._append(target, 'cv-web', {
+        src,
+        refresh: element.getAttribute('refresh'),
+        style: `width: ${getSize('width', '100%')}; max-width: 100%; height: ${getSize('height', '300px')};`
+      });
+      if (this._hasAddress(element) || element.hasAttribute('ga')) {
+        this._addPartlyConverted(
+          element,
+          target,
+          qx.locale.Manager.tr('A website cannot be reloaded by an address.')
+        );
+      }
+    },
+
+    _convertColorChooser(element, target) {
+      const { COLOR_VARIANTS } = cv.util.PureToTileConverter;
+      const addresses = this._getAddresses(element);
+      if (
+        addresses.length === 0 ||
+        !addresses.every(address =>
+          Object.prototype.hasOwnProperty.call(COLOR_VARIANTS, address.getAttribute('variant') || '')
+        )
+      ) {
+        this._addUnsupported(element, target);
+        return;
+      }
+      const row = this._append(this._addTile(element, target), 'cv-row', { colspan: '3', row: '2' });
+      const attributes = { title: this._getLabelText(element) || null };
+      Array.from(element.attributes)
+        .filter(({ name }) => /^([rgbw]_[a-z]+|controls|send_on_finish)$/.test(name))
+        .forEach(({ name, value }) => {
+          attributes[name] = value;
+        });
+      const color = this._append(row, 'cv-color', attributes);
+      addresses.forEach(address =>
+        this._addAddress(address, color).setAttribute('variant', COLOR_VARIANTS[address.getAttribute('variant')])
+      );
+      this._append(color, 'cv-icon', { class: 'value' }).textContent = 'ri-lightbulb-line';
+    },
+
+    // ------------------------------------------------- plugins ------------------------------------------------------
+
+    _convertGauge(element, target) {
+      const extras = ['average', 'trend', 'threshold', 'min', 'max'];
+      const isExtra = address => extras.includes(address.getAttribute('variant'));
+      const addresses = this._getAddresses(element);
+      const values = addresses.filter(address => !isExtra(address));
+      const type = element.getAttribute('type') || 'Radial';
+      if (values.length === 0 || !/^(Radial|Linear|Odometer|DisplaySingle)/.test(type)) {
+        this._addUnsupported(element, target);
+        return;
+      }
+      const unit = (element.getAttribute('unitString') || '').replaceAll('%', '%%');
+      const info = this._append(target, 'cv-info', {
+        mapping: element.getAttribute('mapping'),
+        styling: element.getAttribute('styling'),
+        format:
+          element.getAttribute('format') ||
+          `%.${parseInt(element.getAttribute('lcdDecimals')) || 0}f ${unit}`.trim()
+      });
+      values.forEach(address => this._addAddress(address, info, 'address').setAttribute('mode', 'read'));
+      if (/^(Radial|Linear)/.test(type)) {
+        const color = element.getAttribute('valueColor');
+        this._append(info, 'cv-round-progress', {
+          slot: 'value-component',
+          type: 'semiCircle',
+          min: element.getAttribute('minValue') || '0',
+          max: element.getAttribute('maxValue') || '100',
+          'foreground-color': cv.util.PureToTileConverter.GAUGE_COLORS.includes(color) ? color.toLowerCase() : null
+        });
+      }
+      const label = element.getAttribute('titleString') || this._getLabelText(element);
+      if (label) {
+        this._append(info, 'span', { slot: 'label' }).textContent = label;
+      }
+      if (addresses.some(isExtra) || element.hasAttribute('threshold') || element.hasAttribute('target')) {
+        this._addPartlyConverted(
+          element,
+          target,
+          qx.locale.Manager.tr('Only the value is shown, but no threshold, trend, average, or link to a page.')
+        );
+      }
+    },
+
+    _convertLink(element, target) {
+      const href = element.getAttribute('href');
+      if (!href) {
+        this._addUnsupported(element, target);
+        return;
+      }
+      const link = this._append(target, 'cv-link', {
+        href,
+        target: element.getAttribute('newWindow') === 'true' ? '_blank' : '_self'
+      });
+      this._append(link, 'span', { slot: 'label' }).textContent = element.getAttribute('text') || href;
+    },
+
+    _convertOpenWeatherMap(element, target) {
+      if (!element.getAttribute('appid')) {
+        this._addUnsupported(element, target);
+        return;
+      }
+      const tile = this._append(this._append(target, 'cv-widget', { size: '2x2' }), 'cv-tile');
+      const plugin = this._append(tile, 'cv-plugin', { colspan: '6', rowspan: '3' });
+      const attributes = {};
+      Array.from(element.attributes)
+        .filter(({ name }) => name !== 'icon-set')
+        .forEach(({ name, value }) => {
+          attributes[name] = value;
+        });
+      this._append(plugin, 'openweathermap', attributes);
+    },
+
+    _convertRssLog(element, target) {
+      const src = element.getAttribute('src') || '';
+      const parameters = ['database', 'filter', 'limit', 'future']
+        .filter(name => element.getAttribute(name))
+        .map(name => [name, element.getAttribute(name)]);
+      if ((src && !/rsslog\.php$/.test(src)) || parameters.some(parameter => /[,=]/.test(parameter[1]))) {
+        // another script, or a value the list cannot read
+        this._addUnsupported(element, target);
+        return;
+      }
+      const widget = this._append(target, 'cv-widget', { size: '2x1' });
+      this._addHeader(element, widget);
+      const list = this._append(this._append(widget, 'cv-tile'), 'cv-list', {
+        colspan: '6',
+        rowspan: '3',
+        refresh: element.getAttribute('refresh')
+      });
+      this._append(list, 'model', {
+        class: 'RssLog',
+        parameters: parameters.map(([name, value]) => `${name}=${value}`).join(',') || null
+      });
+      const item = this._append(this._append(list, 'template'), 'li');
+      // the list replaces it with a value of the entry
+      const getPlaceholder = name => `$\{${name}}`;
+      if (element.getAttribute('datetime') !== 'false') {
+        this._append(item, 'div', { style: 'color: #999' }).textContent = getPlaceholder('published|dd.MM.yyyy HH:mm');
+      }
+      this._append(item, 'div', { style: 'font-weight: bold' }).textContent = getPlaceholder('title');
+      this._append(item, 'div').textContent = getPlaceholder('content');
+      if (this._hasAddress(element) || ['itemack', 'mode', 'timeformat'].some(name => element.hasAttribute(name))) {
+        this._addPartlyConverted(
+          element,
+          target,
+          qx.locale.Manager.tr('Date format, order and the confirmation of the entries have to be configured again.')
+        );
+      }
+    },
+
+    // -------------------------------------------------- pairs -------------------------------------------------------
+
     _convertInfoAction(element, target) {
       const parts = Array.from(element.children).filter(child =>
         ['widgetinfo', 'widgetaction'].includes(child.tagName.toLowerCase())
@@ -807,6 +1078,28 @@ ${prefix}${source}`)
         this._addLabel(element, row, 'label', { class: 'primary' });
       }
       return tile;
+    },
+
+    /**
+     * Add the label of the widget above its tile
+     * @param element {Element}
+     * @param widget {Element}
+     */
+    _addHeader(element, widget) {
+      if (this._hasLabel(element)) {
+        this._addLabel(element, this._append(widget, 'header'), 'label', { class: 'title' });
+      }
+    },
+
+    /**
+     * Add the label of a widget as text
+     * @param element {Element}
+     * @param target {Element}
+     */
+    _addLabelText(element, target) {
+      if (this._hasLabel(element)) {
+        this._addLabel(element, this._append(target, 'p'), 'label');
+      }
     },
 
     /**
@@ -969,6 +1262,20 @@ ${prefix}${source}`)
       return address;
     },
 
+    _getLabelText(element) {
+      const label = element.querySelector(':scope > label');
+      return label ? label.textContent.trim() : '';
+    },
+
+    /**
+     * Is there a text or an icon in the label?
+     * @param element {Element}
+     * @return {Boolean}
+     */
+    _hasLabel(element) {
+      return !!this._getLabelText(element) || !!element.querySelector(':scope > label > icon');
+    },
+
     _addLabel(element, target, tagName, attributes) {
       const label = element.querySelector(':scope > label');
       if (label) {
@@ -1010,5 +1317,6 @@ ${prefix}${source}`)
     this._pageIds = null;
     this._usedTemplates = null;
     this._backends = null;
+    this._report = null;
   }
 });

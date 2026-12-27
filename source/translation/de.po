@@ -3655,3 +3655,75 @@ msgstr "Beispiele"
 #: cv/ui/manager/editor/visual/EntryList.js
 msgid "Result"
 msgstr "Ergebnis"
+
+#: cv/util/MPureToTileDiagram.js
+msgid "A diagram only has one axis for the values, so there is one diagram for each axis."
+msgstr "Ein Diagramm hat nur eine Achse für die Werte, deshalb gibt es für jede Achse ein eigenes Diagramm."
+
+#: cv/util/MPureToTileDiagram.js
+msgid "All lines of this diagram use the same axis, there is only one for the values."
+msgstr "Alle Linien dieses Diagramms nutzen dieselbe Achse, es gibt nur eine für die Werte."
+
+#: cv/util/MPureToTileDiagram.js
+msgid "Diagrams only show an hour, a day, a week, a month or a year, the best match is used."
+msgstr "Diagramme zeigen nur eine Stunde, einen Tag, eine Woche, einen Monat oder ein Jahr, der passendste Zeitraum wird verwendet."
+
+#: cv/util/MPureToTileDiagram.js
+msgid "\"scaling\" and \"offset\" are only supported for data of an InfluxDB."
+msgstr "\"scaling\" und \"offset\" werden nur für Daten einer InfluxDB unterstützt."
+
+#: cv/util/MPureToTileDiagram.js
+msgid "Only the first data source of an RRD file is supported."
+msgstr "Nur die erste Datenquelle einer RRD-Datei wird unterstützt."
+
+#: cv/util/MPureToTileDiagram.js
+msgid "The InfluxDB is queried with Flux: \"uri\", \"token\" and \"config\" are needed in the hidden configurations."
+msgstr "Die InfluxDB wird mit Flux abgefragt: In den versteckten Konfigurationen werden \"uri\", \"token\" und \"config\" benötigt."
+
+#: cv/util/MPureToTileDiagram.js
+msgid "Version 2 of the InfluxDB needs an organization in the data source: flux://organization@database/..."
+msgstr "Version 2 der InfluxDB benötigt eine Organisation in der Datenquelle: flux://organisation@datenbank/..."
+
+#: cv/util/MPureToTileDiagram.js
+msgid "Only the section \"influx\" of the hidden configurations is used for the InfluxDB."
+msgstr "Für die InfluxDB wird nur der Abschnitt \"influx\" der versteckten Konfigurationen verwendet."
+
+#: cv/util/MPureToTileDiagram.js
+msgid "No field of the InfluxDB has been configured, \"value\" is used."
+msgstr "Es war kein Feld der InfluxDB konfiguriert, \"value\" wird verwendet."
+
+#: cv/util/PureToTileConverter.js
+msgid "Images cannot be cropped, the whole image is shown."
+msgstr "Bilder können nicht zugeschnitten werden, das ganze Bild wird angezeigt."
+
+#: cv/util/PureToTileConverter.js
+msgid "A website cannot be reloaded by an address."
+msgstr "Eine Webseite kann nicht über eine Adresse neu geladen werden."
+
+#: cv/util/PureToTileConverter.js
+msgid "Only the value is shown, but no threshold, trend, average, or link to a page."
+msgstr "Nur der Wert wird angezeigt, aber kein Schwellwert, Trend, Durchschnitt oder Link zu einer Seite."
+
+#: cv/util/PureToTileConverter.js
+msgid "Date format, order and the confirmation of the entries have to be configured again."
+msgstr "Datumsformat, Reihenfolge und das Bestätigen der Einträge müssen neu konfiguriert werden."
+
+#: cv/ui/manager/dialog/ConversionReport.js
+msgid "Not converted"
+msgstr "Nicht konvertiert"
+
+#: cv/ui/manager/dialog/ConversionReport.js
+msgid "These elements are only comments in the new file. You can find them in the tab \"Source code\"."
+msgstr "Diese Elemente sind in der neuen Datei nur Kommentare. Sie sind im Tab \"Quelltext\" zu finden."
+
+#: cv/ui/manager/dialog/ConversionReport.js
+msgid "Please check"
+msgstr "Bitte prüfen"
+
+#: cv/ui/manager/dialog/ConversionReport.js
+msgid "This works in another way than before."
+msgstr "Das funktioniert anders als bisher."
+
+#: cv/ui/manager/dialog/ConversionReport.js
+msgid "and %1 more"
+msgstr "und %1 weitere"

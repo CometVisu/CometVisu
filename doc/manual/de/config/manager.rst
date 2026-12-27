@@ -48,8 +48,10 @@ In Tile-Struktur konvertieren
   Erzeugt aus einer Konfiguration der Pure-Struktur eine neue für die :doc:`Tile-Struktur <structure-tile/index>`, die
   bestehende Datei wird nicht verändert. Konvertiert werden Seiten, Gruppen, Mappings, Stylings, Backends, Templates
   und die Widgets ``switch``, ``toggle``, ``trigger``, ``multitrigger``, ``pushbutton``, ``slide``, ``info``,
-  ``infotrigger``, ``infoaction``, ``text`` und ``pagejump``. Die Anordnung der Widgets bleibt nicht erhalten. Alles
-  andere, z.B. Navbars, bleibt als Kommentar in der neuen Datei erhalten und muss von Hand konvertiert werden. Für
+  ``infotrigger``, ``infoaction``, ``text``, ``pagejump``, ``image``, ``web``, ``colorchooser``, ``diagram``,
+  ``diagram_info``, ``gauge``, ``rsslog``, ``openweathermap`` und ``link``. Die Anordnung der Widgets bleibt nicht
+  erhalten. Alles andere, z.B. Navbars, bleibt als Kommentar in der neuen Datei erhalten und muss von Hand konvertiert
+  werden. Nach der Konvertierung wird aufgelistet, was nicht konvertiert wurde und was geprüft werden sollte. Für
   Konfigurationen, die bereits die Tile-Struktur nutzen, steht der Eintrag nicht zur Verfügung.
 
 Öffnen

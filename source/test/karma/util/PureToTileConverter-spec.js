@@ -526,6 +526,88 @@ describe('testing cv.util.PureToTileConverter', () => {
       expect(getComments(doc)).toContain('<unknown');
     });
 
+    it('should convert images and websites', async () => {
+      const doc = await convertPage(
+        `<image src="a.png" refresh="10" crop-top="5px"><label>Door</label></image><image src="b.png" height="300px"/>
+        <web src="c.html" height="200"><label>Site</label></web><web src="e.html"><address>1/1/8</address></web>
+        <image src="d.png"><address transform="DPT:16.001">1/1/9</address></image>`
+      );
+      const images = Array.from(doc.querySelectorAll('cv-tile > cv-image'));
+
+      expect(images.map(image => image.getAttribute('src'))).toEqual(['a.png', 'b.png']);
+      expect(images[0].getAttribute('refresh')).toBe('10');
+      expect(doc.querySelector('cv-widget > header > label').textContent).toBe('Door');
+      expect(images.map(image => image.closest('cv-widget').getAttribute('size'))).toEqual(['2x1', '2x2']);
+      expect(doc.querySelector('cv-web').getAttribute('style')).toBe('width: 100%; max-width: 100%; height: 200px;');
+      expect(doc.querySelector('p > label').textContent).toBe('Site');
+      // the address sends the URL of the image
+      expect(getComments(doc)).toContain('d.png');
+      expect(getComments(doc)).toContain('1/1/8');
+      expect(converter.getReport().map(({ type, label }) => [type, label])).toEqual([
+        ['image', 'Door'],
+        ['web', 'e.html'],
+        ['image', 'd.png']
+      ]);
+    });
+
+    it('should convert a colorchooser', async () => {
+      const address = variant => `<address transform="DPT:5.001" variant="${variant}">1/1/1</address>`;
+      const doc = await convertPage(
+        `<colorchooser controls="box" r_x="0.5"><label>Lamp</label>${address('r')}${address('RGB-g')}</colorchooser>
+        <colorchooser>${address('other')}</colorchooser>`
+      );
+      const colors = doc.querySelectorAll('cv-color');
+
+      expect(colors.length).toBe(1);
+      expect(['controls', 'r_x', 'title'].map(name => colors[0].getAttribute(name))).toEqual(['box', '0.5', 'Lamp']);
+      expect(Array.from(colors[0].querySelectorAll('cv-address')).map(node => node.getAttribute('variant'))).toEqual([
+        'RGB-r',
+        'RGB-g'
+      ]);
+      expect(getComments(doc)).toContain('variant="other"');
+    });
+
+    it('should convert a gauge', async () => {
+      const doc = await convertPage(
+        `<gauge type="Radial" titleString="Power" unitString="%" minValue="-5" maxValue="30" lcdDecimals="1"
+          valueColor="GREEN">${ADDRESS}<address transform="DPT:9" variant="trend">1/1/2</address></gauge>
+        <gauge type="Odometer" unitString="kWh">${ADDRESS}</gauge><gauge type="Horizon">${ADDRESS}</gauge>`
+      );
+      const [radial, odometer] = doc.querySelectorAll('cv-info');
+      const progress = radial.querySelector('cv-round-progress');
+
+      expect(radial.getAttribute('format')).toBe('%.1f %%');
+      expect(['min', 'max', 'foreground-color'].map(name => progress.getAttribute(name))).toEqual([
+        '-5',
+        '30',
+        'green'
+      ]);
+      expect(radial.querySelectorAll('cv-address').length).toBe(1);
+      expect(radial.querySelector('span').textContent).toBe('Power');
+      expect(odometer.getAttribute('format')).toBe('%.0f kWh');
+      expect(odometer.querySelector('cv-round-progress')).toBeNull();
+      expect(getComments(doc)).toContain('type="Horizon"');
+      // nothing gets lost
+      expect(getComments(doc)).toContain('1/1/2');
+      expect(converter.getReport().map(({ message }) => message === null)).toEqual([false, true]);
+    });
+
+    it('should convert plugins', async () => {
+      const doc = await convertPage(
+        `<link text="Site" href="https://www.cometvisu.org" newWindow="true"/>
+        <openweathermap appid="id" q="Berlin" icon-set="design"/><openweathermap q="Berlin"/>
+        <rsslog src="plugins/rsslog/rsslog.php" limit="5" filter="a"/><rsslog src="other.php"/>`
+      );
+      const list = doc.querySelector('cv-list');
+
+      expect(doc.querySelector('cv-link').getAttribute('target')).toBe('_blank');
+      expect(doc.querySelectorAll('cv-plugin > openweathermap').length).toBe(1);
+      expect(doc.querySelectorAll('cv-list').length).toBe(1);
+      expect(list.querySelector('model').getAttribute('parameters')).toBe('filter=a,limit=5');
+      expect(list.querySelector('template > li').textContent).toMatch(/\$\{published\|.+\$\{title\}.*\$\{content\}/s);
+      expect(getComments(doc)).toContain('other.php');
+    });
+
     it('should keep everything else as a comment', async () => {
       const doc = await convertPage(
         `<unknown title="a--b---c"><!-- nested --><address>1/2/3</address></unknown>
@@ -537,6 +619,188 @@ describe('testing cv.util.PureToTileConverter', () => {
       expect(comments).toContain('1/2/3');
       expect(doc.querySelector('cv-switch')).toBeNull();
       expect(comments).toContain('<label>none</label>');
+    });
+  });
+
+  describe('diagrams', () => {
+    const getSources = doc => Array.from(doc.querySelectorAll('dataset')).map(node => node.getAttribute('src'));
+
+    const convertInflux = (attributes, content = '') =>
+      convertPage(`<diagram><influx measurement="db/temp" field="f" ${attributes}>${content}</influx></diagram>`);
+
+    it('should convert a diagram', async () => {
+      const doc = await convertPage(
+        `<diagram series="week" popup="true" refresh="300"><label>Room</label>
+          <axis unit="%" decimals="0" min="0" max="100">a</axis>
+          <rrd yaxis="a" color="#ff0000" label="One" steps="true" fill="true">one</rrd>
+          <rrd yaxis="a" color="rgb(1 2 3)" style="bars" resolution="60" consolidationFunction="MAX">sub/two</rrd>
+        </diagram>`,
+        '',
+        'backend="knxd"'
+      );
+      const chart = doc.querySelector('cv-widget[size="2x1"] > cv-tile > cv-chart');
+      const axis = chart.querySelector('y-axis');
+      const [one, two] = chart.querySelectorAll('dataset');
+
+      expect(['title', 'series', 'refresh', 'allow-fullscreen'].map(name => chart.getAttribute(name))).toEqual([
+        'Room',
+        'week',
+        '300',
+        'true'
+      ]);
+      expect(['format', 'min', 'max'].map(name => axis.getAttribute(name))).toEqual(['%.0f %%', '0', '100']);
+      expect(getSources(doc)).toEqual(['rrd://one?ds=AVERAGE&res=1800', 'rrd://sub%2Ftwo?ds=MAX&res=60']);
+      expect(['title', 'color', 'curve', 'show-area', 'chart-type'].map(name => one.getAttribute(name))).toEqual([
+        'One',
+        '#ff0000',
+        'step',
+        'true',
+        'line'
+      ]);
+      // this color is not valid in the tile structure
+      expect(two.getAttribute('color')).toMatch(/^#[\da-f]{6}$/);
+      expect(two.getAttribute('chart-type')).toBe('bar');
+      expect(converter.getReport()).toEqual([]);
+    });
+
+    it('should use the persistence service of openHAB', async () => {
+      const doc = await convertPage('<diagram><rrd>Item</rrd></diagram>', '', 'backend="openhab"');
+
+      expect(getSources(doc)).toEqual(['openhab://Item']);
+    });
+
+    it('should add one diagram for each axis', async () => {
+      const doc = await convertPage(
+        `<diagram title="Room"><axis label="Temperature" unit="°C">a</axis><axis unit="%">b</axis>
+          <axis unit="%">c</axis>
+          <rrd yaxis="a">one</rrd><rrd yaxis="b">two</rrd><rrd yaxis="c">three</rrd><rrd>four</rrd></diagram>`
+      );
+      const charts = Array.from(doc.querySelectorAll('cv-chart'));
+
+      expect(charts.map(chart => chart.getAttribute('title'))).toEqual(['Room - Temperature', 'Room - %']);
+      expect(charts.map(chart => chart.querySelectorAll('dataset').length)).toEqual([2, 2]);
+      expect(converter.getReport().length).toBe(1);
+    });
+
+    it('should choose a time range that contains the old one', async () => {
+      const getSeries = async attributes =>
+        (await convertPage(`<diagram ${attributes}><rrd>a</rrd></diagram>`))
+          .querySelector('cv-chart')
+          .getAttribute('series');
+
+      expect(await getSeries('')).toBe('day');
+      expect(await getSeries('series="fullday"')).toBe('day');
+      expect(await getSeries('series="hour" period="24"')).toBe('day');
+      expect(await getSeries('series="day" period="7"')).toBe('week');
+      expect(await getSeries('series="day" period="30"')).toBe('month');
+      expect(await getSeries('series="custom" seriesStart="end-1week"')).toBe('week');
+      expect(converter.getReport()).toEqual([]);
+
+      expect(await getSeries('series="day" period="2"')).toBe('week');
+      expect(converter.getReport().length).toBe(1);
+      expect(await getSeries('series="year" period="5"')).toBe('year');
+      expect(converter.getReport().length).toBe(1);
+    });
+
+    it('should convert the access to an InfluxDB', async () => {
+      expect(getSources(await convertInflux('consolidationFunction="MAX" resolution="600"'))).toEqual([
+        'flux://db/temp/f?ag-every=600s&ag-fn=max'
+      ]);
+      expect(converter.getReport().map(({ page }) => page)).toEqual(['', '']);
+      // the best resolution for bars is chosen by the chart
+      expect(getSources(await convertInflux('style="bars"'))).toEqual(['flux://db/temp/f?ag-fn=mean']);
+    });
+
+    it('should write a query if the source is not sufficient for the InfluxDB', async () => {
+      const getQuery = async (attributes, content) => {
+        const doc = await convertInflux(`resolution="60" ${attributes}`, content);
+
+        expect(getSources(doc)[0]).toMatch(/^flux:\/\/inline#\d+$/);
+        return doc
+          .querySelector('dataset')
+          .textContent.trim()
+          .split('\n')
+          .map(line => line.trim());
+      };
+
+      expect(
+        await getQuery(
+          'scaling="2" offset="-3600"',
+          `<and><tag key="room" operator="=" value="a&quot;b"/><or><tag key="x" operator="!=" value="1"/>
+          <tag key="y" operator="=~" value="/^z/"/></or></and>`
+        )
+      ).toEqual([
+        'from(bucket: "db")',
+        '|> range($$RANGE$$)',
+        '|> filter(fn: (r) => r._measurement == "temp" and r._field == "f")',
+        '|> filter(fn: (r) => (r["room"] == "a\\"b" and (r["x"] != "1" or r["y"] =~ /^z/)))',
+        '|> aggregateWindow(every: 60s, fn: mean)',
+        '|> map(fn: (r) => ({r with _value: float(v: r._value) * 2.0}))',
+        '|> timeShift(duration: -3600s)'
+      ]);
+      expect((await getQuery('consolidationFunction="DIFFERENCE_MAX"')).slice(3)).toEqual([
+        '|> aggregateWindow(every: 60s, fn: max)',
+        '|> difference()'
+      ]);
+      expect((await getQuery('consolidationFunction="DERIVATIVE_PERCENTILE_25"')).slice(3)).toEqual([
+        '|> aggregateWindow(every: 60s, fn: (column, tables=<-) => tables |> quantile(q: 0.25, column: column))',
+        '|> derivative(unit: 60s)'
+      ]);
+    });
+
+    it('should keep unsupported lines as a comment', async () => {
+      let doc = await convertPage('<diagram><rrd>a</rrd><iobroker>state</iobroker></diagram>');
+
+      expect(getSources(doc).length).toBe(1);
+      expect(doc.querySelector('cv-chart').innerHTML).toContain('<iobroker>state');
+
+      doc = await convertPage('<diagram><iobroker>state</iobroker></diagram><diagram/>');
+
+      expect(doc.querySelector('cv-widget')).toBeNull();
+      expect(getComments(doc)).toContain('<iobroker>state');
+    });
+
+    it('should convert a value with a diagram', async () => {
+      const content = '<label>Outside</label><axis unit="°C">a</axis><rrd yaxis="a">temp</rrd>';
+      const doc = await convertPage(
+        `<diagram_info format="%.1f" series="month">${content}${ADDRESS}</diagram_info>
+        <diagram_info>${content}</diagram_info>`
+      );
+      const charts = doc.querySelectorAll('cv-status-chart');
+
+      expect(charts.length).toBe(1);
+      expect(['format', 'y-format', 'series'].map(name => charts[0].getAttribute(name))).toEqual([
+        '%.1f',
+        '%.1f °C',
+        'month'
+      ]);
+      expect(charts[0].querySelector('dataset').getAttribute('slot')).toBe('dataset');
+      expect(charts[0].querySelector('span[slot="title"]').textContent).toBe('Outside');
+    });
+  });
+
+  describe('report', () => {
+    it('should contain where the problems are', async () => {
+      await convertPage(
+        `<page name="Bath"><unknown><label>Lamp</label></unknown></page>
+        <image src="a.png" crop-top="1px"/>`,
+        '<notifications/>'
+      );
+      const report = converter.getReport();
+
+      expect(report.map(({ type, label, page }) => [type, label, page])).toEqual([
+        ['notifications', '', ''],
+        ['unknown', 'Lamp', 'Start / Bath'],
+        ['image', 'a.png', 'Start']
+      ]);
+      expect(report.map(({ message }) => typeof message)).toEqual(['object', 'object', 'string']);
+    });
+
+    it('should only be about the last conversion', async () => {
+      await convertPage('<unknown/>');
+      await convertPage('');
+
+      expect(converter.getReport()).toEqual([]);
     });
   });
 });

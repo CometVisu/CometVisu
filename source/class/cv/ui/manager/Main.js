@@ -318,6 +318,7 @@ qx.Class.define('cv.ui.manager.Main', {
               } else if (data.file.isConfigFile()) {
                 const converter = new cv.util.PureToTileConverter();
                 const [err, convertedContent] = converter.convert(res);
+                const report = converter.getReport();
                 converter.dispose();
                 if (err) {
                   cv.ui.manager.snackbar.Controller.error(err);
@@ -334,7 +335,9 @@ qx.Class.define('cv.ui.manager.Main', {
                     convertedContent,
                     cv.ui.manager.model.FileItem.ROOT,
                     'cv.ui.manager.editor.Visual',
-                    suggestedName
+                    suggestedName,
+                    null,
+                    () => this._showConversionReport(report)
                   );
                 }
               }
@@ -363,6 +366,18 @@ qx.Class.define('cv.ui.manager.Main', {
         default:
           this.warn(actionName + ' handling is not implemented yet!');
           break;
+      }
+    },
+
+    /**
+     * Tell the user what could not be converted to the tile structure
+     * @param report {Map[]} see {@link cv.util.PureToTileConverter#getReport}
+     */
+    _showConversionReport(report) {
+      if (report.length > 0) {
+        const dialog = new cv.ui.manager.dialog.ConversionReport(report);
+        dialog.addListenerOnce('close', () => dialog.destroy());
+        dialog.open();
       }
     },
 
@@ -1158,8 +1173,9 @@ qx.Class.define('cv.ui.manager.Main', {
      * @param handlerId {String?} classname of the editor
      * @param suggestedName {String?}
      * @param templates {Map[]?} the user can choose one of them as content, see {@link #CONFIG_TEMPLATES}
+     * @param onCreated {Function?} called after the file has been created from the content
      */
-    _onCreate(type, content, folder, handlerId, suggestedName, templates) {
+    _onCreate(type, content, folder, handlerId, suggestedName, templates, onCreated) {
       const currentFolder = folder || this.getCurrentFolder();
       if (!currentFolder) {
         return;
@@ -1221,6 +1237,9 @@ qx.Class.define('cv.ui.manager.Main', {
           });
         } else {
           this._createFile(type, filename, currentFolder, content, handlerId);
+          if (onCreated) {
+            onCreated();
+          }
         }
       };
 

@@ -23,7 +23,9 @@ Outside of this folder:
 - `source/resource/manager/`: `visual-templates.xml` (templates of the visual editor), `visual-wizards.xml` (features of
   the widgets and their wizards), `worker.js` (validation with xmllint), `slot-rules.js` (rules XSD 1.0 cannot express)
 - `source/class/cv/util/PureToTileConverter.js`: conversion of a config from the pure to the tile structure. The result
-  must be valid, and what cannot be converted is kept as a comment, nothing gets lost silently.
+  must be valid, and what cannot be converted is kept as a comment, nothing gets lost silently. The rules for diagrams
+  are in `MPureToTileDiagram.js`. `getReport()` returns what the user has to know, shown by
+  `dialog/ConversionReport.js`.
 - `source/translation/de.po`: German texts of the user interface
 - `source/test/karma/ui/manager/`: tests
 - `doc/manual/{de,en}/config/visual-editor.rst`: manual, the figures are made by `utils/visual-editor.playwright.js`
