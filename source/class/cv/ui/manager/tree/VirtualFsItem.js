@@ -40,12 +40,6 @@ qx.Class.define('cv.ui.manager.tree.VirtualFsItem', {
       apply: '_applyEditing'
     },
 
-    name: {
-      check: 'String',
-      init: '',
-      event: 'changeName'
-    },
-
     temporary: {
       check: 'Boolean',
       init: false,
@@ -75,9 +69,13 @@ qx.Class.define('cv.ui.manager.tree.VirtualFsItem', {
         } else {
           qx.event.message.Bus.dispatchByName('cv.manager.tree.enable', true);
           field.exclude();
-          // save new name
-          if (field.getValue() !== this.getName()) {
-            cv.ui.manager.control.FileController.getInstance().rename(this.getModel(), field.getValue());
+          const model = this.getModel();
+          // the label is not always the name, e.g. the one of the trash
+          if (model && String(field.getValue() || '') !== String(this.getLabel())) {
+            cv.ui.manager.control.FileController.getInstance().rename(model, field.getValue());
+          } else if (model) {
+            // otherwise the name could not be edited again
+            model.resetEditing();
           }
         }
       }
@@ -143,14 +141,14 @@ qx.Class.define('cv.ui.manager.tree.VirtualFsItem', {
     },
 
     __cancelEditing() {
-      this.getChildControl('edit').setValue(this.getName());
+      this.getChildControl('edit').setValue(this.getLabel());
       this.setEditing(false);
     },
 
     _onKeypress(ev) {
       if (ev.getKeyIdentifier() === 'Enter') {
         this.setEditing(false);
-      } else if (ev.getKeyIdentifier() === 'Esc') {
+      } else if (ev.getKeyIdentifier() === 'Escape') {
         this.__cancelEditing();
       }
     },

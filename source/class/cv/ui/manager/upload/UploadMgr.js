@@ -162,9 +162,11 @@ qx.Class.define('cv.ui.manager.upload.UploadMgr', {
             } else {
               cv.ui.manager.snackbar.Controller.info(qx.locale.Manager.tr('File has been uploaded'));
 
+              // same default as in the upload url
+              const folder = this.getFolder();
               qx.event.message.Bus.dispatchByName('cv.manager.file', {
                 action: 'uploaded',
-                path: this.getFolder().getFullPath() + '/' + (file.getParam('filename') || file.getFilename())
+                path: (folder ? folder.getFullPath() : '.') + '/' + (file.getParam('filename') || file.getFilename())
               });
             }
           } else if (state === 'cancelled') {

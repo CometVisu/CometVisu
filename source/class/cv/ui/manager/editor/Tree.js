@@ -811,7 +811,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
                   let acc = Allowed.NONE;
                   const allowedSorting = parentSchemaElement.getAllowedElementsSorting();
                   addable.some(elementName => {
-                    acc |= this.__getAllowedPositions(allowedSorting, elementName, model.getName());
+                    acc |= this._getAllowedPositions(allowedSorting, elementName, model.getName());
 
                     if (acc & Allowed.BEFORE && acc & Allowed.AFTER) {
                       // we cannot find more
@@ -838,7 +838,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
             accepted.mode = Allowed.BEFORE | Allowed.AFTER;
           } else {
             // check position
-            accepted.mode = this.__getAllowedPositions(
+            accepted.mode = this._getAllowedPositions(
               parentSchemaElement.getAllowedElementsSorting(),
               element.getName(),
               model.getName()
@@ -1225,7 +1225,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
       addButton.addListener('dragend', onDragEnd, this);
     },
 
-    __getAllowedPositions(allowedSorting, elementName, targetName, depth) {
+    _getAllowedPositions(allowedSorting, elementName, targetName, depth) {
       if (allowedSorting) {
         let currentPosition = allowedSorting[elementName];
         if (typeof currentPosition === 'string') {
@@ -1239,9 +1239,9 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
         } else {
           targetPosition = [targetPosition];
         }
-        const depth = Math.min(depth || 1, currentPosition.length, targetPosition.length);
+        const maxDepth = Math.min(depth || 1, currentPosition.length, targetPosition.length);
 
-        for (let i = 0; i < depth; i++) {
+        for (let i = 0; i < maxDepth; i++) {
           if (currentPosition[i] === targetPosition[i]) {
             // no special position
             return cv.ui.manager.editor.Tree.Allowed.BEFORE | cv.ui.manager.editor.Tree.Allowed.AFTER;

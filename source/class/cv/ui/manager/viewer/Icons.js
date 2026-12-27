@@ -81,9 +81,9 @@ qx.Class.define('cv.ui.manager.viewer.Icons', {
         const model = this.getModel();
         const handler = cv.IconHandler.getInstance();
         // as the file is just a fake file, we do not really care about it
-        Object.keys(cv.IconConfig.DB).forEach(name => {
-          model.push([name, handler.getIconSource(name, 'icon-preview')]);
-        });
+        model.replace(
+          Object.keys(cv.IconConfig.DB).map(name => [name, handler.getIconSource(name, 'icon-preview')])
+        );
         if (this.getChildControl('filter').getValue() || this.getPermanentFilter()) {
           this._onFilter();
         } else {

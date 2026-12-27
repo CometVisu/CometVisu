@@ -30,7 +30,8 @@ qx.Class.define('cv.ui.manager.snackbar.Message', {
   construct() {
     super();
     this._setLayout(new qx.ui.layout.HBox(8));
-    this.addListener('appear', this._onAppear, this);
+    this.addListener('appear', this._startTimer, this);
+    this.addListener('disappear', this._stopTimer, this);
   },
 
   /*
@@ -96,6 +97,10 @@ qx.Class.define('cv.ui.manager.snackbar.Message', {
 
         this.getChildControl('close');
       }
+      if (this.isSeeable()) {
+        // the message in front of this one has been closed, this widget shows the next one now
+        this._startTimer();
+      }
     },
 
     _applyType(value) {
@@ -106,22 +111,29 @@ qx.Class.define('cv.ui.manager.snackbar.Message', {
       }
     },
 
-    _applyTimeout(value) {
-      if (this._timer) {
-        this._timer.stop();
-        if (value === 0) {
-          this._timer = null;
-        }
+    _applyTimeout() {
+      this._stopTimer();
+    },
+
+    _startTimer() {
+      this._stopTimer();
+      if (this.getModel() && this.getTimeout() > 0) {
+        this._timer = qx.event.Timer.once(
+          () => {
+            this._timer = null;
+            this.close();
+          },
+          this,
+          this.getTimeout()
+        );
       }
     },
 
-    _onAppear() {
-      const timeout = this.getTimeout();
+    _stopTimer() {
       if (this._timer) {
         this._timer.stop();
-      }
-      if (timeout > 0) {
-        this._timer = qx.event.Timer.once(this.close, this, timeout);
+        this._timer.dispose();
+        this._timer = null;
       }
     },
 
@@ -167,6 +179,6 @@ qx.Class.define('cv.ui.manager.snackbar.Message', {
   ***********************************************
   */
   destruct() {
-    this._disposeObjects('_timer');
+    this._stopTimer();
   }
 });

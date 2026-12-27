@@ -240,7 +240,7 @@ qx.Class.define('cv.ui.manager.Main', {
       }
       let actions = ['close', 'quit', 'show-visu', 'about'];
       const currentFolder = this.getCurrentFolder();
-      if (currentFolder.isWriteable()) {
+      if (currentFolder && currentFolder.isWriteable()) {
         actions.push('new-file');
         actions.push('new-folder');
         actions.push('delete');
@@ -411,18 +411,28 @@ qx.Class.define('cv.ui.manager.Main', {
      * @param pageId {String?} page that should be shown
      */
     editConfig(configSuffix, pageId) {
-      const name = this.__getConfigFilename(configSuffix);
-      const { ROOT } = cv.ui.manager.model.FileItem;
-      const open = file => {
-        if (!file) {
-          cv.ui.manager.snackbar.Controller.error(qx.locale.Manager.tr('Cannot open file: "%1"', name));
-          return;
-        }
+      this.__loadConfigFile(this.__getConfigFilename(configSuffix), file => {
         const handlerId = 'cv.ui.manager.editor.Visual';
         this.openFile(file, false, handlerId);
         const { instance } = cv.ui.manager.control.FileHandlerRegistry.getInstance().getFileHandlerById(handlerId);
         if (pageId) {
           instance.showPage(pageId);
+        }
+      });
+    },
+
+    /**
+     * Find a config by its name, the folders are loaded if that has not been done yet
+     * @param name {String}
+     * @param callback {Function} gets the file. It is not called if there is none, the user is informed about that.
+     */
+    __loadConfigFile(name, callback) {
+      const { ROOT } = cv.ui.manager.model.FileItem;
+      const open = file => {
+        if (file) {
+          callback(file);
+        } else {
+          cv.ui.manager.snackbar.Controller.error(qx.locale.Manager.tr('Cannot open file: "%1"', name));
         }
       };
       ROOT.load(() => {
@@ -718,22 +728,44 @@ qx.Class.define('cv.ui.manager.Main', {
           break;
 
         case 'cv.manager.openWith':
-          if (typeof data.file === 'string') {
-            // this can only by a file in the root dir (a config)
-            data.file = this.__findConfigFile(data.file);
-          }
-          this.openFile(data.file || this.getCurrentSelection(), false, data.handler, null, data.handlerOptions);
-
+          this.__openByEvent(data.file, data.handler, data.handlerOptions);
           break;
 
         case 'cv.manager.open':
-          if (typeof data === 'string') {
-            // this can only by a file in the root dir (a config)
-            data = this.__findConfigFile(data);
-          }
-          this.openFile(data || this.getCurrentSelection(), false);
+          this.__openByEvent(data);
           break;
       }
+    },
+
+    /**
+     * @param file {cv.ui.manager.model.FileItem|String|null} default is the selected file, a name can only be a file in
+     *        the root folder (a config)
+     * @param handlerId {String?}
+     * @param handlerOptions {Map?}
+     */
+    __openByEvent(file, handlerId, handlerOptions) {
+      if (typeof file === 'string') {
+        this.__loadConfigFile(file, found => this.openFile(found, false, handlerId, null, handlerOptions));
+        return;
+      }
+      file = file || this.getCurrentSelection();
+      if (file) {
+        this.openFile(file, false, handlerId, null, handlerOptions);
+      }
+    },
+
+    /**
+     * The editors know a file by its path, so it is closed while the path is changed.
+     * @param file {cv.ui.manager.model.FileItem} without unsaved changes
+     * @param change {Function} changes the path
+     */
+    reopenFile(file, change) {
+      const openFiles = this.getOpenFiles()
+        .toArray()
+        .filter(openFile => openFile.getFile() === file && openFile.isCloseable());
+      openFiles.forEach(openFile => this.closeFile(openFile, true));
+      change();
+      openFiles.forEach(openFile => this.openFile(file, false, openFile.getHandlerId()));
     },
 
     /**
@@ -1013,7 +1045,11 @@ qx.Class.define('cv.ui.manager.Main', {
         // we need to select another file after this one got closed
         selectionIndex = openFiles.indexOf(openFile);
       }
+      const index = openFiles.indexOf(openFile);
       openFiles.remove(openFile);
+      if (this.__previewFileIndex !== null && index >= 0 && index <= this.__previewFileIndex) {
+        this.__previewFileIndex = index === this.__previewFileIndex ? null : this.__previewFileIndex - 1;
+      }
       const currentHandler = this._stack.getSelection()[0];
       if (
         currentHandler &&
@@ -1216,9 +1252,7 @@ qx.Class.define('cv.ui.manager.Main', {
           filename = 'visu_config_' + name + '.xml';
         }
         // check if name does not exist
-        const exists = currentFolder.getChildren().some(function (child) {
-          return child.getName() === filename && child.getType() === type;
-        }, this);
+        const exists = currentFolder.getChildren().some(child => child.getName() === filename);
 
         if (exists) {
           cv.ui.manager.snackbar.Controller.error(existsMessage);
@@ -1279,6 +1313,8 @@ qx.Class.define('cv.ui.manager.Main', {
           function (err) {
             if (err) {
               cv.ui.manager.snackbar.Controller.error(err);
+              currentFolder.getChildren().remove(item);
+              this._tree.refresh();
             } else {
               cv.ui.manager.snackbar.Controller.info(qx.locale.Manager.tr('Folder has been created'));
 

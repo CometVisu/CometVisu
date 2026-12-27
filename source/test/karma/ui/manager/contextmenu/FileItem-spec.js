@@ -56,6 +56,93 @@ describe('testing the context menu of a file in the manager', () => {
     file.dispose();
   });
 
+  describe('the actions', () => {
+    let backups;
+    let menu;
+
+    beforeEach(() => {
+      backups = [];
+      spyOn(cv.ui.manager.model.BackupFolder, 'getInstance').and.returnValue({ getBackupFiles: () => backups });
+      menu = new cv.ui.manager.contextmenu.FileItem();
+    });
+
+    afterEach(() => menu.destroy());
+
+    const NAMES = [
+      'new-file',
+      'clone-file',
+      'convert-file',
+      'open-with',
+      'compare-with',
+      'rename',
+      'delete',
+      'restore',
+      'download',
+      'replace',
+      'validate-config'
+    ];
+    // names of all actions that can be used for this file
+    const getActions = (name, path, props) => {
+      const file = new cv.ui.manager.model.FileItem(name, path);
+      file.set({ type: 'file', readable: true, writeable: true, ...props });
+      menu.configure(file);
+      const actions = NAMES.filter(id => {
+        const button = menu.getChildControl(id + '-button');
+        return button.getVisibility() === 'visible' && button.isEnabled();
+      });
+      menu.configure(null);
+      file.dispose();
+      return actions;
+    };
+
+    it('should depend on the kind of the file', () => {
+      expect(getActions('visu_config.xml')).toEqual([
+        'clone-file',
+        'convert-file',
+        'open-with',
+        'rename',
+        'delete',
+        'download',
+        'replace',
+        'validate-config'
+      ]);
+
+      expect(getActions('style.css', 'media')).toEqual(['rename', 'delete', 'download', 'replace']);
+      expect(getActions('media', null, { type: 'dir' })).toEqual(['new-file', 'rename', 'delete']);
+      expect(getActions('.trash', null, { type: 'dir', trash: true })).toEqual(['new-file', 'delete']);
+    });
+
+    it('should not change files without permission', () => {
+      expect(getActions('style.css', 'media', { writeable: false })).toEqual(['download']);
+      expect(getActions('media', null, { type: 'dir', writeable: false })).toEqual([]);
+    });
+
+    it('should restore backups and deleted files', () => {
+      expect(getActions('visu_config-20260102030405.xml', 'backup')).toEqual(['delete', 'restore', 'download']);
+      expect(getActions('style.css', '.trash', { inTrash: true })).toContain('restore');
+    });
+
+    it('should show the backups, the latest one first', () => {
+      const file = new cv.ui.manager.model.FileItem('visu_config.xml').set({ type: 'file' });
+      backups = [
+        { date: new Date(2026, 0, 1, 10), file: 'a' },
+        { date: new Date(2026, 0, 2, 11), file: 'b' },
+        { date: new Date(2026, 0, 1, 12), file: 'c' }
+      ];
+      menu.configure(file);
+      const buttons = menu
+        .getChildControl('compare-menu')
+        .getChildren()
+        .map(button => button.getUserData('file'))
+        .filter(backup => !!backup);
+
+      expect(buttons).toEqual(['b', 'c', 'a']);
+      expect(menu.getChildControl('compare-with-button').isEnabled()).toBeTrue();
+      menu.configure(null);
+      file.dispose();
+    });
+  });
+
   it('should only offer the conversion for configs that are not made for the tile structure', () => {
     const file = new cv.ui.manager.model.FileItem('visu_config.xml');
     file.set({ type: 'file', readable: true, writeable: true });

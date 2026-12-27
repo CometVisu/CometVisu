@@ -129,6 +129,6 @@ qx.Class.define('cv.ui.manager.control.ActionDispatcher', {
   ***********************************************
   */
   destruct() {
-    qx.event.message.Bus.subscribe('cv.manager.action.*', this._onAction, this);
+    qx.event.message.Bus.unsubscribe('cv.manager.action.*', this._onAction, this);
   }
 });

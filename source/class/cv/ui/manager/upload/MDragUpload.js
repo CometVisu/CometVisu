@@ -78,7 +78,7 @@ qx.Mixin.define('cv.ui.manager.upload.MDragUpload', {
      */
     onHtml5Drop(ev) {
       ev.preventDefault();
-      this.getFiles(ev).forEach(this.uploadFile, this);
+      this.getFiles(ev).forEach(file => this.uploadFile(file));
     },
 
     /**
@@ -263,12 +263,7 @@ qx.Mixin.define('cv.ui.manager.upload.MDragUpload', {
     _applyDragListeners() {
       const element = this.getChildControl('upload-overlay').getContentElement().getDomElement();
       if (!element) {
-        const lid = this.getChildControl('upload-overlay').addListener('visibility', ev => {
-          if (ev.getData() === 'visible') {
-            this._applyDragListeners();
-            this.getChildControl('upload-overlay').removeListenerById(lid);
-          }
-        });
+        this.getChildControl('upload-overlay').addListenerOnce('appear', () => this._applyDragListeners());
 
         return;
       }

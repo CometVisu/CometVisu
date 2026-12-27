@@ -62,6 +62,22 @@ Unreleased
   saved, the error is shown and the page is not loaded again.
 - **manager:** configs of the tile structure are also validated if there is no `custom_visu_config.xsd` in the config
   folder. No errors were shown before in that case.
+- **manager:** a new config, file or folder cannot replace an existing one with the same name, and a folder that could
+  not be created is not shown anymore.
+- **manager:** names of files and folders can be edited more than once in the file tree, `Esc` cancels that. A file with
+  unsaved changes has to be saved before it can be renamed, the changes were lost before.
+- **manager:** several files can be dropped at once to upload them.
+- **manager:** if a file that should be opened does not exist, an error is shown instead of opening the selected file.
+- **manager:** the editor of the hidden configuration supports values that are no text (e.g. the directories of the
+  slideshow), notices all changes, also after it has been saved, and does not save empty options.
+- **manager:** the hidden configuration does not end up in another file that is opened in the text editor.
+- **manager:** the text editor removes outdated markers of changed lines, also suggests the values of attributes in
+  configs of the pure structure, and closes the right element. The suggestions for InfluxDB, designs, icons of the
+  config and media files work again.
+- **manager:** elements of configs with a fixed order can be moved again in the tree editor.
+- **manager:** the view of a folder does not show the files of the previous one anymore, and the icons are not shown
+  several times.
+- **manager:** messages also disappear when they were shown below another one that has been closed.
 - **tile:** charts with data of an RRD file do not cause an error anymore, their values are converted to numbers.
 - **tile:** `cv-slider` supports decimal numbers for `min`, `max` and `step-width`.
 - **tile:** `cv-spinner` does not send values outside of `min` and `max` anymore.
