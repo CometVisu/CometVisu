@@ -178,6 +178,20 @@ const createManagerRoot = function () {
 };
 
 /**
+ * Create an own instance of a singleton, that does not affect other tests and can be disposed.
+ * @param Clazz {Class}
+ * @return {qx.core.Object}
+ */
+const createSingleton = function (Clazz) {
+  Clazz.$$allowconstruct = true;
+  try {
+    return new Clazz();
+  } finally {
+    delete Clazz.$$allowconstruct;
+  }
+};
+
+/**
  * Dispose the widgets that are waiting in the dispose queue. Disposing them can queue more of them, e.g. the menus of
  * a menu button, which qooxdoo would dispose in a later flush. Call it before the mocks a test has installed are
  * removed, e.g. the application root, which menus need when they are disposed.
@@ -412,6 +426,7 @@ beforeEach(function () {
   this.createTestWidgetString = createTestWidgetString;
   this.findChild = findChild;
   this.createManagerRoot = createManagerRoot;
+  this.createSingleton = createSingleton;
   this.flushDisposeQueue = flushDisposeQueue;
   this.initWidget = function(widget) {
     if (widget.getVisibilityParent) {

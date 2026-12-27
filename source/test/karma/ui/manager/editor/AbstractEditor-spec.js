@@ -146,3 +146,63 @@ describe('cv.ui.manager.editor.AbstractEditor.enableClipboardShortcuts', () => {
     expect(pasteSpy).not.toHaveBeenCalled();
   });
 });
+
+describe('the clipboard of the text editors', () => {
+  let AbstractEditor;
+  let editor;
+  let text;
+
+  beforeAll(async () => {
+    await cv.TemplateEngine.getInstance().loadParts(['manager']);
+    AbstractEditor = cv.ui.manager.editor.AbstractEditor;
+  });
+
+  beforeEach(() => {
+    text = 'selected';
+    const selection = { isEmpty: () => !text };
+    editor = {
+      getModel: () => ({ getValueInRange: () => text }),
+      getSelection: () => selection,
+      executeEdits: jasmine.createSpy('executeEdits'),
+      pushUndoStop: () => {},
+      focus: () => {}
+    };
+    spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+    spyOn(navigator.clipboard, 'readText').and.resolveTo('from another program');
+  });
+
+  afterEach(() => {
+    AbstractEditor.CLIPBOARD = null;
+  });
+
+  it('should copy the selected text', () => {
+    expect(AbstractEditor.copyFromEditor(editor, false)).toBeTrue();
+    expect(navigator.clipboard.writeText).toHaveBeenCalledOnceWith('selected');
+    expect(editor.executeEdits).not.toHaveBeenCalled();
+    text = '';
+
+    expect(AbstractEditor.copyFromEditor(editor, true)).toBeFalse();
+    expect(navigator.clipboard.writeText).toHaveBeenCalledTimes(1);
+  });
+
+  it('should delete the text that is cut', () => {
+    expect(AbstractEditor.copyFromEditor(editor, true)).toBeTrue();
+    expect(editor.executeEdits.calls.mostRecent().args[1][0].text).toBe('');
+  });
+
+  it('should use its own clipboard if there is no permission for the one of the browser', async () => {
+    const paste = async () => {
+      AbstractEditor.pasteIntoEditor(editor);
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      return editor.executeEdits.calls.mostRecent().args[1][0].text;
+    };
+    AbstractEditor.copyFromEditor(editor, false);
+
+    expect(await paste()).toBe('from another program');
+    navigator.clipboard.readText.and.rejectWith(new Error('NotAllowed'));
+
+    expect(await paste()).toBe('selected');
+  });
+});

@@ -124,6 +124,68 @@ describe('testing the tree editor', () => {
       .join('');
   const values = options => options.map(option => option.value);
 
+  it('should only allow to drop an element at positions with the right order', () => {
+    const { NONE, BEFORE, AFTER } = cv.ui.manager.editor.Tree.Allowed;
+    const sorting = { layout: '0', label: '1', address: 2, icon: '1.1' };
+    const getPositions = (element, target, depth) => editor._getAllowedPositions(sorting, element, target, depth);
+
+    expect(getPositions('label', 'label')).toBe(BEFORE | AFTER);
+    expect(getPositions('label', 'layout')).toBe(AFTER);
+    expect(getPositions('label', 'address')).toBe(BEFORE);
+    expect(getPositions('layout', 'address')).toBe(NONE);
+    expect(getPositions('icon', 'label', 2)).toBe(BEFORE | AFTER);
+    expect(editor._getAllowedPositions(null, 'label', 'layout')).toBe(NONE);
+  });
+
+  it('should find elements by their tag and their name', () => {
+    const getSelected = () => editor.getSelected() && editor.getSelected().getNode().getAttribute('id');
+    const search = text => editor._onSearch({ getData: () => text });
+    // too short
+    search('cv');
+
+    expect(getSelected()).toBeNull();
+    search('cv-switch');
+
+    expect(getSelected()).toBe('a');
+    editor._showNextResult();
+
+    expect(getSelected()).toBe('b');
+    // there is no other one
+    editor._showNextResult();
+
+    expect(getSelected()).toBe('b');
+    editor._showPreviousResult();
+
+    expect(getSelected()).toBe('a');
+    search('Two');
+
+    expect(getSelected()).toBe('g2');
+  });
+
+  it('should open the form of an element that is found by a selector', async () => {
+    expect(await editor.openByQuerySelector('#missing', true)).toBeFalse();
+    expect(await editor.openByQuerySelector('#b')).toBeTrue();
+    expect(forms.length).toBe(0);
+    expect(await editor.openByQuerySelector('#b', true)).toBeTrue();
+    expect(editor.getSelected()).toBe(find('b'));
+    expect(forms[0].config.formData.mapping.value).toBe('OnOff');
+  });
+
+  it('should handle the actions of the context menu', () => {
+    const run = (action, element) => editor._onContextMenuAction({ getData: () => ({ action, element }) });
+    run('edit', find('a'));
+
+    expect(forms.length).toBe(1);
+    forms[0].answer(null);
+    run('create', find('g2'));
+
+    expect(values(forms[1].config.formData.type.options)).toContain('cv-switch');
+    forms[1].answer(null);
+    run('delete', find('b'));
+
+    expect(order('g1')).toBe('a');
+  });
+
   it('should create the form for the attributes of an element', () => {
     editor.setSelected(find('b'));
     editor._onEdit();

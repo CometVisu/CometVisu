@@ -103,4 +103,17 @@ describe('testing the compare editor', () => {
     expect(editor.getFileContent(other)).toBeNull();
     other.dispose();
   });
+
+  it('should not fail when it is closed before the files are loaded', () => {
+    const model = { original: { dispose: jasmine.createSpy('a') }, modified: { dispose: jasmine.createSpy('b') } };
+    const diff = Object.create(cv.ui.manager.editor.Diff.prototype);
+    diff.clear();
+    diff._editor = { getModel: () => null };
+    diff.clear();
+    diff._editor = { getModel: () => model };
+    diff.clear();
+
+    expect(model.original.dispose).toHaveBeenCalledTimes(1);
+    expect(model.modified.dispose).toHaveBeenCalledTimes(1);
+  });
 });

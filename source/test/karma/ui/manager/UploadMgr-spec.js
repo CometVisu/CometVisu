@@ -79,4 +79,82 @@ describe('cv.ui.manager.upload.UploadMgr multipart upload', () => {
 
     expect(error).toHaveBeenCalled();
   });
+
+  describe('after the upload', () => {
+    let confirm;
+    let error;
+    let events;
+
+    const onFileEvent = ev => events.push(ev.getData());
+
+    beforeEach(() => {
+      events = [];
+      qx.event.message.Bus.subscribe('cv.manager.file', onFileEvent);
+      spyOn(cv.ui.manager.snackbar.Controller, 'info');
+      error = spyOn(cv.ui.manager.snackbar.Controller, 'error');
+      confirm = spyOn(qxl.dialog.Dialog, 'confirm');
+      spyOn(manager, 'error');
+    });
+
+    afterEach(() => qx.event.message.Bus.unsubscribe('cv.manager.file', onFileEvent));
+
+    const upload = (status, response) => {
+      const addFile = spyOn(handler, '_addFile').and.callThrough();
+      manager.uploadFile(new File(['hello'], 'style.css'));
+      const file = addFile.calls.mostRecent().args[0];
+      file.setStatus(status);
+      file.setResponse(response || '');
+      file.setState('uploading');
+      file.setState('uploaded');
+      return file;
+    };
+
+    it('shows the new file', () => {
+      upload(200);
+
+      expect(events).toEqual([{ action: 'uploaded', path: 'folder & files/style.css' }]);
+      expect(error).not.toHaveBeenCalled();
+    });
+
+    it('uses the root folder if no other one is selected', () => {
+      manager.resetFolder();
+      upload(200);
+
+      expect(events).toEqual([{ action: 'uploaded', path: './style.css' }]);
+    });
+
+    it('asks before an existing file is replaced', () => {
+      const file = upload(406);
+
+      expect(error).not.toHaveBeenCalled();
+      const [, callback, context] = confirm.calls.mostRecent().args;
+      const forceUpload = spyOn(manager, 'forceUpload');
+      callback.call(context, false);
+
+      expect(forceUpload).not.toHaveBeenCalled();
+      callback.call(context, true);
+
+      expect(forceUpload).toHaveBeenCalledOnceWith(file);
+    });
+
+    it('shows the error of the server', () => {
+      upload(500, '{"message": "Disk is full"}');
+
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(String(error.calls.mostRecent().args[0])).toContain('Disk is full');
+      expect(events).toEqual([]);
+    });
+
+    it('replaces the content of a file with another name', () => {
+      const target = new cv.ui.manager.model.FileItem('old.css', 'media', folder);
+      const addFile = spyOn(handler, '_addFile').and.callThrough();
+      manager.replaceFile(new File(['hello'], 'new.css'), target);
+      const file = addFile.calls.mostRecent().args[0];
+
+      expect(file.getParam('filename')).toBe('old.css');
+      expect(file.getParam('force')).toBe('true');
+      expect(manager.getFolder()).toBe(folder);
+      target.dispose();
+    });
+  });
 });
