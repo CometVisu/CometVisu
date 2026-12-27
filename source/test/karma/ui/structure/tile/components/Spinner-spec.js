@@ -115,4 +115,40 @@ describe('testing the <cv-spinner> component of the tile structure', () => {
 
     expect(address.dispatchEvent).toHaveBeenCalledTimes(2);
   });
+
+  it('should not send values outside of the range', function() {
+    const element = this.createTileWidgetWithComponent('cv-spinner', {
+      'step-width': 0.1, min: -0.5, max: 21.3
+    }, '<cv-address transform="OH:number">spinnerLimit</cv-address>');
+    const model = cv.data.Model.getInstance();
+    const sent = [];
+    element.querySelector('cv-address').addEventListener('sendState', ev => {
+      sent.push(ev.detail.value);
+      ev.stopImmediatePropagation();
+    }, true);
+    const click = (value, selector) => {
+      model.onUpdate('spinnerLimit', value);
+      element.querySelector(selector).click();
+    };
+
+    click(0.2, 'div.right.clickable');
+    click(21.25, 'div.right.clickable');
+    click(21.3, 'div.right.clickable');
+    click(-0.45, 'div.left.clickable');
+
+    expect(sent).toEqual([0.3, 21.3, 21.3, -0.5]);
+  });
+
+  it('should not limit the steps in relative mode', function() {
+    const element = this.createTileWidgetWithComponent('cv-spinner', {
+      'step-width': 10, mode: 'relative', min: 0, max: 5
+    }, '<cv-address mode="write">test</cv-address>');
+    const sent = [];
+    element.querySelector('cv-address').addEventListener('sendState', ev => sent.push(ev.detail.value), true);
+
+    element.querySelector('div.left.clickable').click();
+    element.querySelector('div.right.clickable').click();
+
+    expect(sent).toEqual([-10, 10]);
+  });
 });

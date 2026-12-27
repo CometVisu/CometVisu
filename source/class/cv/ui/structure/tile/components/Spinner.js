@@ -34,6 +34,20 @@ qx.Class.define('cv.ui.structure.tile.components.Spinner', {
       init: 1.0
     },
 
+    /** Lowest value that is sent in the absolute mode */
+    min: {
+      check: 'Number',
+      nullable: true,
+      init: null
+    },
+
+    /** Highest value that is sent in the absolute mode */
+    max: {
+      check: 'Number',
+      nullable: true,
+      init: null
+    },
+
     mode: {
       check: ['relative', 'absolute'],
       init: 'absolute'
@@ -58,6 +72,10 @@ qx.Class.define('cv.ui.structure.tile.components.Spinner', {
       if (element.hasAttribute('step-width')) {
         this.setStepWidth(parseFloat(element.getAttribute('step-width')));
       }
+      const min = parseFloat(element.getAttribute('min'));
+      this.setMin(isNaN(min) ? null : min);
+      const max = parseFloat(element.getAttribute('max'));
+      this.setMax(isNaN(max) ? null : max);
       if (element.hasAttribute('mode')) {
         this.setMode(element.getAttribute('mode'));
       }
@@ -115,14 +133,33 @@ qx.Class.define('cv.ui.structure.tile.components.Spinner', {
       super._disconnected();
     },
 
+    /**
+     * @param step {Number}
+     * @return {Number} the step itself in the relative mode, otherwise the new value within the allowed range
+     */
+    __getNewValue(step) {
+      if (this.getMode() !== 'absolute') {
+        return step;
+      }
+      let value = this.getValue() + step;
+      if (this.getMax() !== null) {
+        value = Math.min(value, this.getMax());
+      }
+      if (this.getMin() !== null) {
+        value = Math.max(value, this.getMin());
+      }
+      // avoid results like 0.30000000000000004
+      return parseFloat(value.toFixed(10));
+    },
+
     onDecrease(ev) {
-      const value = this.getMode() === 'absolute' ? this.getValue() - this.getStepWidth() : this.getStepWidth() * -1;
+      const value = this.__getNewValue(-this.getStepWidth());
       ev.stopPropagation();
       this.__sendValue(value, 'decrease');
     },
 
     onIncrease(ev) {
-      const value = this.getMode() === 'absolute' ? this.getValue() + this.getStepWidth() : this.getStepWidth();
+      const value = this.__getNewValue(this.getStepWidth());
       ev.stopPropagation();
       this.__sendValue(value, 'increase');
     },
