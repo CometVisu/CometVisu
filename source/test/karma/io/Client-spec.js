@@ -140,4 +140,31 @@ describe('testing cv.io.Client', () => {
       expect(client._formatDuration(3 * 3600 + 4 * 60 + 7)).toBe('3 h 4 min 7 s');
     });
   });
+
+  describe('subscribing single addresses', () => {
+    let client;
+
+    beforeEach(() => {
+      client = new cv.io.Client('knxd');
+      client.addresses = ['1/1/1'];
+      spyOn(client, 'delayedRestart');
+      spyOn(client, 'isConnected').and.returnValue(true);
+    });
+
+    afterEach(() => client.dispose());
+
+    it('should restart the connection for a new address', () => {
+      client.addSubscription('2/2/2');
+
+      expect(client.addresses).toEqual(['1/1/1', '2/2/2']);
+      expect(client.delayedRestart).toHaveBeenCalledTimes(1);
+    });
+
+    it('should ignore an address that is already subscribed', () => {
+      client.addSubscription('1/1/1');
+
+      expect(client.addresses).toEqual(['1/1/1']);
+      expect(client.delayedRestart).not.toHaveBeenCalled();
+    });
+  });
 });

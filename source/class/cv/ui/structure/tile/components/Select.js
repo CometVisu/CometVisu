@@ -47,6 +47,7 @@ qx.Class.define('cv.ui.structure.tile.components.Select', {
     __popup: null,
     __bodyClickListener: null,
     __bodyClickFrame: null,
+    __clickHandler: null,
 
     _init() {
       super._init();
@@ -68,9 +69,10 @@ qx.Class.define('cv.ui.structure.tile.components.Select', {
           this.__options.set(option.getAttribute('key'), option);
         });
       } else {
-        // restore from existing popup
+        // restore from existing popup, it has been hidden when the element was disconnected
         this.__popup = popup;
-        element.querySelectorAll(':scope > cv-option').forEach((option, i) => {
+        popup.style.display = '';
+        popup.querySelectorAll(':scope > cv-option').forEach((option, i) => {
           this.__options.set(option.getAttribute('key'), option);
         });
       }
@@ -91,7 +93,12 @@ qx.Class.define('cv.ui.structure.tile.components.Select', {
       }
 
       if (this._writeAddresses.length > 0) {
-        element.addEventListener('click', ev => this.onClicked(ev));
+        if (!this.__clickHandler) {
+          this.__clickHandler = ev => this.onClicked(ev);
+        }
+        // the element is initialized again after it has been moved, e.g. to a modal popup
+        element.removeEventListener('click', this.__clickHandler);
+        element.addEventListener('click', this.__clickHandler);
       }
     },
 
@@ -121,6 +128,10 @@ qx.Class.define('cv.ui.structure.tile.components.Select', {
     },
 
     handleEvent(ev) {
+      if (this._element.contains(ev.target)) {
+        // handled by onClicked, e.g. to select an option
+        return;
+      }
       ev.preventDefault();
       ev.stopPropagation();
       this._toggleOptions(true);
@@ -195,6 +206,7 @@ qx.Class.define('cv.ui.structure.tile.components.Select', {
         document.body.removeEventListener('click', this.__bodyClickListener, true);
       }
       if (this.__popup) {
+        this.__popup.classList.remove('open');
         this.__popup.style.display = 'none';
       }
     },

@@ -85,6 +85,8 @@ qx.Class.define('cv.ui.structure.tile.components.chart.LineGroup', {
             .style('mix-blend-mode', this.getMixBlendMode())
             .attr('stroke', p => cv.util.Color.opacify(this._datasets.get(p[0]).getColor(), this._chart.getDatasetOpacity()))
         )
+        // drop pending transitions: they pile up while the browser does not paint (e.g. display turned off)
+        .interrupt()
         .transition(transition)
         .attr('d', d => {
           const curveName = this._datasets.get(d[0]).getCurve();

@@ -160,6 +160,8 @@ describe('testing the <cv-address> element of the tile structure', () => {
       address: 'Test',
       state: 1,
       raw: 'ON',
+      missing: false,
+      numeric: false,
       mapping: '',
       target: '',
       targetConfig: [],
@@ -195,6 +197,8 @@ describe('testing the <cv-address> element of the tile structure', () => {
       address: 'Test',
       state: 'MappedOn',
       raw: 'ON',
+      missing: false,
+      numeric: false,
       mapping: 'testMapping',
       target: '',
       targetConfig: [],
@@ -289,6 +293,8 @@ describe('testing the <cv-address> element of the tile structure', () => {
       address: 'Test',
       state: 'ON fmt',
       raw: 'ON',
+      missing: false,
+      numeric: false,
       mapping: '',
       target: '',
       targetConfig: [],
@@ -409,6 +415,8 @@ describe('testing the <cv-address> element of the tile structure', () => {
       address: 'Test',
       state: 'ON',
       raw: 'ON',
+      missing: false,
+      numeric: false,
       mapping: '',
       target: '',
       targetConfig: [],
@@ -520,6 +528,8 @@ describe('testing the <cv-address> element of the tile structure', () => {
       address: 'Test',
       state: '-',
       raw: '-',
+      missing: false,
+      numeric: false,
       mapping: '',
       target: 'last-update',
       targetConfig: [],
@@ -531,5 +541,47 @@ describe('testing the <cv-address> element of the tile structure', () => {
     address.remove();
 
     expect(addr.getConnected()).toBeFalsy();
+  });
+
+  it('should not listen to updates anymore after it has been removed', () => {
+    const model = cv.data.Model.getInstance();
+    const address = document.createElement('cv-address');
+    address.textContent = 'RemovedAddress';
+    document.body.appendChild(address);
+    const listener = jasmine.createSpy();
+    address.addEventListener('stateUpdate', listener);
+    model.onUpdate('RemovedAddress', '1');
+
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    address.remove();
+    model.onUpdate('RemovedAddress', '2');
+
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    // is updated again when it has been re-added, but only once
+    document.body.appendChild(address);
+    listener.calls.reset();
+    address.setAttribute('send-mode', 'always');
+    model.onUpdate('RemovedAddress', '3');
+
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    address.remove();
+  });
+
+  it('should tell if the backend has no value and if it is a number', function() {
+    ['OH:number', 'OH:switch'].forEach(transform => {
+      const details = [];
+      const parent = document.createElement('div');
+      parent.innerHTML = `<cv-address transform="${transform}" mode="read">missingAddress</cv-address>`;
+      parent.addEventListener('stateUpdate', ev => details.push(ev.detail));
+      document.body.appendChild(parent);
+      ['1', 'NULL', '0'].forEach(state => cv.data.Model.getInstance().onUpdate('missingAddress', state));
+      parent.remove();
+
+      expect(details.slice(-3).map(detail => detail.missing)).toEqual([false, true, false]);
+      expect(details.every(detail => detail.numeric === (transform === 'OH:number'))).toBe(true);
+    });
   });
 });

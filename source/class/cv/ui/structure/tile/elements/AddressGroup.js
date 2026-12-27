@@ -110,7 +110,8 @@ qx.Class.define('cv.ui.structure.tile.elements.AddressGroup', {
   members: {
     _i: null,
     _values: null,
-    __value: null,
+    // undefined until the first calculation, null when there is no valid result
+    __value: undefined,
 
     setValue(val) {
       if (this.__value !== val) {
@@ -146,9 +147,24 @@ qx.Class.define('cv.ui.structure.tile.elements.AddressGroup', {
 
     _applyValue(value) {
       if (this.isConnected()) {
-        this._element.setAttribute('data-value', '' + value);
-        this.fireStateUpdate(this.getAddress(), value);
+        this._element.setAttribute('data-value', value === null ? '' : '' + value);
+        if (value === null) {
+          // must be forced, because null is also the initial last value
+          this.fireStateUpdate(this.getAddress(), value, true);
+        } else {
+          this.fireStateUpdate(this.getAddress(), value);
+        }
       }
+    },
+
+    // overridden: the state is the result of the calculation
+    _isMissing(state) {
+      return state === null;
+    },
+
+    // overridden: calculations always result in a number
+    _isNumeric() {
+      return true;
     },
 
     _applyValid(valid) {
@@ -195,7 +211,8 @@ qx.Class.define('cv.ui.structure.tile.elements.AddressGroup', {
           }
           this.setValue(val);
         } else {
-          this.resetValue();
+          // no valid result (e.g. division by zero): do not keep on showing the outdated one
+          this.setValue(null);
         }
       }
     },
@@ -206,6 +223,9 @@ qx.Class.define('cv.ui.structure.tile.elements.AddressGroup', {
         let val = ev.detail.state;
         if (typeof val === 'string') {
           val = parseFloat(val);
+        } else if (val === null) {
+          // nested group without a valid result
+          val = 0;
         }
         if (typeof val === 'number') {
           this._values[index] = val;

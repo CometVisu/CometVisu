@@ -1541,7 +1541,6 @@ describe('testing the <cv-chart> component of the tile structure', () => {
   });
 
   describe('testing Data object methods', () => {
-
     it('should set data on data object', async function() {
       const element = this.createTileWidgetWithComponent('cv-chart', {}, '');
       await wait();
@@ -3112,6 +3111,77 @@ describe('testing the <cv-chart> component of the tile structure', () => {
 
       expect(() => instance._onPointerMoved({ clientX: 100, clientY: 50 })).not.toThrow();
     });
+  });
+
+  describe('testing re-connecting the element', () => {
+    it('should keep its content and not create it again', async function() {
+      const element = this.createTileWidgetWithComponent('cv-chart', {}, '<dataset src="demo://test" title="Test"></dataset>');
+      await wait();
+      const instance = element._instance;
+      instance._renderChart([{key: 'demo://test', src: 'demo://test', time: 1000, value: 1}, {key: 'demo://test', src: 'demo://test', time: 2000, value: 2}]);
+      instance._loaded = Date.now();
+      const data = instance.data;
+      const parent = element.parentElement;
+
+      for (let i = 0; i < 2; i++) {
+        element.remove();
+        parent.appendChild(element);
+        await wait();
+      }
+
+      expect(element.querySelectorAll(':scope > svg').length).toBe(1);
+      expect(element.querySelectorAll(':scope > .tooltip').length).toBe(1);
+      expect(instance.data).toBe(data);
+
+      // the tooltip is shown after a delay of 500ms
+      element.querySelector(':scope > svg').dispatchEvent(new PointerEvent('pointerenter'));
+      await wait(600);
+
+      expect(element.querySelector(':scope > .tooltip').textContent).not.toBe('');
+    });
+
+    it('should load the data when that was cancelled by removing the element', async function() {
+      const element = this.createTileWidgetWithComponent('cv-chart', {}, '');
+      await wait();
+      const instance = element._instance;
+      const parent = element.parentElement;
+      instance._loaded = false;
+      instance.setVisible(true);
+      const refresh = spyOn(instance, 'refresh');
+      element.remove();
+      parent.appendChild(element);
+      await wait(20);
+
+      expect(refresh).toHaveBeenCalled();
+    });
+  });
+
+  it('should load the data again when it was hidden before the data could be rendered', async function() {
+    const element = this.createTileWidgetWithComponent('cv-chart', { refresh: '0' }, '');
+    await wait();
+    const instance = element._instance;
+    // only the visibility changes of this test are of interest
+    instance._unobserveVisibility();
+    instance.setVisible(false);
+    instance._lastRefresh = null;
+    const refresh = spyOn(instance, 'refresh');
+
+    instance.setVisible(true);
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    // closed before the data arrives
+    instance.setVisible(false);
+    instance._onRendered([]);
+    instance.setVisible(true);
+
+    expect(refresh).toHaveBeenCalledTimes(2);
+
+    // no further loading without lost data
+    instance.setVisible(false);
+    instance.setVisible(true);
+
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   describe('testing multiTimeFormat variations', () => {

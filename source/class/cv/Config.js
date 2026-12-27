@@ -205,6 +205,12 @@ qx.Class.define('cv.Config', {
       pluginsToLoad: [],
 
       /**
+       * Theme that is set in the config (tile structure only): "light", "dark", "system" or null if there is none
+       * @type {String|null}
+       */
+      theme: null,
+
+      /**
        * Array with alls icons defined in the current config file
        * @type {Array}
        */

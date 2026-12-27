@@ -326,4 +326,87 @@ describe('testing the <cv-button> component of the tile structure', () => {
 
     expect(element._instance.isOn()).toBeTruthy();
   });
+
+  describe('without a value from the backend', () => {
+    let meta;
+
+    const createButton = (test, nullEntries) => {
+      meta = document.createElement('div');
+      meta.innerHTML = `
+        <cv-mapping name="undefMapping">
+          <entry value="0">ri-door-open-line</entry><entry value="1">ri-door-closed-line</entry>
+          ${nullEntries ? '<entry value="NULL">ri-door-line</entry>' : ''}
+        </cv-mapping>
+        <cv-styling name="undefStyling">
+          <entry value="0">red</entry>${nullEntries ? '<entry value="NULL">unknown</entry>' : ''}
+        </cv-styling>`;
+      document.body.appendChild(meta);
+      return test.createTileWidgetWithComponent('cv-button',
+        { mapping: 'undefMapping', styling: 'undefStyling' },
+        '<cv-address mode="write" transform="OH:switch">Gate</cv-address>' +
+        '<cv-address mode="read" transform="OH:contact">Contact</cv-address><cv-icon class="value"/>'
+      );
+    };
+
+    const update = (element, state) =>
+      element.querySelector('cv-address[mode="read"]')._instance.fireStateUpdate('Contact', state, true);
+
+    afterEach(() => meta.remove());
+
+    it('should show the NULL entries, but still send the same value on click', function() {
+      const element = createButton(this, true);
+      const icon = element.querySelector('cv-icon');
+      const writeAddress = element.querySelector('cv-address[mode="write"]');
+      spyOn(writeAddress, 'dispatchEvent');
+
+      ['NULL', 'UNDEF'].forEach(state => {
+        update(element, 'OPEN');
+
+        expect(icon).toHaveClass('ri-door-closed-line');
+        expect(element).not.toHaveClass('unknown');
+
+        update(element, state);
+
+        expect(icon).toHaveClass('ri-door-line');
+        expect(element).toHaveClass('unknown');
+        expect(element._instance.isOn()).toBeFalse();
+      });
+      element.click();
+
+      expect(writeAddress.dispatchEvent.calls.mostRecent().args[0].detail.value).toBe('1');
+
+      update(element, 'CLOSED');
+
+      expect(icon).toHaveClass('ri-door-open-line');
+      expect(element).toHaveClass('red');
+      expect(element).not.toHaveClass('unknown');
+    });
+
+    it('should be shown as off when there are no NULL entries', function() {
+      const element = createButton(this, false);
+      update(element, 'NULL');
+
+      expect(element.querySelector('cv-icon')).toHaveClass('ri-door-open-line');
+      expect(element).toHaveClass('red');
+    });
+  });
+
+  // [on-value, value of the address, expected state when not clicked]
+  [['1', 'restart', false], ['1', '1', false], ['1', '0', true]].forEach(([onValue, value, expected]) => {
+    it(`should show a trigger with the value "${value}" and on-value "${onValue}" as ${expected ? 'on' : 'off'}`, function() {
+      const callbacks = [];
+      spyOn(qx.event.Timer, 'once').and.callFake(callback => {
+        callbacks.push(callback);
+        return { stop: () => {} };
+      });
+      const element = this.createTileWidgetWithComponent('cv-button',
+        { mapping: 'test', 'on-value': onValue, 'off-value': '0' },
+        `<cv-address mode="write" value="${value}">a1</cv-address>`
+      );
+      callbacks.forEach(callback => callback());
+
+      expect(element._instance.getType()).toBe('trigger');
+      expect(element._instance.isOn()).toBe(expected);
+    });
+  });
 });

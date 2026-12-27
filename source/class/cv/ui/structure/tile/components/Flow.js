@@ -686,9 +686,9 @@ qx.Class.define('cv.ui.structure.tile.components.Flow', {
         visibleRows = box[3];
       }
       const padding = this.getOuterPadding() * 2;
-      const spacing = this.getSpacing() / 2;
-      const cellWidth = Math.floor((this._element.clientWidth - padding) / visibleColumns - spacing);
-      const cellHeight = Math.floor((this._element.clientHeight - padding) / visibleRows - spacing);
+      const spacing = this.getSpacing();
+      const cellWidth = Math.floor((this._element.clientWidth - padding - (visibleColumns - 1) * spacing) / visibleColumns);
+      const cellHeight = Math.floor((this._element.clientHeight - padding - (visibleRows - 1) * spacing) / visibleRows);
       this.debug('cellWidth', cellWidth, 'cellHeight', cellHeight);
       const changed = this.getCellWidth() !== cellWidth || this.getCellHeight() !== cellHeight;
       this.setCellWidth(cellWidth);

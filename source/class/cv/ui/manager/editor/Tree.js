@@ -2020,7 +2020,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
           this.__modifiedElements.splice(index, 1);
         }
         if (previewIndex >= 0) {
-          this.__modifiedPreviewElements.splice(index, 1);
+          this.__modifiedPreviewElements.splice(previewIndex, 1);
         }
       } else if (element.isModified()) {
         if (index === -1) {
@@ -2034,7 +2034,7 @@ qx.Class.define('cv.ui.manager.editor.Tree', {
           this.__modifiedElements.splice(index, 1);
         }
         if (previewIndex >= 0) {
-          this.__modifiedPreviewElements.splice(index, 1);
+          this.__modifiedPreviewElements.splice(previewIndex, 1);
         }
       }
       this.getFile().setModified(this.__modifiedElements.length > 0);

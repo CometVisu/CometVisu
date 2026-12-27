@@ -46,6 +46,7 @@ qx.Class.define('cv.ui.structure.tile.components.Spinner', {
   ***********************************************
   */
   members: {
+    _showMissingValue: true,
     __decreaseElement: null,
     __increaseElement: null,
     __decreaseClickHandler: null,

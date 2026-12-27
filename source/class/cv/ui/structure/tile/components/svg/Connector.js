@@ -103,6 +103,16 @@ qx.Class.define('cv.ui.structure.tile.components.svg.Connector', {
       check: 'Boolean',
       init: false,
       apply: '_applyShowDirection'
+    },
+
+    /**
+     * Amount of power (in watts, unsigned) that is currently transferred over this connection.
+     * Defines the speed of the flow animation.
+     */
+    power: {
+      check: 'Number',
+      init: 0,
+      apply: '_applyPower'
     }
   },
 
@@ -113,6 +123,11 @@ qx.Class.define('cv.ui.structure.tile.components.svg.Connector', {
   */
   members: {
     _path: null,
+    /**
+     * Copy of the connection path, that shows the animated energy flow
+     * @type {SVGPathElement}
+     */
+    _flowPath: null,
     _updatePositionTimeout: null,
 
     /**
@@ -203,6 +218,17 @@ qx.Class.define('cv.ui.structure.tile.components.svg.Connector', {
           root.insertBefore(path, root.firstChild);
         }
         this._path = path;
+
+        let flowPath = root.querySelector(`#${id}-flow`);
+        if (!flowPath) {
+          flowPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          flowPath.setAttribute('id', `${id}-flow`);
+          flowPath.setAttribute('stroke', 'var(--borderColor)');
+          flowPath.setAttribute('fill', 'none');
+          flowPath.setAttribute('class', 'connection flow');
+          path.after(flowPath);
+        }
+        this._flowPath = flowPath;
         this._updatePositionTimeout = setTimeout(() => {
           this.__updatePosition();
         }, 1000);
@@ -346,7 +372,11 @@ qx.Class.define('cv.ui.structure.tile.components.svg.Connector', {
         ' V' + endY);*/
 
       // draw straight line
-      path.setAttribute('d',  `M${startX} ${startY} L ${endX} ${endY}`);
+      const d = `M${startX} ${startY} L ${endX} ${endY}`;
+      path.setAttribute('d', d);
+      if (this._flowPath && path === this._path) {
+        this._flowPath.setAttribute('d', d);
+      }
     },
 
     _applyRoot(root, oldRoot) {
@@ -361,11 +391,13 @@ qx.Class.define('cv.ui.structure.tile.components.svg.Connector', {
 
     _applyStyleClass(value, oldValue) {
       if (this._path) {
-        if (oldValue) {
-          this._path.classList.remove(oldValue);
-        }
-        if (value) {
-          this._path.classList.add(value);
+        for (const path of [this._path, this._flowPath].filter(Boolean)) {
+          if (oldValue) {
+            path.classList.remove(oldValue);
+          }
+          if (value) {
+            path.classList.add(value);
+          }
         }
         this._applyShowDirection();
       }
@@ -389,6 +421,30 @@ qx.Class.define('cv.ui.structure.tile.components.svg.Connector', {
         markerId = this.__getMarkerId();
         this._path.removeAttribute('marker-start');
         this._path.setAttribute('marker-end', `url(#${markerId})`);
+      }
+      this._updateFlowDirection();
+    },
+
+    /**
+     * The path is always drawn from left to right, so the animation has to run backwards
+     * when the energy flows from right to left.
+     */
+    _updateFlowDirection() {
+      if (this._flowPath) {
+        const direction = this.getShowDirection();
+        const isFlowing = direction === 'source' || direction === 'target';
+        const isForward = (direction === 'target') !== this.isInverted();
+        this._flowPath.classList.toggle('forward', isFlowing && isForward);
+        this._flowPath.classList.toggle('backward', isFlowing && !isForward);
+      }
+    },
+
+    _applyPower(value) {
+      if (this._flowPath) {
+        // logarithmic scale, because the values can be anything between a few watts and several kilowatts
+        const duration = 1.7 / Math.log10(Math.max(10, value));
+        // rounded, because every change of the duration lets the running animation jump
+        this._flowPath.style.setProperty('--flow-duration', `${duration.toFixed(1)}s`);
       }
     },
 
@@ -485,6 +541,10 @@ qx.Class.define('cv.ui.structure.tile.components.svg.Connector', {
   */
   destruct() {
     this._path = null;
+    if (this._flowPath) {
+      this._flowPath.remove();
+      this._flowPath = null;
+    }
     this._sourceObserver.disconnect();
     this._sourceObserver = null;
     this._targetObserver.disconnect();

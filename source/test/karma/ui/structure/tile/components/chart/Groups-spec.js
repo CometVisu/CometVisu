@@ -956,4 +956,49 @@ describe('testing chart group components in cv.ui.structure.tile.components.char
       }
     });
   });
+
+  describe('updates while the browser does not paint', function() {
+    for (const [type, selector] of [['line', 'path'], ['line-with-area', 'path'], ['bar', 'rect'], ['stacked-bar', 'rect']]) {
+      it(`should not pile up transitions in a ${type} chart`, async function() {
+        const element = this.createTileWidgetWithComponent('cv-chart', {},
+          `<dataset src="demo://test" chart-type="${type.split('-with-')[0]}" show-area="${type === 'line-with-area'}" color="#FF0000"></dataset>`);
+        await wait();
+        const instance = element._instance;
+        expect(instance._chartElements.length).toBe(type === 'line-with-area' ? 2 : 1);
+        instance.setWidth(400);
+        instance.setHeight(200);
+
+        const now = Date.now();
+        instance._renderChart([2, 1, 0].map(i => ({
+          key: 'demo://test', src: 'demo://test', time: now - i * 3600000, value: 10 + i
+        })));
+
+        // synchronous updates, so there is no frame in between
+        for (let i = 1; i <= 20; i++) {
+          instance._renderChart({key: 'demo://test', src: 'demo://test', time: now + i * 1000, value: 10 + i}, true);
+        }
+
+        const nodes = instance._chartElements.flatMap(group => group.getContainer().selectAll(selector).nodes());
+        expect(nodes.length).toBeGreaterThan(0);
+        for (const node of nodes) {
+          expect(Object.keys(node.__transition || {}).length).toBeLessThanOrEqual(1);
+        }
+
+        // full refreshes use a shared transition on the root element
+        for (let i = 0; i < 5; i++) {
+          instance._renderChart([2, 1, 0].map(j => ({
+            key: 'demo://test', src: 'demo://test', time: now - j * 3600000, value: 10 + i + j
+          })));
+        }
+
+        expect(Object.keys(document.documentElement.__transition || {}).length).toBeLessThanOrEqual(1);
+
+        // the last update still gets finished
+        await wait(800);
+        for (const node of nodes) {
+          expect(node.__transition).toBeUndefined();
+        }
+      });
+    }
+  });
 });

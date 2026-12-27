@@ -92,7 +92,9 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
   ***********************************************
   */
   statics: {
-    dateFormats: {}
+    dateFormats: {},
+    // shown instead of a number, when the backend has no value for it
+    MISSING_VALUE: '\u2013'
   },
 
   /*
@@ -108,6 +110,10 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
     _tileElement: null,
     __mobileReplacements: null,
     __stateUpdateHandler: null,
+    // set to true by components that show a placeholder for missing numbers
+    _showMissingValue: false,
+    // true when the backend has no value for the shown number
+    _valueMissing: false,
 
     /**
      * @var {Map} value store for addresses to be able to use them e.g. in mapping formulas
@@ -423,15 +429,29 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
         } else {
           this._element.removeAttribute('data-value');
         }
-        let mappedValue = this._mapValue(value);
-        mappedValue = this._formatValue(mappedValue);
+        let mappedValue;
+        if (this._valueMissing) {
+          mappedValue = this._hasMissingMapping()
+            ? this._mapValue('NULL')
+            : cv.ui.structure.tile.components.AbstractComponent.MISSING_VALUE;
+        } else {
+          mappedValue = this._formatValue(this._mapValue(value));
+        }
         this._updateValue(mappedValue, value);
-        const styleClass = this._getStyleClass(value);
+        const styleClass = this._getStyleClass(this._valueMissing ? 'NULL' : value);
         if (styleClass !== undefined) {
           this.setStyleClass(styleClass);
         }
         this._syncTileState();
       }
+    },
+
+    /**
+     * @return {Boolean} true if the mapping of this component has an entry for missing values
+     */
+    _hasMissingMapping() {
+      const mapping = this._element.getAttribute('mapping');
+      return !!mapping && cv.Application.structureController.hasMappingEntry(mapping, 'NULL');
     },
 
     // needs to be implemented by inheriting classes
@@ -586,13 +606,23 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
           ev.stopPropagation();
           return true;
 
-        case '':
-          this.setValue(ev.detail.state);
+        case '': {
+          // only for numbers, and not when the address has already mapped the state to something else
+          const missing = this._showMissingValue && !!ev.detail.missing && !!ev.detail.numeric && !ev.detail.mapping;
+          // a missing number is decoded to 0, so the value might be the same although the appearance changes
+          const forceUpdate = missing !== this._valueMissing && this.getValue() === ev.detail.state;
+          this._valueMissing = missing;
+          if (forceUpdate) {
+            this._applyValue(ev.detail.state);
+          } else {
+            this.setValue(ev.detail.state);
+          }
           if (typeof this.confirmCommand === 'function') {
             this.confirmCommand();
           }
           ev.stopPropagation();
           return true;
+        }
       }
 
       return false;

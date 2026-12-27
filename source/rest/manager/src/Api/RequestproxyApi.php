@@ -154,8 +154,8 @@ class RequestproxyApi extends AbstractRequestproxyApi {
       $header = substr($result, 0, $header_size);
       $headers = $this->headersToArray($header);
       $contentType = null;
-      if (array_key_exists('Content-Type', $headers)) {
-        $contentType = $headers['Content-Type'];
+      if (array_key_exists('content-type', $headers)) {
+        $contentType = $headers['content-type'];
       }
       $body = substr($result, $header_size);
       curl_close($curl_session);
@@ -181,8 +181,9 @@ class RequestproxyApi extends AbstractRequestproxyApi {
         // the headers start with HTTP status codes, which do not contain a colon so we can filter them out too
         if ( strpos( $headersTmpArray[$i] , ":" ) )
         {
-          $headerName = substr( $headersTmpArray[$i] , 0 , strpos( $headersTmpArray[$i] , ":" ) );
-          $headerValue = substr( $headersTmpArray[$i] , strpos( $headersTmpArray[$i] , ":" )+1 );
+          // header names are case-insensitive, HTTP/2 always sends them in lower case
+          $headerName = strtolower( substr( $headersTmpArray[$i] , 0 , strpos( $headersTmpArray[$i] , ":" ) ) );
+          $headerValue = trim( substr( $headersTmpArray[$i] , strpos( $headersTmpArray[$i] , ":" )+1 ) );
           $headers[$headerName] = $headerValue;
         }
       }

@@ -30,7 +30,7 @@ describe('testing the <cv-dynamic> widget of the tile structure', () => {
 
 
   function createElement(refs) {
-    let content = ``;
+    let content = '';
     for (const ref of refs) {
       let attributesHTML = '';
       for (const key in ref) {
@@ -132,4 +132,41 @@ describe('testing the <cv-dynamic> widget of the tile structure', () => {
     expect(firstRef.children.length).toEqual(0);
   });
 
+  it('should ignore updates from addresses inside the cloned content', function() {
+    this.createElement([
+      { selector: '#content1', when: 'first' }
+    ]);
+    contentElements[0].innerHTML = '<cv-address transform="raw" mode="read">nested</cv-address>';
+
+    const model = cv.data.Model.getInstance();
+    const firstRef = element.querySelector('cv-ref[when="first"]');
+    model.onUpdate('content', 'first');
+    expect(firstRef.children.length).toEqual(1);
+
+    // no component handles this update, so it bubbles up to the cv-dynamic
+    model.onUpdate('nested', 'other');
+    expect(element._instance.getValue()).toEqual('first');
+    expect(firstRef.children.length).toEqual(1);
+
+    // own address must still be handled
+    model.onUpdate('content', 'second');
+    expect(firstRef.children.length).toEqual(0);
+  });
+
+  it('should handle its own address when it is part of the content of another cv-dynamic', function() {
+    this.createElement([
+      { selector: '#content1', when: 'first' }
+    ]);
+    contentElements[0].innerHTML =
+      '<cv-dynamic><cv-ref selector="body > #content2" when="inner"></cv-ref>' +
+      '<cv-address transform="raw" mode="read">inner-content</cv-address></cv-dynamic>';
+
+    const model = cv.data.Model.getInstance();
+    model.onUpdate('content', 'first');
+    model.onUpdate('inner-content', 'inner');
+
+    const clonedRef = element.querySelector('cv-ref[when="first"] cv-ref[when="inner"]');
+    expect(clonedRef.children.length).toEqual(1);
+    expect(element._instance.getValue()).toEqual('first');
+  });
 });
