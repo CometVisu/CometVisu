@@ -407,7 +407,7 @@ describe('testing the wizard for the features of the visual editor', () => {
     });
 
     it('should show the widget with other values', () => {
-      openStep('light', 1);
+      openStep('light', 2);
 
       expect(samples()).toEqual(['ON', 'OFF']);
       control('preview-states').getUserData('group').getItems()[2].execute();
@@ -434,7 +434,7 @@ describe('testing the wizard for the features of the visual editor', () => {
     });
 
     it('should only change a shared mapping here, unless the user wants something else', () => {
-      openStep('light', 1);
+      openStep('light', 2);
 
       expect(editor().getChildControl('scope').isVisible()).toBeFalse();
       field(0, 'content').setValue('Bright');
@@ -452,8 +452,8 @@ describe('testing the wizard for the features of the visual editor', () => {
       expect(references().mapping.name).toBe('Light');
       expect(references().mapping.scope).toBe('all');
       // another step and back
+      dialog._showStep(3);
       dialog._showStep(2);
-      dialog._showStep(1);
 
       expect(field(0, 'content').getValue()).toBe('Bright');
       expect(editor().getChildControl('scope').isVisible()).toBeTrue();
@@ -464,7 +464,7 @@ describe('testing the wizard for the features of the visual editor', () => {
     });
 
     it('should not ask if nobody else uses it', () => {
-      openStep('temp', 2);
+      openStep('temp', 3);
       field(0, 'content').setValue('green');
 
       expect(references().styling.scope).toBe('all');
@@ -473,7 +473,7 @@ describe('testing the wizard for the features of the visual editor', () => {
     });
 
     it('should not replace the text while the user is typing', () => {
-      openStep('light', 1);
+      openStep('light', 2);
       field(0, 'content').setValue('Very ');
 
       expect(field(0, 'content').getValue()).toBe('Very ');
@@ -481,7 +481,7 @@ describe('testing the wizard for the features of the visual editor', () => {
     });
 
     it('should create a new mapping', () => {
-      openStep('light', 1);
+      openStep('light', 2);
       choose(NEW);
 
       // brackets are not possible
@@ -524,8 +524,79 @@ describe('testing the wizard for the features of the visual editor', () => {
       expect(editor().getChildControl('entries').isVisible()).toBeFalse();
     });
 
+    it('should offer different ways to show the value', () => {
+      const component = () => dialog.getValue().component;
+      const details = () => control('content').getChildren()[1].getChildren();
+      const row = name => details().find(child => child.getChildren && child.getChildren()[0].getValue() === name);
+      const text = name => row(name).getChildren()[1];
+      openStep('light', 1);
+
+      expect(radios().map(button => button.getModel())).toEqual(['label', 'cv-icon', 'cv-round-progress', 'meter']);
+      expect(radios()[0].getValue()).toBeTrue();
+      expect(shown().node.querySelector('[slot="value-component"]')).toBeNull();
+      radios()[2].setValue(true);
+
+      expect(shown().node.querySelector('cv-round-progress').outerHTML).toBe(
+        '<cv-round-progress slot="value-component" type="semiCircle" min="0" max="100"/>'
+      );
+      const { options } = value.steps[1].values[2];
+      const [, min, max, color] = options.map(({ name }) => name);
+      text(min).setValue('-20');
+      text(max).setValue('4.5');
+
+      expect(control('done').isEnabled()).toBeFalse();
+      text(max).setValue('40');
+      text(color).setValue('no color');
+
+      expect(control('done').isEnabled()).toBeFalse();
+      text(color).setValue('green');
+
+      expect(control('done').isEnabled()).toBeTrue();
+      const gauge = component();
+      // the settings are not lost while looking at the others
+      radios()[3].setValue(true);
+
+      expect(component()).toEqual({ name: 'meter', options: { min: '0', max: '100' } });
+      text(max).setValue('');
+
+      expect(control('done').isEnabled()).toBeFalse();
+      radios()[2].setValue(true);
+
+      expect(component()).toEqual(gauge);
+      expect(text(min).getValue()).toBe('-20');
+      control('done').execute();
+
+      expect(done[0].value.component.options).toEqual({
+        type: 'semiCircle',
+        min: '-20',
+        max: '40',
+        'foreground-color': 'green'
+      });
+    });
+
+    it('should offer values between the minimum and the maximum', () => {
+      get('temp').setAttributes({ styling: '' });
+      openStep('temp', 1);
+      radios()[2].setValue(true);
+
+      expect(samples()).toEqual(['0', '50', '100']);
+      dialog.getValue().component.options.min = '-20';
+      dialog._update();
+
+      expect(samples()).toEqual(['-20', '40', '100']);
+    });
+
+    it('should suggest icons as soon as an icon has been selected', () => {
+      openStep('other', 1);
+      radios()[1].setValue(true);
+      dialog._showStep(2);
+      choose(NEW);
+
+      expect(field(0, 'content').getValue()).toMatch(/^ri-/);
+    });
+
     it('should wait until a range is complete', () => {
-      openStep('temp', 2);
+      openStep('temp', 3);
       field(0, 'min').setValue('30');
 
       expect(field(0, 'min').isValid()).toBeFalse();
@@ -543,7 +614,7 @@ describe('testing the wizard for the features of the visual editor', () => {
     });
 
     it('should not offer to change a formula', () => {
-      openStep('temp', 1);
+      openStep('temp', 2);
       choose('Double');
 
       expect(references().mapping).toEqual({ name: 'Double' });
@@ -552,7 +623,7 @@ describe('testing the wizard for the features of the visual editor', () => {
     });
 
     it('should have examples for the format', () => {
-      openStep('temp', 3);
+      openStep('temp', 4);
       const [row] = control('content').getChildren();
       const [, text, examples] = row.getChildren();
       select(examples, '%.1f');

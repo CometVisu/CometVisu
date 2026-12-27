@@ -27,6 +27,11 @@
     step          the pages of the wizard in this order, with a question for the user, and optionally another name than
                   the usual one of its type
       type="address"  choose the address
+      type="component"  which element shows the value. Each value is the name of an element, the one with default="true"
+                      is used if there is none in this slot. The elements in with-class have no such slot, the class
+                      "value" marks the element there. The attributes of the child element with the same name are the
+                      defaults for a new one, and the options are its settings. The step is left out for all widgets
+                      without such an element.
       type="mapping"  what the value of the address means. With result="boolean" it is a condition, and the texts of
                       the values "true" and "false" describe its result. With an attribute it is a mapping of the
                       widget, which is saved in this attribute.
@@ -34,7 +39,8 @@
       type="options"  other settings, each option is an attribute of the address with its possible values. If it is the
                       target, the feature is recognized by all of these values. With on="widget" it is an attribute of
                       the widget. With input="text" any text can be entered, and the values are only examples. It is the
-                      same with input="number", but a number is required unless the option is optional="true".
+                      same with input="number", but a number is required unless the option is optional="true". With
+                      input="integer" it can also be negative.
                       If the feature is an element, the options are attributes of this element, or with on="dataset" of
                       its (first) child element with this name. A value with default="true" is the one that is used
                       without the attribute.
@@ -57,6 +63,98 @@
         <step type="address">
             <question lang="en">Which address does the widget show or change?</question>
             <question lang="de">Welche Adresse zeigt oder ändert das Widget?</question>
+        </step>
+        <step type="component" slot="value-component" with-class="cv-value">
+            <question lang="en">How is the value shown?</question>
+            <question lang="de">Wie wird der Wert angezeigt?</question>
+            <value id="label" default="true">
+                <name lang="en">Text</name>
+                <name lang="de">Text</name>
+                <description lang="en">Shows the value as a number or a text.</description>
+                <description lang="de">Zeigt den Wert als Zahl oder Text.</description>
+                <label/>
+            </value>
+            <value id="cv-icon">
+                <name lang="en">Icon</name>
+                <name lang="de">Icon</name>
+                <description lang="en">Shows an icon instead of the value. The mapping in the next step defines which one.</description>
+                <description lang="de">Zeigt ein Icon anstelle des Wertes. Welches das ist, legt das Mapping im nächsten Schritt fest.</description>
+                <cv-icon size="large"/>
+                <option attribute="size">
+                    <name lang="en">Size</name>
+                    <name lang="de">Größe</name>
+                    <value id="small">
+                        <name lang="en">Small</name>
+                        <name lang="de">Klein</name>
+                    </value>
+                    <value id="large">
+                        <name lang="en">Large</name>
+                        <name lang="de">Groß</name>
+                    </value>
+                    <value id="xxx-large">
+                        <name lang="en">Huge</name>
+                        <name lang="de">Riesig</name>
+                    </value>
+                </option>
+            </value>
+            <value id="cv-round-progress">
+                <name lang="en">Round gauge</name>
+                <name lang="de">Runde Anzeige</name>
+                <description lang="en">Shows the value in a circle, with a bar between the minimum and the maximum.</description>
+                <description lang="de">Zeigt den Wert in einem Kreis mit einem Balken zwischen Minimum und Maximum.</description>
+                <cv-round-progress type="semiCircle" min="0" max="100"/>
+                <option attribute="type">
+                    <name lang="en">Shape</name>
+                    <name lang="de">Form</name>
+                    <value id="semiCircle">
+                        <name lang="en">Semicircle</name>
+                        <name lang="de">Halbkreis</name>
+                    </value>
+                    <value id="circle" default="true">
+                        <name lang="en">Circle</name>
+                        <name lang="de">Kreis</name>
+                    </value>
+                </option>
+                <option attribute="min" input="integer" optional="true">
+                    <name lang="en">Minimum</name>
+                    <name lang="de">Minimum</name>
+                </option>
+                <option attribute="max" input="integer" optional="true">
+                    <name lang="en">Maximum</name>
+                    <name lang="de">Maximum</name>
+                </option>
+                <option attribute="foreground-color" input="text">
+                    <name lang="en">Color of the bar</name>
+                    <name lang="de">Farbe des Balkens</name>
+                    <value id="green">
+                        <name lang="en">Green</name>
+                        <name lang="de">Grün</name>
+                    </value>
+                    <value id="#FF9900">
+                        <name lang="en">Orange</name>
+                        <name lang="de">Orange</name>
+                    </value>
+                    <value id="red">
+                        <name lang="en">Red</name>
+                        <name lang="de">Rot</name>
+                    </value>
+                </option>
+            </value>
+            <value id="meter">
+                <name lang="en">Bar</name>
+                <name lang="de">Balken</name>
+                <description lang="en">Only shows a horizontal bar between the minimum and the maximum, without the value.</description>
+                <description lang="de">Zeigt nur einen waagerechten Balken zwischen Minimum und Maximum, ohne den Wert.</description>
+                <meter min="0" max="100"/>
+                <option attribute="min" input="integer" optional="true">
+                    <name lang="en">Minimum</name>
+                    <name lang="de">Minimum</name>
+                </option>
+                <option attribute="max" input="integer">
+                    <name lang="en">Maximum</name>
+                    <name lang="de">Maximum</name>
+                </option>
+            </value>
         </step>
         <step type="mapping" attribute="mapping">
             <question lang="en">Is a text or an icon shown instead of the value?</question>

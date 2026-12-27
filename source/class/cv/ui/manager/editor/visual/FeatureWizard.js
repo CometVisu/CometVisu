@@ -118,6 +118,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
   statics: {
     STEP_LABELS: {
       address: qx.locale.Manager.tr('Address'),
+      component: qx.locale.Manager.tr('Display'),
       condition: qx.locale.Manager.tr('Condition'),
       mapping: qx.locale.Manager.tr('Mapping'),
       styling: qx.locale.Manager.tr('Styling'),
@@ -162,6 +163,8 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     // what is shown instead of the current value, null for the current one, otherwise a map with the key value, age
     // or open
     __sample: null,
+    // settings of the elements that have been selected to show the value, name => options
+    __components: null,
     // selection of the current step for a mapping or styling
     __editor: null,
     __updateTimer: null,
@@ -181,6 +184,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       this.__element = element;
       this.__steps = Features.getSteps(wizard, element);
       this.__value = Features.read(wizard, element) || Features.getDefaults(wizard, element);
+      this.__components = {};
       // that is what the user wants to configure
       this.__sample = wizard.samples.find(({ open }) => open) || null;
       this.__state = undefined;
@@ -230,12 +234,18 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       if (this.__editor && !this.__editor.isValid()) {
         return false;
       }
-      const numbers = this.__steps.flatMap(({ options }) => options || []).filter(({ isNumber }) => isNumber);
-      const isValid = ({ attribute, isOptional }) => {
-        const text = this.__value.options[attribute];
-        return text ? /^\d+$/.test(text) : isOptional;
-      };
-      if (!numbers.every(isValid)) {
+      const { component, options: texts } = this.__value;
+      const areNumbersValid = (options, current) =>
+        options
+          .filter(({ isNumber }) => isNumber)
+          .every(({ attribute, isSigned, isOptional }) =>
+            current[attribute] ? (isSigned ? /^-?\d+$/ : /^\d+$/).test(current[attribute]) : isOptional
+          );
+      if (
+        !this.__steps.every(({ options }) => areNumbersValid(options || [], texts)) ||
+        (component && !areNumbersValid(this._getComponent().options, component.options)) ||
+        !Features.isComponentValid(this.__element, component)
+      ) {
         return false;
       }
       const sameCondition = !!old && JSON.stringify(old.condition) === JSON.stringify(condition);
@@ -724,6 +734,12 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
           }
         }
       }
+      const { component } = this.__value;
+      if (samples.size === 0 && component && component.options.max !== undefined) {
+        const min = parseInt(component.options.min) || 0;
+        const max = parseInt(component.options.max) || 100;
+        [min, Math.round((min + max) / 2), max].forEach(value => samples.add('' + value));
+      }
       const known = this.__wizard.samples.filter(({ value }) => !samples.has(value));
       if (samples.size === 0 && known.length === 0 && Features.SWITCH_TRANSFORMS.test(this.__value.transform)) {
         samples.add('0').add('1');
@@ -797,6 +813,9 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
         case 'source':
           this._createSourceStep(content, step);
           break;
+        case 'component':
+          this._createComponentStep(content, step);
+          break;
         case 'mapping':
         case 'styling':
           if (step.result === 'boolean') {
@@ -806,7 +825,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
           }
           break;
         case 'options':
-          this._createOptionsStep(content, step);
+          this._createOptions(content, step.options, this.__value.options);
           break;
       }
       this._updateValueLabel();
@@ -1009,6 +1028,10 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
 
     _showsIcon() {
       const { ICON_SELECTOR, ICON_WIDGETS } = cv.ui.manager.editor.visual.FeatureWizard;
+      const { component } = this.__value;
+      if (component) {
+        return component.name === 'cv-icon';
+      }
       const node = this.__element.getNode();
       return ICON_WIDGETS.includes(node.nodeName) || !!node.querySelector(ICON_SELECTOR);
     },
@@ -1183,13 +1206,63 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
       );
     },
 
+    /**
+     * @return {Map} the selected element that shows the value, see {@link cv.ui.manager.editor.visual.Wizards#getWizards}
+     */
+    _getComponent() {
+      const { values } = this.__steps.find(({ type }) => type === 'component');
+      return values.find(({ id }) => id === this.__value.component.name);
+    },
+
+    // What shows the value, and its settings
+    _createComponentStep(content, { values }) {
+      const row = new qx.ui.container.Composite(new qx.ui.layout.Flow(16, 6));
+      const details = new qx.ui.container.Composite(new qx.ui.layout.VBox(6));
+      const group = new qx.ui.form.RadioGroup();
+      const showDetails = () => {
+        const { description, options } = this._getComponent();
+        details.removeAll().forEach(child => child.destroy());
+        const label = new qx.ui.basic.Label(description);
+        label.set({ rich: true, opacity: 0.85, allowGrowX: true });
+        details.add(label);
+        this._createOptions(details, options, this.__value.component.options);
+      };
+      for (const { id, name } of values) {
+        const button = new qx.ui.form.RadioButton(name);
+        button.setModel(id);
+        group.add(button);
+        row.add(button);
+      }
+      group.setModelSelection([this.__value.component.name]);
+      group.addListener('changeSelection', () => {
+        const { component } = this.__value;
+        const name = group.getModelSelection().getItem(0);
+        // the settings are still there if the user only wants to look at the others
+        this.__components[component.name] = component.options;
+        const { defaults, options } = values.find(({ id }) => id === name);
+        this.__value.component = {
+          name,
+          options:
+            this.__components[name] ||
+            Object.fromEntries(options.map(({ attribute }) => [attribute, defaults[attribute] || '']))
+        };
+        showDetails();
+        this._update();
+      });
+      content.add(row);
+      content.add(details);
+      showDetails();
+    },
+
     // The text is used as it is, the values are only examples
-    _createTextOption(content, { attribute, name, values, owner }) {
+    _createTextOption(content, { attribute, name, values, owner, isNumber, isOptional }, current) {
       const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(8));
       const label = new qx.ui.basic.Label(name);
       label.set({ alignY: 'middle', width: 160 });
-      const textField = new qx.ui.form.TextField(this.__value.options[attribute]);
-      textField.set({ liveUpdate: true, minWidth: 0, placeholder: owner === 'widget' ? this.tr('Default') : null });
+      const textField = new qx.ui.form.TextField(current[attribute]);
+      const isComponent = current !== this.__value.options;
+      const hasDefault = owner === 'widget' || (isComponent && (isOptional || !isNumber));
+      textField.set({ liveUpdate: true, minWidth: 0, placeholder: hasDefault ? this.tr('Default') : null });
       row.add(label);
       row.add(textField, { flex: 1 });
       if (values.length > 0) {
@@ -1204,25 +1277,31 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
         row.add(select.widget, { flex: 1 });
       }
       textField.addListener('changeValue', () => {
-        this.__value.options[attribute] = (textField.getValue() || '').trim();
+        current[attribute] = (textField.getValue() || '').trim();
         this._scheduleUpdate();
       });
       content.add(row);
     },
 
-    _createOptionsStep(content, { options }) {
+    /**
+     * @param content {qx.ui.container.Composite}
+     * @param options {Map[]} see {@link cv.ui.manager.editor.visual.Wizards#getWizards}
+     * @param texts {Map} attribute => value, is changed by the user
+     */
+    _createOptions(content, options, texts) {
       for (const option of options) {
         const { attribute, name, values, isText } = option;
         if (isText) {
-          this._createTextOption(content, option);
+          this._createTextOption(content, option, texts);
           continue;
         }
-        if (options.length > 1) {
+        // the question of the step already explains a single one
+        if (options.length > 1 || texts !== this.__value.options) {
           const title = new qx.ui.basic.Label(name);
           title.setFont('bold');
           content.add(title);
         }
-        const current = this.__value.options[attribute];
+        const current = texts[attribute];
         const choices = values.slice();
         if (current && !values.some(({ id }) => id === current)) {
           // it is possible, but most users do not need it
@@ -1245,7 +1324,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
             return;
           }
           group.setAllowEmptySelection(false);
-          this.__value.options[attribute] = choice.isDefault ? '' : choice.id;
+          texts[attribute] = choice.isDefault ? '' : choice.id;
           this._update();
         });
       }
@@ -1432,6 +1511,7 @@ qx.Class.define('cv.ui.manager.editor.visual.FeatureWizard', {
     this.__wizard = null;
     this.__element = null;
     this.__steps = null;
+    this.__components = null;
     this.__valueLabel = null;
     this.__editor = null;
   }

@@ -34,7 +34,7 @@ qx.Class.define('cv.ui.manager.editor.visual.Wizards', {
   statics: {
     FILE: 'manager/visual-wizards.xml',
 
-    STEP_TYPES: ['address', 'mapping', 'styling', 'options', 'source'],
+    STEP_TYPES: ['address', 'component', 'mapping', 'styling', 'options', 'source'],
 
     /**
      * @return {String} address of the file that contains the wizards
@@ -58,10 +58,12 @@ qx.Class.define('cv.ui.manager.editor.visual.Wizards', {
      *  <li>otherSlots: map with the slots of the elements that use another one for this address</li>
      *  <li>steps: maps with the keys type, question and name (null for the usual one), for the type 'mapping' also result
      *    and values, for the types 'mapping' and 'styling' also attribute (of the widget, null if it is a condition),
-     *    for the type 'source' also attribute, owner and values, and for the type 'options' also options, which are maps
-     *    with the keys attribute, owner, isText, isNumber, isOptional, name and values. The owner of an attribute is
-     *    'widget', the name of a child element or null for the address or element of the feature. All values are maps with
-     *    the keys id and name, those of an option also have isDefault, and those of a source chooser and example.</li>
+     *    for the type 'source' also attribute, owner and values, for the type 'component' also slot, withClass and values,
+     *    and for the type 'options' also options, which are maps with the keys attribute, owner, isText, isNumber (a text
+     *    that has to be a number), isSigned (this number can be negative), isOptional, name and values. The owner of an
+     *    attribute is 'widget', the name of a child element or null for the address or element of the feature. All values
+     *    are maps with the keys id and name, those of an option also have isDefault, those of a source chooser and example,
+     *    and those of a component isDefault, description, defaults (map with the attributes of a new one) and options.</li>
      */
     async getWizards() {
       const { Definitions } = cv.ui.manager.editor.visual;
@@ -110,7 +112,7 @@ qx.Class.define('cv.ui.manager.editor.visual.Wizards', {
         question: Definitions.getText(step, 'question'),
         name: Definitions.getText(step, 'name') || null
       };
-      if (type !== 'address' && type !== 'options') {
+      if (!['address', 'component', 'options'].includes(type)) {
         result.attribute = step.getAttribute('attribute');
       }
       if (type === 'mapping') {
@@ -122,18 +124,38 @@ qx.Class.define('cv.ui.manager.editor.visual.Wizards', {
           chooser: value.getAttribute('chooser'),
           example: value.getAttribute('example')
         }));
-      } else if (type === 'options') {
-        result.options = Array.from(step.querySelectorAll(':scope > option')).map(option => ({
-          attribute: option.getAttribute('attribute'),
-          owner: option.getAttribute('on'),
-          isText: option.hasAttribute('input'),
-          isNumber: option.getAttribute('input') === 'number',
-          isOptional: option.getAttribute('optional') === 'true',
-          name: Definitions.getText(option, 'name'),
-          values: this.__getValues(option, value => ({ isDefault: value.getAttribute('default') === 'true' }))
+      } else if (type === 'component') {
+        result.slot = step.getAttribute('slot');
+        result.withClass = this.__getList(step, 'with-class');
+        result.values = this.__getValues(step, value => ({
+          isDefault: value.getAttribute('default') === 'true',
+          description: Definitions.getText(value, 'description'),
+          defaults: Object.fromEntries(
+            Array.from(value.querySelector(`:scope > ${value.id}`).attributes).map(attribute => [
+              attribute.name,
+              attribute.value
+            ])
+          ),
+          options: this.__getOptions(value)
         }));
+      } else if (type === 'options') {
+        result.options = this.__getOptions(step);
       }
       return result;
+    },
+
+    __getOptions(parent) {
+      const { Definitions } = cv.ui.manager.editor.visual;
+      return Array.from(parent.querySelectorAll(':scope > option')).map(option => ({
+        attribute: option.getAttribute('attribute'),
+        owner: option.getAttribute('on'),
+        isText: option.hasAttribute('input'),
+        isNumber: ['number', 'integer'].includes(option.getAttribute('input')),
+        isSigned: option.getAttribute('input') === 'integer',
+        isOptional: option.getAttribute('optional') === 'true',
+        name: Definitions.getText(option, 'name'),
+        values: this.__getValues(option, value => ({ isDefault: value.getAttribute('default') === 'true' }))
+      }));
     },
 
     __getValues(parent, getMore) {

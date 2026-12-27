@@ -25,8 +25,9 @@ Unreleased
   element or of the whole config can be edited as well. Configs that cannot be read because of an error can be fixed there. The settings of the visu (backends, mappings, stylings, ...) and its pages are also managed there.
   It is opened with "Open with..." and can be selected as the default editor for configs in the preferences. Configs of the pure
   structure are still edited in the text or tree editor.
-  Wizards with a live preview configure the value of a widget (address, mapping, styling, format), when it is visible, can be
-  operated or is outdated, its color, its progress, its background image, its history as a chart and its popup.
+  Wizards with a live preview configure the value of a widget (address, display as text, icon, gauge or bar, mapping,
+  styling, format), when it is visible, can be operated or is outdated, its color, its progress, its background image,
+  its history as a chart and its popup.
   Parts of a tile, e.g. buttons or texts, can be dragged into another tile.
   Errors of the preview are shown in a bar above it, the config can still be edited and the preview can be loaded again.
 - **manager:** the popup for unexpected errors can be closed in the manager, so that unsaved changes are not lost.
@@ -36,6 +37,7 @@ Unreleased
 
 ### Bugfixes
 
+- **manager:** the menu "Open with..." is wide enough for the names of the editors, also if the language is not English.
 - **manager:** undoing moved elements in the tree editor restores the correct order, and attribute values are not escaped twice
   anymore.
 - **manager:** the visu is not loaded twice anymore when the manager has been opened with `manager=1` and is left several times, and

@@ -28,6 +28,8 @@
  *    'active' (the value is on or online) and 'inactive' (it is off or offline), 'equals' and 'not' (it is equal to the
  *    key value or not), or 'mapping' (the mapping with the name in the key mapping decides it)</li>
  *  <li>references: the mapping and the styling of the widget, a map with the name of the attribute and a reference</li>
+ *  <li>component: the element that shows the value, a map with the keys name and options (map with its attributes), only
+ *    exists if the widget can show its value in different ways</li>
  *  <li>options: map with the attributes that can be chosen in the wizard</li>
  *
  * A reference is a map with the key name. If the mapping or styling has been changed or is a new one, it also has the keys
@@ -53,6 +55,9 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
 
     // the part of the target behind the colon, it is handled like an attribute of the address
     TARGET_CONFIG: 'target-config',
+
+    // marks the child element that shows the value if there is no slot for it, see cv.ui.structure.tile.components.Value
+    COMPONENT_CLASS: 'value',
 
     ITEM_NAME: /^[a-z_]\w*$/i,
 
@@ -292,16 +297,74 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       const host = this.getHost(element);
       const allowed = Object.assign({ [this.TARGET_CONFIG]: true }, host && host.getSchemaElement().getAllowedAttributes());
       return wizard.steps
-        .map(step =>
-          step.type === 'options'
-            ? Object.assign({}, step, {
+        .map(step => {
+          switch (step.type) {
+            case 'options':
+              return Object.assign({}, step, {
                 options: step.options.filter(({ attribute, owner }) => owner !== 'widget' || !!allowed[attribute])
-              })
-            : step
-        )
-        .filter(({ type, attribute, options }) =>
-          type === 'options' ? options.length > 0 : type === 'source' || !attribute || !!allowed[attribute]
-        );
+              });
+            case 'component':
+              return Object.assign({}, step, { values: host ? this.__getComponentValues(step, host) : [] });
+          }
+          return step;
+        })
+        .filter(({ type, attribute, options, values }) => {
+          switch (type) {
+            case 'options':
+              return options.length > 0;
+            case 'component':
+              return values.length > 1;
+          }
+          return type === 'source' || !attribute || !!allowed[attribute];
+        });
+    },
+
+    /**
+     * @param step {Map} of the type 'component'
+     * @param host {cv.ui.manager.model.XmlElement}
+     * @return {cv.ui.manager.model.XmlElement[]} the child elements that show the value of the widget
+     */
+    __findComponents({ slot, withClass }, host) {
+      const isComponent = withClass.includes(host.getName())
+        ? child => child.getNode().classList.contains(this.COMPONENT_CLASS)
+        : child => child.getAttribute('slot') === slot;
+      host.load();
+      return host
+        .getChildren()
+        .toArray()
+        .filter(child => child.isElement() && isComponent(child));
+    },
+
+    // what the widget can use to show its value, nothing if it already does that in a way the wizard does not know
+    __getComponentValues(step, host) {
+      const { slot, withClass, values } = step;
+      const hasClass = withClass.includes(host.getName());
+      const components = this.__findComponents(step, host);
+      if (
+        components.length > 1 ||
+        // without one it only uses the styling, e.g. for an icon that is always the same
+        (hasClass && components.length === 0) ||
+        !components.every(component => values.some(({ id }) => id === component.getName()))
+      ) {
+        return [];
+      }
+      return values.filter(({ id, isDefault }) =>
+        hasClass
+          ? host.getSchemaElement().isChildElementAllowed(id)
+          : isDefault || cv.ui.manager.editor.visual.ElementFields.getSlots(host, id).includes(slot)
+      );
+    },
+
+    __readComponent(step, host) {
+      const [component] = this.__findComponents(step, host);
+      const { id, options } = step.values.find(value =>
+        component ? value.id === component.getName() : value.isDefault
+      );
+      const getText = attribute => (component && component.getNode().getAttribute(attribute)) || '';
+      return {
+        name: id,
+        options: Object.fromEntries(options.map(({ attribute }) => [attribute, getText(attribute)]))
+      };
     },
 
     /**
@@ -361,11 +424,14 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       const node = this.getHost(element).getNode();
       const get = (owner, name) =>
         name === this.TARGET_CONFIG ? this.__getTarget(address).config : owner.getAttribute(name) || '';
-      for (const { type, attribute, options } of this.getSteps(wizard, element)) {
+      for (const step of this.getSteps(wizard, element)) {
+        const { type, attribute, options } = step;
         if (type === 'options') {
           for (const { attribute: name, owner } of options) {
             value.options[name] = get(owner === 'widget' ? node : address, name);
           }
+        } else if (type === 'component') {
+          value.component = this.__readComponent(step, this.getHost(element));
         } else if (attribute) {
           value.references = value.references || {};
           value.references[attribute] = { name: get(node, attribute) };
@@ -442,6 +508,22 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       return true;
     },
 
+    /**
+     * @param element {cv.ui.manager.model.XmlElement} selected widget
+     * @param component {Map?} what shows the value, with the keys name and options
+     * @return {Boolean} true if the schema allows its attributes, e.g. the color might be a text without a meaning
+     */
+    isComponentValid(element, component) {
+      if (!component) {
+        return true;
+      }
+      const schemaElement = this.getHost(element).getSchemaElement().getSchemaElementForElementName(component.name);
+      const allowed = schemaElement ? schemaElement.getAllowedAttributes() : {};
+      return Object.entries(component.options).every(
+        ([name, text]) => !text || (!!allowed[name] && allowed[name].isValueValid(text))
+      );
+    },
+
     __hasCondition(wizard) {
       return wizard.steps.some(({ type, result }) => type === 'mapping' && result === 'boolean');
     },
@@ -495,11 +577,11 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
 
     /**
      * @param value {Map} value of a feature
-     * @param wizard {Map?} only needed if the feature is not an address
+     * @param wizard {Map?} only needed if the feature is not an address, or to describe how the value is shown
      * @return {String} short description, e.g. "1/4/0 is on"
      */
     describe(value, wizard) {
-      const { address, transform, condition, references } = value;
+      const { address, transform, condition, component, references } = value;
       const { ElementFields } = cv.ui.manager.editor.visual;
       if (address === undefined) {
         return this.__describeElement(value, wizard);
@@ -516,6 +598,13 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
           const label = ElementFields.ATTRIBUTE_LABELS[attribute === this.TARGET_CONFIG ? 'styling' : attribute];
           return `${ElementFields.translate(label)}: ${references[attribute].name}`;
         });
+      if (component && wizard) {
+        const { values } = wizard.steps.find(({ type }) => type === 'component');
+        const { name, isDefault } = values.find(({ id }) => id === component.name);
+        if (!isDefault) {
+          names.unshift(name);
+        }
+      }
       return [text, ...names].join(', ');
     },
 
@@ -662,6 +751,10 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
         }
       }
       host.setAttributes(widgetAttributes);
+      const componentStep = value.component && this.getSteps(wizard, element).find(({ type }) => type === 'component');
+      if (componentStep) {
+        this.__writeComponent(componentStep, host, value.component);
+      }
       for (const name of ['transform', 'backend']) {
         if (value[name] !== undefined) {
           attributes[name] = value[name];
@@ -678,6 +771,35 @@ qx.Class.define('cv.ui.manager.editor.visual.Features', {
       }
       this.__removeUnusedMapping(doc, oldMapping, settings);
       return true;
+    },
+
+    __writeComponent(step, host, { name, options }) {
+      const { slot, withClass, values } = step;
+      const hasClass = withClass.includes(host.getName());
+      const { isDefault, defaults } = values.find(({ id }) => id === name);
+      const [component] = this.__findComponents(step, host);
+      if (component && component.getName() === name) {
+        const attributes = Object.entries(options).filter(
+          // an empty one might be there on purpose
+          ([attribute, text]) => text !== (component.getNode().getAttribute(attribute) || '')
+        );
+        if (attributes.length > 0) {
+          component.setAttributes(Object.fromEntries(attributes));
+        }
+        return;
+      }
+      const index = component ? host.getChildren().indexOf(component) : -1;
+      if (component) {
+        component.remove();
+      }
+      if (isDefault && !hasClass) {
+        // the widget has its own one
+        return;
+      }
+      const attributes = Object.assign(hasClass ? { class: this.COMPONENT_CLASS } : { slot }, defaults, options);
+      if (!cv.ui.manager.editor.visual.ElementFields.createChild(host, name, attributes, '', index)) {
+        throw new Error('could not add a ' + name);
+      }
     },
 
     __writeElement(wizard, element, value) {

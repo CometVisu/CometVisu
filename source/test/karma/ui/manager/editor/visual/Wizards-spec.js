@@ -145,6 +145,29 @@ describe('testing the wizards of the visual editor', () => {
         expect(allowed.isValueValid(slot)).withContext(name).toBe(true);
       }
 
+      for (const { slot, withClass, values } of steps.filter(({ type }) => type === 'component')) {
+        expect(values.filter(({ isDefault }) => isDefault).length).toBe(1);
+        for (const name of ['cv-info', 'cv-status-chart', ...withClass]) {
+          const widget = find(name);
+          for (const { id: child, description, isDefault, defaults, options } of values) {
+            expect(description).withContext(child).toBeTruthy();
+            if (isDefault && !withClass.includes(name)) {
+              // it is part of the template of the widget
+              continue;
+            }
+            const allowed = widget.getSchemaElementForElementName(child).getAllowedAttributes();
+
+            expect(withClass.includes(name) || allowed.slot.isValueValid(slot)).withContext(child).toBe(true);
+            // otherwise the user could not change it
+            expect(options.map(({ attribute }) => attribute)).toEqual(jasmine.arrayContaining(Object.keys(defaults)));
+            const examples = options.flatMap(({ attribute, values: texts }) => texts.map(text => [attribute, text.id]));
+            for (const [attribute, text] of [...Object.entries(defaults), ...examples]) {
+              expect(allowed[attribute].isValueValid(text)).withContext(`${child} ${attribute} ${text}`).toBe(true);
+            }
+          }
+        }
+      }
+
       expect(steps[0].type).withContext(id).toBe('address');
       expect(withoutSlot.length).toBeGreaterThan(0);
       for (const name of withoutSlot) {
@@ -181,6 +204,7 @@ describe('testing the wizards of the visual editor', () => {
       expect(visibility.steps.map(({ type }) => type)).toEqual(['address', 'mapping', 'options']);
       expect(value.steps.map(({ type, attribute }) => [type, attribute])).toEqual([
         ['address', undefined],
+        ['component', undefined],
         ['mapping', 'mapping'],
         ['styling', 'styling'],
         ['options', undefined]

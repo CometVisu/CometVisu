@@ -3531,6 +3531,10 @@ msgid "No title"
 msgstr "Kein Titel"
 
 #: cv/ui/manager/editor/visual/FeatureWizard.js
+msgid "Display"
+msgstr "Darstellung"
+
+#: cv/ui/manager/editor/visual/FeatureWizard.js
 msgid "Data source"
 msgstr "Datenquelle"
 

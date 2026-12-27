@@ -194,6 +194,10 @@ contain other selectable elements are never operable, otherwise a click could no
 - Simple conditions ("is on", "is off", "is equal to", "is not") are no mappings for the user. For data types with two
   values only "on" and "off" are offered. "Is not" is written as a small mapping of the type `boolean`, because any text
   including "0" is true. It is shared, and removed with its last use.
+- The step `component` selects the child element that shows the value (text, icon, round gauge, bar). It is in the slot
+  `value-component`, or it has the class `value` in `cv-value`. The step is left out if there is no choice, or if the
+  widget already contains something the wizard does not know (`Features.getSteps`). Only the attributes that are listed
+  as options are changed, all others are kept as long as the element is not replaced by another one.
 - With `attribute` the steps `mapping` and `styling` belong to an attribute of the widget, options do with `on="widget"`.
   Steps and options are left out if the schema does not know the attribute for a widget (`Features.getSteps`).
 - `target-config` is the part of a target behind the colon (`last-update:3600`, `styling:Name`). It is handled like an

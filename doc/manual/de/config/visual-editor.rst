@@ -164,8 +164,9 @@ eine Funktion wieder. Der Wert ist bei den meisten Widgets notwendig und kann ni
 Diese Funktionen gibt es:
 
 Wert
-    Der Wert, den das Widget anzeigt oder ändert, und wie er aussieht: Adresse, :ref:`Mapping <tile-element-mapping>`,
-    :ref:`Styling <tile-element-styling>` und das Format, z.B. die Zahl der Nachkommastellen.
+    Der Wert, den das Widget anzeigt oder ändert, und wie er aussieht: Adresse, Darstellung als Text, Icon, runde
+    Anzeige oder Balken, :ref:`Mapping <tile-element-mapping>`, :ref:`Styling <tile-element-styling>` und das Format,
+    z.B. die Zahl der Nachkommastellen.
 
 Sichtbarkeit
     Zeigt das Widget nur an, wenn eine Bedingung erfüllt ist, z.B. wenn ein Gerät online ist. Solange es ausgeblendet ist,
@@ -215,6 +216,13 @@ von der Funktion und vom Widget ab:
 Adresse
     Die Adresse wird eingetragen oder über die Lupe aus der Liste des Backends ausgewählt, dazu der Datentyp. Darunter
     steht der aktuelle Wert der Adresse, sobald er bekannt ist.
+
+Darstellung
+    Legt fest, wie der Wert angezeigt wird: als Text, als Icon, als runde Anzeige (``cv-round-progress``) oder als
+    Balken (``meter``). Für die runde Anzeige werden Form, Minimum, Maximum und Farbe eingestellt, für den Balken
+    Minimum und Maximum. Welches Icon zu welchem Wert gehört, legt das Mapping im nächsten Schritt fest. Diesen Schritt
+    gibt es nur für Widgets, die ihren Wert auf verschiedene Arten anzeigen können, z.B. ``cv-info``,
+    ``cv-status-chart`` und ``cv-value``.
 
 Bedingung
     Legt fest, bei welchem Wert das Widget z.B. sichtbar ist, siehe :ref:`visual-editor-condition`.

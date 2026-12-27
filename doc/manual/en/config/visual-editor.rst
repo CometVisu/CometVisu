@@ -155,8 +155,9 @@ offered. The trash can removes a feature again. Most widgets need the value, so 
 These features are available:
 
 Value
-    The value the widget shows or changes, and what it looks like: address, :ref:`mapping <tile-element-mapping>`,
-    :ref:`styling <tile-element-styling>` and the format, e.g. the number of decimal places.
+    The value the widget shows or changes, and what it looks like: address, display as text, icon, round gauge or bar,
+    :ref:`mapping <tile-element-mapping>`, :ref:`styling <tile-element-styling>` and the format, e.g. the number of
+    decimal places.
 
 Visibility
     Only shows the widget if a condition is fulfilled, e.g. if a device is online. While it is hidden, the other widgets
@@ -205,6 +206,12 @@ the widget:
 Address
     The address is entered or chosen from the list of the backend with the magnifier, together with its data type. The current
     value of the address is shown below as soon as it is known.
+
+Display
+    Defines how the value is shown: as a text, an icon, a round gauge (``cv-round-progress``) or a bar (``meter``). The
+    round gauge has settings for its shape, minimum, maximum and color, the bar for its minimum and maximum. The mapping
+    in the next step defines which icon belongs to which value. This step only exists for widgets that can show their
+    value in different ways, e.g. ``cv-info``, ``cv-status-chart`` and ``cv-value``.
 
 Condition
     Defines for which value the widget is e.g. visible, see :ref:`visual-editor-condition`.

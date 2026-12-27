@@ -348,6 +348,7 @@ describe('testing the features of the visual editor', () => {
         address: '1/4/0',
         transform: 'DPT:1.001',
         backend: '',
+        component: { name: 'label', options: {} },
         references: { mapping: { name: 'Light' }, styling: { name: 'Red' } },
         options: { format: '%s' }
       });
@@ -369,7 +370,7 @@ describe('testing the features of the visual editor', () => {
           options ? options.map(({ attribute }) => attribute).join() : type
         );
 
-      expect(steps(get('info'))).toEqual(['address', 'mapping', 'styling', 'format']);
+      expect(steps(get('info'))).toEqual(['address', 'component', 'mapping', 'styling', 'format']);
       expect(steps(get('two'))).toEqual(['address', 'mapping', 'styling', 'on-value,off-value']);
       const slider = all().find(element => element.getName() === 'cv-slider');
 
@@ -437,6 +438,97 @@ describe('testing the features of the visual editor', () => {
       expect(Features.getOtherUsers(doc, 'cv-mapping', 'Light', own)).toBe(1);
       expect(Features.getOtherUsers(doc, 'cv-mapping', 'Light')).toBe(2);
       expect(Features.getOtherUsers(doc, 'cv-styling', 'Red', { node: node('#info'), attribute: 'styling' })).toBe(0);
+    });
+
+    describe('in different ways', () => {
+      const GAUGES = `<config>
+  <cv-meta/>
+  <main>
+    <cv-page id="start" name="Start">
+      <cv-info id="gauge" format="%.1f kWh"><cv-address slot="address" mode="read">1/4/28</cv-address><cv-round-progress slot="value-component" foreground-color="#FF9900" type="semiCircle" min="0" max="25" stroke="4"/><span slot="label">PV</span></cv-info>
+      <cv-info id="text"><cv-address slot="address" mode="read">1/4/28</cv-address><span slot="label">PV</span></cv-info>
+      <cv-status-chart id="chart"><cv-address slot="address" mode="read">1/4/28</cv-address><span slot="title">PV</span><dataset src="x"/></cv-status-chart>
+      <cv-switch id="switch"><cv-address slot="address">1/4/0</cv-address></cv-switch>
+      <cv-group id="group"><summary>
+        <cv-value id="label"><cv-address mode="read">1/4/1</cv-address><label class="value"/><label class="secondary">Now</label></cv-value>
+        <cv-value id="static"><cv-address mode="read">1/4/1</cv-address><cv-icon class="ri-key-2-line"/></cv-value>
+        <cv-value id="several"><cv-address mode="read">1/4/1</cv-address><label class="value"/><meter class="value"/></cv-value>
+      </summary></cv-group>
+    </cv-page>
+  </main>
+</config>`;
+      const component = id => Features.read(value, get(id)).component;
+      const names = id =>
+        Array.from(node('#' + id).children)
+          .map(({ nodeName }) => nodeName)
+          .join();
+
+      beforeEach(() => load(GAUGES));
+
+      it('should recognize what shows the value', () => {
+        const options = { type: 'semiCircle', min: '0', max: '25', 'foreground-color': '#FF9900' };
+
+        expect(component('gauge')).toEqual({ name: 'cv-round-progress', options });
+        expect(component('text')).toEqual({ name: 'label', options: {} });
+        expect(component('chart').name).toBe('label');
+        expect(component('label').name).toBe('label');
+        // there is no choice
+        expect(component('switch')).toBeUndefined();
+        expect(component('static')).toBeUndefined();
+        expect(component('several')).toBeUndefined();
+        const { name } = value.steps[1].values.find(({ id }) => id === 'cv-round-progress');
+
+        expect(Features.describe(Features.read(value, get('gauge')), value)).toBe('1/4/28, ' + name);
+        expect(Features.describe(Features.read(value, get('text')), value)).toBe('1/4/28');
+      });
+
+      it('should change its settings', () => {
+        const before = node('#gauge').outerHTML;
+        change('gauge', {});
+
+        expect(node('#gauge').outerHTML).toBe(before);
+        const { options } = component('gauge');
+        change('gauge', {
+          component: { name: 'cv-round-progress', options: Object.assign(options, { type: '', max: '30' }) }
+        });
+
+        // everything else is still there
+        expect(node('#gauge').outerHTML).toBe(before.replace(' type="semiCircle"', '').replace('"25"', '"30"'));
+      });
+
+      it('should be replaced by another one', () => {
+        change('gauge', { component: { name: 'meter', options: { min: '', max: '25' } } });
+
+        expect(node('#gauge > meter').outerHTML).toBe('<meter slot="value-component" max="25"/>');
+        expect(names('gauge')).toBe('cv-address,meter,span');
+        change('gauge', { component: { name: 'label', options: {} } });
+
+        expect(names('gauge')).toBe('cv-address,span');
+        for (const id of ['text', 'chart']) {
+          change(id, { component: { name: 'cv-icon', options: { size: 'large' } } });
+
+          expect(node(`#${id} > cv-icon`).outerHTML).toBe('<cv-icon slot="value-component" size="large"/>');
+          expect(node(`#${id}`).children[1].nodeName).toBe('cv-icon');
+        }
+      });
+
+      it('should be marked with a class if there is no slot', () => {
+        change('label', { component: { name: 'cv-icon', options: { size: 'large' } } });
+
+        expect(names('label')).toBe('cv-address,cv-icon,label');
+        expect(node('#label > cv-icon').outerHTML).toBe('<cv-icon class="value" size="large"/>');
+        change('label', { component: { name: 'label', options: {} } });
+
+        expect(node('#label > label').outerHTML).toBe('<label class="value"/>');
+      });
+
+      it('should only have settings the schema allows', () => {
+        const isValid = options =>
+          Features.isComponentValid(get('gauge'), { name: 'cv-round-progress', options });
+
+        expect(isValid({ 'foreground-color': 'green', min: '-20', max: '' })).toBe(true);
+        expect(isValid({ 'foreground-color': '#FF99X' })).toBe(false);
+      });
     });
 
     it('should also create the mapping of a condition', () => {
