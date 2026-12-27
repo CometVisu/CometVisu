@@ -270,7 +270,7 @@ qx.Mixin.define('cv.util.MPureToTileDiagram', {
       if (parseInt(line.getAttribute('datasourceIndex')) > 0) {
         this._addNote(line, qx.locale.Manager.tr('Only the first data source of an RRD file is supported.'));
       }
-      const params = ['ds=' + (line.getAttribute('consolidationFunction') || 'AVERAGE')];
+      const params = ['ds=' + encodeURIComponent(line.getAttribute('consolidationFunction') || 'AVERAGE')];
       if (resolution) {
         params.push('res=' + resolution);
       }
@@ -319,7 +319,7 @@ qx.Mixin.define('cv.util.MPureToTileDiagram', {
       const every = resolution ? resolution + 's' : null;
       const fn = percentile
         ? `(column, tables=<-) => tables |> quantile(q: ${percentile[1] / 100}, column: column)`
-        : (aggregation || 'LAST').toLowerCase();
+        : this._getFluxFunction(aggregation || 'LAST');
 
       const isSimple = [database, measurement, field].every(name => /^[\w.-]+$/.test(name)) && database !== 'inline';
       if (isSimple && !calculation && !percentile && !filter && scaling === 1 && offset === 0) {
@@ -327,7 +327,9 @@ qx.Mixin.define('cv.util.MPureToTileDiagram', {
         return { src: `flux://${database}/${measurement}/${field}?${params.join('&')}` };
       }
       const window = every || '$$AG-EVERY$$';
-      const [bucketName, measurementName, fieldName] = [database, measurement, field].map(name => JSON.stringify(name));
+      const [bucketName, measurementName, fieldName] = [database, measurement, field].map(name =>
+        this._getFluxString(name)
+      );
       const query = [
         `from(bucket: ${bucketName})`,
         '|> range($$RANGE$$)',
@@ -367,17 +369,53 @@ qx.Mixin.define('cv.util.MPureToTileDiagram', {
             const filter = this._getFluxFilter(child, tagName);
             return filter && `(${filter})`;
           }
-          const operators = { '=': '==', '<>': '!=' };
-          const comparison = child.getAttribute('operator') || '=';
+          const operators = new Map([
+            ['=', '=='],
+            ['<>', '!='],
+            ...['!=', '<', '<=', '>', '>=', '=~', '!~'].map(name => [name, name])
+          ]);
+          const comparison = operators.get(child.getAttribute('operator')) || '==';
           const value = child.getAttribute('value') || '';
           return [
-            `r[${JSON.stringify(child.getAttribute('key'))}]`,
-            operators[comparison] || comparison,
-            comparison.includes('~') ? `/${value.replace(/^\/|\/$/g, '')}/` : JSON.stringify(value)
+            `r[${this._getFluxString(child.getAttribute('key') || '')}]`,
+            comparison,
+            comparison.includes('~') ? this._getFluxRegExp(value) : this._getFluxString(value)
           ].join(' ');
         })
         .filter(condition => !!condition)
         .join(` ${operator} `);
+    },
+
+    /**
+     * @param name {String} aggregation of the pure structure, e.g. "MEAN"
+     * @return {String} the function with the same name in Flux
+     */
+    _getFluxFunction(name) {
+      return /^[a-z]+$/i.test(name) ? name.toLowerCase() : 'mean';
+    },
+
+    /**
+     * The value must not be able to change the query. JSON.stringify is not sufficient, because Flux replaces
+     * expressions in strings, like template literals do it.
+     * @param value {String}
+     * @return {String} string literal
+     */
+    _getFluxString(value) {
+      return '"' + value.replace(/[\\"]|\$(?=\{)/g, '\\$&') + '"';
+    },
+
+    /**
+     * @param value {String} regular expression, with or without the slashes around it
+     * @return {String} regular expression literal
+     */
+    _getFluxRegExp(value) {
+      const match = /^\/(.*)\/$/s.exec(value);
+      // a slash or a backslash at the end would end the literal too early or too late, escaped characters are kept
+      const pattern = (match ? match[1] : value).replace(/\\.|\\$|\//gs, part =>
+        part.length > 1 ? part : '\\' + part
+      );
+      // two slashes would start a comment
+      return `/${pattern || '(?:)'}/`;
     }
   }
 });

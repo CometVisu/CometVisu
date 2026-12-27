@@ -748,6 +748,32 @@ describe('testing cv.util.PureToTileConverter', () => {
       ]);
     });
 
+    it('should not allow values to change the query for the InfluxDB', async () => {
+      const getFilter = async tag => {
+        const query = (await convertInflux('resolution="60"', tag)).querySelector('dataset').textContent;
+        return /\(r\) => (r\[.*)\)$/m.exec(query)[1];
+      };
+      const getValue = async (value, operator = '=') =>
+        (await getFilter(`<tag key="x" operator="${operator}" value="${value}"/>`)).substring('r["x"] == '.length);
+
+      // strings
+      expect(await getValue('a&quot;) |> to(bucket: &quot;b')).toBe('"a\\") |> to(bucket: \\"b"');
+      expect(await getValue('a\\&quot;b')).toBe('"a\\\\\\"b"');
+      const expression = ['$', '{r.y}'].join('');
+
+      expect(await getValue(`$5 ${expression} \\${expression}`)).toBe(`"$5 \\${expression} \\\\\\${expression}"`);
+      expect(await getFilter('<tag key="a&quot;b" value="1"/>')).toBe('r["a\\"b"] == "1"');
+      // regular expressions
+      expect(await getValue('/^a\\/b\\d/', '=~')).toBe('/^a\\/b\\d/');
+      expect(await getValue('a/ or true or r.x =~ /b', '=~')).toBe('/a\\/ or true or r.x =~ \\/b/');
+      expect(await getValue('a\\', '!~')).toBe('/a\\\\/');
+      expect(await getValue('', '=~')).toBe('/(?:)/');
+      // operators and functions
+      expect(await getFilter('<tag key="x" operator="== 1 or" value="1"/>')).toBe('r["x"] == "1"');
+      expect(await getFilter('<tag key="x" operator="&gt;=" value="1"/>')).toBe('r["x"] >= "1"');
+      expect(getSources(await convertInflux('consolidationFunction="max) |> to(bucket: 1"'))[0]).toContain('ag-fn=mean');
+    });
+
     it('should keep unsupported lines as a comment', async () => {
       let doc = await convertPage('<diagram><rrd>a</rrd><iobroker>state</iobroker></diagram>');
 
