@@ -132,6 +132,7 @@ describe('the viewers of the manager', () => {
     viewer = new cv.ui.manager.viewer.Icons();
     // creating the widgets for all of them takes too long
     const { DB } = cv.IconConfig;
+    cv.IconHandler.getInstance(); // must not be created with the reduced data
     cv.IconConfig.DB = { light_on: DB.light_on, light_off: DB.light_off, sani_heating: DB.sani_heating };
     try {
       const file = createFile('CometVisu-Icons');
