@@ -207,12 +207,26 @@ describe('testing cv.io.timeseries.RRDSource', () => {
       instance = new cv.io.timeseries.RRDSource('rrd://myfile', mockChart);
     });
 
-    it('should return response unchanged', () => {
+    it('should keep numbers', () => {
       const response = [[1700000000, 10.5], [1700001000, 20.3]];
 
-      const result = instance.processResponse(response);
+      expect(instance.processResponse(response)).toEqual(response);
+    });
 
-      expect(result).toBe(response);
+    it('should convert the strings of rrdfetch to numbers', () => {
+      const response = [[1700000000, ['1.05E1', '7']], [1700001000, ['-20.3']], [1700002000, ['0']]];
+
+      expect(instance.processResponse(response)).toEqual([[1700000000, 10.5], [1700001000, -20.3], [1700002000, 0]]);
+    });
+
+    it('should skip entries without a value', () => {
+      const response = [[1700000000, ['NaN']], [1700001000, null], [1700002000, []], null, [1700003000, ['1']]];
+
+      expect(instance.processResponse(response)).toEqual([[1700003000, 1]]);
+    });
+
+    it('should not change a response that contains no data', () => {
+      expect(instance.processResponse(null)).toBeNull();
     });
   });
 });

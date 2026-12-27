@@ -81,8 +81,21 @@ qx.Class.define('cv.io.timeseries.RRDSource', {
       };
     },
 
+    /**
+     * Each entry contains the values of all data sources in the RRD file as strings, only the first one is used.
+     * Entries without a value are skipped, because the charts cannot show gaps.
+     * @param response {Array} entries like <code>[timestamp, ["20.3"]]</code>
+     * @returns {(number|number)[][]}
+     */
     processResponse(response) {
-      return response;
+      if (!Array.isArray(response)) {
+        // not usable, the chart shows an error
+        return response;
+      }
+      return response
+        .filter(entry => Array.isArray(entry))
+        .map(([time, value]) => [time, parseFloat(Array.isArray(value) ? value[0] : value)])
+        .filter(entry => Number.isFinite(entry[1]));
     }
   }
 });
