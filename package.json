@@ -54,7 +54,6 @@
     "@prettier/plugin-php": "^0.26.0",
     "@qooxdoo/eslint-config-qx": "^3.0.1",
     "@types/d3": "^7.4.3",
-    "chmodr": "^2.0.2",    
     "deasync": "^0.1.31",
     "esbuild": "^0.28.1",
     "eslint": "^10.15.0",

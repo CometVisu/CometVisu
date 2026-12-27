@@ -97,14 +97,17 @@ qx.Class.define('cv.ui.structure.tile.components.Slider', {
       }
       input.oninput = this.__inputHandler;
       this.__input = input;
-      if (element.hasAttribute('step-width')) {
-        this.setStepWidth(parseInt(element.getAttribute('step-width')));
+      const stepWidth = parseFloat(element.getAttribute('step-width'));
+      if (!isNaN(stepWidth)) {
+        this.setStepWidth(stepWidth);
       }
-      if (element.hasAttribute('min')) {
-        this.setMin(parseInt(element.getAttribute('min')));
+      const min = parseFloat(element.getAttribute('min'));
+      if (!isNaN(min)) {
+        this.setMin(min);
       }
-      if (element.hasAttribute('max')) {
-        this.setMax(parseInt(element.getAttribute('max')));
+      const max = parseFloat(element.getAttribute('max'));
+      if (!isNaN(max)) {
+        this.setMax(max);
       }
       if (element.hasAttribute('hide-value') && element.getAttribute('hide-value') === 'true') {
         this.setShowValue(false);
@@ -203,7 +206,7 @@ qx.Class.define('cv.ui.structure.tile.components.Slider', {
     },
 
     onInput() {
-      this.__sendValue(this.__input.value);
+      this.__sendValue(parseFloat(this.__input.value));
     },
 
     onDecrease() {
@@ -225,7 +228,8 @@ qx.Class.define('cv.ui.structure.tile.components.Slider', {
       // 0-100 is the default range of the input element
       const min = parseFloat(this.__input.min || 0);
       const max = parseFloat(this.__input.max || 100);
-      return Math.min(max, Math.max(min, value));
+      // avoid results like 0.30000000000000004
+      return parseFloat(Math.min(max, Math.max(min, value)).toFixed(10));
     },
 
     __sendValue(value, on) {

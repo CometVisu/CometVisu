@@ -667,6 +667,10 @@ components:
           type: boolean
           description: true when this entry is inside the trash folder
           default: false
+        structure:
+          type: string
+          enum: ['pure', 'tile']
+          description: structure of a config file, missing for all other files and if it is unknown
         hash:
           type: number
           description: hash value for file content (CRC32)

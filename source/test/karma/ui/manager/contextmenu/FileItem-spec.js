@@ -55,4 +55,32 @@ describe('testing the context menu of a file in the manager', () => {
     expect(getTitles('de')).toContain('Visueller Editor');
     file.dispose();
   });
+
+  it('should only offer the conversion for configs that are not made for the tile structure', () => {
+    const file = new cv.ui.manager.model.FileItem('visu_config.xml');
+    file.set({ type: 'file', readable: true, writeable: true });
+    const menu = new cv.ui.manager.contextmenu.FileItem();
+    const isOffered = structure => {
+      file.setStructure(structure);
+      menu.configure(file);
+      return menu.getChildControl('convert-file-button').getVisibility() === 'visible';
+    };
+
+    expect(isOffered('pure')).toBeTrue();
+    expect(isOffered('tile')).toBeFalse();
+    // not every backend knows it
+    expect(isOffered(null)).toBeTrue();
+    menu.destroy();
+    file.dispose();
+  });
+
+  it('should find the structure of a config', () => {
+    const { findStructure } = cv.ui.manager.model.FileItem;
+
+    expect(findStructure('<?xml version="1.0"?>\n<pages lib_version="10"/>')).toBe('pure');
+    expect(findStructure('<!-- no <pages> -->\n<config version="1"/>')).toBe('tile');
+    expect(findStructure('<page/>')).toBeNull();
+    expect(findStructure('<!-- <pages>')).toBeNull();
+    expect(findStructure('')).toBeNull();
+  });
 });
