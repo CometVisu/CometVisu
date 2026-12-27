@@ -81,4 +81,68 @@ describe('testing a themetoggle widget', function() {
     document.documentElement.style.removeProperty('--cv-default-theme');
     document.documentElement.removeAttribute('data-theme');
   });
+
+  describe('with a design with light and dark mode', () => {
+    let stored;
+
+    beforeEach(() => {
+      stored = window.localStorage.getItem('system:theme');
+      window.localStorage.removeItem('system:theme');
+      // might be left over from another test
+      document.documentElement.removeAttribute('data-theme');
+      document.documentElement.style.setProperty('--cv-default-theme', 'light');
+    });
+
+    afterEach(() => {
+      document.documentElement.style.removeProperty('--cv-default-theme');
+      document.documentElement.removeAttribute('data-theme');
+      if (stored === null) {
+        window.localStorage.removeItem('system:theme');
+      } else {
+        window.localStorage.setItem('system:theme', stored);
+      }
+    });
+
+    const create = (test, system) => {
+      spyOn(cv.io.BackendConnections, 'getClient').and.returnValue(system && { isConnected: () => false, ...system });
+      const widget = test.createTestElement('themetoggle');
+      test.initWidget(widget);
+      return widget;
+    };
+
+    it('should show the default and follow the changes', function () {
+      const widget = create(this, null);
+
+      expect(widget.getValueElement().textContent).toBe('Light → Dark');
+      cv.data.Model.getInstance().onUpdate('theme', 'dark', 'system');
+
+      expect(widget.getValueElement().textContent).toBe('Dark → Light');
+      widget._action();
+
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+      expect(widget.getValueElement().textContent).toBe('Light → Dark');
+      const update = spyOn(widget, '_updateTheme');
+      widget.dispose();
+      cv.data.Model.getInstance().onUpdate('theme', 'dark', 'system');
+
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('should restore the last theme', function () {
+      window.localStorage.setItem('system:theme', 'dark');
+      const write = jasmine.createSpy('write');
+      const widget = create(this, { write });
+
+      expect(write).toHaveBeenCalledWith('theme', 'dark');
+      expect(widget.getValueElement().textContent).toBe('Dark → Light');
+    });
+
+    it('should be disabled in other designs', function () {
+      document.documentElement.style.removeProperty('--cv-default-theme');
+      const widget = create(this, null);
+
+      expect(widget.getActor().getAttribute('aria-disabled')).toBe('true');
+      expect(widget.getValueElement().textContent).toBe('-');
+    });
+  });
 });

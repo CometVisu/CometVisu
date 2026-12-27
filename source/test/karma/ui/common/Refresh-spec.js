@@ -180,4 +180,18 @@ describe('testing the refresh mixin error handling', function () {
       2400
     );
   });
+
+  it('should not refresh anymore when the widget has been removed', done => {
+    widget.setupRefreshAction();
+    spyOn(widget, 'isVisible').and.returnValue(true);
+    widget.setRefresh(20);
+    // continues in 20ms
+    widget._maintainTimerState();
+    widget.dispose();
+    // an error would be reported by jasmine
+    setTimeout(() => {
+      expect(widget._timer).toBeNull();
+      done();
+    }, 60);
+  });
 });

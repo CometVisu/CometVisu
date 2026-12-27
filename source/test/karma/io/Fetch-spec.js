@@ -102,10 +102,80 @@ describe('testing cv.io.Fetch', () => {
   });
 
   describe('cachedFetch', () => {
-    // cachedFetch is difficult to test without real HTTP mocking
-    // We just test that the function exists and is callable
-    it('should be a function', () => {
-      expect(typeof cv.io.Fetch.cachedFetch).toBe('function');
+    let now;
+    let answers;
+    let counter = 0;
+    let url;
+
+    beforeEach(() => {
+      url = `cvtest/${counter++}`;
+      now = 1000000;
+      answers = [];
+      spyOn(Date, 'now').and.callFake(() => now);
+      spyOn(cv.io.Fetch, 'fetch').and.callFake(
+        () => new Promise((resolve, reject) => answers.push({ resolve, reject }))
+      );
+    });
+
+    const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+
+    it('should only request a resource again when it is outdated', async () => {
+      const options = { ttl: 60, method: 'GET' };
+      const first = cv.io.Fetch.cachedFetch(url, options);
+      const second = cv.io.Fetch.cachedFetch(url, options);
+      answers[0].resolve('a');
+
+      expect(await Promise.all([first, second])).toEqual(['a', 'a']);
+      await settle();
+      now += 59000;
+
+      expect(await cv.io.Fetch.cachedFetch(url, options)).toBe('a');
+      expect(cv.io.Fetch.fetch).toHaveBeenCalledTimes(1);
+      expect(cv.io.Fetch.fetch.calls.mostRecent().args[1]).toEqual({ method: 'GET' });
+      // still has the time to live for the next request
+      expect(options).toEqual({ ttl: 60, method: 'GET' });
+      now += 2000;
+      cv.io.Fetch.cachedFetch(url, options);
+
+      expect(cv.io.Fetch.fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('should not forget running requests', async () => {
+      const first = cv.io.Fetch.cachedFetch(url);
+      cv.io.Fetch._gc();
+      const second = cv.io.Fetch.cachedFetch(url);
+
+      expect(cv.io.Fetch.fetch).toHaveBeenCalledTimes(1);
+      answers[0].resolve('a');
+
+      expect(await Promise.all([first, second])).toEqual(['a', 'a']);
+    });
+
+    it('should clean up old responses', async () => {
+      const urls = [60, 7200].map(ttl => {
+        const resource = `${url}/${ttl}`;
+        cv.io.Fetch.cachedFetch(resource, { ttl });
+        return resource;
+      });
+      answers.forEach(({ resolve }) => resolve('a'));
+      await settle();
+      now += 3601000;
+      cv.io.Fetch._gc();
+      now -= 3600000;
+      urls.forEach(resource => cv.io.Fetch.cachedFetch(resource, { ttl: 60 }));
+
+      // only the first one has been removed
+      expect(cv.io.Fetch.fetch.calls.allArgs().map(([resource]) => resource)).toEqual([...urls, urls[0]]);
+    });
+
+    it('should try it again after an error', async () => {
+      const first = cv.io.Fetch.cachedFetch(url);
+      answers[0].reject('error');
+      await expectAsync(first).toBeRejectedWith('error');
+      await settle();
+      cv.io.Fetch.cachedFetch(url);
+
+      expect(cv.io.Fetch.fetch).toHaveBeenCalledTimes(2);
     });
   });
 

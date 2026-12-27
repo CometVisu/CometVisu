@@ -212,4 +212,46 @@ describe('testing a systemtrigger widget', function () {
       expect(writeSpy).not.toHaveBeenCalled();
     });
   });
+
+  it('should send changes of the theme to the address', function () {
+    const widget = createWidget.call(this, { target: 'theme', select: 'light,dark' });
+    spyOn(cv.io.BackendConnections, 'getClient').and.returnValue({ write: () => {}, isConnected: () => false });
+    const send = spyOn(widget, 'sendToBackend');
+    widget._onDomReady();
+    const change = theme => cv.data.Model.getInstance().onUpdate('theme', theme, 'system');
+    change('dark');
+
+    expect(send.calls.mostRecent().args[0]).toBe(1);
+    // unknown
+    change('auto');
+    // has been set by the address
+    widget._update('1/2/3', 0);
+    change('light');
+
+    expect(send).toHaveBeenCalledTimes(1);
+    widget.dispose();
+    change('dark');
+
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('should send changes of the page to the address', function () {
+    const widget = createWidget.call(this, { target: 'page', select: 'Start,Kitchen,id_3_' });
+    spyOn(cv.io.BackendConnections, 'getClient').and.returnValue({ write: () => {}, isConnected: () => false });
+    const send = spyOn(widget, 'sendToBackend');
+    const model = cv.data.Model.getInstance();
+    model.setWidgetData('id_1_', { name: 'Kitchen' });
+    model.setWidgetData('id_3_', { name: 'Other' });
+    widget._onDomReady();
+    const change = path => qx.event.message.Bus.dispatchByName('path.pageChanged', path);
+    change('id_1_');
+    change('id_3_');
+
+    expect(send.calls.allArgs().map(([value]) => value)).toEqual([1, 2]);
+    // has been set by the address
+    widget._update('1/2/3', 1);
+    change('id_1_');
+
+    expect(send).toHaveBeenCalledTimes(2);
+  });
 });

@@ -342,7 +342,146 @@ describe('testing the pure structure controller', () => {
     });
   });
 
+  describe('creating the visu', () => {
+    let clients;
+
+    beforeEach(() => {
+      const ready = [];
+      clients = {
+        main: { login: (daemon, credentials, callback) => ready.push([credentials, callback]) },
+        other: { login: (daemon, credentials, callback) => ready.push([credentials, callback]) },
+        ready
+      };
+      spyOn(cv.io.BackendConnections, 'getClients').and.returnValue({ main: clients.main, other: clients.other });
+      spyOn(cv.io.BackendConnections, 'startInitialRequest');
+      spyOn(cv.ui.screensaver.Manager.getInstance(), 'init');
+      spyOn(cv.ui.BurnInProtection.getInstance(), 'init');
+      spyOn(qx.core.Init.getApplication(), 'addListener');
+    });
+
+    it('should create the pages and log in to all backends', async () => {
+      cv.TemplateEngine.getInstance().setDomFinished(false);
+      cv.ui.structure.pure.Page.allPages = '';
+      document.body.innerHTML = controller.getHtmlStructure();
+      cv.Config.configSettings.credentials = { username: 'user' };
+      const xml = parse(`<pages><meta><plugins><plugin name="cvtest"/></plugins></meta><page name="Start">
+        <text><label><icon name="cvtest_unknown" class="big"/>Text</label></text><page name="Bath"/></page></pages>`);
+      cv.Config.configSettings.pluginsToLoad = [];
+      await controller.preParse(xml);
+
+      expect(cv.Config.configSettings.pluginsToLoad).toEqual(['plugin-cvtest']);
+      controller.createUI(xml);
+      cv.ui.structure.pure.Page.createFinal();
+
+      expect(cv.TemplateEngine.getInstance().isDomFinished()).toBeTrue();
+      expect(clients.ready.map(([credentials]) => credentials)).toEqual([{ username: 'user' }, { username: 'user' }]);
+      expect(cv.io.BackendConnections.startInitialRequest).not.toHaveBeenCalled();
+      clients.ready[1][1]();
+
+      expect(cv.io.BackendConnections.startInitialRequest).toHaveBeenCalledOnceWith('other');
+      clients.ready[0][1]();
+      await settled();
+    });
+
+    it('should adapt to a change of the screen size', async () => {
+      await createPages('<page name="Start"/>');
+      const application = qx.core.Init.getApplication();
+      const mobile = spyOn(application, 'getMobile').and.returnValue(true);
+      const ready = spyOn(application, 'isReady').and.returnValue(false);
+      const fadeNavbar = spyOn(controller.pagePartsHandler, 'fadeNavbar');
+      controller._onMobileChanged();
+
+      expect(fadeNavbar).not.toHaveBeenCalled();
+      ready.and.returnValue(true);
+      controller._onMobileChanged();
+
+      expect(fadeNavbar.calls.mostRecent().args).toEqual(['Left', 'out', 0]);
+      controller.pagePartsHandler.navbars.left.dynamic = false;
+      controller._onMobileChanged();
+
+      expect(fadeNavbar.calls.mostRecent().args).toEqual(['Left', 'in', 0]);
+      mobile.and.returnValue(false);
+      controller.pagePartsHandler.navbars.left.dynamic = true;
+      controller._onMobileChanged();
+
+      expect(fadeNavbar.calls.mostRecent().args).toEqual(['Left', 'in', 0]);
+    });
+
+    it('should run the scripts of SVG backdrops when they are loaded', () => {
+      const run = spyOn(cv.ui.TrickOMatic, 'run');
+      let svg = null;
+      const embed = { getSVGDocument: () => svg };
+      controller._runTrickOMatic(embed, 0);
+
+      expect(embed.onload).toBe(run);
+      expect(run).not.toHaveBeenCalled();
+      svg = { readyState: 'complete' };
+      controller._runTrickOMatic(embed, 0);
+
+      expect(run).toHaveBeenCalledTimes(1);
+      const error = spyOn(controller, 'error');
+      const requestFrame = spyOn(window, 'requestAnimationFrame').and.callFake(callback => callback());
+      embed.getSVGDocument = () => {
+        throw new DOMException('not ready', 'NotSupportedError');
+      };
+      controller._runTrickOMatic(embed, 0);
+
+      expect(requestFrame).toHaveBeenCalledTimes(6);
+      expect(error).toHaveBeenCalledTimes(1);
+    });
+
+    it('should create labels with icons', () => {
+      const label = parse('<label><icon name="cvtest_unknown"/> A <b>B</b></label>').documentElement;
+
+      expect(controller.parseLabel(null)).toBe('');
+      const element = cv.util.String.htmlStringToDomElement(controller.parseLabel(label, 'red', 'own', 'color:red'));
+
+      expect(element).toHaveClass('own');
+      expect(element.style.color).toBe('red');
+      expect(element.textContent).toBe('[unknown] A ');
+    });
+
+    it('should tell the error reporting which design is used', () => {
+      const { sentryEnabled, clientDesign } = cv.Config;
+      const { Sentry } = window;
+      const setTag = jasmine.createSpy('setTag');
+      window.Sentry = { setTag };
+      Object.assign(cv.Config, { sentryEnabled: true, clientDesign: 'metal' });
+      try {
+        controller.updateSentryScope();
+
+        expect(setTag.calls.allArgs()).toEqual([['ui.structure', 'pure'], ['ui.design', 'metal']]);
+      } finally {
+        window.Sentry = Sentry;
+        Object.assign(cv.Config, { sentryEnabled, clientDesign });
+      }
+    });
+  });
+
   describe('settings', () => {
+    it('should use the names of the backend types', () => {
+      const model = cv.data.Model.getInstance();
+      const name = model.getDefaultBackendName();
+      try {
+        ['oh', 'oh2', 'openhab2', ' openhab , mqtt'].forEach(backend => {
+          controller.parseBackendSettings(parse(`<pages backend="${backend}"/>`));
+
+          expect(model.getDefaultBackendName()).toBe('openhab');
+        });
+      } finally {
+        model.setDefaultBackendName(name);
+      }
+    });
+
+    it('should support several global classes', () => {
+      controller.parseSettings(parse('<pages class=" big  dark "/>'));
+
+      expect(document.body).toHaveClass('big');
+      expect(document.body).toHaveClass('dark');
+      document.body.classList.remove('big', 'dark');
+      controller.parseSettings(parse('<pages class=""/>'));
+    });
+
     it('should use the backends of the config', () => {
       const model = cv.data.Model.getInstance();
       const name = model.getDefaultBackendName();

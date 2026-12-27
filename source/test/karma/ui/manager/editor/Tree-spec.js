@@ -40,8 +40,58 @@ describe('testing the tree editor', () => {
   let forms;
   let elementForm;
   let appRoot;
+  // state of the current drag session
+  let dragged;
+  let cursor;
+  let UiEvent;
 
   beforeAll(async () => {
+    // the events of the framework cannot be used without real user interactions
+    UiEvent =
+      qx.Class.getByName('cv.test.UiEvent') ||
+      qx.Class.define('cv.test.UiEvent', {
+        extend: qx.event.type.Drag,
+        members: {
+          init(data) {
+            qx.event.type.Event.prototype.init.call(this, false, true);
+            this._native = { pointerType: data.pointerType || 'mouse' };
+            this.data = data;
+            return this;
+          },
+          stopPropagation() {},
+          getDragTarget() {
+            return this.data.target;
+          },
+          getTarget() {
+            return this.data.target;
+          },
+          getDocumentLeft: () => 100,
+          getDocumentTop() {
+            return this.data.y;
+          },
+          getManager() {
+            return this.data.session.manager;
+          },
+          getCurrentAction() {
+            return this.data.session.action;
+          },
+          addAction(action) {
+            this.data.session.actions.push(action);
+          },
+          addType(type) {
+            this.data.session.types.push(type);
+          },
+          supportsType(type) {
+            return this.data.session.types.includes(type);
+          },
+          addData(type, value) {
+            this.data.session.data[type] = value;
+          },
+          getData(type) {
+            return this.data.session.data[type];
+          }
+        }
+      });
     await cv.TemplateEngine.getInstance().loadParts(['manager']);
     // usually done by the manager, the theme is needed for the icons
     qx.theme.manager.Meta.getInstance().setTheme(cv.theme.Dark);
@@ -54,11 +104,13 @@ describe('testing the tree editor', () => {
     });
   });
 
-  beforeEach(async () => {
+  beforeEach(async function () {
     spyOn(cv.ui.manager.model.Schema, 'getInstance').and.resolveTo(schema);
     spyOn(navigator.clipboard, 'writeText').and.resolveTo();
     // only exists when the manager is shown
-    appRoot = new qx.ui.container.Composite(new qx.ui.layout.Canvas());
+    appRoot = this.createManagerRoot();
+    appRoot.setGlobalCursor = () => {};
+    appRoot.resetGlobalCursor = () => {};
     spyOn(qx.core.Init.getApplication(), 'getRoot').and.returnValue(appRoot);
     forms = [];
     elementForm = cv.ui.manager.form.ElementForm;
@@ -210,6 +262,15 @@ describe('testing the tree editor', () => {
     expect(forms[1].config.formData.open.value).toBeTrue();
   });
 
+  it('should not lose a mapping that does not exist', () => {
+    find('b').getNode().setAttribute('mapping', 'Unknown');
+    editor._onEdit(null, find('b'));
+    const { mapping } = forms[0].config.formData;
+
+    expect(mapping.value).toBe('Unknown');
+    expect(values(mapping.options)).toEqual(['', 'OnOff', 'UpDown', 'Unknown']);
+  });
+
   it('should only show expert attributes in expert mode', () => {
     const element = find('a');
     const allowed = element.getSchemaElement().getAllowedAttributes();
@@ -313,6 +374,94 @@ describe('testing the tree editor', () => {
 
     expect(order('g1')).toBe('ab');
     expect(file.isModified()).toBeFalse();
+  });
+
+  it('should only offer elements that are allowed at the position', async () => {
+    const offered = async (target, position) => {
+      forms = [];
+      editor._onCreate(target, position);
+      if (forms.length === 0) {
+        return [];
+      }
+      const { type } = forms[0].config.formData;
+      await forms[0].answer(null);
+      return type ? values(type.options).filter(name => !name.startsWith('#')) : [];
+    };
+    const [meta, main] = root().getChildren().toArray();
+
+    expect(await offered(main, 'inside')).toContain('cv-page');
+    editor._onDelete(null, meta);
+
+    // everything that is before the first element
+    expect(await offered(main, 'before')).toEqual(['cv-meta', 'header']);
+    expect(await offered(root(), 'first-child')).toEqual(['cv-meta', 'header']);
+    editor.undo();
+    forms = [];
+    // only one is possible, it does not need to be chosen
+    editor._onCreate(main, 'before', 'header');
+    await new Promise(resolve => {
+      setTimeout(resolve, 0);
+    });
+
+    expect('' + forms[0].config.caption).toContain('header');
+    await forms[0].answer({});
+
+    expect(Array.from(root().getNode().children).map(node => node.nodeName)).toEqual(['cv-meta', 'header', 'main']);
+    forms = [];
+    editor._onCreate(main, 'before', 'cv-meta');
+
+    expect(forms.length).toBe(0);
+  });
+
+  it('should handle special contents', async () => {
+    const special = new cv.ui.manager.model.FileItem('visu_config_special.xml', '/', null);
+    special.set({
+      type: 'file',
+      readable: true,
+      writeable: true,
+      content: CONFIG.replace(
+        '<cv-mapping name="UpDown"><entry value="0">U</entry></cv-mapping>',
+        '<cv-mapping name="UpDown"><formula>y = x &lt; 1</formula></cv-mapping>'
+      ).replace('open="true"', 'open="1"')
+    });
+    const loaded = new Promise(resolve => {
+      editor.getChildControl('tree').addListenerOnce('changeModel', () => {
+        if (root()) {
+          resolve();
+        } else {
+          editor.getChildControl('tree').addListenerOnce('changeModel', resolve);
+        }
+      });
+    });
+    editor.setFile(special);
+    await loaded;
+    // the other way to write a boolean
+    editor._onEdit(null, find('g1'));
+
+    expect(forms[0].config.formData.open.value).toBeTrue();
+    await forms[0].answer(null);
+    const formulaNode = root().getNode().querySelector('formula');
+    find('g1');
+    const text = formulaNode.$$widget.getChildren().getItem(0);
+    editor._onEdit(null, text);
+
+    expect(forms[1].config.formData['#cdata-section'].type).toBe('SourceEditor');
+    expect(forms[1].config.formData['#cdata-section'].language).toBe('javascript');
+    expect(forms[1].config.formData['#cdata-section'].value).toBe('y = x < 1');
+    await forms[1].answer(null);
+
+    // looking at it is no change
+    expect(formulaNode.innerHTML).toBe('y = x &lt; 1');
+    editor._onEdit(null, text);
+    await forms[2].answer({ '#cdata-section': 'y = x < 2' });
+
+    expect(formulaNode.innerHTML).toBe('<![CDATA[y = x < 2]]>');
+    expect(special.isModified()).toBeTrue();
+    editor.undo();
+
+    expect(formulaNode.textContent).toBe('y = x < 1');
+    editor.setFile(file);
+    special.dispose();
   });
 
   it('should cut, copy and paste', () => {
@@ -575,5 +724,615 @@ describe('testing the tree editor', () => {
 
       expect(editor.getChildControl('add-button').isEnabled()).toBeTrue();
     });
+  });
+
+  describe('drag and drop', () => {
+    let items;
+    let pointed;
+    let messages;
+
+    const tree = () => editor.getChildControl('tree');
+    const HEIGHT = 20;
+
+    // the row of an element, they are 20px high
+    const item = element => {
+      let row = items.find(other => other.getModel() === element);
+      if (!row) {
+        row = new cv.ui.manager.tree.VirtualElementItem();
+        row.setModel(element);
+        const top = items.length * HEIGHT;
+        row.getContentLocation = () => ({ left: 0, right: 200, top, bottom: top + HEIGHT });
+        row.getBounds = () => ({ left: 0, top, width: 200, height: HEIGHT });
+        items.push(row);
+      }
+      return row;
+    };
+
+    /**
+     * Fire a drag event
+     * @param type {String}
+     * @param data {Map?} target and position (y) of the pointer
+     * @param source {qx.ui.core.Widget?}
+     * @return {Boolean} false if the default has been prevented
+     */
+    const fire = (type, data = {}, source = tree()) => source.fireNonBubblingEvent(type, UiEvent, [{ session: dragged, ...data }]);
+
+    beforeEach(() => {
+      items = [];
+      pointed = null;
+      messages = [];
+      dragged = { action: 'move', actions: [], types: [], data: {}, manager: { getCursor: () => cursor } };
+      // nothing is rendered
+      spyOn(editor.getChildControl('drag-indicator'), 'setDomPosition');
+      spyOn(tree().getPane(), 'getContentLocation').and.returnValue({ left: 0, right: 200, top: 0, bottom: 500 });
+      const states = new Set();
+      let action = 'move';
+      cursor = {
+        hasState: state => states.has(state),
+        addState: state => states.add(state),
+        removeState: state => states.delete(state),
+        getAction: () => action,
+        setAction: value => (action = value),
+        resetAction: () => (action = null),
+        moveTo: () => {},
+        placeToPointer: () => {}
+      };
+      spyOn(qx.ui.core.DragDropCursor, 'getInstance').and.returnValue(cursor);
+      spyOn(cv.ui.manager.snackbar.Controller, 'info').and.callFake(message => messages.push('' + message));
+      spyOn(document, 'elementFromPoint').and.returnValue(document.body);
+      const { getWidgetByElement } = qx.ui.core.Widget;
+      spyOn(qx.ui.core.Widget, 'getWidgetByElement').and.callFake(element =>
+        element === document.body ? pointed : getWidgetByElement.call(qx.ui.core.Widget, element)
+      );
+    });
+
+    afterEach(() => items.forEach(row => row.destroy()));
+
+    /**
+     * Drag something over an element
+     * @param target {cv.ui.manager.model.XmlElement}
+     * @param offset {Number} position of the pointer inside of the row
+     * @return {Boolean} true if it is accepted
+     */
+    const over = (target, offset, source) => {
+      const row = item(target);
+      const accepted = fire('dragover', { target: row });
+      pointed = row;
+      fire('drag', { y: row.getBounds().top + offset }, source);
+      return accepted;
+    };
+    const start = element => fire('dragstart', { target: item(element) });
+    const TOP = 2;
+    const MIDDLE = 10;
+    const BOTTOM = 18;
+
+    /**
+     * @param element {String} ID of the element
+     * @param target {String} ID of the element where it is dropped
+     * @param offset {Number}
+     * @param action {String?}
+     */
+    const drop = (element, target, offset, action = 'move') => {
+      start(find(element));
+      dragged.action = action;
+      const accepted = over(find(target), offset);
+      if (accepted) {
+        fire('drop');
+      }
+      fire('dragend');
+      return accepted;
+    };
+
+    it('should move an element', () => {
+      expect(drop('a', 'b', BOTTOM)).toBeTrue();
+      expect(order('g1')).toBe('ba');
+      expect(drop('a', 'b', TOP)).toBeTrue();
+      expect(order('g1')).toBe('ab');
+      expect(drop('a', 'g2', MIDDLE)).toBeTrue();
+      expect([order('g1'), order('g2')]).toEqual(['b', 'a']);
+      expect(messages.length).toBe(3);
+      expect(messages[0]).toContain(find('b').getDisplayName());
+      editor.undo();
+      editor.undo();
+      editor.undo();
+
+      expect([order('g1'), order('g2')]).toEqual(['ab', '']);
+    });
+
+    it('should copy an element', () => {
+      drop('b', 'a', TOP, 'copy');
+
+      expect(order('g1')).toBe('bab');
+      drop('b', 'a', BOTTOM, 'copy');
+
+      expect(order('g1')).toBe('babb');
+      drop('b', 'g2', MIDDLE, 'copy');
+
+      expect(order('g2')).toBe('b');
+      expect(messages.length).toBe(3);
+    });
+
+    it('should use the first position in an opened element', () => {
+      find('g1').setOpen(true);
+      drop('b', 'g1', BOTTOM);
+
+      expect(order('g1')).toBe('ba');
+      drop('a', 'g1', MIDDLE);
+
+      expect(order('g1')).toBe('ab');
+      drop('b', 'g1', MIDDLE, 'copy');
+
+      expect(order('g1')).toBe('bab');
+    });
+
+    it('should also move an element into an opened one without children', () => {
+      find('g2').setOpen(true);
+      drop('b', 'g2', MIDDLE);
+
+      expect([order('g1'), order('g2')]).toEqual(['a', 'b']);
+      find('g1').setOpen(true);
+      drop('a', 'g2', MIDDLE);
+      drop('a', 'g1', MIDDLE, 'copy');
+
+      expect([order('g1'), order('g2')]).toEqual(['a', 'ab']);
+    });
+
+    it('should not accept invalid positions', () => {
+      expect(drop('g1', 'a', TOP)).toBeFalse();
+      expect(drop('g1', 'g1', MIDDLE)).toBeFalse();
+      // the position in an opened element does not fit
+      expect(order('g1')).toBe('ab');
+      expect(order('start')).toBe('g1g2');
+      start(find('b'));
+
+      expect(fire('dragover', { target: item(find('a')) })).toBeTrue();
+      dragged.types = [];
+
+      expect(fire('dragover', { target: item(find('a')) })).toBeFalse();
+    });
+
+    it('should not drag elements that cannot be moved', () => {
+      const element = find('a');
+      element.setEditable(false);
+
+      expect(start(element)).toBeFalse();
+      expect(element.isDragging()).toBeFalse();
+      expect(editor.isDragging()).toBeFalse();
+      element.setEditable(true);
+      start(element);
+
+      expect(element.isDragging()).toBeTrue();
+      expect(editor.isDragging()).toBeTrue();
+      expect(dragged.actions).toEqual(['copy', 'move']);
+      fire('dragend');
+
+      expect(element.isDragging()).toBeFalse();
+      expect(editor.isDragging()).toBeFalse();
+    });
+
+    it('should open an element after a while', () => {
+      const once = spyOn(qx.event.Timer, 'once').and.returnValue({ stop: () => {} });
+      const openNode = spyOn(tree(), 'openNode');
+      start(find('a'));
+      over(find('g2'), MIDDLE);
+      over(find('g2'), MIDDLE);
+
+      expect(once).toHaveBeenCalledTimes(1);
+      const [callback, context, time] = once.calls.mostRecent().args;
+
+      expect(time).toBe(1000);
+      callback.call(context);
+
+      expect(openNode).toHaveBeenCalledOnceWith(find('g2'));
+      fire('dragleave');
+      over(find('g2'), MIDDLE);
+
+      expect(once).toHaveBeenCalledTimes(2);
+      fire('dragend');
+    });
+
+    it('should show that nothing can be dropped', () => {
+      const element = find('a');
+      element.getParent();
+      start(find('g1'));
+      over(find('a'), TOP);
+
+      expect(cursor.getAction()).toBeNull();
+      over(find('g2'), BOTTOM);
+
+      expect(cursor.getAction()).toBe('move');
+      fire('drag', { y: 10, pointerType: 'touch' });
+
+      expect(cursor.hasState('touch')).toBeTrue();
+      fire('dragend');
+
+      expect(cursor.hasState('touch')).toBeFalse();
+    });
+
+    describe('of a new element', () => {
+      const button = () => editor.getChildControl('add-button');
+      const dropNew = (target, offset) => {
+        fire('dragstart', { target: button() }, button());
+        dragged.action = 'copy';
+        const accepted = over(target, offset, button());
+        if (accepted) {
+          fire('drop');
+        }
+        fire('dragend', {}, button());
+        return accepted;
+      };
+
+      beforeEach(() => spyOn(editor, '_onCreate'));
+
+      it('should create it at the position', () => {
+        [[TOP, 'before'], [BOTTOM, 'after'], [MIDDLE, 'inside']].forEach(([offset, position]) => {
+          dropNew(find('g2'), offset);
+
+          expect(editor._onCreate.calls.mostRecent().args).toEqual([find('g2'), position]);
+        });
+        find('g1').setOpen(true);
+        dropNew(find('g1'), MIDDLE);
+
+        expect(editor._onCreate.calls.mostRecent().args).toEqual([find('g1'), 'first-child']);
+      });
+
+      it('should not use the last position when nothing can be added', () => {
+        dropNew(find('g2'), TOP);
+        editor._onCreate.calls.reset();
+        const target = find('a');
+        spyOn(target.getParent(), 'getAddableChildren').and.returnValue([]);
+        spyOn(target.getSchemaElement(), 'getAllowedElements').and.returnValue({});
+        fire('dragstart', { target: button() }, button());
+        over(find('g2'), TOP, button());
+
+        expect(over(target, TOP, button())).toBeFalse();
+        fire('dragend', {}, button());
+      });
+
+      it('should create it behind the last element', () => {
+        const last = item(find('g2'));
+        const { bottom } = last.getContentLocation();
+        const [layer] = tree().getPane().getLayers();
+        spyOn(layer, 'getContentLocation').and.returnValue({ left: 0, right: 200, top: 0, bottom });
+        fire('dragstart', { target: button() }, button());
+        dragged.action = 'copy';
+        pointed = last;
+        // the button is below the tree
+        expect(fire('dragover', { target: tree(), y: bottom + 30 })).toBeFalse();
+        expect(fire('dragover', { target: tree(), y: bottom + 10 })).toBeTrue();
+        pointed = tree().getPane();
+        fire('drag', { y: bottom + 10 }, button());
+        fire('drop');
+
+        expect(editor._onCreate).toHaveBeenCalledOnceWith(find('g2'), 'after');
+        fire('dragend', {}, button());
+      });
+
+      it('should create it inside of the selected element without dragging', () => {
+        const alert = spyOn(qxl.dialog.Dialog, 'alert');
+        editor.resetSelected();
+        button().fireEvent('tap');
+
+        expect(alert).toHaveBeenCalledTimes(1);
+        editor.setSelected(find('g2'));
+        button().fireEvent('tap');
+
+        expect(editor._onCreate).toHaveBeenCalledOnceWith(find('g2'), 'inside');
+      });
+    });
+  });
+
+  describe('an invalid config', () => {
+    let dialog;
+    let invalid;
+
+    beforeEach(async () => {
+      spyOn(cv.ui.manager.dialog, 'ValidationError').and.callFake(function (shownFile, content, errors) {
+        this.errors = errors;
+        this.addListener = (type, callback) => (this.answer = action => callback({ getData: () => action }));
+        ['show', 'hide', 'destroy'].forEach(name => (this[name] = jasmine.createSpy(name)));
+        dialog = this;
+      });
+      spyOn(cv.ui.manager.Main, 'getInstance').and.returnValue({ closeFile: jasmine.createSpy('closeFile') });
+      invalid = new cv.ui.manager.model.FileItem('visu_config_invalid.xml', '/', null);
+      invalid.set({
+        type: 'file',
+        readable: true,
+        writeable: true,
+        content: CONFIG.replace('<cv-switch id="b"', '<!-- comment --><cv-switch id="b"')
+      });
+      editor._workerWrapper.validateXmlConfig.and.resolveTo([
+        // the paths ignore comments
+        { path: '/config[1]/main[0]/cv-page[0]/cv-group[1]' },
+        { path: '/config[7]/main[0]' },
+        { path: '/config/main' },
+        { path: '' }
+      ]);
+      editor.setFile(invalid);
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+
+    afterEach(() => {
+      editor.setFile(file);
+      invalid.dispose();
+    });
+
+    it('should show the errors', async () => {
+      spyOn(editor, 'error');
+
+      expect(dialog.show).toHaveBeenCalledTimes(1);
+      expect(root()).toBeNull();
+      dialog.answer('proceed');
+      await new Promise(resolve => {
+        setTimeout(resolve, 20);
+      });
+
+      expect(dialog.destroy).toHaveBeenCalledTimes(1);
+      expect(find('b').isValid()).toBeFalse();
+      expect(find('a').isValid()).toBeTrue();
+      expect(editor.getChildControl('tree').isNodeOpen(find('g1'))).toBeTrue();
+    });
+
+    it('should not be opened when it is canceled', () => {
+      dialog.answer('cancel');
+
+      expect(cv.ui.manager.Main.getInstance().closeFile).toHaveBeenCalledOnceWith(invalid);
+      expect(root()).toBeNull();
+    });
+
+    it('should be opened in the text editor', () => {
+      const opened = [];
+      qx.event.message.Bus.subscribe('cv.manager.openWith', ev => opened.push(ev.getData()));
+      dialog.answer('open-source');
+
+      expect(cv.ui.manager.Main.getInstance().closeFile).toHaveBeenCalledOnceWith(invalid);
+      expect(opened.length).toBe(1);
+      expect(opened[0].file).toBe(invalid.getFullPath());
+      expect(opened[0].handler).toBe('cv.ui.manager.editor.Source');
+    });
+  });
+
+  describe('preview', () => {
+    let preview;
+    let previewFile;
+    let oldRoot;
+    let error;
+
+    beforeEach(() => {
+      oldRoot = cv.ui.manager.model.FileItem.ROOT;
+      const folder = new cv.ui.manager.model.FileItem('.', null, null).set({ type: 'dir', loaded: true, writeable: true });
+      previewFile = new cv.ui.manager.model.FileItem('visu_config_previewtemp.xml', '/', folder);
+      previewFile.set({ type: 'file', writeable: true });
+      folder.getChildren().push(previewFile);
+      cv.ui.manager.model.FileItem.ROOT = folder;
+      preview = editor.getChildControl('preview');
+      let shown = null;
+      spyOn(preview, 'getFile').and.callFake(() => shown);
+      spyOn(preview, 'setFile').and.callFake(value => (shown = value));
+      spyOn(preview, 'openPage');
+      spyOn(preview, 'setHighlightWidget');
+      error = null;
+      ['createSync', 'updateSync'].forEach(name =>
+        spyOn(editor._client, name).and.callFake((params, content, callback, context) => callback.call(context, error))
+      );
+      spyOn(cv.ui.manager.snackbar.Controller, 'error');
+      spyOn(qx.bom.Viewport, 'getWidth').and.returnValue(1000);
+    });
+
+    afterEach(() => {
+      editor.setShowPreview(false);
+      cv.ui.manager.model.FileItem.ROOT = oldRoot;
+      previewFile.dispose();
+    });
+
+    it('should show the current content', () => {
+      const { updateSync, createSync } = editor._client;
+      const changes = [];
+      qx.event.message.Bus.subscribe(previewFile.getBusTopic(), ev => changes.push(ev.getData()));
+      editor.setShowPreview(true);
+
+      expect(preview.setFile).toHaveBeenCalledOnceWith(previewFile);
+      expect(updateSync).toHaveBeenCalledTimes(1);
+      expect(updateSync.calls.mostRecent().args[0]).toEqual({ path: previewFile.getFullPath(), hash: 'ignore' });
+      expect(updateSync.calls.mostRecent().args[1]).toContain('<cv-switch id="a"');
+      expect(changes[0].type).toBe('contentChanged');
+      expect(createSync).not.toHaveBeenCalled();
+    });
+
+    it('should show if it is outdated', () => {
+      const hint = editor.getChildControl('preview-sync-hint');
+      const button = editor.getChildControl('refresh-preview');
+      editor.setShowPreview(true);
+
+      expect(editor.isPreviewSynced()).toBeTrue();
+      const synced = '' + hint.getLabel();
+      hint.fireEvent('tap');
+
+      expect(editor._client.updateSync).toHaveBeenCalledTimes(1);
+      editor.setSelected(find('b'));
+      editor._onDelete();
+
+      expect(editor.getPreviewState()).toBe('structureChanged');
+      expect('' + hint.getLabel()).not.toBe(synced);
+      // the elements are not the same anymore
+      expect(preview.setHighlightWidget.calls.mostRecent().args).toEqual([null]);
+      expect(button.isEnabled()).toBeTrue();
+      hint.fireEvent('tap');
+
+      expect(editor.isPreviewSynced()).toBeTrue();
+      expect('' + hint.getLabel()).toBe(synced);
+      expect(button.isEnabled()).toBeFalse();
+      expect(editor._client.updateSync.calls.mostRecent().args[1]).not.toContain('<cv-switch id="b"');
+      find('g2').setAttributes({ name: 'Changed' });
+
+      expect(editor.getPreviewState()).toBe('changed');
+      editor.setAutoRefreshPreview(true);
+      find('g2').setAttributes({ name: 'Again' });
+
+      expect(editor._client.updateSync.calls.mostRecent().args[1]).toContain('Again');
+      expect(editor.isPreviewSynced()).toBeTrue();
+    });
+
+    it('should recognize that the preview shows more changes than the editor', () => {
+      editor.setShowPreview(true);
+      find('g2').setAttributes({ name: 'Changed' });
+      editor.setSelected(find('b'));
+      editor._onDelete();
+      editor._updatePreview();
+
+      expect(editor.getPreviewState()).toBe('synced');
+      find('g2').setAttributes({ name: 'Two' });
+
+      expect(editor.getPreviewState()).toBe('changed');
+      editor.undo();
+      editor.undo();
+
+      expect(order('g1')).toBe('ab');
+      expect(editor.getPreviewState()).toBe('structureChanged');
+      editor._updatePreview();
+
+      expect(editor.getPreviewState()).toBe('synced');
+    });
+
+    it('should recognize a changed structure of an element that has already been changed', () => {
+      editor.setShowPreview(true);
+      find('g1').setAttributes({ name: 'Changed' });
+
+      expect(editor.getPreviewState()).toBe('changed');
+      editor.setSelected(find('a'));
+      editor._onDelete();
+
+      expect(editor.getPreviewState()).toBe('structureChanged');
+      editor.undo();
+
+      expect(editor.getPreviewState()).toBe('changed');
+    });
+
+    it('should show the selected element', () => {
+      editor.setShowPreview(true);
+      const element = find('a');
+      editor.setSelected(element);
+
+      expect(preview.openPage).toHaveBeenCalledOnceWith('start');
+      expect(preview.setHighlightWidget).toHaveBeenCalledWith(element.getWidgetPath());
+      editor.resetSelected();
+
+      expect(preview.setHighlightWidget.calls.mostRecent().args).toEqual([null]);
+    });
+
+    it('should not be used if its file cannot be written', () => {
+      previewFile.set({ temporary: true });
+      editor.setShowPreview(true);
+
+      expect(editor._client.createSync).toHaveBeenCalledTimes(1);
+      expect(previewFile.isTemporary()).toBeFalse();
+      error = 'test';
+      editor._updatePreview();
+
+      expect(cv.ui.manager.snackbar.Controller.error).toHaveBeenCalledTimes(1);
+      spyOn(editor, 'error');
+      previewFile.set({ temporary: true });
+      editor._updatePreview();
+
+      expect(cv.ui.manager.snackbar.Controller.error).toHaveBeenCalledTimes(2);
+      expect(editor.isShowPreview()).toBeFalse();
+    });
+
+    it('should only be shown when it is possible', () => {
+      const isShown = () => {
+        editor._maintainPreviewVisibility();
+        return editor.isShowPreview();
+      };
+
+      expect(isShown()).toBeTrue();
+      previewFile.setWriteable(false);
+
+      expect(isShown()).toBeFalse();
+      cv.ui.manager.model.FileItem.ROOT.getChildren().removeAll();
+
+      expect(isShown()).toBeTrue();
+      cv.ui.manager.model.FileItem.ROOT.setWriteable(false);
+
+      expect(isShown()).toBeFalse();
+      cv.ui.manager.model.FileItem.ROOT.setWriteable(true);
+      qx.bom.Viewport.getWidth.and.returnValue(500);
+
+      expect(isShown()).toBeFalse();
+      qx.bom.Viewport.getWidth.and.returnValue(1000);
+      editor.setHandlerOptions({ noPreview: true });
+
+      expect(isShown()).toBeFalse();
+      editor.resetHandlerOptions();
+    });
+  });
+
+  it('should jump between the search results with the keyboard', () => {
+    const search = editor.getChildControl('searchbar');
+    const KeyEvent =
+      qx.Class.getByName('cv.test.KeyEvent') ||
+      qx.Class.define('cv.test.KeyEvent', {
+        extend: qx.event.type.KeySequence,
+        members: {
+          init(key) {
+            qx.event.type.Event.prototype.init.call(this, false, true);
+            this._identifier = key;
+            return this;
+          },
+          stopPropagation() {}
+        }
+      });
+    const press = key => search.fireNonBubblingEvent('keyup', KeyEvent, [key]);
+    editor._onSearch({ getData: () => 'cv-sw' });
+
+    expect(editor.getSelected()).toBe(find('a'));
+    press('Enter');
+
+    expect(editor.getSelected()).toBe(find('b'));
+    press('Down');
+
+    expect(editor.getSelected()).toBe(find('b'));
+    press('Up');
+
+    expect(editor.getSelected()).toBe(find('a'));
+    // two characters are enough
+    editor._onSearch({ getData: () => 'Tw' });
+
+    expect(editor.getSelected()).toBe(find('g2'));
+  });
+
+  it('should not search without a config', async () => {
+    editor.getChildControl('tree').resetModel();
+    editor._onSearch({ getData: () => 'cv-switch' });
+
+    expect(await editor.openByQuerySelector('cv-switch')).toBeFalse();
+  });
+
+  it('should edit the selected element with the enter key', () => {
+    spyOn(editor, 'isVisible').and.returnValue(true);
+    const edit = spyOn(editor, '_onEdit');
+    const press = key => editor._onElementKeyUp({ getKeyIdentifier: () => key });
+    press('Enter');
+
+    expect(edit).not.toHaveBeenCalled();
+    editor.setSelected(find('a'));
+    press('Down');
+    press('Enter');
+
+    expect(edit).toHaveBeenCalledTimes(1);
+  });
+
+  it('should show help', () => {
+    const show = spyOn(cv.ui.manager.dialog.BigAlert.prototype, 'show');
+    const getFocusedWidget = spyOn(qx.ui.core.FocusHandler.getInstance(), 'getFocusedWidget').and.returnValue(null);
+    editor.handleAction('help');
+    getFocusedWidget.and.returnValue(editor.getChildControl('searchbar'));
+    editor.handleAction('help');
+    const [general, search] = show.calls.all().map(({ object }) => '' + object.getMessage());
+
+    expect(general).toContain('<h4>');
+    expect(search).not.toBe(general);
+    show.calls.all().forEach(({ object }) => object.destroy());
   });
 });

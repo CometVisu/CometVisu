@@ -265,4 +265,103 @@ describe('testing cv.io.iobroker.Client', function () {
     expect(sockets.length).toBe(1);
     client.terminate();
   });
+
+  it('publishes the current states of new addresses', async () => {
+    const { client, sock } = await connectedClient();
+    client.update = jasmine.createSpy('update');
+    client.addSubscription('a');
+    client.addSubscription('b');
+    // is already subscribed
+    client.addSubscription('a');
+
+    expect(sock.emitted.filter(({ name }) => name === 'subscribeStates').map(({ args }) => args[0])).toEqual([['a'], ['b']]);
+    sock.answer('getStates', null, { b: { val: 5 }, unknown: null });
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(client.update.calls.allArgs()).toEqual([[{ b: 5 }]]);
+    client.terminate();
+  });
+
+  it('reports states that cannot be read', async () => {
+    const { client, sock } = await connectedClient();
+    client.update = jasmine.createSpy('update');
+    spyOn(client, 'error');
+    client.addSubscription('a');
+    sock.answer('getStates', 'permissionError');
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(client.error).toHaveBeenCalledTimes(1);
+    client.addSubscription('b');
+    client.terminate();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(client.error).toHaveBeenCalledTimes(2);
+    expect(client.update).not.toHaveBeenCalled();
+  });
+
+  it('only writes with a connection', async () => {
+    const { client, sock } = await connectedClient();
+    client.write('a', 1);
+
+    expect(sock.lastCall('setState').args).toEqual(['a', { val: 1, ack: false }]);
+    sock.emitted.length = 0;
+    // the socket is already closed, but this is not known yet
+    sock.connected = false;
+    client.write('a', 2);
+    sock.fire('disconnect');
+    client.write('a', 3);
+
+    expect(sock.emitted).toEqual([]);
+    client.terminate();
+  });
+
+  it('replaces the connection at a restart', async () => {
+    const { client, sock } = await connectedClient();
+    client.addSubscription('a');
+    client.restart(true);
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(sock.destroyed).toBeTrue();
+    expect(sockets.length).toBe(2);
+    // events of the old one are ignored
+    sock.fire('connect');
+
+    expect(client.isConnected()).toBeFalse();
+    lastSocket().ready();
+    sock.fire('disconnect');
+
+    expect(client.isConnected()).toBeTrue();
+    expect(lastSocket().lastCall('subscribeStates').args[0]).toEqual(['a']);
+    client.terminate();
+  });
+
+  it('shows connection errors', async () => {
+    const dispatch = spyOn(cv.core.notifications.Router.getInstance(), 'dispatchMessage');
+    const getMessage = () => dispatch.calls.mostRecent().args[1].message;
+    const client = newClient();
+    cv.io.iobroker.SocketLibrary.load.and.rejectWith(new Error('cannot load it'));
+    await client.login(false, null);
+
+    expect(getMessage()).toContain('cannot load it');
+    expect(getMessage()).toContain('http://localhost:8083/socket.io.js');
+    cv.io.iobroker.SocketLibrary.load.and.resolveTo({
+      connect: () => {
+        throw new Error('invalid url');
+      }
+    });
+    await client.login(false, null);
+
+    expect(getMessage()).toContain('invalid url');
+    expect(client.isConnected()).toBeFalse();
+    client.terminate();
+  });
+
+  it('does not connect anymore when it has been terminated in the meantime', async () => {
+    const client = newClient();
+    const login = client.login(false, {});
+    client.terminate();
+    await login;
+
+    expect(sockets.length).toBe(0);
+  });
 });

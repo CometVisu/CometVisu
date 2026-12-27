@@ -429,7 +429,217 @@ describe('testing cv.io.BackendConnections', () => {
     });
   });
   
+  describe('the backends of the config', () => {
+    const keys = ['URL', 'configSettings', 'server'];
+    let saved;
+    let cvTestMode;
+
+    const getBackends = (settings, url = {}, server = {}) => {
+      Object.assign(cv.Config, { URL: url, configSettings: settings, server });
+      const add = cv.io.BackendConnections.addBackendClient;
+      add.calls.reset();
+      const client = cv.io.BackendConnections.initBackendClients();
+
+      expect(client).toBe('client:' + add.calls.first().args[0]);
+      return add.calls.allArgs().map(([name, type, backendUrl]) => [name, type, backendUrl]);
+    };
+
+    beforeEach(() => {
+      saved = keys.map(key => cv.Config[key]);
+      cvTestMode = window.cvTestMode;
+      window.cvTestMode = false;
+      cv.Config.testMode = false;
+      cv.data.Model.getInstance().setDefaultBackendName('main');
+      spyOn(cv.io.BackendConnections, 'addBackendClient').and.callFake(name => 'client:' + name);
+    });
+
+    afterEach(() => {
+      keys.forEach((key, i) => (cv.Config[key] = saved[i]));
+      window.cvTestMode = cvTestMode;
+    });
+
+    it('should use the knxd by default', () => {
+      expect(getBackends({})).toEqual([['main', 'knxd', undefined]]);
+      expect(getBackends({ backendKnxdUrl: '/knx' })).toEqual([['main', 'knxd', '/knx']]);
+      expect(getBackends({ backend: 'cvtest' })).toEqual([['main', 'knxd', undefined]]);
+    });
+
+    it('should know all types', () => {
+      expect(getBackends({ backend: 'mqtt', backendMQTTUrl: '/a' })).toEqual([['main', 'mqtt', '/a']]);
+      expect(getBackends({ backend: 'iobroker', backendIoBrokerUrl: '/b' })).toEqual([['main', 'iobroker', '/b']]);
+      ['openhab', 'openhab2', 'oh', 'oh2'].forEach(backend => {
+        expect(getBackends({ backend, backendOpenHABUrl: '/c' })).toEqual([['main', 'openhab', '/c']]);
+      });
+    });
+
+    it('should prefer the URL, followed by the config and the server', () => {
+      const server = { backend: 'mqtt', backendMQTTUrl: '/server' };
+
+      expect(getBackends({}, {}, server)).toEqual([['main', 'mqtt', '/server']]);
+      expect(getBackends({ backendMQTTUrl: '/config' }, {}, server)).toEqual([['main', 'mqtt', '/config']]);
+      expect(getBackends({ backend: 'mqtt' }, { backend: 'openhab' }, server)).toEqual([['main', 'openhab', undefined]]);
+    });
+
+    it('should create further backends', () => {
+      expect(
+        getBackends({
+          backend: 'openhab,mqtt,iobroker,knxd,openhab',
+          backendMQTTUrl: '/a',
+          backendIoBrokerUrl: '/b',
+          backendKnxdUrl: '/knx'
+        })
+      ).toEqual([
+        ['main', 'openhab', undefined],
+        ['mqtt', 'mqtt', '/a'],
+        ['iobroker', 'iobroker', '/b'],
+        ['knxd', 'knxd', '/knx']
+      ]);
+    });
+
+    it('should create openHAB as further backend', () => {
+      expect(getBackends({ backend: 'mqtt, openhab', backendOpenHABUrl: '/rest/' })).toEqual([
+        ['main', 'mqtt', undefined],
+        ['openhab', 'openhab', '/rest/']
+      ]);
+
+      expect(getBackends({ backend: 'knxd,oh2' })[1]).toEqual(['openhab', 'openhab', undefined]);
+    });
+  });
+
+  describe('clients', () => {
+    let client;
+    let name;
+
+    beforeEach(() => {
+      name = getUniqueClientName('events');
+      client = createAndTrackClient(name, 'simulated');
+    });
+
+    it('should publish their connection state and data', () => {
+      const updateFrom = spyOn(cv.data.Model.getInstance(), 'updateFrom');
+      spyOn(cv.io.BackendConnections, '_checkBackendConnection');
+      client.fireDataEvent('changeConnected', true);
+
+      expect(updateFrom.calls.mostRecent().args).toEqual(['system', { [`backend:${name}:connected`]: 1 }]);
+      expect(cv.io.BackendConnections._checkBackendConnection).toHaveBeenCalledWith(name);
+      client.fireDataEvent('changeConnected', false);
+
+      expect(updateFrom.calls.mostRecent().args).toEqual(['system', { [`backend:${name}:connected`]: 0 }]);
+      client.update({ a: 1 });
+
+      expect(updateFrom.calls.mostRecent().args).toEqual([name, { a: 1 }]);
+    });
+
+    it('should show their errors', () => {
+      const dispatch = spyOn(cv.core.notifications.Router, 'dispatchMessage');
+      const { BACKEND_ERROR, BACKEND_ERROR_MAX_RETRIES } = cv.io.Client.ERROR_CODES;
+      const topic = 'cv.client.backendError.' + name;
+      client.showError(BACKEND_ERROR, { error: '<img>' });
+      let [messageTopic, message] = dispatch.calls.mostRecent().args;
+
+      expect(messageTopic).toBe(topic);
+      expect(message.condition).toBeTrue();
+      expect(message.message).toContain('&lt;img&gt;');
+      // the error is gone
+      client.showError(BACKEND_ERROR, null);
+      [messageTopic, message] = dispatch.calls.mostRecent().args;
+
+      expect(messageTopic).toBe(topic);
+      expect(message.condition).toBeFalse();
+      client.showError(BACKEND_ERROR_MAX_RETRIES, { error: '<img>' });
+      [messageTopic, message] = dispatch.calls.mostRecent().args;
+
+      expect(messageTopic).toBe(topic);
+      expect(message.severity).toBe('urgent');
+      expect(message.message).toContain('&lt;img&gt;');
+    });
+
+    it('should offer to restart a lost connection', () => {
+      const dispatch = spyOn(cv.core.notifications.Router, 'dispatchMessage');
+      spyOn(client, 'isConnected').and.returnValue(false);
+      spyOn(client, 'getLastError').and.returnValue(null);
+      const restart = spyOn(client, 'restart');
+      cv.io.BackendConnections._checkBackendConnection(name);
+      const { message, actions } = dispatch.calls.mostRecent().args[1];
+
+      expect(message.toString()).toContain(name);
+      actions.link[0].action();
+
+      expect(restart).toHaveBeenCalledTimes(1);
+    });
+
+    it('should tell the error reporting which server is used', () => {
+      const { sentryEnabled, configServer } = cv.Config;
+      const { Sentry } = window;
+      const tags = {};
+      window.Sentry = { setTag: (key, value) => (tags[key] = value) };
+      Object.assign(cv.Config, { sentryEnabled: true, configServer: 'nginx' });
+      try {
+        const reported = createAndTrackClient(getUniqueClientName('sentry'), 'simulated');
+        const reportedName = reported.getName();
+        spyOn(reported, 'getServer').and.returnValue('Jetty');
+        cv.io.BackendConnections._updateClientScope(reportedName);
+
+        expect(tags['backend.' + reportedName]).toBe('simulated');
+        expect(tags['server.backend.' + reportedName]).toBe('Jetty');
+      } finally {
+        window.Sentry = Sentry;
+        Object.assign(cv.Config, { sentryEnabled, configServer });
+      }
+    });
+  });
+
   describe('_onActiveChanged', () => {
+    it('should stop the connections of an inactive application after a while and restart them', () => {
+      const Timer = qx.event.Timer;
+      const timers = [];
+      spyOn(qx.event, 'Timer').and.callFake(function (interval) {
+        timers.push(new Timer(interval));
+        return timers[timers.length - 1];
+      });
+      const isActive = spyOn(qx.core.Init.getApplication(), 'isActive').and.returnValue(false);
+      const terminate = jasmine.createSpy('terminate');
+      const restart = jasmine.createSpy('restart');
+      spyOn(cv.core.notifications.Router, 'dispatchMessage');
+      Object.values(cv.io.BackendConnections.getClients()).forEach(client => {
+        spyOn(client, 'terminate');
+        spyOn(client, 'restart');
+      });
+      const client = createAndTrackClient(getUniqueClientName('inactive'), 'simulated');
+      Object.assign(client, { terminate, restart });
+      const isConnected = spyOn(client, 'isConnected').and.returnValue(true);
+      cv.io.BackendConnections._checkBackendConnection(client.getName());
+      cv.io.BackendConnections._onActiveChanged();
+
+      expect(timers.length).toBe(1);
+      expect(timers[0].getInterval()).toBe(60000);
+      expect(terminate).not.toHaveBeenCalled();
+      // back in time
+      isActive.and.returnValue(true);
+      cv.io.BackendConnections._onActiveChanged();
+
+      expect(timers[0].isDisposed()).toBeTrue();
+      expect(restart).not.toHaveBeenCalled();
+      isActive.and.returnValue(false);
+      cv.io.BackendConnections._onActiveChanged();
+
+      expect(timers[1].isDisposed()).toBeTrue();
+      timers[2].fireEvent('interval');
+
+      expect(terminate).toHaveBeenCalledTimes(1);
+      expect(timers[2].isDisposed()).toBeTrue();
+      isConnected.and.returnValue(false);
+      isActive.and.returnValue(true);
+      cv.io.BackendConnections._onActiveChanged();
+
+      expect(restart).toHaveBeenCalledOnceWith(true);
+      // inactive again before the connections are checked
+      isActive.and.returnValue(false);
+      timers[3].fireEvent('interval');
+
+      expect(timers[3].isDisposed()).toBeTrue();
+    });
+
     it('should check the connections with a delay after the application became active', () => {
       const Timer = qx.event.Timer;
       let timer;

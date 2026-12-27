@@ -76,4 +76,66 @@ describe('test the SpeechHandler', function () {
     expect(handler.say).toHaveBeenCalled();
     handler.say.calls.reset();
   });
+
+  describe('speaking', () => {
+    let synth;
+    let voices;
+
+    beforeEach(() => {
+      handler.say.and.callThrough();
+      voices = [
+        { lang: 'en-US', name: 'English', default: true },
+        { lang: 'de-DE', name: 'German' }
+      ];
+      synth = { getVoices: () => voices, speak: jasmine.createSpy('speak'), onvoiceschanged: null };
+      spyOnProperty(window, 'speechSynthesis').and.callFake(() => synth);
+      // only accepts real voices
+      spyOn(window, 'SpeechSynthesisUtterance').and.callFake(function (text) {
+        return { text };
+      });
+    });
+
+    const getSpoken = () => synth.speak.calls.mostRecent().args[0];
+
+    it('should use a voice of the language', () => {
+      const locale = qx.locale.Manager.getInstance();
+      spyOn(locale, 'getLocale').and.returnValue('de_DE');
+      spyOn(locale, 'getLanguage').and.returnValue('de');
+      handler.say('Hallo');
+
+      expect(getSpoken()).toEqual({ text: 'Hallo', voice: voices[1] });
+      handler.say('Hello', 'en');
+
+      expect(getSpoken().voice).toBe(voices[0]);
+      handler.say('Salut', 'fr');
+
+      expect(getSpoken().voice).toBe(voices[0]);
+    });
+
+    it('should also work without a default voice', () => {
+      voices.shift();
+      handler.say('Hello', 'en');
+
+      expect(getSpoken()).toEqual({ text: 'Hello' });
+    });
+
+    it('should wait for the voices', () => {
+      const all = voices;
+      voices = [];
+      handler.say('Hello', 'en');
+
+      expect(synth.speak).not.toHaveBeenCalled();
+      voices = all;
+      synth.onvoiceschanged();
+
+      expect(getSpoken().text).toBe('Hello');
+      expect(synth.onvoiceschanged).toBeNull();
+    });
+
+    it('should do nothing without browser support', () => {
+      synth = undefined;
+
+      expect(() => handler.say('Hello')).not.toThrow();
+    });
+  });
 });

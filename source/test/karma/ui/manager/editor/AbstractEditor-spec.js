@@ -205,4 +205,76 @@ describe('the clipboard of the text editors', () => {
 
     expect(await paste()).toBe('selected');
   });
+
+  describe('commands of Monaco', () => {
+    let monaco;
+    let commands;
+
+    beforeEach(() => {
+      monaco = window.monaco;
+      commands = {};
+      window.monaco = {
+        editor: { registerCommand: (id, handler) => (commands[id] = handler), getEditors: () => [] }
+      };
+      spyOn(AbstractEditor, 'pasteIntoEditor');
+      AbstractEditor._clipboardCommandsOverridden = false;
+      AbstractEditor._lastClipboardEditor = null;
+    });
+
+    afterEach(() => {
+      window.monaco = monaco;
+      AbstractEditor._clipboardCommandsOverridden = false;
+      AbstractEditor._lastClipboardEditor = null;
+    });
+
+    const run = name => commands[`editor.action.clipboard${name}Action`]();
+
+    it('should be used for the last editor with the focus', () => {
+      let focus;
+      editor.onDidFocusEditorText = callback => (focus = callback);
+      const other = { ...editor, onDidFocusEditorText: () => {} };
+      AbstractEditor.trackClipboardEditor(editor);
+      AbstractEditor.trackClipboardEditor(other);
+
+      expect(run('Paste')).toBeTrue();
+      expect(AbstractEditor.pasteIntoEditor.calls.mostRecent().args[0]).toBe(other);
+      focus();
+      run('Paste');
+
+      expect(AbstractEditor.pasteIntoEditor.calls.mostRecent().args[0]).toBe(editor);
+      expect(run('Copy')).toBeTrue();
+      expect(editor.executeEdits).not.toHaveBeenCalled();
+      expect(run('Cut')).toBeTrue();
+      expect(editor.executeEdits).toHaveBeenCalledTimes(1);
+    });
+
+    it('should search the editor with the focus', () => {
+      AbstractEditor.overrideClipboardCommands();
+
+      expect(['Paste', 'Copy', 'Cut'].map(run)).toEqual([false, false, false]);
+      // has been closed
+      AbstractEditor._lastClipboardEditor = { getModel: () => null };
+      window.monaco.editor.getEditors = () => [{ ...editor, hasTextFocus: () => false }, { ...editor, hasTextFocus: () => true }];
+
+      expect(run('Cut')).toBeTrue();
+    });
+  });
+
+  it('should also copy without the clipboard of the browser', () => {
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    input.focus();
+    let copied;
+    spyOn(document, 'execCommand').and.callFake(() => {
+      copied = document.activeElement.value;
+      return true;
+    });
+    navigator.clipboard.writeText.and.throwError('not allowed');
+    AbstractEditor.writeClipboardText('text');
+
+    expect(copied).toBe('text');
+    expect(document.activeElement).toBe(input);
+    expect(document.querySelector('textarea[readonly]')).toBeNull();
+    input.remove();
+  });
 });

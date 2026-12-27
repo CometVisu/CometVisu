@@ -179,4 +179,110 @@ describe('testing cv.io.timeseries.IoBrokerSource', function () {
       expect(source.getTimeRange(null)).toEqual({ start: null, end: null });
     });
   });
+
+  describe('fetchData', () => {
+    let client;
+    let connected;
+    let listener;
+    const HISTORY = [{ ts: 1, val: 2 }];
+
+    beforeEach(() => {
+      connected = true;
+      listener = null;
+      client = {
+        getType: () => 'iobroker',
+        isConnected: () => connected,
+        addListener: (type, callback) => {
+          listener = callback;
+          return 'id';
+        },
+        removeListenerById: jasmine.createSpy('removeListenerById').and.callFake(() => (listener = null)),
+        getHistory: jasmine.createSpy('getHistory').and.resolveTo(HISTORY)
+      };
+      spyOn(cv.io.BackendConnections, 'getClient').and.callFake(() => client);
+    });
+
+    const connect = () => {
+      connected = true;
+      listener({ getData: () => true });
+    };
+    // let the pending promises continue
+    const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+
+    it('requests the history of the named connection', async () => {
+      const other = new cv.io.timeseries.IoBrokerSource('iobroker://second@a.b');
+      other.setHistoryOptions({ aggregate: 'MIN' });
+
+      expect(await other.fetchData('1000', 'now')).toEqual(HISTORY);
+      expect(cv.io.BackendConnections.getClient).toHaveBeenCalledWith('second');
+      const [state, start, end, options] = client.getHistory.calls.mostRecent().args;
+
+      expect([state, start.getTime(), options]).toEqual(['a.b', 1000000, { aggregate: 'min' }]);
+      expect(end instanceof Date).toBeTrue();
+    });
+
+    it('waits for the connection', async () => {
+      connected = false;
+      const result = source.fetchData('1000');
+      await settle();
+
+      expect(client.getHistory).not.toHaveBeenCalled();
+      connect();
+
+      expect(await result).toEqual(HISTORY);
+      expect(client.removeListenerById).toHaveBeenCalledWith('id');
+    });
+
+    it('does not wait forever, but only while the application is active', async () => {
+      const app = qx.core.Init.getApplication();
+      const active = spyOn(app, 'isActive').and.returnValue(false);
+      connected = false;
+      let error = null;
+      source._whenConnected(client, 10).catch(e => (error = e));
+      await new Promise(resolve => setTimeout(resolve, 40));
+
+      expect(error).toBeNull();
+      active.and.returnValue(true);
+      app.fireDataEvent('changeActive', true);
+      app.fireDataEvent('changeActive', false);
+      await new Promise(resolve => setTimeout(resolve, 40));
+
+      expect(error).toBeNull();
+      app.fireDataEvent('changeActive', true);
+      await new Promise(resolve => setTimeout(resolve, 40));
+
+      expect('' + error).toContain('no connection to the ioBroker backend');
+    });
+
+    it('tries it again after a lost connection', async () => {
+      client.getHistory.and.returnValues(Promise.reject(new Error('not connected to x')), Promise.resolve(HISTORY));
+
+      expect(await source.fetchData('1000')).toEqual(HISTORY);
+      expect(client.getHistory).toHaveBeenCalledTimes(2);
+    });
+
+    it('reports a failed request', async () => {
+      client.getHistory.and.rejectWith(new Error('getHistory for a failed: x'));
+      await expectAsync(source.fetchData('1000')).toBeRejectedWithError(/failed/);
+
+      expect(client.getHistory).toHaveBeenCalledTimes(1);
+    });
+
+    it('has no data without a time range or an ioBroker connection', async () => {
+      spyOn(source, 'error');
+
+      expect(await source.fetchData('')).toEqual([]);
+      client.getType = () => 'knxd';
+
+      expect(await source.fetchData('1000')).toEqual([]);
+      client = null;
+
+      expect(await source.fetchData('1000')).toEqual([]);
+      expect(source.error).toHaveBeenCalledTimes(3);
+    });
+
+    it('is not fetched from an url', () => {
+      expect(source.getRequestConfig('1000').fetch).toBeFalse();
+    });
+  });
 });

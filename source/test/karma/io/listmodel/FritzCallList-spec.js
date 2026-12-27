@@ -357,14 +357,11 @@ describe('testing cv.io.listmodel.FritzCallList', () => {
 
   describe('defer registration', () => {
     it('should be registered in Registry', () => {
-      const app = qx.core.Init.getApplication();
-      const savedMethod = app.getServerHasPhpSupport;
-      app.getServerHasPhpSupport = () => true;
-      
+      spyOn(qx.core.Init.getApplication(), 'getServerHasPhpSupport').and.returnValue(true);
+
       const result = cv.io.listmodel.Registry.get('fritzcalllist');
       expect(result).toBe(cv.io.listmodel.FritzCallList);
-      
-      app.getServerHasPhpSupport = savedMethod;
+
     });
   });
 });

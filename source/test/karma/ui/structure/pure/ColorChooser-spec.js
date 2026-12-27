@@ -288,4 +288,115 @@ describe('testing a colorchooser', function() {
       expect(notify.calls.mostRecent().args[1].message.toString()).toContain('1/1/2');
     });
   });
+
+  describe('variants', () => {
+    let chooser;
+    let sent;
+    let decoded;
+
+    beforeEach(function () {
+      this.disableThrottling();
+      sent = [];
+      spyOn(cv.Transform, 'decode').and.callFake(() => decoded);
+    });
+
+    const create = (test, variant) => {
+      chooser = test.createTestElement('colorchooser', { controls: 'v' }, '', '1/1/1', { transform: 'raw', variant });
+      Object.assign(chooser.getDomElement().querySelector('.actor').style, { width: '200px', height: '20px' });
+      test.initWidget(chooser);
+      chooser.invalidateScreensize();
+      spyOn(chooser, 'sendToBackend').and.callFake(value => sent.push(value));
+    };
+    // changes the brightness
+    const change = () => {
+      const slider = chooser.getDomElement().querySelector('.actor');
+      const { left, top } = slider.getBoundingClientRect();
+      slider.dispatchEvent(new PointerEvent('pointerdown', { buttons: 1, clientX: left + 100, clientY: top + 10 }));
+      document.dispatchEvent(new PointerEvent('pointerup', { clientX: left + 100, clientY: top + 10 }));
+      return sent.pop();
+    };
+
+    [
+      ['h', 90, 'hsv', ({ h }) => h * 360],
+      ['s', 40, 'hsv', ({ s }) => s * 100],
+      ['v', 20, 'hsv', ({ v }) => v * 100],
+      ['hsv', { h: 90, s: 40, v: 20 }, 'hsv', ({ h, s, v }) => ({ h: h * 360, s: s * 100, v: v * 100 })],
+      ['g', 30, 'rgb', ({ g }) => g * 100],
+      ['rgb', { r: 10, g: 20, b: 30 }, 'rgb', ({ r, g, b }) => ({ r: r * 100, g: g * 100, b: b * 100 })],
+      ['RGBW-w', 30, 'rgbw', ({ w }) => w * 100],
+      [
+        'rgbw',
+        { r: 10, g: 20, b: 30, w: 5 },
+        'rgbw',
+        ({ r, g, b, w }) => ({ r: r * 100, g: g * 100, b: b * 100, w: w * 100 })
+      ],
+      ['xy', { x: 0.4, y: 0.35 }, 'xy', ({ x, y }) => ({ x, y })],
+      ['x', 0.4, 'xy', ({ x }) => x],
+      ['Y', 0.3, 'Y', Y => Y]
+    ].forEach(([variant, value, component, convert]) => {
+      it(`should receive and send the variant ${variant}`, function () {
+        create(this, variant);
+        const isNumber = typeof value === 'number';
+        const compare = (actual, expected) =>
+          Object.entries(isNumber ? { value: expected } : expected).forEach(([name, part]) =>
+            expect((isNumber ? { value: actual } : actual)[name])
+              .withContext(name)
+              .toBeCloseTo(part, 1)
+          );
+        decoded = isNumber ? value : new Map(Object.entries(value));
+        chooser.update('1/1/1', 'data');
+        compare(convert(chooser.getColor().getComponent(component)), value);
+        const result = change();
+
+        expect(result instanceof Map).toBe(!isNumber);
+        compare(isNumber ? result : Object.fromEntries(result), convert(chooser.getColor().getComponent(component)));
+      });
+    });
+
+    it('should only use the valid parts of a xyY value', function () {
+      create(this, 'xyY');
+      const receive = values => {
+        decoded = new Map(Object.entries(values));
+        chooser.update('1/1/1', JSON.stringify(values));
+      };
+      receive({ x: 0.4, y: 0.35, Y: 0.5, cValid: true, YValid: true });
+      receive({ x: 0.1, y: 0.1, Y: 0.25, cValid: false, YValid: true });
+      const color = chooser.getColor();
+
+      expect(color.getComponent('xy').x).toBeCloseTo(0.4, 2);
+      expect(color.getComponent('Y')).toBeCloseTo(0.25, 2);
+      receive({ x: 0.1, y: 0.1, Y: 0.9, cValid: false, YValid: false });
+
+      expect(color.getComponent('Y')).toBeCloseTo(0.25, 2);
+      expect([...change().keys()]).toEqual(['x', 'y', 'Y']);
+    });
+
+    it('should report invalid values', function () {
+      const notify = spyOn(cv.core.notifications.Router, 'dispatchMessage');
+      ['s', 'hsv', 'g', 'rgb', 'RGBW-r', 'rgbw', 'Y', 'xyY'].forEach((variant, i) => {
+        this.container && this.container.remove();
+        cv.ui.structure.WidgetFactory.clear();
+        create(this, variant);
+        decoded = 'invalid';
+        chooser.update('1/1/1', 'data');
+
+        expect(notify).withContext(variant).toHaveBeenCalledTimes(i + 1);
+      });
+    });
+
+    it('should read the properties of the lights', () => {
+      const xml = new DOMParser().parseFromString(
+        `<colorchooser r_wavelength="650" r_scale="255" r_curve="exponential" g_x="0.2" g_y="0.7" g_strength="0.5"
+           g_curve="logarithmic" b_curve="0;0.5;1" w_wavelength="500" w_curve="linear"/>`,
+        'application/xml'
+      ).documentElement;
+      const { r, g, b, w } = cv.parser.pure.widgets.ColorChooser.parse(xml, 'id_9', null, 'text').baseColors;
+      const { x, y } = cv.util.Color.wavelength2xy(650);
+
+      expect(r).toEqual({ x, y, Y: 0.2126, scale: 255, curve: 'exp' });
+      expect(g).toEqual({ x: 0.2, y: 0.7, Y: 0.5, scale: 100, curve: 'log' });
+      expect(b).toEqual({ x: 0.15, y: 0.06, Y: 0.0722, scale: 100, curve: [0, 0.5, 1] });
+      expect(w).toEqual({ x: 0.3127, y: 0.329, Y: 1, scale: 100, curve: [1] });
+    });
+  });
 });

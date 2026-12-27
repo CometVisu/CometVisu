@@ -459,4 +459,82 @@ describe('testing cv.ui.structure.tile.components.chart.Dataset', function () {
       dataset.dispose();
     });
   });
+
+  describe('loading the data', () => {
+    let dataset;
+    let element;
+
+    beforeEach(() => {
+      dataset = null;
+      spyOn(cv.io.BackendConnections, 'getClient').and.returnValue(null);
+    });
+
+    afterEach(() => dataset && dataset.dispose());
+
+    const create = (attributes, content = '') => {
+      element = document.createElement('dataset');
+      Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
+      element.textContent = content;
+      dataset = new cv.ui.structure.tile.components.chart.Dataset(element, null);
+      return dataset;
+    };
+    const setSource = source => {
+      spyOn(dataset, 'getSource').and.returnValue({
+        processResponse: data => data,
+        getRequestConfig: () => ({ url: 'cvtest/data', options: { method: 'GET' }, proxy: true }),
+        ...source
+      });
+    };
+
+    it('should use the content as query', () => {
+      create({ src: 'flux://inline' }, ' from(bucket: "a") ');
+
+      expect(dataset.getSource() instanceof cv.io.timeseries.FluxSource).toBeTrue();
+      expect(dataset.getSource().isInline()).toBeTrue();
+      expect(dataset.getKey()).toBe('' + cv.ConfigCache.hashCode('from(bucket: "a")'));
+    });
+
+    it('should request the data', async () => {
+      create({ src: 'demo://sinus', 'aggregation-interval': '1' });
+      setSource();
+      const fetch = spyOn(cv.io.Fetch, 'cachedFetch').and.resolveTo([[61000, 1], null, [100000, 2]]);
+
+      expect(await dataset.fetch('start', 'end', 'day', 0, { ttl: 5 })).toEqual([
+        { key: 'demo://sinus', src: 'demo://sinus', time: 60000, value: 1 },
+        { key: 'demo://sinus', src: 'demo://sinus', time: 120000, value: 2 }
+      ]);
+
+      expect(fetch).toHaveBeenCalledOnceWith('cvtest/data', { ttl: 5, method: 'GET' }, true, null);
+    });
+
+    it('should use the data loaded by the source', async () => {
+      create({ src: 'demo://sinus' });
+      const fetchData = jasmine.createSpy('fetchData').and.resolveTo([[1, 2]]);
+      setSource({ fetchData, getRequestConfig: () => ({ fetch: false }) });
+
+      expect((await dataset.fetch('start', 'end', 'day', 1)).map(({ time, value }) => [time, value])).toEqual([[1, 2]]);
+      expect(fetchData).toHaveBeenCalledOnceWith('start', 'end', 'day', 1);
+    });
+
+    it('should report errors', async () => {
+      const dispatch = spyOn(cv.core.notifications.Router, 'dispatchMessage');
+      create({ src: 'demo://sinus' });
+      const source = { fetchData: () => Promise.reject(new Error('failed')) };
+      setSource(source);
+      spyOn(cv.io.Fetch, 'cachedFetch').and.rejectWith({ status: 404 });
+
+      expect(await dataset.fetch('start')).toEqual([]);
+      expect(dispatch.calls.mostRecent().args[1].message.toString()).toContain('404');
+      dataset.getSource.and.returnValue({ ...source, getRequestConfig: () => ({ fetch: false }) });
+
+      expect(await dataset.fetch('start')).toEqual([]);
+      expect(dispatch).toHaveBeenCalledTimes(2);
+      dataset.getSource.and.returnValue({ getRequestConfig: () => ({}) });
+
+      expect(await dataset.fetch('start')).toEqual([]);
+      dataset.getSource.and.returnValue(null);
+
+      expect(await dataset.fetch('start')).toEqual([]);
+    });
+  });
 });
