@@ -42,6 +42,17 @@ or a click on the 2nd button below each file.
 Clone file
   Creates a copy of that file with a different name.
 
+Convert to tile structure
+  Creates a new configuration for the :doc:`Tile structure <structure-tile/index>` from one of the Pure structure, the
+  existing file is not changed. Pages, groups, mappings, stylings, backends, templates and the widgets ``switch``,
+  ``toggle``, ``trigger``, ``multitrigger``, ``pushbutton``, ``slide``, ``info``, ``infotrigger``, ``infoaction``,
+  ``text``, ``pagejump``, ``image``, ``web``, ``colorchooser``, ``diagram``, ``diagram_info``, ``gauge``, ``rsslog``,
+  ``openweathermap`` and ``link`` are converted. The arrangement of the widgets is not kept. Everything else, e.g.
+  ``navbar``, is kept as a comment in the new file and has to be converted manually. After the conversion a list shows
+  what has not been converted and what should be checked. A conversion can never be complete, because Pure and Tile
+  follow different concepts. The new file is only meant as a starting point. The entry is not available for
+  configurations that already use the Tile structure.
+
 Open
   Opens the file in the pre-configured editor (this can be configured in the "Preferences"-menu on the very top)
 

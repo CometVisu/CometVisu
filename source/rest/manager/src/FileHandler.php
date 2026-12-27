@@ -244,6 +244,26 @@ class FileHandler
         return count(scandir($path)) <= 2;
     }
 
+    /**
+     * Find out which structure a config file is made for. Only the beginning of the file is read.
+     * @param $file {String} absolute path to file
+     * @return {String|null} "pure", "tile" or null if this is no config file or the structure is unknown
+     */
+    public static function getConfigStructure($file)
+    {
+        if (preg_match('/^visu_config.*\.xml$/', basename($file)) !== 1 || !is_file($file) || !is_readable($file)) {
+            return null;
+        }
+        $content = file_get_contents($file, false, null, 0, 8192);
+        // there might be a comment with other elements before the root element
+        $content = preg_replace('/<!--.*?(-->|$)/sD', "", $content ?: "");
+        if (!$content || preg_match('/<([a-z][\w.:-]*)/i', $content, $match) !== 1) {
+            return null;
+        }
+        $structures = ["pages" => "pure", "config" => "tile"];
+        return $structures[$match[1]] ?? null;
+    }
+
     public static function getMimeTypeFromSuffix($fsPath)
     {
         $parts = explode(".", $fsPath);

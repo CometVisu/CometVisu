@@ -446,6 +446,10 @@ class FsApi extends AbstractFsApi
                         "inTrash" => $inTrash,
                         "mounted" => $mounted,
                     ];
+                    $structure = $isDir ? null : FileHandler::getConfigStructure($filePath);
+                    if ($structure) {
+                        $c["structure"] = $structure;
+                    }
                     $isTrash =
                         $isDir && $file === $this->config->trashFolderName;
                     $c["trash"] = $isTrash;

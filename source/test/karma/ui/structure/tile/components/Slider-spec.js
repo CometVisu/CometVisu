@@ -129,4 +129,51 @@ describe('testing the <cv-slider> component of the tile structure', () => {
 
     expect(sent).toEqual([0, 100]);
   });
+
+  // collect the values instead of sending them
+  const collect = element => {
+    const sent = [];
+    element.querySelector('cv-address').addEventListener('sendState', ev => {
+      sent.push(ev.detail.value);
+      ev.stopImmediatePropagation();
+    }, true);
+    return sent;
+  };
+
+  it('should support decimal limits and steps', function() {
+    const element = this.createTileWidgetWithComponent('cv-slider', {
+      'step-width': 0.1, min: 0.2, max: 1.5
+    }, '<cv-address transform="OH:number">decimalTest</cv-address><cv-icon class="increase">ri-add-line</cv-icon>');
+    const input = element.querySelector('input.slider');
+    const sent = collect(element);
+
+    expect([input.step, input.min, input.max]).toEqual(['0.1', '0.2', '1.5']);
+    cv.data.Model.getInstance().onUpdate('decimalTest', 0.7);
+
+    expect(input.value).toBe('0.7');
+    element.querySelector('.increase').click();
+    cv.data.Model.getInstance().onUpdate('decimalTest', 1.45);
+    element.querySelector('.increase').click();
+
+    expect(sent).toEqual([0.8, 1.5]);
+  });
+
+  it('should use attributes that have the same value as the defaults', function() {
+    const element = this.createTileWidgetWithComponent('cv-slider', { 'step-width': 5, min: 1, max: 100 }, '');
+    const input = element.querySelector('input.slider');
+
+    expect([input.step, input.min, input.max]).toEqual(['5', '1', '100']);
+  });
+
+  it('should send numbers', function() {
+    const element = this.createTileWidgetWithComponent('cv-slider', {
+      'step-width': 0.5, 'throttle-interval': 0
+    }, '<cv-address transform="OH:number">numberTest</cv-address>');
+    const input = element.querySelector('input.slider');
+    const sent = collect(element);
+    input.value = '20.5';
+    input.dispatchEvent(new Event('input'));
+
+    expect(sent).toEqual([20.5]);
+  });
 });

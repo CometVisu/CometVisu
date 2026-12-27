@@ -1,5 +1,4 @@
 const fs = require('fs');
-const { chmodr } = require('chmodr');
 const fg = require('fast-glob');
 const fse = require('fs-extra');
 const path = require('path');
@@ -21,6 +20,31 @@ const additionalResources = [
   'config/hidden.php',
   'config/custom_visu_config.xsd'
 ];
+
+/**
+ * Make a file or folder and everything in it writeable for the web server
+ * @param {string} file
+ * @param {boolean} withContent false to ignore the content of a folder
+ */
+async function makeWriteable(file, withContent = true) {
+  try {
+    const stats = await fs.promises.stat(file);
+    // Only the owner can do that. The web server is the owner of the files it has created (backups, previews), it can
+    // already write them.
+    if (!process.getuid || stats.uid === process.getuid() || process.getuid() === 0) {
+      await fs.promises.chmod(file, 0o777);
+    }
+    if (stats.isDirectory() && withContent) {
+      const entries = await fs.promises.readdir(file, { withFileTypes: true });
+      await Promise.all(entries.map(entry => makeWriteable(path.join(file, entry.name), !entry.isSymbolicLink())));
+    }
+  } catch (err) {
+    // the web server might have removed it in the meantime
+    if (err.code !== 'ENOENT') {
+      console.log('Failed to execute chmod in resource/config', err);
+    }
+  }
+}
 
 // files that must be copied in the compiled folder
 const filesToCopy = [
@@ -324,11 +348,7 @@ class CvCompileHandler extends AbstractCompileHandler {
       configFolders.forEach(folder => {
         fse.ensureDirSync(folder);
       });
-      chmodr(configFolder, 0o777, err => {
-        if (err) {
-          console.log('Failed to execute chmod in resource/config', err);
-        }
-      });
+      promises.push(makeWriteable(configFolder));
     }
 
     if (command.argv.watch) {
