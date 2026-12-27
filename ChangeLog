@@ -82,6 +82,7 @@ Unreleased
 - **pure structure:** with the URL parameter `enableQueue`, the addresses of the start page are really requested first.
 - **tile structure:** IDs of pages and texts to translate can contain any character. The visu could not be loaded before
   if e.g. a translated text contained an apostrophe. Changing the language more than once does not remove texts anymore.
+- **tile structure:** the page is not blocked anymore when an open modal popup or a maximized tile is removed.
 - **openHAB:** the connection is also restored when openHAB was not reachable while the visu was loaded, and "Restart
   connection" in the error message works.
 - **openHAB:** the status of things is also updated when they are only used on a page that is opened later.

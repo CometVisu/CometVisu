@@ -110,6 +110,7 @@ qx.Class.define('cv.ui.structure.tile.widgets.Popup', {
 
     _init() {
       super._init();
+      this._resumeModalPopup();
       const popup = this._element;
       const closeable = !popup.hasAttribute('closeable') || popup.getAttribute('closeable') === 'true';
       if (closeable) {
@@ -172,6 +173,7 @@ qx.Class.define('cv.ui.structure.tile.widgets.Popup', {
         this._closeButton.removeEventListener('click', this.__closeButtonClickHandler);
       }
       this._element.removeEventListener('close', this.__closeEventHandler);
+      this._suspendModalPopup();
       if (this._autoCloseTimer) {
         this._autoCloseTimer.stop();
       }

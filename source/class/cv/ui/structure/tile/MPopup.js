@@ -53,6 +53,7 @@ qx.Mixin.define('cv.ui.structure.tile.MPopup', {
     _childPopup: null,
     _onPointerDownBounded: null,
     _openPopupChildBounded: null,
+    __modalSuspended: false,
 
     _initPopupChild() {
       const popup = (this._childPopup = this._element.querySelector(':scope > cv-popup'));
@@ -99,10 +100,13 @@ qx.Mixin.define('cv.ui.structure.tile.MPopup', {
         document.body.appendChild(blocker);
       }
       blocker.style.display = 'block';
-      cv.ui.structure.tile.MPopup.openedPopups.push(this);
+      if (!cv.ui.structure.tile.MPopup.openedPopups.includes(this)) {
+        cv.ui.structure.tile.MPopup.openedPopups.push(this);
+      }
     },
 
     unregisterModalPopup() {
+      this.__modalSuspended = false;
       document.removeEventListener('pointerup', this._onPointerDownBounded);
 
       const index = cv.ui.structure.tile.MPopup.openedPopups.indexOf(this);
@@ -112,6 +116,27 @@ qx.Mixin.define('cv.ui.structure.tile.MPopup', {
       let blocker = document.body.querySelector('.modal-popup-blocker');
       if (blocker && cv.ui.structure.tile.MPopup.openedPopups.length === 0) {
         blocker.style.display = 'none';
+      }
+    },
+
+    /**
+     * Must be called when the element is disconnected: an open popup that has been removed from the page would block all
+     * clicks otherwise.
+     */
+    _suspendModalPopup() {
+      if (cv.ui.structure.tile.MPopup.openedPopups.includes(this)) {
+        this.unregisterModalPopup();
+        this.__modalSuspended = true;
+      }
+    },
+
+    /**
+     * Must be called when the element is connected (again), it might still be open.
+     */
+    _resumeModalPopup() {
+      if (this.__modalSuspended) {
+        this.__modalSuspended = false;
+        this.registerModalPopup();
       }
     },
 
