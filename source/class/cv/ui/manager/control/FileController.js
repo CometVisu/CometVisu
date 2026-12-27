@@ -174,6 +174,7 @@ qx.Class.define('cv.ui.manager.control.FileController', {
                       targetFile.resetTemporary();
                       qx.event.message.Bus.dispatchByName(targetFile.getBusTopic(), {
                         type: 'fsContentChanged',
+                        file: targetFile,
                         data: res,
                         source: this
                       });

@@ -164,14 +164,12 @@ qx.Class.define('cv.ui.manager.contextmenu.FileItem', {
           // this menu only makes sense when there is more than one option to select from
           this.getChildControl('open-with-button').setEnabled(availableHandlers.length > 1);
 
-          availableHandlers.sort(function (a, b) {
-            return a.Clazz.constructor.TITLE.toString().localeCompare(b.Clazz.constructor.TITLE.toString());
-          });
+          // The titles are translated before the language of the manager is known. Without translating them again the
+          // menu is only as wide as the texts in the old language.
+          const getTitle = ({ Clazz }) => Clazz.constructor.TITLE.translate();
+          availableHandlers.sort((a, b) => getTitle(a).toString().localeCompare(getTitle(b).toString()));
           availableHandlers.forEach(function (handlerConf) {
-            const button = new qx.ui.menu.Button(
-              handlerConf.Clazz.constructor.TITLE,
-              handlerConf.Clazz.constructor.ICON
-            );
+            const button = new qx.ui.menu.Button(getTitle(handlerConf), handlerConf.Clazz.constructor.ICON);
 
             button.setAppearance('open-with-button');
             if (defaultHandler.Clazz.classname === handlerConf.Clazz.classname) {

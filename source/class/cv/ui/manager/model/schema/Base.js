@@ -183,6 +183,33 @@ qx.Class.define('cv.ui.manager.model.schema.Base', {
     },
 
     /**
+     * Get the elements that cannot be used together with an element, because the schema only allows one of them.
+     *
+     * @param   elementName string  name of the element
+     * @return  array   list of element names
+     */
+    getAlternatives(elementName) {
+      const members = Object.keys(this._allowedElements).map(name => ({ names: [name] }));
+      this._subGroupings.forEach(grouping => {
+        members.push({ grouping, names: Object.keys(grouping.getAllowedElements()) });
+      });
+      const isSingleChoice = this.getType() === 'choice' && this.getBounds().max === 1;
+      const alternatives = [];
+      if (members.some(member => member.names.includes(elementName))) {
+        members.forEach(member => {
+          if (member.names.includes(elementName)) {
+            if (member.grouping) {
+              alternatives.push(...member.grouping.getAlternatives(elementName));
+            }
+          } else if (isSingleChoice) {
+            alternatives.push(...member.names.filter(name => !name.startsWith('#')));
+          }
+        });
+      }
+      return alternatives;
+    },
+
+    /**
      * get a list of required elements.
      * if an element is required multiple times, it is listed multiple times
      * Attention: elements are NOT sorted.

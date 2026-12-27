@@ -25,7 +25,7 @@
           <xsd:appinfo>level:expert</xsd:appinfo>
         </xsd:annotation>
       </xsd:attribute>
-      <xsd:attribute name="theme" default="dark">
+      <xsd:attribute name="theme">
         <xsd:annotation>
           <xsd:documentation xml:lang="en">Choose between "light" and "dark" theme. "system" uses the system settings.</xsd:documentation>
           <xsd:documentation xml:lang="de">Umschalten zwischen "light" oder "dark" Theme. "system" übernimmt die Einstellungen des Systems.</xsd:documentation>
@@ -43,6 +43,10 @@
 
   <!-- meta area -->
   <xsd:complexType name="cv-burn-in">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shifts the content of the visu by a few pixels from time to time, so that it does not burn into OLED displays. This is only useful for devices that show the visu permanently.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Verschiebt den Inhalt der Visu von Zeit zu Zeit um wenige Pixel, damit er sich auf OLED-Displays nicht einbrennt. Das ist nur für Geräte sinnvoll, die die Visu dauerhaft anzeigen.</xsd:documentation>
+    </xsd:annotation>
     <xsd:attribute name="enabled" type="xsd:boolean" use="optional" default="true">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Enable the OLED burn-in protection (pixel shift) for the visu content. This is independent of the screen savers.</xsd:documentation>
@@ -95,8 +99,17 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-screensaver">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a screen saver when the visu has not been used for a while. There can be several of them, e.g. for different times of the year.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt einen Bildschirmschoner, wenn die Visu eine Zeit lang nicht bedient wurde. Es kann mehrere geben, z.B. für verschiedene Zeiten im Jahr.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
-      <xsd:element name="cv-address" type="address" minOccurs="0" maxOccurs="unbounded"/>
+      <xsd:element name="cv-address" type="address" minOccurs="0" maxOccurs="unbounded">
+        <xsd:annotation>
+          <xsd:documentation xml:lang="en">Optional address, e.g. to start the screen saver or to show a value on it. What it does is defined by ``target`` in the additional settings of this address.</xsd:documentation>
+          <xsd:documentation xml:lang="de">Optionale Adresse, z.B. um den Bildschirmschoner zu starten oder um einen Wert darauf anzuzeigen. Was sie bewirkt, wird mit ``target`` in den weiteren Einstellungen dieser Adresse festgelegt.</xsd:documentation>
+        </xsd:annotation>
+      </xsd:element>
     </xsd:sequence>
     <xsd:attribute name="name" type="xsd:string" use="optional">
       <xsd:annotation>
@@ -190,20 +203,34 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-mapping">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Replaces a value with a text or an icon, e.g. 1 with "On". The mapping only has an effect when it is selected in a widget.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Ersetzt einen Wert durch einen Text oder ein Icon, z.B. 1 durch „An“. Das Mapping wirkt erst, wenn es in einem Widget ausgewählt ist.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
-      <xsd:element name="formula" type="xsd:string" minOccurs="0" />
-      <xsd:element name="entry" type="entry" minOccurs="0" maxOccurs="unbounded" />
+      <xsd:element name="formula" type="xsd:string" minOccurs="0">
+        <xsd:annotation>
+          <xsd:documentation xml:lang="en">JavaScript that calculates the result ``y`` from the value ``x``, e.g. ``y = x * 1000;``. It is used for all values that have no entry of their own, ranges are ignored then.</xsd:documentation>
+          <xsd:documentation xml:lang="de">JavaScript, das aus dem Wert ``x`` das Ergebnis ``y`` berechnet, z.B. ``y = x * 1000;``. Es wird für alle Werte benutzt, die keinen eigenen Eintrag haben. Wertebereiche werden dann ignoriert.</xsd:documentation>
+        </xsd:annotation>
+      </xsd:element>
+      <xsd:element name="entry" type="entry" minOccurs="0" maxOccurs="unbounded">
+        <xsd:annotation>
+          <xsd:documentation xml:lang="en">Text or icon that is shown for a value or a range of values. The first entry that matches is used.</xsd:documentation>
+          <xsd:documentation xml:lang="de">Text oder Icon, das für einen Wert oder einen Wertebereich angezeigt wird. Der erste passende Eintrag wird benutzt.</xsd:documentation>
+        </xsd:annotation>
+      </xsd:element>
     </xsd:sequence>
     <xsd:attribute name="name" type="xsd:string" use="required">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Name of the mapping</xsd:documentation>
-        <xsd:documentation xml:lang="de">Name des Mappings</xsd:documentation>
+        <xsd:documentation xml:lang="en">Name that is used to select this mapping in a widget.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Name, mit dem dieses Mapping in einem Widget ausgewählt wird.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="type" default="string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Type of the value</xsd:documentation>
-        <xsd:documentation xml:lang="de">Datentyp des Werts</xsd:documentation>
+        <xsd:documentation xml:lang="en">Data type of the result. This is only important if the result is not a text, e.g. when it is used for calculations.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Datentyp des Ergebnisses. Das ist nur wichtig, wenn das Ergebnis kein Text ist, z.B. weil damit gerechnet wird.</xsd:documentation>
       </xsd:annotation>
       <xsd:simpleType>
         <xsd:restriction base="xsd:string">
@@ -217,14 +244,28 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-styling">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Changes the color of a widget depending on its value, e.g. red if it is too warm. The styling only has an effect when it is selected in a widget.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Ändert die Farbe eines Widgets abhängig von seinem Wert, z.B. Rot, wenn es zu warm ist. Das Styling wirkt erst, wenn es in einem Widget ausgewählt ist.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
-      <xsd:element name="formula" type="xsd:string" minOccurs="0" />
-      <xsd:element name="entry" type="entry" minOccurs="0" maxOccurs="unbounded" />
+      <xsd:element name="formula" type="xsd:string" minOccurs="0">
+        <xsd:annotation>
+          <xsd:documentation xml:lang="en">JavaScript that calculates the result ``y`` from the value ``x``, e.g. ``y = x * 1000;``. It is used for all values that have no entry of their own, ranges are ignored then.</xsd:documentation>
+          <xsd:documentation xml:lang="de">JavaScript, das aus dem Wert ``x`` das Ergebnis ``y`` berechnet, z.B. ``y = x * 1000;``. Es wird für alle Werte benutzt, die keinen eigenen Eintrag haben. Wertebereiche werden dann ignoriert.</xsd:documentation>
+        </xsd:annotation>
+      </xsd:element>
+      <xsd:element name="entry" type="entry" minOccurs="0" maxOccurs="unbounded">
+        <xsd:annotation>
+          <xsd:documentation xml:lang="en">Color that is used for a value or a range of values. The first entry that matches is used.</xsd:documentation>
+          <xsd:documentation xml:lang="de">Farbe, die für einen Wert oder einen Wertebereich benutzt wird. Der erste passende Eintrag wird benutzt.</xsd:documentation>
+        </xsd:annotation>
+      </xsd:element>
     </xsd:sequence>
     <xsd:attribute name="name" type="xsd:string" use="required">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Name of the styling</xsd:documentation>
-        <xsd:documentation xml:lang="de">Name des Stylings</xsd:documentation>
+        <xsd:documentation xml:lang="en">Name that is used to select this styling in a widget.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Name, mit dem dieses Styling in einem Widget ausgewählt wird.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:complexType>
@@ -261,6 +302,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-icon">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows an icon.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt ein Icon.</xsd:documentation>
+    </xsd:annotation>
     <xsd:simpleContent>
       <xsd:extension base="xsd:string">
         <xsd:attributeGroup ref="appearance-attributes" />
@@ -306,7 +351,7 @@
       <xsd:attribute name="type">
         <xsd:annotation>
           <xsd:documentation xml:lang="en">Visualization type.</xsd:documentation>
-          <xsd:documentation xml:lang="de">Darstellungsart (Kreis: ``circle`` (default) oder Halbkreis: ``semiCircle``).</xsd:documentation>
+          <xsd:documentation xml:lang="de">Form der Anzeige: ``circle`` (Standard) oder ``semiCircle``.</xsd:documentation>
         </xsd:annotation>
         <xsd:simpleType>
           <xsd:restriction base="xsd:string">
@@ -329,9 +374,19 @@
         <xsd:documentation xml:lang="de">Farbe des Hintergrundbalkens.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
+    <xsd:attribute name="no-background" type="flag">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Hides the background bar.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Blendet den Hintergrundbalken aus.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="cv-backend">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Connection to a system of the smart home, e.g. KNX or openHAB. The visu uses it to receive values and to send commands. Without a backend no values are transferred.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Verbindung zu einem System im Smart Home, z.B. zu KNX oder openHAB. Darüber empfängt die Visu Werte und sendet Befehle. Ohne Backend werden keine Werte übertragen.</xsd:documentation>
+    </xsd:annotation>
     <xsd:choice minOccurs="0" maxOccurs="unbounded">
       <xsd:element name="cv-resource" minOccurs="0" maxOccurs="unbounded">
         <xsd:complexType>
@@ -345,8 +400,8 @@
     </xsd:choice>
     <xsd:attribute name="type" use="required">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Type of backend: ``knxd`` = KNXD, ``openhab`` = openHAB server, ``mqtt`` = MQTT-Broker, ``iobroker`` = ioBroker, ``simulated`` = Simulated backend for testing</xsd:documentation>
-        <xsd:documentation xml:lang="de">Typ des Backends: ``knxd`` = KNXD, ``openhab`` = openHAB Server, ``mqtt`` = MQTT-Broker ``iobroker`` = ioBroker, ``simulated`` = Simuliertes Backend zu Testzwecken. </xsd:documentation>
+        <xsd:documentation xml:lang="en">System the visu connects to: ``knxd`` = KNX, ``openhab`` = openHAB, ``mqtt`` = MQTT broker, ``iobroker`` = ioBroker, ``simulated`` = simulation for testing without a real system.</xsd:documentation>
+        <xsd:documentation xml:lang="de">System, mit dem sich die Visu verbindet: ``knxd`` = KNX, ``openhab`` = openHAB, ``mqtt`` = MQTT-Broker, ``iobroker`` = ioBroker, ``simulated`` = Simulation zum Testen ohne echtes System.</xsd:documentation>
       </xsd:annotation>
       <xsd:simpleType>
         <xsd:restriction base="xsd:string">
@@ -360,44 +415,48 @@
     </xsd:attribute>
     <xsd:attribute name="name">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Optional name of this backend connection (default=main).</xsd:documentation>
-        <xsd:documentation xml:lang="de">Optionaler Name dieser Backend-Verbindung (default=main).</xsd:documentation>
+        <xsd:documentation xml:lang="en">Name that is used to select this backend in the addresses. It is only needed if there is more than one backend, the first one without a name is called ``main``.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Name, mit dem dieses Backend in den Adressen ausgewählt wird. Er wird nur benötigt, wenn es mehrere Backends gibt, das erste ohne Namen heißt ``main``.</xsd:documentation>
       </xsd:annotation>
       <xsd:simpleType>
         <xsd:restriction base="xsd:token">
           <!-- allow everything except the reserved 'system' -->
-          <xsd:pattern value="[^s]*((s([^y])?)|(sy([^s])?)|(sys([^t])?)|(syste([^m])?))*"/>
+          <xsd:pattern value="([^s].*|s|s[^y].*|sy|sy[^s].*|sys|sys[^t].*|syst|syst[^e].*|syste|syste[^m].*|system.+)?"/>
         </xsd:restriction>
       </xsd:simpleType>
     </xsd:attribute>
     <xsd:attribute name="default" type="xsd:boolean">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Use this connection as default, all cv-address elements without "name"-attribute will use this connection.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Diese Verbindung als Standard nehmen, alle cv-address Elemente ohne "name"-Attribut nutzen diese Verbindung.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Addresses without a backend of their own use this one.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Adressen, für die kein Backend ausgewählt ist, benutzen dieses.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="uri" type="xsd:anyURI">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">URL for the backend connection.</xsd:documentation>
-        <xsd:documentation xml:lang="de">URL für die Verbindung zum Backend.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Address of the backend, e.g. ``ws://mqtt:9001/``. With KNX and openHAB it is usually not needed, because it is defined by the server of the visu.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Adresse des Backends, z.B. ``ws://mqtt:9001/``. Bei KNX und openHAB wird sie meistens nicht benötigt, da der Server der Visu sie vorgibt.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="username" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Backend username used to authenticate requests (can also be an access token).</xsd:documentation>
-        <xsd:documentation xml:lang="de">Benutzername für Anfragen an das Backend (kann auch ein Token sein). </xsd:documentation>
+        <xsd:documentation xml:lang="en">User name for the backend. openHAB needs an API token here, it is created in the openHAB UI.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Benutzername für das Backend. Bei openHAB wird hier ein API-Token eingetragen, das in der Oberfläche von openHAB erzeugt wird.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="password" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Backend password used to authenticate requests (if you use an access token as username a password is not required).</xsd:documentation>
-        <xsd:documentation xml:lang="de">Passwort für Anfragen an das Backend (wenn ein Token als Benutzername verwendet wird, ist ein Passwort nicht erforderlich). </xsd:documentation>
+        <xsd:documentation xml:lang="en">Password for the backend. It is not needed if an access token is used as user name.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Passwort für das Backend. Es wird nicht benötigt, wenn ein Token als Benutzername eingetragen ist.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:complexType>
 
   <!-- basic structure -->
   <xsd:complexType name="header-element">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Area above the pages, it is always visible. It is used for a menu and for groups with small status displays.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Bereich über den Seiten, der immer sichtbar ist. Er wird für ein Menü und für Gruppen mit kleinen Statusanzeigen benutzt.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="nav" type="nav" />
@@ -411,6 +470,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="footer">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Area below the pages, it is always visible. It is mostly used for a menu.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Bereich unter den Seiten, der immer sichtbar ist. Er wird meistens für ein Menü benutzt.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="nav" type="nav" />
@@ -424,6 +487,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="nav">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Holds the menu of the visu.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Enthält das Menü der Visu.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="cv-menu" type="cv-menu" />
@@ -435,6 +502,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-menu">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a menu, either with the pages of the visu or with entries of its own.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt ein Menü, entweder mit den Seiten der Visu oder mit eigenen Einträgen.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="cv-menu-item" type="cv-menu-item" />
@@ -480,6 +551,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-menu-item">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">An entry in a menu. It opens a popup or switches something on and off.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Ein Eintrag in einem Menü. Er öffnet ein Popup oder schaltet etwas ein und aus.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-popup" type="cv-popup" />
@@ -529,6 +604,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="aside">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Area next to the pages. It is used for a menu, texts and groups.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Bereich neben den Seiten. Er wird für ein Menü, Texte und Gruppen benutzt.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="nav" type="nav" />
@@ -548,6 +627,10 @@
 
   <!-- define a page -->
   <xsd:complexType name="cv-page">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">A page of the visu, only one of them is visible at a time. It is filled with widgets and groups, they are arranged automatically depending on the size of the screen. Subpages appear below of it in the menu.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Eine Seite der Visu, es ist immer nur eine davon sichtbar. Sie wird mit Widgets und Gruppen gefüllt, die je nach Größe des Bildschirms automatisch angeordnet werden. Unterseiten stehen im Menü unter ihr.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="cv-page" type="cv-page" />
@@ -562,32 +645,36 @@
     </xsd:sequence>
     <xsd:attribute name="id" type="xsd:string" use="required">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">ID of this page</xsd:documentation>
-        <xsd:documentation xml:lang="de">ID der Seite</xsd:documentation>
+        <xsd:documentation xml:lang="en">Unique ID of the page, it is used to refer to this page.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Eindeutige ID der Seite, mit der auf sie verwiesen wird.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="name" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Title of this page</xsd:documentation>
-        <xsd:documentation xml:lang="de">Titel der Seite</xsd:documentation>
+        <xsd:documentation xml:lang="en">Title of the page, it is also shown in the menu.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Titel der Seite, er steht auch im Menü.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="icon" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Icon of this page in navigation menus</xsd:documentation>
-        <xsd:documentation xml:lang="de">Icon der Seite in Navigationsmenüs</xsd:documentation>
+        <xsd:documentation xml:lang="en">Icon of the page in the menu.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Icon der Seite im Menü.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attribute name="menu" type="xsd:boolean" default="true">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Defines if this page should be visible in the navigation menus.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Legt fest, ob diese Seite in den Navigationsmenüs enthalten sein soll.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Show this page in the menu.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Diese Seite im Menü anzeigen.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="cv-popup">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">A window that is shown in front of the visu. It is opened by a click on the widget it belongs to, or by an address, e.g. when someone rings at the door.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Ein Fenster, das vor der Visu erscheint. Es öffnet sich mit einem Klick auf das Widget, zu dem es gehört, oder durch eine Adresse, z.B. wenn es an der Tür klingelt.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:group ref="Widgets"/>
@@ -595,47 +682,62 @@
         <xsd:group ref="Components"/>
         <xsd:element name="cv-group" type="cv-group"/>
         <xsd:element name="custom" type="custom"/>
-        <xsd:element name="cv-address" type="address" minOccurs="0"/>
+        <xsd:element name="cv-address" type="address" minOccurs="0">
+          <xsd:annotation>
+            <xsd:documentation xml:lang="en">Address that opens the popup. This requires ``open`` as ``target``, or ``open-close`` if it should also close it.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Adresse, die das Popup öffnet. Dafür muss ``target`` den Wert ``open`` haben, oder ``open-close``, wenn sie es auch wieder schließen soll.</xsd:documentation>
+          </xsd:annotation>
+        </xsd:element>
         <xsd:element name="iframe" type="iframe"/>
         <xsd:group ref="HTMLTextElements"/>
       </xsd:choice>
     </xsd:sequence>
     <xsd:attribute name="modal" type="xsd:boolean">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Disables the background while the popup is open.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Deaktiviert den Hintergrund solange das Popup geöffnet ist.</xsd:documentation>
+        <xsd:documentation xml:lang="en">The visu behind the popup cannot be used as long as it is open.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Die Visu hinter dem Popup kann nicht bedient werden, solange es geöffnet ist.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="fullscreen" type="xsd:boolean">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Open the popup in fullscreen mode.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Das geöffnete Popup belegt den gesamten Bildschirm.</xsd:documentation>
+        <xsd:documentation xml:lang="en">The popup uses the whole screen.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Das Popup füllt den gesamten Bildschirm.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="title" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Headline of this popup.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Überschrift dieses Popups.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Title at the top of the popup.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Überschrift oben im Popup.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attributeGroup ref="appearance-attributes" />
+    <xsd:attribute name="closeable" type="xsd:boolean" default="true">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Show a button that closes the popup.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Einen Button zum Schließen des Popups anzeigen.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
     <xsd:attribute name="auto-close-timeout" type="xsd:integer">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Time in seconds when the popup is automatically closed.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Zeit in Sekunden in der das Popup automatisch geschlossen wird.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Close the popup automatically after this number of seconds.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Das Popup nach dieser Anzahl von Sekunden automatisch schließen.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="cv-breadcrumbs">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Breadcrumb menu.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Breadcrumb Menü.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Shows the path from the start page to the current page, a click on a page in it opens this page.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt den Pfad von der Startseite zur aktuellen Seite, ein Klick auf eine Seite darin öffnet sie.</xsd:documentation>
     </xsd:annotation>
     <xsd:attribute ref="hide-on-scroll"/>
   </xsd:complexType>
 
   <xsd:complexType name="cv-group">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Combines several widgets below a common title, e.g. those of a room. A click on the title shows or hides the widgets.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Fasst mehrere Widgets unter einem gemeinsamen Titel zusammen, z.B. die eines Raums. Ein Klick auf den Titel blendet die Widgets ein oder aus.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="summary" type="summary"/>
@@ -643,7 +745,12 @@
         <xsd:group ref="CustomWidgets"/>
         <xsd:element name="cv-group" type="cv-group"/>
         <xsd:element name="custom" type="custom"/>
-        <xsd:element name="cv-address" type="address"/>
+        <xsd:element name="cv-address" type="address">
+          <xsd:annotation>
+            <xsd:documentation xml:lang="en">Address whose value is shown in the title of the group. This requires ``summary`` as ``target``.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Adresse, deren Wert im Titel der Gruppe angezeigt wird. Dafür muss ``target`` den Wert ``summary`` haben.</xsd:documentation>
+          </xsd:annotation>
+        </xsd:element>
         <xsd:element name="iframe" type="iframe"/>
         <xsd:group ref="HTMLTextElements"/>
         <xsd:element name="flex-break" type="flex-break"/>
@@ -651,26 +758,26 @@
     </xsd:sequence>
     <xsd:attribute name="icon" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Icon for the group.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Icon für die Gruppe.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Icon next to the title of the group.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Icon neben dem Titel der Gruppe.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="name" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Name of the group.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Name der Gruppe.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Title of the group.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Titel der Gruppe.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="open" type="xsd:boolean">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Makes the groups content visible, otherwise only the content of "summary" is visible.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Macht den Inhalt der Gruppe sichtbar. Ansonsten ist nur der Inhalt von "summary" sichtbar.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Show the content of the group from the beginning. Otherwise it is shown after a click on the title.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Den Inhalt der Gruppe von Anfang an anzeigen. Sonst erscheint er erst nach einem Klick auf den Titel.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="wrap" type="xsd:boolean">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Prevents line wraps when the content is wider that the screen size. The content will be horizontally scrollable instead.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Verhindert Zeilenumbrüche, wenn der Inhalt zu breit für die Bildschirmgröße ist. Stattdessen wird der Inhalt scrollbar.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Continue in the next line if there is not enough space for all widgets. With ``false`` they stay in one line that can be scrolled sideways.</xsd:documentation>
+        <xsd:documentation xml:lang="de">In der nächsten Zeile fortfahren, wenn nicht alle Widgets nebeneinander passen. Mit ``false`` bleiben sie in einer Zeile, die seitlich gescrollt werden kann.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attributeGroup ref="appearance-attributes" />
@@ -678,6 +785,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-widget">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">A widget of your own that is built from single components, e.g. buttons and values.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Ein eigenes Widget, das aus einzelnen Komponenten zusammengesetzt wird, z.B. aus Buttons und Werten.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
         <xsd:element name="header" type="widget-header-footer" minOccurs="0" />
         <xsd:element name="cv-tile" type="cv-tile" />
@@ -788,6 +899,10 @@
   </xsd:group>
 
   <xsd:complexType name="cv-value">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a value as text, icon or progress bar. The value cannot be changed with it.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt einen Wert als Text, Icon oder Fortschrittsbalken. Der Wert kann damit nicht geändert werden.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
@@ -807,6 +922,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-button">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">A button that shows a state and sends a value when it is clicked, e.g. to switch a lamp on and off. With several addresses it can also send different values when it is pressed and released.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Ein Button, der einen Zustand anzeigt und beim Klicken einen Wert sendet, z.B. um eine Lampe ein- und auszuschalten. Mit mehreren Adressen kann er auch beim Drücken und Loslassen verschiedene Werte senden.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
@@ -856,6 +975,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-slider">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Changes a number by moving a slider, e.g. a brightness or a volume.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Ändert eine Zahl durch Verschieben eines Reglers, z.B. eine Helligkeit oder eine Lautstärke.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
@@ -878,6 +1001,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-spinner">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a number between two buttons that decrease or increase it step by step, e.g. a target temperature.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt eine Zahl zwischen zwei Buttons, die sie schrittweise verringern oder erhöhen, z.B. eine Solltemperatur.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
@@ -894,27 +1021,54 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-image">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows an image, e.g. of a camera. It can be loaded again at regular intervals, a click also reloads it.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt ein Bild, z.B. das einer Kamera. Es kann in regelmäßigen Abständen neu geladen werden, ein Klick lädt es ebenfalls neu.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
-        <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
+        <xsd:element name="cv-address" type="address" maxOccurs="unbounded">
+          <xsd:annotation>
+            <xsd:documentation xml:lang="en">Address that reloads the image. This requires ``refresh`` as ``target``.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Adresse, die das Bild neu lädt. Dafür muss ``target`` den Wert ``refresh`` haben.</xsd:documentation>
+          </xsd:annotation>
+        </xsd:element>
       </xsd:choice>
     </xsd:sequence>
     <xsd:attributeGroup ref="appearance-attributes" />
-    <xsd:attribute name="src" type="xsd:string"/>
+    <xsd:attribute name="src" type="xsd:string">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Address (URL) of the image, or its path on the server of the visu.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Adresse (URL) des Bildes oder sein Pfad auf dem Server der Visu.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
     <xsd:attribute ref="refresh" />
     <xsd:attributeGroup ref="proxy-attributes"/>
   </xsd:complexType>
 
   <xsd:complexType name="cv-dynamic">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows other parts of the visu depending on a value, e.g. the group of the room that is currently used. For every value it is defined what is shown. That is a copy, its content is edited in the original.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt abhängig von einem Wert andere Teile der Visu, z.B. die Gruppe des Raums, der gerade benutzt wird. Für jeden Wert wird festgelegt, was erscheint. Das ist eine Kopie, ihr Inhalt wird im Original bearbeitet.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-ref" type="cv-ref"/>
-        <xsd:element name="cv-address" type="address"/>
+        <xsd:element name="cv-address" type="address">
+          <xsd:annotation>
+            <xsd:documentation xml:lang="en">Address whose value decides what is shown.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Adresse, deren Wert bestimmt, was angezeigt wird.</xsd:documentation>
+          </xsd:annotation>
+        </xsd:element>
       </xsd:choice>
     </xsd:sequence>
   </xsd:complexType>
 
   <xsd:complexType name="cv-chart">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows the history of one or more values as a chart. Every value needs its own data source (``dataset``).</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt den Verlauf eines oder mehrerer Werte als Diagramm. Jeder Wert benötigt eine eigene Datenquelle (``dataset``).</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="dataset" type="dataset"/>
@@ -976,6 +1130,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-list">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a list of similar entries, e.g. messages. A model supplies the data and a template defines how an entry looks like. The template is edited as source code.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt eine Liste gleichartiger Einträge, z.B. Meldungen. Ein Modell liefert die Daten und eine Vorlage legt fest, wie ein Eintrag aussieht. Die Vorlage wird als Quelltext bearbeitet.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="header" minOccurs="0" type="custom"/>
@@ -1049,7 +1207,12 @@
             </xsd:attribute>
           </xsd:complexType>
         </xsd:element>
-        <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
+        <xsd:element name="cv-address" type="address" maxOccurs="unbounded">
+          <xsd:annotation>
+            <xsd:documentation xml:lang="en">Address that reloads the list. This requires ``refresh`` as ``target``.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Adresse, die die Liste neu lädt. Dafür muss ``target`` den Wert ``refresh`` haben.</xsd:documentation>
+          </xsd:annotation>
+        </xsd:element>
       </xsd:choice>
     </xsd:sequence>
     <xsd:attributeGroup ref="appearance-attributes" />
@@ -1065,6 +1228,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-select">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows the current value and opens a list with a click, in which another one can be chosen, e.g. the operation mode of a heating.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt den aktuellen Wert und öffnet mit einem Klick eine Liste, aus der ein anderer gewählt werden kann, z.B. die Betriebsart einer Heizung.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
@@ -1085,8 +1252,8 @@
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attribute name="show">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Defines which content of the selection option should be shown ("both": icon and label, "icon": only the icon, "label": only the label).</xsd:documentation>
-        <xsd:documentation xml:lang="de">Gibt an was von der selektierten Option angezeigt werden soll ("both": Icon und Text, "icon": nur das Icon, "text" nur der Text.</xsd:documentation>
+        <xsd:documentation xml:lang="en">What is shown of the selected option: ``icon`` = without its text, ``label`` = without its icon, ``both`` = next to each other.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Was von der ausgewählten Option angezeigt wird: ``icon`` = ohne ihren Text, ``label`` = ohne ihr Icon, ``both`` = nebeneinander.</xsd:documentation>
       </xsd:annotation>
       <xsd:simpleType>
       <xsd:restriction base="xsd:string">
@@ -1099,6 +1266,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-color">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows the color of a lamp. A click opens a window in which the color can be changed.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt die Farbe einer Lampe. Ein Klick öffnet ein Fenster, in dem die Farbe geändert werden kann.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-address" maxOccurs="unbounded">
@@ -1301,10 +1472,19 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-plugin">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows the content of a plugin, e.g. the weather forecast of OpenWeatherMap.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt den Inhalt eines Plugins, z.B. die Wettervorhersage von OpenWeatherMap.</xsd:documentation>
+    </xsd:annotation>
     <xsd:choice>
       <xsd:element name="openweathermap" type="plugin-openweathermap"/>
     </xsd:choice>
-    <xsd:attribute name="name"  type="xsd:string"/>
+    <xsd:attribute name="name" type="xsd:string">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Name of the plugin. Without it, the plugin is chosen by the element it contains.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Name des Plugins. Ohne Angabe bestimmt das enthaltene Element das Plugin.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attributeGroup ref="layout-attributes" />
   </xsd:complexType>
@@ -1354,7 +1534,21 @@
   # START: template based type (of templates that the structure has build in)
   #####################################################################################################################
   # -->
+  <!--
+    XSD 1.0 cannot express that a child element with a certain slot is needed, as all child elements with the same name
+    must have the same type. Therefore the slots are marked with an appinfo that is checked by the manager
+    (resource/manager/slot-rules.js and cv.ui.manager.model.schema.Element#getSlotRules):
+
+      use:required      the widget does not work without an element in this slot
+      use:at-least-one  the widget needs an element in at least one of the slots that are marked like this
+
+    All other slots are optional.
+  -->
   <xsd:complexType name="cv-switch">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Switches something on and off, e.g. a light, and shows its current state. Depending on the settings of its addresses the button can also always send the same value (trigger), or different values when it is pressed and released (push button).</xsd:documentation>
+      <xsd:documentation xml:lang="de">Schaltet etwas ein und aus, z.B. eine Lampe, und zeigt den aktuellen Zustand. Je nach Einstellung der Adressen sendet der Button stattdessen immer denselben Wert (Auslöser) oder verschiedene Werte beim Drücken und Loslassen (Taster).</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:element name="cv-address" maxOccurs="unbounded">
         <xsd:complexType>
@@ -1363,8 +1557,19 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="address" />
-                    <xsd:enumeration value="tileAddress" />
+                    <xsd:enumeration value="address">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that is switched by a click and that supplies the current state. If there are different addresses for both, add two of them: one that is only written and one that is only read.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die mit einem Klick geschaltet wird und den aktuellen Zustand liefert. Gibt es dafür getrennte Adressen, werden zwei eingetragen: eine, die nur geschrieben, und eine, die nur gelesen wird.</xsd:documentation>
+                        <xsd:appinfo>use:required</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="tileAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the whole tile, e.g. to hide it depending on a value. What it does is defined by ``target`` in the additional settings of this address.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für die gesamte Kachel, z.B. um sie abhängig von einem Wert auszublenden. Was sie bewirkt, wird mit ``target`` in den weiteren Einstellungen dieser Adresse festgelegt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1379,7 +1584,12 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="icon" />
+                    <xsd:enumeration value="icon">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Icon that is always shown on the button. Without it the icon depends on the mapping.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Icon, das immer auf dem Button steht. Ohne diese Angabe hängt das Icon vom Mapping ab.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1388,6 +1598,7 @@
         </xsd:complexType>
       </xsd:element>
       <xsd:element name="span" type="label-span" minOccurs="0" maxOccurs="unbounded" />
+      <xsd:element name="cv-menu-item" type="slot-menu-item" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:sequence>
     <xsd:attribute ref="styling" />
     <xsd:attribute ref="mapping" />
@@ -1411,6 +1622,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-shutter">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Moves a shutter or a blind up and down, and stops it. Only the buttons that have an address are shown.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Fährt einen Rollladen oder eine Jalousie auf und ab und hält sie an. Es werden nur die Buttons angezeigt, für die es eine Adresse gibt.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:element name="cv-address" maxOccurs="unbounded">
         <xsd:complexType>
@@ -1419,11 +1634,40 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="downAddress" />
-                    <xsd:enumeration value="stopAddress" />
-                    <xsd:enumeration value="upAddress" />
-                    <xsd:enumeration value="positionAddress" />
-                    <xsd:enumeration value="tileAddress" />
+                    <xsd:enumeration value="downAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the button that moves the shutter down.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für den Button, der den Rollladen nach unten fährt.</xsd:documentation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="stopAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the button that stops the shutter.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für den Button, der den Rollladen anhält.</xsd:documentation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="upAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the button that moves the shutter up.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für den Button, der den Rollladen nach oben fährt.</xsd:documentation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="positionAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the current position in percent. It is only shown and cannot be changed.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die die aktuelle Position in Prozent liefert. Sie wird nur angezeigt und kann nicht verändert werden.</xsd:documentation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="tileAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the whole tile, e.g. to hide it depending on a value. What it does is defined by ``target`` in the additional settings of this address.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für die gesamte Kachel, z.B. um sie abhängig von einem Wert auszublenden. Was sie bewirkt, wird mit ``target`` in den weiteren Einstellungen dieser Adresse festgelegt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1431,7 +1675,8 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
-      <xsd:element name="span" type="label-span" maxOccurs="unbounded" />
+      <xsd:element name="span" type="label-span" minOccurs="0" maxOccurs="unbounded" />
+      <xsd:element name="cv-menu-item" type="slot-menu-item" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:sequence>
     <xsd:attribute ref="styling" />
     <xsd:attribute ref="format" />
@@ -1439,18 +1684,88 @@
     <xsd:attributeGroup ref="appearance-attributes" />
   </xsd:complexType>
 
+  <xsd:group name="value-components">
+    <xsd:choice>
+      <xsd:element name="cv-round-progress" minOccurs="0">
+        <xsd:complexType>
+          <xsd:complexContent>
+            <xsd:extension base="cv-round-progress">
+              <xsd:attribute name="slot" use="required">
+                <xsd:simpleType>
+                  <xsd:restriction base="xsd:string">
+                    <xsd:enumeration value="value-component" />
+                  </xsd:restriction>
+                </xsd:simpleType>
+              </xsd:attribute>
+            </xsd:extension>
+          </xsd:complexContent>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="cv-icon" minOccurs="0">
+        <xsd:complexType>
+          <xsd:complexContent>
+            <xsd:extension base="cv-icon">
+              <xsd:attribute name="slot" use="required">
+                <xsd:simpleType>
+                  <xsd:restriction base="xsd:string">
+                    <xsd:enumeration value="value-component">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Shows an icon instead of the value. A mapping defines which icon is shown.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Zeigt ein Icon anstelle des Werts. Welches Icon erscheint, wird mit einem Mapping festgelegt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                  </xsd:restriction>
+                </xsd:simpleType>
+              </xsd:attribute>
+            </xsd:extension>
+          </xsd:complexContent>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="meter" minOccurs="0">
+        <xsd:complexType>
+          <xsd:complexContent>
+            <xsd:extension base="meter">
+              <xsd:attribute name="slot" use="required">
+                <xsd:simpleType>
+                  <xsd:restriction base="xsd:string">
+                    <xsd:enumeration value="value-component" />
+                  </xsd:restriction>
+                </xsd:simpleType>
+              </xsd:attribute>
+            </xsd:extension>
+          </xsd:complexContent>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:choice>
+  </xsd:group>
+
   <xsd:complexType name="cv-info">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a value in large letters, e.g. a temperature or a consumption. The value cannot be changed with this widget.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt einen Wert in großer Schrift, z.B. eine Temperatur oder einen Verbrauch. Der Wert kann mit diesem Widget nicht geändert werden.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
-      <xsd:choice>
-        <xsd:element name="cv-address" maxOccurs="unbounded">
+      <xsd:choice maxOccurs="unbounded">
+        <xsd:element name="cv-address">
           <xsd:complexType>
             <xsd:simpleContent>
               <xsd:extension base="address">
                 <xsd:attribute name="slot" use="required">
                   <xsd:simpleType>
                     <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="address" />
-                      <xsd:enumeration value="tileAddress" />
+                      <xsd:enumeration value="address">
+                        <xsd:annotation>
+                          <xsd:documentation xml:lang="en">Address that supplies the value.</xsd:documentation>
+                          <xsd:documentation xml:lang="de">Adresse, die den Wert liefert.</xsd:documentation>
+                          <xsd:appinfo>use:required</xsd:appinfo>
+                        </xsd:annotation>
+                      </xsd:enumeration>
+                      <xsd:enumeration value="tileAddress">
+                        <xsd:annotation>
+                          <xsd:documentation xml:lang="en">Address for the whole tile, e.g. to hide it depending on a value. What it does is defined by ``target`` in the additional settings of this address.</xsd:documentation>
+                          <xsd:documentation xml:lang="de">Adresse für die gesamte Kachel, z.B. um sie abhängig von einem Wert auszublenden. Was sie bewirkt, wird mit ``target`` in den weiteren Einstellungen dieser Adresse festgelegt.</xsd:documentation>
+                        </xsd:annotation>
+                      </xsd:enumeration>
                     </xsd:restriction>
                   </xsd:simpleType>
                 </xsd:attribute>
@@ -1458,14 +1773,20 @@
             </xsd:simpleContent>
           </xsd:complexType>
         </xsd:element>
-        <xsd:element name="cv-address-group" maxOccurs="unbounded">
+        <xsd:element name="cv-address-group">
           <xsd:complexType>
             <xsd:complexContent>
               <xsd:extension base="cv-address-group">
                 <xsd:attribute name="slot" use="required">
                   <xsd:simpleType>
                     <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="address" />
+                      <xsd:enumeration value="address">
+                        <xsd:annotation>
+                          <xsd:documentation xml:lang="en">Address that supplies the value.</xsd:documentation>
+                          <xsd:documentation xml:lang="de">Adresse, die den Wert liefert.</xsd:documentation>
+                          <xsd:appinfo>use:required</xsd:appinfo>
+                        </xsd:annotation>
+                      </xsd:enumeration>
                     </xsd:restriction>
                   </xsd:simpleType>
                 </xsd:attribute>
@@ -1474,53 +1795,7 @@
           </xsd:complexType>
         </xsd:element>
       </xsd:choice>
-      <xsd:choice>
-        <xsd:element name="cv-round-progress" minOccurs="0">
-          <xsd:complexType>
-            <xsd:complexContent>
-              <xsd:extension base="cv-round-progress">
-                <xsd:attribute name="slot" use="required">
-                  <xsd:simpleType>
-                    <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="value-component" />
-                    </xsd:restriction>
-                  </xsd:simpleType>
-                </xsd:attribute>
-              </xsd:extension>
-            </xsd:complexContent>
-          </xsd:complexType>
-        </xsd:element>
-        <xsd:element name="cv-icon" minOccurs="0">
-          <xsd:complexType>
-            <xsd:complexContent>
-              <xsd:extension base="cv-icon">
-                <xsd:attribute name="slot" use="required">
-                  <xsd:simpleType>
-                    <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="value-component" />
-                    </xsd:restriction>
-                  </xsd:simpleType>
-                </xsd:attribute>
-              </xsd:extension>
-            </xsd:complexContent>
-          </xsd:complexType>
-        </xsd:element>
-        <xsd:element name="meter" minOccurs="0">
-          <xsd:complexType>
-            <xsd:complexContent>
-              <xsd:extension base="meter">
-                <xsd:attribute name="slot" use="required">
-                  <xsd:simpleType>
-                    <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="value-component" />
-                    </xsd:restriction>
-                  </xsd:simpleType>
-                </xsd:attribute>
-              </xsd:extension>
-            </xsd:complexContent>
-          </xsd:complexType>
-        </xsd:element>
-      </xsd:choice>
+      <xsd:group ref="value-components"/>
       <xsd:element name="span" maxOccurs="unbounded" minOccurs="0">
         <xsd:complexType>
           <xsd:simpleContent>
@@ -1528,9 +1803,24 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="label" />
-                    <xsd:enumeration value="unit" />
-                    <xsd:enumeration value="title" />
+                    <xsd:enumeration value="label">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Text at the bottom of the tile that explains the value.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Text am unteren Rand der Kachel, der den Wert erklärt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="unit">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Unit of the value, e.g. °C.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Einheit des Werts, z.B. °C.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="title">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Text above the content of the tile.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Text über dem Inhalt der Kachel.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1571,6 +1861,7 @@
           </xsd:complexType>
         </xsd:element>
       </xsd:choice>
+      <xsd:element name="cv-menu-item" type="slot-menu-item" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:sequence>
     <xsd:attribute ref="styling" />
     <xsd:attribute ref="mapping" />
@@ -1593,8 +1884,12 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-status">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a state with an icon and a text, e.g. the number of open windows. The tile is only half as high as others.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt einen Zustand mit Icon und Text, z.B. die Anzahl der offenen Fenster. Die Kachel ist nur halb so hoch wie andere.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
-      <xsd:choice>
+      <xsd:choice minOccurs="0">
         <xsd:element name="cv-icon" maxOccurs="unbounded">
           <xsd:complexType>
             <xsd:simpleContent>
@@ -1602,7 +1897,12 @@
                 <xsd:attribute name="slot" use="required">
                   <xsd:simpleType>
                     <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="icon" />
+                      <xsd:enumeration value="icon">
+                        <xsd:annotation>
+                          <xsd:documentation xml:lang="en">Icon next to the text.</xsd:documentation>
+                          <xsd:documentation xml:lang="de">Icon neben dem Text.</xsd:documentation>
+                        </xsd:annotation>
+                      </xsd:enumeration>
                     </xsd:restriction>
                   </xsd:simpleType>
                 </xsd:attribute>
@@ -1617,7 +1917,12 @@
                 <xsd:attribute name="slot" use="required">
                   <xsd:simpleType>
                     <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="icon" />
+                      <xsd:enumeration value="icon">
+                        <xsd:annotation>
+                          <xsd:documentation xml:lang="en">Icon next to the text.</xsd:documentation>
+                          <xsd:documentation xml:lang="de">Icon neben dem Text.</xsd:documentation>
+                        </xsd:annotation>
+                      </xsd:enumeration>
                     </xsd:restriction>
                   </xsd:simpleType>
                 </xsd:attribute>
@@ -1633,8 +1938,19 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="address" />
-                    <xsd:enumeration value="tileAddress" />
+                    <xsd:enumeration value="address">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the value.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die den Wert liefert.</xsd:documentation>
+                        <xsd:appinfo>use:required</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="tileAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the whole tile, e.g. to hide it depending on a value. What it does is defined by ``target`` in the additional settings of this address.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für die gesamte Kachel, z.B. um sie abhängig von einem Wert auszublenden. Was sie bewirkt, wird mit ``target`` in den weiteren Einstellungen dieser Adresse festgelegt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1642,15 +1958,25 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
-      <xsd:element name="span" maxOccurs="unbounded">
+      <xsd:element name="span" minOccurs="0" maxOccurs="unbounded">
         <xsd:complexType>
           <xsd:simpleContent>
             <xsd:extension base="xsd:string">
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="label" />
-                    <xsd:enumeration value="unit" />
+                    <xsd:enumeration value="label">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Text below the value that explains it.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Text unter dem Wert, der ihn erklärt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="unit">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Unit of the value, e.g. °C.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Einheit des Werts, z.B. °C.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1694,9 +2020,19 @@
     <xsd:attribute ref="mapping" />
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attribute ref="format" />
+    <xsd:attribute name="size" type="tile-size">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Size of the tile in {columns}x{rows}, 1x0.5 is the default size.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Größe der Kachel in {Spalten}x{Zeilen}, 1x0.5 ist die Standardgröße.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="cv-small-status">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a state in the smallest possible size, with an icon and a text below of it. It is intended for the header and the footer, between other widgets it does not fit into the grid.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt einen Zustand auf kleinstem Raum, mit einem Icon und einem Text darunter. Es ist für die Kopf- und Fußzeile gedacht, zwischen anderen Widgets passt es nicht ins Raster.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice>
         <xsd:element name="cv-icon" maxOccurs="unbounded" minOccurs="0">
@@ -1706,8 +2042,18 @@
                 <xsd:attribute name="slot" use="required">
                   <xsd:simpleType>
                     <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="icon" />
-                      <xsd:enumeration value="value" />
+                      <xsd:enumeration value="icon">
+                        <xsd:annotation>
+                          <xsd:documentation xml:lang="en">Icon that is shown at the top.</xsd:documentation>
+                          <xsd:documentation xml:lang="de">Icon, das oben angezeigt wird.</xsd:documentation>
+                        </xsd:annotation>
+                      </xsd:enumeration>
+                      <xsd:enumeration value="value">
+                        <xsd:annotation>
+                          <xsd:documentation xml:lang="en">Icon at the top that depends on the value. A mapping defines which icon is shown.</xsd:documentation>
+                          <xsd:documentation xml:lang="de">Icon oben, das vom Wert abhängt. Welches Icon erscheint, wird mit einem Mapping festgelegt.</xsd:documentation>
+                        </xsd:annotation>
+                      </xsd:enumeration>
                     </xsd:restriction>
                   </xsd:simpleType>
                 </xsd:attribute>
@@ -1722,8 +2068,18 @@
                 <xsd:attribute name="slot" use="required">
                   <xsd:simpleType>
                     <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="value" />
-                      <xsd:enumeration value="label" />
+                      <xsd:enumeration value="value">
+                        <xsd:annotation>
+                          <xsd:documentation xml:lang="en">Shows the value at the top instead of an icon.</xsd:documentation>
+                          <xsd:documentation xml:lang="de">Zeigt oben den Wert anstelle eines Icons.</xsd:documentation>
+                        </xsd:annotation>
+                      </xsd:enumeration>
+                      <xsd:enumeration value="label">
+                        <xsd:annotation>
+                          <xsd:documentation xml:lang="en">Fixed text below the icon. Without it the value is shown there.</xsd:documentation>
+                          <xsd:documentation xml:lang="de">Fester Text unter dem Icon. Ohne ihn steht dort der Wert.</xsd:documentation>
+                        </xsd:annotation>
+                      </xsd:enumeration>
                     </xsd:restriction>
                   </xsd:simpleType>
                 </xsd:attribute>
@@ -1739,8 +2095,19 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="address" />
-                    <xsd:enumeration value="tileAddress" />
+                    <xsd:enumeration value="address">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the value.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die den Wert liefert.</xsd:documentation>
+                        <xsd:appinfo>use:required</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="tileAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the whole tile, e.g. to hide it depending on a value. What it does is defined by ``target`` in the additional settings of this address.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für die gesamte Kachel, z.B. um sie abhängig von einem Wert auszublenden. Was sie bewirkt, wird mit ``target`` in den weiteren Einstellungen dieser Adresse festgelegt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1769,19 +2136,23 @@
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attribute name="format" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Formatting of the lower value (printf syntax).</xsd:documentation>
-        <xsd:documentation xml:lang="de">Formatierung des unteren Wertes (printf-Syntax).</xsd:documentation>
+        <xsd:documentation xml:lang="en">Text below the icon, e.g. ``%d open``. ``%d`` is replaced with the value (printf syntax).</xsd:documentation>
+        <xsd:documentation xml:lang="de">Text unter dem Icon, z.B. ``%d offen``. ``%d`` wird durch den Wert ersetzt (printf-Syntax).</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="value-format" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Formatting of the upper value (printf syntax).</xsd:documentation>
-        <xsd:documentation xml:lang="de">Formatierung des oberen Wertes (printf-Syntax).</xsd:documentation>
+        <xsd:documentation xml:lang="en">How the value at the top is displayed, e.g. ``%d°`` (printf syntax).</xsd:documentation>
+        <xsd:documentation xml:lang="de">Wie der Wert oben dargestellt wird, z.B. ``%d°`` (printf-Syntax).</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="cv-rtc">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Controls the temperature of a room. The target temperature, the operating mode and the measured temperature are only shown if they have an address, at least one of them is required.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Regelt die Temperatur eines Raums. Solltemperatur, Betriebsmodus und gemessene Temperatur werden nur angezeigt, wenn es eine Adresse dafür gibt. Mindestens eine davon ist erforderlich.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:element name="cv-address" maxOccurs="unbounded">
         <xsd:complexType>
@@ -1790,10 +2161,33 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="hvacAddress" />
-                    <xsd:enumeration value="temperatureAddress" />
-                    <xsd:enumeration value="measuredTemperatureAddress" />
-                    <xsd:enumeration value="tileAddress" />
+                    <xsd:enumeration value="hvacAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the operating mode, e.g. comfort or economy.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für den Betriebsmodus, z.B. Komfort oder Eco.</xsd:documentation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="temperatureAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the temperature that should be reached. It is changed with two arrows.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für die Temperatur, die erreicht werden soll. Sie wird mit zwei Pfeilen verändert.</xsd:documentation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="measuredTemperatureAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the current temperature of the room. It is shown at the same place as the operating mode, so only one of both should be used.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die die aktuelle Temperatur des Raums liefert. Sie steht an derselben Stelle wie der Betriebsmodus, daher sollte nur eins von beiden benutzt werden.</xsd:documentation>
+                        <xsd:appinfo>use:at-least-one</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="tileAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the whole tile, e.g. to hide it depending on a value. What it does is defined by ``target`` in the additional settings of this address.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für die gesamte Kachel, z.B. um sie abhängig von einem Wert auszublenden. Was sie bewirkt, wird mit ``target`` in den weiteren Einstellungen dieser Adresse festgelegt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1801,15 +2195,25 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
-      <xsd:element name="span" maxOccurs="unbounded">
+      <xsd:element name="span" minOccurs="0" maxOccurs="unbounded">
         <xsd:complexType>
           <xsd:simpleContent>
             <xsd:extension base="xsd:string">
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="label" />
-                    <xsd:enumeration value="unit" />
+                    <xsd:enumeration value="label">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Text below the controls, e.g. the name of the room.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Text unter den Bedienelementen, z.B. der Name des Raums.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="unit">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Unit of the value, e.g. °C.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Einheit des Werts, z.B. °C.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1818,6 +2222,7 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
+      <xsd:element name="cv-menu-item" type="slot-menu-item" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:sequence>
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attribute ref="mapping" />
@@ -1830,6 +2235,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-media-player">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Controls a music player and shows the current song. Only the address for play and pause is required.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Steuert ein Abspielgerät für Musik und zeigt den aktuellen Titel. Nur die Adresse für Wiedergabe und Pause ist erforderlich.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:element name="span" minOccurs="0">
         <xsd:complexType>
@@ -1838,7 +2247,12 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="title" />
+                    <xsd:enumeration value="title">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Fixed text above the current song, e.g. the name of the device.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Fester Text über dem aktuellen Titel, z.B. der Name des Geräts.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1854,15 +2268,61 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="subtitleAddress" />
-                    <xsd:enumeration value="titleAddress" />
-                    <xsd:enumeration value="previousAddress" />
-                    <xsd:enumeration value="playPauseAddress" />
-                    <xsd:enumeration value="playTimeAddress" />
-                    <xsd:enumeration value="durationAddress" />
-                    <xsd:enumeration value="nextAddress" />
-                    <xsd:enumeration value="volumeAddress" />
-                    <xsd:enumeration value="tileAddress" />
+                    <xsd:enumeration value="subtitleAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the name of the album or the artist.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die den Namen des Albums oder des Interpreten liefert.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="titleAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the name of the current song.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die den Namen des aktuellen Titels liefert.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="previousAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the button that jumps to the previous song.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für den Button, der zum vorherigen Titel springt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="playPauseAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that starts and stops the playback and supplies its state.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die die Wiedergabe startet und anhält und ihren Zustand liefert.</xsd:documentation>
+                        <xsd:appinfo>use:required</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="playTimeAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies how long the current song is already played. The progress is only shown together with the address for the duration.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die liefert, wie lange der aktuelle Titel bereits läuft. Der Fortschritt wird nur zusammen mit der Adresse für die Dauer angezeigt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="durationAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the total duration of the current song.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die die Gesamtdauer des aktuellen Titels liefert.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="nextAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the button that jumps to the next song.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für den Button, der zum nächsten Titel springt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="volumeAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the volume from 0 to 100 percent.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für die Lautstärke von 0 bis 100 Prozent.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="tileAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the whole tile, e.g. to hide it depending on a value. What it does is defined by ``target`` in the additional settings of this address.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für die gesamte Kachel, z.B. um sie abhängig von einem Wert auszublenden. Was sie bewirkt, wird mit ``target`` in den weiteren Einstellungen dieser Adresse festgelegt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1893,6 +2353,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-dimmer">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Switches a light and sets its brightness. The slider is only shown if there is an address for the brightness.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Schaltet eine Lampe und stellt ihre Helligkeit ein. Der Schieberegler wird nur angezeigt, wenn es eine Adresse für die Helligkeit gibt.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:element name="cv-address" maxOccurs="unbounded">
         <xsd:complexType>
@@ -1901,9 +2365,25 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="switchAddress" />
-                    <xsd:enumeration value="brightnessAddress" />
-                    <xsd:enumeration value="tileAddress" />
+                    <xsd:enumeration value="switchAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that switches the light on and off.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse zum Ein- und Ausschalten der Lampe.</xsd:documentation>
+                        <xsd:appinfo>use:required</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="brightnessAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the brightness from 0 to 100 percent.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für die Helligkeit von 0 bis 100 Prozent.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="tileAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the whole tile, e.g. to hide it depending on a value. What it does is defined by ``target`` in the additional settings of this address.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für die gesamte Kachel, z.B. um sie abhängig von einem Wert auszublenden. Was sie bewirkt, wird mit ``target`` in den weiteren Einstellungen dieser Adresse festgelegt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1911,15 +2391,25 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
-      <xsd:element name="span" maxOccurs="unbounded">
+      <xsd:element name="span" minOccurs="0" maxOccurs="unbounded">
         <xsd:complexType>
           <xsd:simpleContent>
             <xsd:extension base="xsd:string">
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="primaryLabel" />
-                    <xsd:enumeration value="secondaryLabel" />
+                    <xsd:enumeration value="primaryLabel">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">First line of text, e.g. the name of the device.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Erste Textzeile, z.B. der Name des Geräts.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="secondaryLabel">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Second line of text in a smaller font, e.g. the name of the room.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Zweite Textzeile in kleinerer Schrift, z.B. der Name des Raums.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1937,6 +2427,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-widget-pair">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows two small widgets, one below the other. Together they are as high as a normal widget. This is useful for widgets with little content, e.g. two switches.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt zwei kleine Widgets untereinander. Zusammen sind sie so hoch wie ein normales Widget. Das ist für Widgets mit wenig Inhalt sinnvoll, z.B. zwei Schalter.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="2" maxOccurs="2">
         <xsd:element name="cv-widget" type="cv-widget" />
@@ -1954,7 +2448,12 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="tileAddress" />
+                    <xsd:enumeration value="tileAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the whole tile, e.g. to hide it depending on a value. What it does is defined by ``target`` in the additional settings of this address.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für die gesamte Kachel, z.B. um sie abhängig von einem Wert auszublenden. Was sie bewirkt, wird mit ``target`` in den weiteren Einstellungen dieser Adresse festgelegt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1966,24 +2465,44 @@
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attribute name="allow-column-layout" type="xsd:boolean">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Shows the two tiles side by side, when the screen size is only 2 columns wide.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Ordnet die beiden Kacheln nebeneinander, wenn der Bildschirm nur 2 Spalten breit ist.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Show the two widgets side by side on small screens that only have space for two columns.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Die beiden Widgets auf kleinen Bildschirmen, auf die nur zwei Spalten passen, nebeneinander anzeigen.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="cv-status-chart">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a value with its history as a chart in the background. A click opens the chart in full size. The chart needs a data source.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt einen Wert und im Hintergrund seinen Verlauf als Diagramm. Ein Klick öffnet das Diagramm in voller Größe. Das Diagramm benötigt eine Datenquelle.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
-      <xsd:element name="cv-address" maxOccurs="3">
+      <xsd:element name="cv-address" maxOccurs="unbounded">
         <xsd:complexType>
           <xsd:simpleContent>
             <xsd:extension base="address">
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="address" />
-                    <xsd:enumeration value="tileAddress" />
-                    <xsd:enumeration value="liveUpdateAddress" />
+                    <xsd:enumeration value="address">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the current value.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die den aktuellen Wert liefert.</xsd:documentation>
+                        <xsd:appinfo>use:required</xsd:appinfo>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="tileAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the whole tile, e.g. to hide it depending on a value. What it does is defined by ``target`` in the additional settings of this address.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für die gesamte Kachel, z.B. um sie abhängig von einem Wert auszublenden. Was sie bewirkt, wird mit ``target`` in den weiteren Einstellungen dieser Adresse festgelegt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="liveUpdateAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address with new values that are added to the chart immediately. ``target`` in its additional settings has to be the source of the data (``src``).</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse mit neuen Werten, die sofort im Diagramm ergänzt werden. In ihren weiteren Einstellungen muss ``target`` die Quelle der Daten (``src``) enthalten.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -1991,16 +2510,38 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
-      <xsd:element name="span" maxOccurs="unbounded">
+      <xsd:group ref="value-components"/>
+      <xsd:element name="span" minOccurs="0" maxOccurs="unbounded">
         <xsd:complexType>
           <xsd:simpleContent>
             <xsd:extension base="xsd:string">
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="title" />
-                    <xsd:enumeration value="popup-title" />
-                    <xsd:enumeration value="unit" />
+                    <xsd:enumeration value="title">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Text above the content of the tile.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Text über dem Inhalt der Kachel.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="label">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Text at the bottom of the tile that explains the value.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Text am unteren Rand der Kachel, der den Wert erklärt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="popup-title">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Title of the window that shows the chart in full size.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Titel des Fensters, das das Diagramm in voller Größe zeigt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="unit">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Unit of the value, e.g. °C.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Einheit des Werts, z.B. °C.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -2054,6 +2595,7 @@
           </xsd:complexContent>
         </xsd:complexType>
       </xsd:element>
+      <xsd:element name="cv-menu-item" type="slot-menu-item" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:sequence>
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attribute ref="mapping" />
@@ -2061,14 +2603,24 @@
     <xsd:attribute ref="format" />
     <xsd:attribute name="selection" type="series-selection" />
     <xsd:attribute name="y-format" type="y-format" />
-    <xsd:attribute name="x-format" type="d3-time-format"/>
-    <xsd:attribute name="size" type="tile-size" />
+    <xsd:attribute name="x-format" type="d3-time-format">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">How date and time are displayed below the chart, e.g. ``%d. %b`` or ``%H:%M`` (see: https://d3js.org/d3-time-format#locale_format).</xsd:documentation>
+        <xsd:documentation xml:lang="de">Wie Datum und Uhrzeit unter dem Diagramm dargestellt werden, z.B. ``%d. %b`` oder ``%H:%M`` (siehe: https://d3js.org/d3-time-format#locale_format).</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="size" type="tile-size">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Size of the tile in {columns}x{rows}, 1x0.5 is the default size.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Größe der Kachel in {Spalten}x{Zeilen}, 1x0.5 ist die Standardgröße.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
     <xsd:attribute ref="refresh" />
     <xsd:attribute ref="series" />
     <xsd:attribute name="popup-title" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Title of the popup.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Überschrift des Popups.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Deprecated: has no effect, use a span element in the slot popup-title instead.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Veraltet: hat keine Wirkung, stattdessen ein span-Element im Slot popup-title verwenden.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute ref="min" />
@@ -2076,6 +2628,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-energy">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows where the electricity in the house comes from and where it is used. Only the devices that have an address are shown.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt, woher der Strom im Haus kommt und wo er verbraucht wird. Es werden nur die Geräte angezeigt, für die es eine Adresse gibt.</xsd:documentation>
+    </xsd:annotation>
     <xsd:choice maxOccurs="unbounded">
       <xsd:group ref="cv-flow-elements" />
       <xsd:element name="cv-address" minOccurs="0" maxOccurs="unbounded">
@@ -2085,15 +2641,60 @@
               <xsd:attribute name="slot" use="required">
                 <xsd:simpleType>
                   <xsd:restriction base="xsd:string">
-                    <xsd:enumeration value="pv-power" />
-                    <xsd:enumeration value="grid-power" />
-                    <xsd:enumeration value="battery-power" />
-                    <xsd:enumeration value="battery-other" />
-                    <xsd:enumeration value="charger-power" />
-                    <xsd:enumeration value="heatpump-power" />
-                    <xsd:enumeration value="consumer-power" />
-                    <xsd:enumeration value="house-power" />
-                    <xsd:enumeration value="tileAddress" />
+                    <xsd:enumeration value="pv-power">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the current power of the PV system in watts.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die die aktuelle Leistung der PV-Anlage in Watt liefert.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="grid-power">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the current power of the main meter in watts. Negative values mean that power is fed into the grid.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die die aktuelle Leistung des Hauptzählers in Watt liefert. Negative Werte bedeuten, dass Strom ins Netz eingespeist wird.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="battery-power">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the current power of the battery in watts. Negative values mean that it is being charged.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die die aktuelle Leistung der Batterie in Watt liefert. Negative Werte bedeuten, dass sie geladen wird.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="battery-other">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for another value of the battery, e.g. its state of charge in percent. To show this one ``target`` has to be ``progress`` in the additional settings of this address.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für einen weiteren Wert der Batterie, z.B. ihren Ladestand in Prozent. Dafür muss ``target`` in den weiteren Einstellungen dieser Adresse ``progress`` sein.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="charger-power">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the current power of the wall box in watts.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die die aktuelle Leistung der Wallbox in Watt liefert.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="heatpump-power">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the current power of the heat pump in watts.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die die aktuelle Leistung der Wärmepumpe in Watt liefert.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="consumer-power">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the current power of another device in watts.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die die aktuelle Leistung eines weiteren Verbrauchers in Watt liefert.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="house-power">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address that supplies the current consumption of the house in watts. Without it, it is calculated from the other values.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse, die den aktuellen Verbrauch des Hauses in Watt liefert. Ohne sie wird er aus den anderen Werten berechnet.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
+                    <xsd:enumeration value="tileAddress">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Address for the whole tile, e.g. to hide it depending on a value. What it does is defined by ``target`` in the additional settings of this address.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Adresse für die gesamte Kachel, z.B. um sie abhängig von einem Wert auszublenden. Was sie bewirkt, wird mit ``target`` in den weiteren Einstellungen dieser Adresse festgelegt.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                   </xsd:restriction>
                 </xsd:simpleType>
               </xsd:attribute>
@@ -2101,42 +2702,59 @@
           </xsd:simpleContent>
         </xsd:complexType>
       </xsd:element>
-      <xsd:element name="cv-power-entity" type="cv-power-entity" minOccurs="0" maxOccurs="unbounded" />
-      <xsd:element name="cv-energy-entity" type="cv-energy-entity" minOccurs="0"
-        maxOccurs="unbounded" />
+      <xsd:element name="cv-menu-item" type="slot-menu-item" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:choice>
     <xsd:attributeGroup ref="cv-flow-attributes" />
+    <xsd:attribute name="pagination" type="flow-pagination" default="horizontal">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Show the hidden parts with a click on the edge of the tile.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Verdeckte Teile mit einem Klick auf den Rand der Kachel anzeigen.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
     <xsd:attribute name="house-row" type="xsd:decimal">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Row of the position of the house (default=1).</xsd:documentation>
-        <xsd:documentation xml:lang="de">Zeile in der das Haus positioniert werden soll (default=1)</xsd:documentation>
+        <xsd:documentation xml:lang="en">Row the house is placed in, starting with 0 (default=1).</xsd:documentation>
+        <xsd:documentation xml:lang="de">Zeile, in der das Haus steht, beginnend mit 0 (Standard=1).</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="house-column" type="xsd:decimal">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Column of the position of the house (default=1).</xsd:documentation>
-        <xsd:documentation xml:lang="de">Spalte in der das Haus positioniert werden soll (default=1)</xsd:documentation>
+        <xsd:documentation xml:lang="en">Column the house is placed in, starting with 0 (default=1).</xsd:documentation>
+        <xsd:documentation xml:lang="de">Spalte, in der das Haus steht, beginnend mit 0 (Standard=1).</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="title" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Title of the widget.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Titel des Widgets.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Title above the content of the tile.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Titel über dem Inhalt der Kachel.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="allow-fullscreen" type="xsd:boolean">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Allows showing the widget in fullscreen size.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Erlaubt die Vergrößerung des Widgets auf volle
-          Bildschirmgröße.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Show a button that displays the widget in full screen.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Einen Button anzeigen, der das Widget im Vollbild darstellt.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attributeGroup ref="widget-header-attributes" />
-    <xsd:attribute name="center-x" type="xsd:boolean" default="true" />
-    <xsd:attribute name="center-y" type="xsd:boolean" default="false" />
+    <xsd:attribute name="center-x" type="xsd:boolean" default="true">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Center the devices horizontally if there are gaps in a row.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Die Geräte waagerecht zentrieren, wenn eine Zeile Lücken hat.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="center-y" type="xsd:boolean" default="false">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Center the devices vertically if there are gaps in a column.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Die Geräte senkrecht zentrieren, wenn eine Spalte Lücken hat.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="cv-web">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows another web page inside of the visu. Some web pages do not allow this and stay empty.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt eine andere Webseite innerhalb der Visu. Manche Webseiten erlauben das nicht und bleiben leer.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="cv-address" type="address" maxOccurs="unbounded"/>
@@ -2145,23 +2763,27 @@
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attribute name="src" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">URL of the page to be shown.</xsd:documentation>
-        <xsd:documentation xml:lang="de">URL der anzuzeigenden Seite.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Address (URL) of the web page that is shown.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Adresse (URL) der Webseite, die angezeigt wird.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute ref="refresh" />
     <xsd:attributeGroup ref="proxy-attributes"/>
     <xsd:attribute name="allow-fullscreen" type="xsd:boolean">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Allows showing the website in fullscreen size.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Erlaubt die Vergrößerung der Webseite auf volle Bildschirmgröße.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Show a button that displays the web page in full screen.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Einen Button anzeigen, der die Webseite im Vollbild darstellt.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="cv-link">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Opens a web page with a click, e.g. the user interface of another device.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Öffnet mit einem Klick eine Webseite, z.B. die Oberfläche eines anderen Geräts.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
-      <xsd:choice>
+      <xsd:choice minOccurs="0">
         <xsd:element name="cv-image">
           <xsd:complexType>
             <xsd:complexContent>
@@ -2184,7 +2806,12 @@
                 <xsd:attribute name="slot" use="required">
                   <xsd:simpleType>
                     <xsd:restriction base="xsd:string">
-                      <xsd:enumeration value="icon" />
+                      <xsd:enumeration value="icon">
+                      <xsd:annotation>
+                        <xsd:documentation xml:lang="en">Icon in the center of the tile.</xsd:documentation>
+                        <xsd:documentation xml:lang="de">Icon in der Mitte der Kachel.</xsd:documentation>
+                      </xsd:annotation>
+                    </xsd:enumeration>
                     </xsd:restriction>
                   </xsd:simpleType>
                 </xsd:attribute>
@@ -2193,7 +2820,12 @@
           </xsd:complexType>
         </xsd:element>
       </xsd:choice>
-      <xsd:element name="span" type="slot-span"/>
+      <xsd:element name="span" type="slot-span" minOccurs="0">
+        <xsd:annotation>
+          <xsd:documentation xml:lang="en">Text below the icon.</xsd:documentation>
+          <xsd:documentation xml:lang="de">Text unter dem Icon.</xsd:documentation>
+        </xsd:annotation>
+      </xsd:element>
     </xsd:sequence>
     <xsd:attributeGroup ref="link-attributes" />
     <xsd:attribute name="size" type="tile-size" />
@@ -2301,6 +2933,8 @@
     <xsd:choice>
       <xsd:element name="cv-svg-round-value" type="cv-svg-round-value" minOccurs="0" maxOccurs="unbounded" />
       <xsd:element name="cv-svg-text-value" type="cv-svg-text-value" minOccurs="0" maxOccurs="unbounded" />
+      <xsd:element name="cv-power-entity" type="cv-power-entity" minOccurs="0" maxOccurs="unbounded"/>
+      <xsd:element name="cv-energy-entity" type="cv-energy-entity" minOccurs="0" maxOccurs="unbounded"/>
     </xsd:choice>
   </xsd:group>
 
@@ -2310,8 +2944,19 @@
     <xsd:attributeGroup ref="appearance-attributes" />
     <xsd:attribute name="view-box">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Viewbox of the grid (start-column start-row columns rows).</xsd:documentation>
-        <xsd:documentation xml:lang="de">Viewbox des Grids (start-column start-row columns rows).</xsd:documentation>
+        <xsd:documentation xml:lang="en">Part that is visible: first column, first row, number of columns and rows, e.g. ``0 0 3 3``.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Sichtbarer Ausschnitt: erste Spalte, erste Zeile, Anzahl der Spalten und Zeilen, z.B. ``0 0 3 3``.</xsd:documentation>
+      </xsd:annotation>
+      <xsd:simpleType>
+        <xsd:restriction base="xsd:token">
+          <xsd:pattern value="\d+ \d+ \d+ \d+"/>
+        </xsd:restriction>
+      </xsd:simpleType>
+    </xsd:attribute>
+    <xsd:attribute name="mobile-view-box">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Part that is visible on mobile devices: first column, first row, number of columns and rows, e.g. ``0 0 3 3``.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Sichtbarer Ausschnitt auf Mobilgeräten: erste Spalte, erste Zeile, Anzahl der Spalten und Zeilen, z.B. ``0 0 3 3``.</xsd:documentation>
       </xsd:annotation>
       <xsd:simpleType>
         <xsd:restriction base="xsd:token">
@@ -2321,8 +2966,8 @@
     </xsd:attribute>
     <xsd:attribute name="fullscreen-view-box">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Viewbox of the grid in fullscreen(start-column start-row columns rows).</xsd:documentation>
-        <xsd:documentation xml:lang="de">Viewbox des Grids in der Vollbildansicht(start-column start-row columns rows).</xsd:documentation>
+        <xsd:documentation xml:lang="en">Part that is visible in full screen: first column, first row, number of columns and rows, e.g. ``0 0 3 3``.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Sichtbarer Ausschnitt im Vollbild: erste Spalte, erste Zeile, Anzahl der Spalten und Zeilen, z.B. ``0 0 3 3``.</xsd:documentation>
       </xsd:annotation>
       <xsd:simpleType>
         <xsd:restriction base="xsd:token">
@@ -2332,8 +2977,8 @@
     </xsd:attribute>
     <xsd:attribute name="pan" type="xsd:boolean">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">If only a part of the energy-grid is shown, this flag activates scrolling inside the grid.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Wenn über die ViewBox nur ein Teil des Energiemanagements angezeigt wird, kann man mit pan das Scrollen innerhalb aktivieren.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Allow the user to move the visible part if not everything fits into the tile.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Den sichtbaren Ausschnitt verschiebbar machen, wenn nicht alles in die Kachel passt.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="rows" type="xsd:integer">
@@ -2372,27 +3017,32 @@
         <xsd:documentation xml:lang="de">Abstand zwischen den Zellen im Layout.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
-    <xsd:attribute name="pagination" default="none">
+  </xsd:attributeGroup>
+
+  <xsd:simpleType name="flow-pagination">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="none" />
+      <xsd:enumeration value="horizontal" />
+      <xsd:enumeration value="vertical" />
+      <xsd:enumeration value="both" />
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:complexType name="cv-flow">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows several values as connected circles, e.g. the flow of energy between devices.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt mehrere Werte als verbundene Kreise, z.B. den Energiefluss zwischen Geräten.</xsd:documentation>
+    </xsd:annotation>
+    <xsd:choice minOccurs="0" maxOccurs="unbounded">
+      <xsd:group ref="cv-flow-elements"/>
+    </xsd:choice>
+    <xsd:attributeGroup ref="cv-flow-attributes" />
+    <xsd:attribute name="pagination" type="flow-pagination" default="none">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Activates pagination navigation by clicking on the edges of the element.</xsd:documentation>
         <xsd:documentation xml:lang="de">Aktiviert Seitennavigation per Klick an den Rand des Elements.</xsd:documentation>
       </xsd:annotation>
-      <xsd:simpleType>
-        <xsd:restriction base="xsd:string">
-          <xsd:enumeration value="none" />
-          <xsd:enumeration value="horizontal" />
-          <xsd:enumeration value="vertical" />
-          <xsd:enumeration value="both" />
-        </xsd:restriction>
-      </xsd:simpleType>
     </xsd:attribute>
-  </xsd:attributeGroup>
-
-  <xsd:complexType name="cv-flow">
-    <xsd:choice>
-      <xsd:group ref="cv-flow-elements"/>
-    </xsd:choice>
-    <xsd:attributeGroup ref="cv-flow-attributes" />
   </xsd:complexType>
 
   <!--
@@ -2437,6 +3087,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-svg-round-value">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a value with an icon in a circle. The circle can also show a progress.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt einen Wert mit einem Icon in einem Kreis. Der Kreis kann auch einen Fortschritt anzeigen.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="1" maxOccurs="unbounded">
         <xsd:element name="cv-address" type="address" minOccurs="0" maxOccurs="unbounded"/>
@@ -2489,6 +3143,12 @@
         <xsd:documentation xml:lang="de">Farbe des Hintergrundbalkens.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
+    <xsd:attribute name="no-background" type="flag">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Hides the background bar.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Blendet den Hintergrundbalken aus.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
     <xsd:attribute ref="styling"/>
     <xsd:attribute ref="mapping"/>
     <xsd:attribute ref="format"/>
@@ -2514,6 +3174,8 @@
       <xsd:pattern value="[$]?([a-zA-Z0-9+#_\- ]+/)*[a-zA-Z0-9+#_\- ]+"/>
       <!-- openHAB item name -->
       <xsd:pattern value="[a-zA-Z0-9_\-/]+"/>
+      <!-- URL for the system backend, optionally requested by the proxy of the CometVisu -->
+      <xsd:pattern value="https?:(proxy:)?//\S+"/>
     </xsd:restriction>
   </xsd:simpleType>
 
@@ -2526,6 +3188,10 @@
   </xsd:simpleType>
 
   <xsd:complexType name="address">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Connects an element with a value of the backend, e.g. with a KNX group address or an openHAB item.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Verbindet ein Element mit einem Wert des Backends, z.B. mit einer KNX-Gruppenadresse oder einem openHAB-Item.</xsd:documentation>
+    </xsd:annotation>
     <xsd:simpleContent>
       <xsd:extension base="addr">
         <xsd:attribute ref="transform" />
@@ -2539,7 +3205,7 @@
         <xsd:attribute name="on">
           <xsd:annotation>
             <xsd:documentation xml:lang="en">Event on which a ``value`` should be sent to this address (only useful in mode ``write`` or ``readwrite``), also needs ``value``.</xsd:documentation>
-            <xsd:documentation xml:lang="de">Event bei dem ein Wert and diese Adresse geschickt wird (nur in Verbindung mit ``value`` und mode=``read`` oder ``readwrite``).</xsd:documentation>
+            <xsd:documentation xml:lang="de">Event, bei dem ein Wert an diese Adresse geschickt wird (nur in Verbindung mit ``value`` und ``mode`` = ``read`` oder ``readwrite``).</xsd:documentation>
           </xsd:annotation>
           <xsd:simpleType>
             <xsd:restriction base="xsd:string">
@@ -2557,8 +3223,8 @@
         </xsd:attribute>
         <xsd:attribute name="format-pos" type="xsd:decimal">
           <xsd:annotation>
-            <xsd:documentation xml:lang="en">Position for format string when multiple addresses are used.</xsd:documentation>
-            <xsd:documentation xml:lang="de">Position für Format-String wenn mehrere Adressen gleichzeitig genutzt werden.</xsd:documentation>
+            <xsd:documentation xml:lang="en">Deprecated: has no effect in the tile structure.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Veraltet: hat in der Tile-Struktur keine Wirkung.</xsd:documentation>
           </xsd:annotation>
         </xsd:attribute>
         <xsd:attribute name="qos" type="xsd:decimal">
@@ -2571,6 +3237,12 @@
           <xsd:annotation>
             <xsd:documentation xml:lang="en">Only MQTT: retain flag</xsd:documentation>
             <xsd:documentation xml:lang="de">Nur MQTT: retain Flag</xsd:documentation>
+          </xsd:annotation>
+        </xsd:attribute>
+        <xsd:attribute name="ignore-error" type="xsd:boolean">
+          <xsd:annotation>
+            <xsd:documentation xml:lang="en">Only MQTT: ignore decode errors.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Nur MQTT: ignoriere Dekodierfehler.</xsd:documentation>
           </xsd:annotation>
         </xsd:attribute>
         <xsd:attribute name="selector" type="xsd:string">
@@ -2616,6 +3288,20 @@
     <xsd:attribute ref="tr"/>
   </xsd:complexType>
 
+  <xsd:complexType name="slot-menu-item">
+    <xsd:complexContent>
+      <xsd:extension base="cv-menu-item">
+        <xsd:attribute name="slot" use="required">
+          <xsd:simpleType>
+            <xsd:restriction base="xsd:string">
+              <xsd:enumeration value="menu" />
+            </xsd:restriction>
+          </xsd:simpleType>
+        </xsd:attribute>
+      </xsd:extension>
+    </xsd:complexContent>
+  </xsd:complexType>
+
   <xsd:complexType name="label-span" mixed="true">
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
@@ -2625,8 +3311,18 @@
     <xsd:attribute name="slot">
       <xsd:simpleType>
         <xsd:restriction base="xsd:string">
-          <xsd:enumeration value="primaryLabel" />
-          <xsd:enumeration value="secondaryLabel" />
+          <xsd:enumeration value="primaryLabel">
+            <xsd:annotation>
+              <xsd:documentation xml:lang="en">First line of text, e.g. the name of the device.</xsd:documentation>
+              <xsd:documentation xml:lang="de">Erste Textzeile, z.B. der Name des Geräts.</xsd:documentation>
+            </xsd:annotation>
+          </xsd:enumeration>
+          <xsd:enumeration value="secondaryLabel">
+            <xsd:annotation>
+              <xsd:documentation xml:lang="en">Second line of text in a smaller font, e.g. the name of the room.</xsd:documentation>
+              <xsd:documentation xml:lang="de">Zweite Textzeile in kleinerer Schrift, z.B. der Name des Raums.</xsd:documentation>
+            </xsd:annotation>
+          </xsd:enumeration>
         </xsd:restriction>
       </xsd:simpleType>
     </xsd:attribute>
@@ -2651,7 +3347,15 @@
   </xsd:complexType>
 
   <xsd:complexType name="cv-loader">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Loads an additional file when the visu is started, e.g. to change its appearance. The file applies to the whole visu.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Lädt beim Start der Visu eine zusätzliche Datei, z.B. um ihr Aussehen anzupassen. Die Datei gilt für die gesamte Visu.</xsd:documentation>
+    </xsd:annotation>
     <xsd:attribute name="type">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Type of the file: ``css`` changes the appearance of the visu, ``js`` adds functions with JavaScript, ``templates`` contains templates for own widgets.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Art der Datei: ``css`` ändert das Aussehen der Visu, ``js`` ergänzt Funktionen mit JavaScript, ``templates`` enthält Vorlagen für eigene Widgets.</xsd:documentation>
+      </xsd:annotation>
       <xsd:simpleType>
         <xsd:restriction base="xsd:string">
           <xsd:enumeration value="css" />
@@ -2660,39 +3364,62 @@
         </xsd:restriction>
       </xsd:simpleType>
     </xsd:attribute>
-    <xsd:attribute name="src" type="xsd:anyURI" />
+    <xsd:attribute name="src" type="xsd:anyURI">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">URL of the file. Own files are stored in the media folder, e.g. ``resource/config/media/example.css``.</xsd:documentation>
+        <xsd:documentation xml:lang="de">URL der Datei. Eigene Dateien liegen im Media-Ordner, z.B. ``resource/config/media/example.css``.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="cv-ref">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Defines what is shown for one value of the address.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Legt fest, was bei einem Wert der Adresse angezeigt wird.</xsd:documentation>
+    </xsd:annotation>
     <xsd:attribute name="selector" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">CSS-Selector that references the element that should be shown here.</xsd:documentation>
-        <xsd:documentation xml:lang="de">CSS-Selector der das Element referenziert, welches hier angezeigt werden soll.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Element that is shown here, defined by a CSS selector.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Element, das hier angezeigt wird, festgelegt durch einen CSS-Selektor.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="when" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Show this element, when the related address has this state.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Zeige dieses Element an, wenn die zugehörige Adresse diesen Wert hat.</xsd:documentation>
+        <xsd:documentation xml:lang="en">The content is shown when the address has this value.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Der Inhalt wird angezeigt, wenn die Adresse diesen Wert hat.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="modify-selector" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">CSS-selector to select an element inside the copied element.</xsd:documentation>
-        <xsd:documentation xml:lang="de">CSS-Selector mit dem, innerhalb des zu kopierenden Elements, ein Kind-Element ausgewählt wird.</xsd:documentation>
+        <xsd:documentation xml:lang="en">CSS selector for the element inside of the copy whose attribute is changed. Without it, the copy itself is changed.</xsd:documentation>
+        <xsd:documentation xml:lang="de">CSS-Selektor für das Element in der Kopie, dessen Attribut geändert wird. Ohne ihn wird die Kopie selbst geändert.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="modify-attribute" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Changes the  value of an attribute if the element selected via ``modify-selector``. Combination of "attributeName:value".</xsd:documentation>
-        <xsd:documentation xml:lang="de">Verändert den Wert eines Attributes in dem vom ``modify-selector`` ausgewählten Elements. Setze sich zusammen aus "attributName:Wert".</xsd:documentation>
+        <xsd:documentation xml:lang="en">Changes an attribute of the copy, written as name and value. ``open:true`` shows a group that is closed in the original with its content.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Ändert ein Attribut der Kopie, geschrieben als Name und Wert. Mit ``open:true`` wird eine im Original geschlossene Gruppe mit ihrem Inhalt angezeigt.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:complexType>
 
+  <xsd:simpleType name="flag">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">For attributes that take effect as soon as they exist, no matter which value they have.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Für Attribute, die unabhängig von ihrem Wert wirken, sobald sie vorhanden sind.</xsd:documentation>
+    </xsd:annotation>
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="true" />
+    </xsd:restriction>
+  </xsd:simpleType>
+
   <xsd:simpleType name="color">
     <xsd:restriction base="xsd:token">
-      <xsd:pattern value="var\(--.+\)|[a-z]+|#[\da-fA-F]{6}([\da-fA-F]{2})?|rgb\(([0-1]?[0-9]?[0-9]|2[0-5][0-5]),\s?([0-1]?[0-9]?[0-9]|2[0-5][0-5]),\s?([0-1]?[0-9]?[0-9]|2[0-5][0-5])\)?|rgba\(([0-1]?[0-9]?[0-9]|2[0-5][0-5]),\s?([0-1]?[0-9]?[0-9]|2[0-5][0-5]),\s?([0-1]?[0-9]?[0-9]|2[0-5][0-5]),\s?(1|1.0|0\.[0-9]+)\)?"/>
+      <xsd:pattern value="var\(--.+\)"/>
+      <xsd:pattern value="[a-z]+"/>
+      <xsd:pattern value="#([\da-fA-F]{3,4}|[\da-fA-F]{6}|[\da-fA-F]{8})"/>
+      <xsd:pattern value="rgb\(\s*(25[0-5]|2[0-4][0-9]|[01]?[0-9]?[0-9]),\s*(25[0-5]|2[0-4][0-9]|[01]?[0-9]?[0-9]),\s*(25[0-5]|2[0-4][0-9]|[01]?[0-9]?[0-9])\s*\)"/>
+      <xsd:pattern value="rgba\(\s*(25[0-5]|2[0-4][0-9]|[01]?[0-9]?[0-9]),\s*(25[0-5]|2[0-4][0-9]|[01]?[0-9]?[0-9]),\s*(25[0-5]|2[0-4][0-9]|[01]?[0-9]?[0-9]),\s*(0|1|1\.0+|0?\.[0-9]+)\s*\)"/>
     </xsd:restriction>
   </xsd:simpleType>
 
@@ -2717,8 +3444,8 @@
 
   <xsd:simpleType name="header">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Defines the visibility of the widget header.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Legt die Sichtbarkeit des Widget-Headers fest.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Visibility of the title of the widget: ``auto-hide`` = it is only shown when needed, ``visible`` = it is always shown.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Sichtbarkeit des Titels: ``auto-hide`` = er wird nur bei Bedarf eingeblendet, ``visible`` = er wird immer angezeigt.</xsd:documentation>
     </xsd:annotation>
     <xsd:restriction base="xsd:string">
       <xsd:enumeration value="auto-hide" />
@@ -2740,33 +3467,37 @@
 
   <xsd:simpleType name="series-selection">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Type of the chart element.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Typ des Chart-Elements.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Time spans the user can choose, separated by commas, e.g. ``day,week,month``. ``all`` allows all of them.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeiträume, die zur Auswahl stehen, durch Kommas getrennt, z.B. ``day,week,month``. ``all`` erlaubt alle.</xsd:documentation>
     </xsd:annotation>
       <xsd:restriction base="xsd:string">
       </xsd:restriction>
   </xsd:simpleType>
 
   <xsd:complexType name="cv-state-notification">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">Shows a message as soon as an address has a certain value, e.g. when a window is opened.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeigt eine Nachricht, sobald eine Adresse einen bestimmten Wert hat, z.B. wenn ein Fenster geöffnet wird.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice maxOccurs="unbounded">
         <xsd:element name="cv-title-template" minOccurs="0" type="xsd:string">
           <xsd:annotation>
-            <xsd:documentation xml:lang="en">Template for message title</xsd:documentation>
-            <xsd:documentation xml:lang="de">Vorlage für Nachrichtentitel</xsd:documentation>
+            <xsd:documentation xml:lang="en">Title of the message. ``{{ value }}`` is replaced with the value, ``{{ address }}`` with the address, ``{{ date }}`` and ``{{ time }}`` with the current date and time.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Titel der Nachricht. ``{{ value }}`` wird durch den Wert ersetzt, ``{{ address }}`` durch die Adresse, ``{{ date }}`` und ``{{ time }}`` durch das aktuelle Datum und die Uhrzeit.</xsd:documentation>
           </xsd:annotation>
         </xsd:element>
         <xsd:element name="cv-addresses" type="cv-addresses" />
         <xsd:element name="cv-message-template" type="xsd:string">
           <xsd:annotation>
-            <xsd:documentation xml:lang="en">Template for message content</xsd:documentation>
-            <xsd:documentation xml:lang="de">Vorlage für Nachrichteninhalt</xsd:documentation>
+            <xsd:documentation xml:lang="en">Text of the message. It can contain the same placeholders as the title, e.g. ``{{ time }}``.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Text der Nachricht. Er kann dieselben Platzhalter enthalten wie der Titel, z.B. ``{{ time }}``.</xsd:documentation>
           </xsd:annotation>
         </xsd:element>
         <xsd:element name="cv-condition" minOccurs="0" type="xsd:string">
           <xsd:annotation>
-            <xsd:documentation xml:lang="en">Show message only when incoming data equals the condition</xsd:documentation>
-            <xsd:documentation xml:lang="de">Nachricht nur anzeigen, wenn Wert diesem gleicht</xsd:documentation>
+            <xsd:documentation xml:lang="en">The message is only shown if the address has exactly this value.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Die Nachricht wird nur angezeigt, wenn die Adresse genau diesen Wert hat.</xsd:documentation>
           </xsd:annotation>
         </xsd:element>
       </xsd:choice>
@@ -2779,16 +3510,16 @@
     </xsd:attribute>
     <xsd:attribute name="name" type="xsd:string">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Name is required when unique=true</xsd:documentation>
-        <xsd:documentation xml:lang="de">Name muss definiert werden, wenn unique=true ist</xsd:documentation>
+        <xsd:documentation xml:lang="en">Name that identifies this message. It is required if only the latest message should be shown.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Name, der diese Nachricht kennzeichnet. Er ist erforderlich, wenn nur die neueste Nachricht angezeigt werden soll.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="target">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Where the message is shown: ``popup`` = in the foreground, ``notificationCenter`` = in the list of messages, ``speech`` = it is read aloud.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Wo die Nachricht erscheint: ``popup`` = im Vordergrund, ``notificationCenter`` = in der Liste der Nachrichten, ``speech`` = sie wird vorgelesen.</xsd:documentation>
+      </xsd:annotation>
       <xsd:simpleType>
-        <xsd:annotation>
-          <xsd:documentation xml:lang="en">Where to show the message</xsd:documentation>
-          <xsd:documentation xml:lang="de">Wo die Nachricht angezeigt werden soll</xsd:documentation>
-        </xsd:annotation>
         <xsd:restriction base="xsd:string">
           <xsd:enumeration value="popup">
             <xsd:annotation>
@@ -2813,32 +3544,32 @@
     </xsd:attribute>
     <xsd:attribute name="unique" type="xsd:boolean" default="false">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Show only one message for this update (name is required)</xsd:documentation>
-        <xsd:documentation xml:lang="de">Nur eine Nachricht für dieses Update zeigen (name muss angegeben werden)</xsd:documentation>
+        <xsd:documentation xml:lang="en">A new message replaces the previous one instead of being shown in addition. This requires a name.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Eine neue Nachricht ersetzt die vorherige, statt zusätzlich angezeigt zu werden. Dafür ist ein Name erforderlich.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="deletable" type="xsd:boolean" default="true">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">User can delete this message</xsd:documentation>
-        <xsd:documentation xml:lang="de">Benutzer kann diese Nachricht löschen</xsd:documentation>
+        <xsd:documentation xml:lang="en">The user can delete the message.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Die Nachricht kann in der Visu gelöscht werden.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="enabled" type="xsd:boolean" default="true">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">User can delete this message</xsd:documentation>
-        <xsd:documentation xml:lang="de">Aktiviert diese Nachricht</xsd:documentation>
+        <xsd:documentation xml:lang="en">The message is only shown if it is enabled. This can also be changed while the visu is running, with the help of its ID.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Die Nachricht wird nur angezeigt, wenn sie aktiviert ist. Das kann mit Hilfe ihrer ID auch geändert werden, während die Visu läuft.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="skip-initial" type="xsd:boolean" default="true">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Ignore initial state update</xsd:documentation>
-        <xsd:documentation xml:lang="de">Erstes Statusupdate ignorieren</xsd:documentation>
+        <xsd:documentation xml:lang="en">Ignore the value that is received when the visu is started. Otherwise the message might be shown on every start.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Den Wert ignorieren, der beim Start der Visu empfangen wird. Sonst erscheint die Nachricht möglicherweise bei jedem Start.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="severity" default="normal">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Messages with higher priority are marked with different colors</xsd:documentation>
-        <xsd:documentation xml:lang="de">Nachrichten mit höherer Priorität werden farblich gekennzeichnet</xsd:documentation>
+        <xsd:documentation xml:lang="en">How important the message is. It has a different color depending on this.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Wie wichtig die Nachricht ist. Davon hängt ihre Farbe ab.</xsd:documentation>
       </xsd:annotation>
       <xsd:simpleType>
         <xsd:restriction base="xsd:string">
@@ -2865,7 +3596,12 @@
 
   <xsd:complexType name="cv-addresses">
     <xsd:sequence minOccurs="1" maxOccurs="unbounded">
-      <xsd:element name="cv-address" type="address" />
+      <xsd:element name="cv-address" type="address">
+        <xsd:annotation>
+          <xsd:documentation xml:lang="en">The message is shown when the value of this address changes and matches the condition.</xsd:documentation>
+          <xsd:documentation xml:lang="de">Die Nachricht wird angezeigt, wenn sich der Wert dieser Adresse ändert und der Bedingung entspricht.</xsd:documentation>
+        </xsd:annotation>
+      </xsd:element>
     </xsd:sequence>
     <xsd:attribute name="value-mapping" type="xsd:string" />
     <xsd:attribute name="address-mapping" type="xsd:string" />
@@ -2994,11 +3730,11 @@
     <xsd:attribute ref="max" />
     <xsd:attribute name="hide" type="xsd:boolean" default="false">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Hide this axis</xsd:documentation>
-        <xsd:documentation xml:lang="de">Diese Achse nicht anzeigen</xsd:documentation>
+        <xsd:documentation xml:lang="en">Hides this axis with its labels and grid lines, all other settings are still used.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Blendet diese Achse mit Beschriftung und Gitterlinien aus, alle anderen Einstellungen werden weiterhin verwendet.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
-    <xsd:attribute name="show-line" type="xsd:boolean" default="true">
+    <xsd:attribute name="show-line" type="xsd:boolean" default="false">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Show line.</xsd:documentation>
         <xsd:documentation xml:lang="de">Achsenlinie anzeigen</xsd:documentation>
@@ -3030,16 +3766,16 @@
 
   <xsd:simpleType name="d3-time-format">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Format of the date on the x-axis. (see: https://d3js.org/d3-time-format#locale_format). If this value is not provided its automatically determined based on the currently shown 'series'. Defining an explicit formatting overrides this.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Formatierung des Datums auf der x-Achse. (siehe: https://d3js.org/d3-time-format#locale_format). Wird keine Formatierung angegeben, wird diese automatisch bestimmt auf Basis der gerade angezeigten 'series'. Eine explizite Angabe der Formatierung deaktiviert die Automatik.</xsd:documentation>
+      <xsd:documentation xml:lang="en">How date and time are displayed below the chart, e.g. ``%d. %b`` or ``%H:%M`` (see: https://d3js.org/d3-time-format#locale_format). Without it the format depends on the time span that is shown.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Wie Datum und Uhrzeit unter dem Diagramm dargestellt werden, z.B. ``%d. %b`` oder ``%H:%M`` (siehe: https://d3js.org/d3-time-format#locale_format). Ohne Angabe richtet sich das Format nach dem angezeigten Zeitraum.</xsd:documentation>
     </xsd:annotation>
     <xsd:restriction base="xsd:string"/>
   </xsd:simpleType>
 
   <xsd:simpleType name="y-format">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Format the value on the y-axis. (printf syntax)</xsd:documentation>
-      <xsd:documentation xml:lang="de">Formatierung des Werts auf der y-Achse. (printf-Syntax)</xsd:documentation>
+      <xsd:documentation xml:lang="en">How the values of the chart are displayed, e.g. ``%.1f kWh`` (printf syntax).</xsd:documentation>
+      <xsd:documentation xml:lang="de">Wie die Werte des Diagramms dargestellt werden, z.B. ``%.1f kWh`` (printf-Syntax).</xsd:documentation>
     </xsd:annotation>
     <xsd:restriction base="xsd:string"/>
   </xsd:simpleType>
@@ -3077,14 +3813,14 @@
   </xsd:attribute>
   <xsd:attribute name="step-width" type="xsd:decimal">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Step with.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Schrittgröße.</xsd:documentation>
+      <xsd:documentation xml:lang="en">How much the value changes with every step.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Um wie viel sich der Wert mit jedem Schritt ändert.</xsd:documentation>
     </xsd:annotation>
   </xsd:attribute>
   <xsd:attribute name="throttle-interval" type="xsd:decimal">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Defines the interval (in milliseconds) used for sending changes to the backend.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Legt das Sende-Interval (in Millisekunden) fest, in dem Wertänderungen an das Backend geschickt werden.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Time in milliseconds between two values that are sent while the slider is moved. A higher value reduces the load of the backend.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeit in Millisekunden zwischen zwei Werten, die beim Bewegen des Schiebereglers gesendet werden. Ein höherer Wert entlastet das Backend.</xsd:documentation>
     </xsd:annotation>
   </xsd:attribute>
 
@@ -3099,14 +3835,14 @@
 
   <xsd:attribute name="transform" type="xsd:string">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Defines the datatype in the backend, e.g. DPT:1.001 for KNX datapoint type 1.001.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Legt den Datentyp im Backend fest, z.B. DPT:1.001 für den KNX Datenpunkttyp 1.001.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Data type of the address in the backend, e.g. ``DPT:1.001`` for on and off with KNX. The value is only converted correctly if it is the right one.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Datentyp der Adresse im Backend, z.B. ``DPT:1.001`` für Ein und Aus bei KNX. Nur mit dem passenden Datentyp wird der Wert richtig umgewandelt.</xsd:documentation>
     </xsd:annotation>
   </xsd:attribute>
   <xsd:attribute name="format" type="xsd:string">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Formatting of the value (printf syntax).</xsd:documentation>
-      <xsd:documentation xml:lang="de">Formatierung des Wertes (printf-Syntax).</xsd:documentation>
+      <xsd:documentation xml:lang="en">How the value is displayed, e.g. ``%.1f °C`` for one decimal place and a unit (printf syntax).</xsd:documentation>
+      <xsd:documentation xml:lang="de">Wie der Wert dargestellt wird, z.B. ``%.1f °C`` für eine Nachkommastelle und eine Einheit (printf-Syntax).</xsd:documentation>
     </xsd:annotation>
   </xsd:attribute>
 
@@ -3125,8 +3861,8 @@
   <xsd:attributeGroup name="proxy-attributes">
     <xsd:attribute name="proxy" type="xsd:boolean">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Use a proxy to avoid loading errors or credentials from the hidden config.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Proxy im Backend benutzen, um Ladefehler zu vermeiden oder Zugangsdaten aus den versteckten Konfiguration zu nutzen.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Load the content through the server of the visu. This helps if it cannot be loaded directly, or if it needs credentials from the hidden config.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Den Inhalt über den Server der Visu laden. Das hilft, wenn er nicht direkt geladen werden kann oder Zugangsdaten aus der versteckten Konfiguration benötigt.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="auth-type">
@@ -3162,37 +3898,37 @@
     <xsd:attribute name="self-signed" type="xsd:boolean">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Disable certificate validation to allow loading pages with self-signed certificates.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Zertifikatsprüfung deaktivieren, um Seiten mit selbst-signierten Zertifikaten laden zu können..</xsd:documentation>
+        <xsd:documentation xml:lang="de">Zertifikatsprüfung deaktivieren, um Seiten mit selbst-signierten Zertifikaten laden zu können.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:attributeGroup>
 
   <xsd:attribute name="mapping" type="xsd:string">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Map the bus value to a different value, text or symbol for displaying. See also :ref:`mapping &lt;tile-element-mapping&gt;`</xsd:documentation>
-      <xsd:documentation xml:lang="de">Ordnet den Werten vom Bus andere Werte, Texte oder Symbole zur Anzeige zu. Siehe auch :ref:`Mapping &lt;tile-element-mapping&gt;`</xsd:documentation>
+      <xsd:documentation xml:lang="en">Name of a mapping that replaces the value with a text or an icon, e.g. "On" instead of 1. See also :ref:`Mapping &lt;tile-element-mapping&gt;`.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Name eines Mappings, das den Wert durch einen Text oder ein Icon ersetzt, z.B. „An“ statt 1. Siehe auch :ref:`Mapping &lt;tile-element-mapping&gt;`.</xsd:documentation>
     </xsd:annotation>
   </xsd:attribute>
 
   <xsd:attribute name="progress-mapping" type="xsd:string">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Map the bus value to a value between 0 and 100 to display a progress :ref:`mapping &lt;tile-element-mapping&gt;`</xsd:documentation>
-      <xsd:documentation xml:lang="de">Ordnet den Werten vom Bus einen Wert zwischen 0 und 100 zu, um einen Fortschritt anzeigen zu können. Siehe auch :ref:`Mapping &lt;tile-element-mapping&gt;`</xsd:documentation>
+      <xsd:documentation xml:lang="en">Name of a mapping that converts the value to a number between 0 and 100. It is shown as progress around the button. See also :ref:`Mapping &lt;tile-element-mapping&gt;`.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Name eines Mappings, das den Wert in eine Zahl zwischen 0 und 100 umrechnet. Sie wird als Fortschritt um den Button herum angezeigt. Siehe auch :ref:`Mapping &lt;tile-element-mapping&gt;`.</xsd:documentation>
     </xsd:annotation>
   </xsd:attribute>
 
   <xsd:attribute name="styling" type="xsd:string">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Change the color of the displayed value depending on its value. See also :ref:`styling &lt;tile-element-styling&gt;`</xsd:documentation>
-      <xsd:documentation xml:lang="de">Ändert die Farbe des angezeigten Wertes abhängig vom Wert selbst. Siehe auch :ref:`Styling &lt;tile-element-styling&gt;`</xsd:documentation>
+      <xsd:documentation xml:lang="en">Name of a styling that changes the color depending on the value. See also :ref:`Styling &lt;tile-element-styling&gt;`.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Name eines Stylings, das die Farbe abhängig vom Wert ändert. Siehe auch :ref:`Styling &lt;tile-element-styling&gt;`.</xsd:documentation>
     </xsd:annotation>
   </xsd:attribute>
   <xsd:attribute name="value" type="xsd:string" />
 
   <xsd:attribute name="mode">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Defines if this address is only used to ``read``, ``write``, both ``readwrite`` or none of them ``disable``.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Legt fest, ob auf dieser Adresse nur gelesen ``read``, geschrieben ``write``, beides ``readwrite`` oder nichts davon ``disable`` werden soll</xsd:documentation>
+      <xsd:documentation xml:lang="en">What the address is used for: ``read`` only shows its value, ``write`` only sends values to it, ``readwrite`` does both, ``disable`` does not use it.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Wofür die Adresse benutzt wird: ``read`` zeigt nur ihren Wert an, ``write`` sendet nur Werte an sie, ``readwrite`` macht beides, ``disable`` benutzt sie nicht.</xsd:documentation>
     </xsd:annotation>
     <xsd:simpleType>
       <xsd:restriction base="xsd:string">
@@ -3212,20 +3948,25 @@
 
   <xsd:attributeGroup name="widget-header-attributes">
     <xsd:attribute name="header" type="header"/>
-    <xsd:attribute name="mobile-header" type="header"/>
+    <xsd:attribute name="mobile-header" type="header">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Visibility of the title on mobile devices: ``auto-hide`` = it is only shown when needed, ``visible`` = it is always shown.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Sichtbarkeit des Titels auf Mobilgeräten: ``auto-hide`` = er wird nur bei Bedarf eingeblendet, ``visible`` = er wird immer angezeigt.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
   </xsd:attributeGroup>
 
   <xsd:attributeGroup name="svg-position-attributes">
     <xsd:attribute name="x" type="xsd:integer">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Position of this element on the x-axis.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Position dieses Elements auch der x-Achse.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Position dieses Elements auf der x-Achse.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="y" type="xsd:integer">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Position of this element on the y-axis.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Position dieses Elements auch der y-Achse.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Position dieses Elements auf der y-Achse.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="row" type="xsd:decimal">
@@ -3257,14 +3998,14 @@
   <xsd:attributeGroup name="link-attributes">
     <xsd:attribute name="href" type="xsd:anyURI">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">URL of the link.</xsd:documentation>
-        <xsd:documentation xml:lang="de">URL des Links.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Address (URL) of the web page that is opened.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Adresse (URL) der Webseite, die geöffnet wird.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
     <xsd:attribute name="target">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Controls where the link should be opened. ``_blank``: in a new window, ``_self``: in the same window (default: _blank)</xsd:documentation>
-        <xsd:documentation xml:lang="de">Steuert wo der Link geöffnet werden soll). ``_blank``: In neuem Fenster, ``_self``: im selben Fenster (default: _blank).</xsd:documentation>
+        <xsd:documentation xml:lang="en">Where the web page is opened: ``_blank`` = in a new tab (default), ``_self`` = instead of the visu.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Wo die Webseite geöffnet wird: ``_blank`` = in einem neuen Tab (Standard), ``_self`` = anstelle der Visu.</xsd:documentation>
       </xsd:annotation>
       <xsd:simpleType>
         <xsd:restriction base="xsd:string">
@@ -3277,8 +4018,8 @@
 
   <xsd:attribute name="visible-on">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Controls this element's visibility by screen size.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Steuert die Sichtbarkeit dieses Elements anhand der Bildschirmgröße.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Show this element only on small screens (``mobile``) or only on large ones (``desktop``).</xsd:documentation>
+      <xsd:documentation xml:lang="de">Dieses Element nur auf kleinen Bildschirmen (``mobile``) oder nur auf großen (``desktop``) anzeigen.</xsd:documentation>
     </xsd:annotation>
     <xsd:simpleType>
       <xsd:restriction base="xsd:string">
@@ -3290,24 +4031,24 @@
 
   <xsd:attribute name="class" type="xsd:string">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Add this value to the CSS class so that it can be formatted by a user provided style sheet.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Füge dieses Attribut der CSS Klasse hinzu, so dass das Widget durch ein eigenes Stylesheet zusätzlich formatiert werden kann.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Name of a CSS class. Own CSS rules can use it to change the appearance of this element.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Name einer CSS-Klasse. Eigene CSS-Regeln können damit das Aussehen dieses Elements ändern.</xsd:documentation>
       <xsd:appinfo>level:expert</xsd:appinfo>
     </xsd:annotation>
   </xsd:attribute>
 
   <xsd:attribute name="refresh" type="xsd:decimal">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Time interval in seconds this widget is being refreshed.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Zeitintervall in Sekunden in dem dieses Widget aktualisiert wird.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Time in seconds after which the content is loaded again.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeit in Sekunden, nach der der Inhalt neu geladen wird.</xsd:documentation>
       <xsd:appinfo>level:expert</xsd:appinfo>
     </xsd:annotation>
   </xsd:attribute>
 
   <xsd:attribute name="style" type="xsd:string">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Custom CSS style rules for this widget.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Individuelle CSS style Regeln für dieses Widget.</xsd:documentation>
+      <xsd:documentation xml:lang="en">CSS rules that are only used for this element, e.g. ``color: red``.</xsd:documentation>
+      <xsd:documentation xml:lang="de">CSS-Regeln, die nur für dieses Element gelten, z.B. ``color: red``.</xsd:documentation>
       <xsd:appinfo>level:expert</xsd:appinfo>
     </xsd:annotation>
   </xsd:attribute>
@@ -3325,8 +4066,8 @@
 
   <xsd:attribute name="row" default="1">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Row number or position (first, middle, last)</xsd:documentation>
-      <xsd:documentation xml:lang="de">Zeilennummer oder Position (first, middle, last)</xsd:documentation>
+      <xsd:documentation xml:lang="en">Row number or position (``first``, ``middle``, ``last``)</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeilennummer oder Position (``first``, ``middle``, ``last``)</xsd:documentation>
     </xsd:annotation>
     <xsd:simpleType>
       <xsd:restriction base="xsd:string">
@@ -3341,8 +4082,8 @@
   </xsd:attribute>
   <xsd:attribute name="column" default="1">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Column number or position (first, middle, last)</xsd:documentation>
-      <xsd:documentation xml:lang="de">Spaltennummer oder Position (first, middle, last)</xsd:documentation>
+      <xsd:documentation xml:lang="en">Column number or position (``first``, ``middle``, ``last``)</xsd:documentation>
+      <xsd:documentation xml:lang="de">Spaltennummer oder Position (``first``, ``middle``, ``last``)</xsd:documentation>
     </xsd:annotation>
     <xsd:simpleType>
       <xsd:restriction base="xsd:string">
@@ -3382,15 +4123,15 @@
 
   <xsd:attribute name="whole-tile" type="xsd:boolean">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Augments the clickable area to the whole tile.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Erweitert den klickbaren Bereich auf die gesamte Kachel.</xsd:documentation>
+      <xsd:documentation xml:lang="en">The whole tile reacts to a click, not only the button.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Die gesamte Kachel reagiert auf einen Klick, nicht nur der Button.</xsd:documentation>
     </xsd:annotation>
   </xsd:attribute>
 
   <xsd:attribute name="series">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Time span of the data.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Zeitspanne der Daten.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Time span that is shown in the chart.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Zeitraum, der im Diagramm angezeigt wird.</xsd:documentation>
     </xsd:annotation>
     <xsd:simpleType>
       <xsd:restriction base="xsd:string">
@@ -3433,8 +4174,8 @@
 
   <xsd:attribute name="hide-on-scroll" type="xsd:boolean" default="false">
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">Fades out this content, if the page content has been scrolled.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Blendet dieses Element aus, wenn der Seiteninhalt gescrollt wurde.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Hide this element while the page is scrolled down.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Dieses Element ausblenden, solange die Seite nach unten gescrollt ist.</xsd:documentation>
     </xsd:annotation>
   </xsd:attribute>
 
@@ -3451,6 +4192,10 @@
   # -->
 
   <xsd:complexType name="label" mixed="true">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">A short fixed text.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Ein kurzer fester Text.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="cv-icon" type="cv-icon"/>
@@ -3475,6 +4220,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="text">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">A heading that divides the content of a page or group. ``h1`` is the largest one, ``h4`` the smallest.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Eine Überschrift, die den Inhalt einer Seite oder Gruppe gliedert. ``h1`` ist die größte, ``h4`` die kleinste.</xsd:documentation>
+    </xsd:annotation>
     <xsd:simpleContent>
       <xsd:extension base="xsd:string">
         <xsd:attributeGroup ref="appearance-attributes" />
@@ -3484,6 +4233,10 @@
   </xsd:complexType>
 
   <xsd:complexType name="p" mixed="true">
+    <xsd:annotation>
+      <xsd:documentation xml:lang="en">A paragraph with a fixed text, e.g. a note.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Ein Absatz mit einem festen Text, z.B. ein Hinweis.</xsd:documentation>
+    </xsd:annotation>
     <xsd:sequence>
       <xsd:choice minOccurs="0" maxOccurs="unbounded">
         <xsd:element name="label" type="label"/>
@@ -3538,12 +4291,17 @@
 
   <xsd:complexType name="html-style" >
     <xsd:annotation>
-      <xsd:documentation xml:lang="en">The style element contains style information for a document, or part of a document.</xsd:documentation>
-      <xsd:documentation xml:lang="de">Das style-Element enthält Stylesheet-Angaben, die für das gesamte Dokument gelten.</xsd:documentation>
+      <xsd:documentation xml:lang="en">Own CSS rules that change the appearance of the whole visu, e.g. its colors. This requires knowledge of CSS.</xsd:documentation>
+      <xsd:documentation xml:lang="de">Eigene CSS-Regeln, die das Aussehen der gesamten Visu ändern, z.B. ihre Farben. Dafür sind Kenntnisse in CSS nötig.</xsd:documentation>
     </xsd:annotation>
     <xsd:simpleContent>
       <xsd:extension base="xsd:string">
-        <xsd:attribute name="media" default="all" type="xsd:string"/>
+        <xsd:attribute name="media" default="all" type="xsd:string">
+          <xsd:annotation>
+            <xsd:documentation xml:lang="en">Limits the rules to certain devices, e.g. ``(max-width: 600px)`` for small screens.</xsd:documentation>
+            <xsd:documentation xml:lang="de">Beschränkt die Regeln auf bestimmte Geräte, z.B. ``(max-width: 600px)`` für kleine Bildschirme.</xsd:documentation>
+          </xsd:annotation>
+        </xsd:attribute>
       </xsd:extension>
     </xsd:simpleContent>
   </xsd:complexType>
@@ -3554,7 +4312,12 @@
       <xsd:documentation xml:lang="de">Ein iframe erlaubt die Einbettung anderer Webseiten.</xsd:documentation>
     </xsd:annotation>
     <xsd:attributeGroup ref="appearance-attributes" />
-    <xsd:attribute name="src" type="xsd:anyURI"/>
+    <xsd:attribute name="src" type="xsd:anyURI">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Address (URL) of the web page that is shown.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Adresse (URL) der Webseite, die angezeigt wird.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
     <xsd:attribute name="data-src" type="xsd:anyURI"/>
   </xsd:complexType>
 

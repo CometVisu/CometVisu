@@ -131,6 +131,12 @@ qx.Class.define('cv.ui.manager.editor.Diff', {
       return this._editor.getModifiedEditor().getValue();
     },
 
+    // overridden
+    getFileContent(file) {
+      // the text editor finds the model of the file, but that is not the one with the changes shown here
+      return file && file === this.getFile() ? this.getCurrentContent() : null;
+    },
+
     clear() {
       this._editor.getModel().original.dispose();
       this._editor.getModel().modified.dispose();
@@ -143,8 +149,29 @@ qx.Class.define('cv.ui.manager.editor.Diff', {
         Object.prototype.hasOwnProperty.call(handlerOptions, 'upgradeVersion') &&
         handlerOptions.upgradeVersion === true
       ) {
-        super.save(callback, 'ignore');
+        return super.save(callback, 'ignore');
       }
+      return undefined;
+    },
+
+    /**
+     * Save the upgraded config and start the visu with it
+     * @return {Promise<Boolean>} false if it could not be saved, the user has been informed about the reason then
+     */
+    async _applyUpgrade() {
+      // without a callback, because the file would still be marked as modified and the browser would warn about lost
+      // changes
+      const saved = await this.save();
+      if (saved) {
+        this._startVisu();
+      }
+      return !!saved;
+    },
+
+    _startVisu() {
+      // remove #manager to avoid reloading into manager
+      window.location.hash = '';
+      window.location.reload();
     },
 
     _loadFile(file, old) {
@@ -218,11 +245,7 @@ qx.Class.define('cv.ui.manager.editor.Diff', {
                     msg,
                     function (ok) {
                       if (ok) {
-                        this.save(function () {
-                          // remove #manager to avoid reloading into manager
-                          window.location.hash = '';
-                          window.location.reload();
-                        });
+                        this._applyUpgrade();
                       }
                     },
                     this,

@@ -117,12 +117,24 @@ qx.Class.define('cv.ui.manager.MenuBar', {
           hidden: true
         },
 
+        'show-visu': {
+          menu: 'file-menu',
+          args: [
+            this.tr('Back to the visu'),
+            cv.theme.dark.Images.getIcon('preview', 18),
+            this._commandGroup.get('show-visu')
+          ],
+
+          general: true,
+          enabled: true,
+          separator: 'before'
+        },
+
         quit: {
           menu: 'file-menu',
           args: [this.tr('Quit'), cv.theme.dark.Images.getIcon('quit', 18), this._commandGroup.get('quit')],
 
-          enabled: true,
-          separator: 'before'
+          enabled: true
         },
 
         // edit menu basics
@@ -183,6 +195,18 @@ qx.Class.define('cv.ui.manager.MenuBar', {
           enabled: true,
           properties: {
             model: 'xml',
+            group: editorGroup
+          }
+        },
+
+        'visual-editor': {
+          menu: 'preferences-menu',
+          clazz: qx.ui.menu.RadioButton,
+          args: [this.tr('Use visual editor')],
+          general: true,
+          enabled: true,
+          properties: {
+            model: 'visual',
             group: editorGroup
           }
         },

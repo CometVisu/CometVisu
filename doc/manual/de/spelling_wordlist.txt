@@ -1128,3 +1128,5 @@ darken
 Herunterzählen
 heruntergezählt
 HH
+closeable
+no

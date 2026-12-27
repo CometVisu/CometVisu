@@ -66,4 +66,47 @@ describe('cv.ui.manager.editor.data.Provider addresses', () => {
     expect(await provider.getAddresses('dp', { cache: false })).toEqual({});
     expect(await provider.getAddresses('monaco', { cache: false })).toEqual([]);
   });
+
+  describe('from the client of a backend', () => {
+    const URL = '/some/items';
+    let request;
+    let client;
+
+    beforeEach(() => {
+      client = {
+        hasProvider: () => true,
+        getProviderUrl: () => URL,
+        getProviderConvertFunction: () => items => items.map(value => ({ value })),
+        authorize: jasmine.createSpy('authorize')
+      };
+      spyOn(qx.io.request.Xhr.prototype, 'send').and.callFake(function () {
+        request = this;
+      });
+    });
+
+    afterEach(() => {
+      provider._addToCache(URL, null);
+      request.dispose();
+    });
+
+    it('asks a client the manager does not know, with the credentials of this client', async () => {
+      const addresses = provider.getAddresses('dp', { cache: false }, client);
+
+      expect(cv.io.BackendConnections.getClient).not.toHaveBeenCalled();
+      expect(request.getUrl()).toBe(URL);
+      expect(client.authorize).toHaveBeenCalledOnceWith(request);
+
+      spyOn(request, 'getResponse').and.returnValue(['Light']);
+      request.fireEvent('success');
+
+      expect(await addresses).toEqual([{ value: 'Light' }]);
+    });
+
+    it('does not wait forever when there is no answer', async () => {
+      const addresses = provider.getAddresses('dp', { cache: false }, client);
+      request.fireEvent('fail');
+
+      await expectAsync(addresses).toBeRejected();
+    });
+  });
 });

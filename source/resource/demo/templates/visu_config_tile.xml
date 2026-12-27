@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../visu_config_tile.xsd" version="1">
+  <cv-meta>
+  </cv-meta>
+  <header>
+    <nav>
+      <cv-menu model="pages"/>
+    </nav>
+  </header>
+  <main>
+    <cv-page id="start" name="Start">
+    </cv-page>
+  </main>
+</config>

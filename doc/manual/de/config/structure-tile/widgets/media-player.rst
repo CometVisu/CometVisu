@@ -67,6 +67,8 @@ Lautstärke                ``slot="volumeAddress"``
 Widget                    ``slot="tileAddress"``
 ========================= ================================
 
+Die Adresse für Start / Stop ``slot="playPauseAddress"`` ist erforderlich, alle anderen sind optional.
+
 Die Adressen für das Widget selbst ``slot="tileAddress"`` sind optional und ermöglichen mittels des
 :ref:`target <tile-element-address-target>`-Attributs einige Besonderheiten.
 

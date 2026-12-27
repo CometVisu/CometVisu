@@ -28,6 +28,9 @@ ein vertikaler :ref:`Slider <tile-component-slider>`.
         <span slot="secondaryLabel">Wohnzimmer</span>
     </cv-dimmer>
 
+Die Adresse zum Schalten ``slot="switchAddress"`` ist erforderlich. Ohne eine Adresse für die Helligkeit
+``slot="brightnessAddress"`` wird der Schieberegler nicht dargestellt.
+
 
 Erlaubte Attribute im Dimmer-Element
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

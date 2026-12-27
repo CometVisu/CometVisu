@@ -11,6 +11,8 @@ Medien-Dateien (z.B. Hintergrundbilder) verwaltet werden.
 .. hint::
     Der Manager kann geöffnet werden, indem man die Tasten-Kombination "Strg+M" in einer laufenden CometVisu Instanz drückt
     oder beim Laden der CometVisu den URL-Parameter `manager=1` hinzufügt.
+    In einer Visu der Tile-Struktur wird mit "Strg+E" direkt ihre Konfiguration im
+    :ref:`visuellen Editor <visual-editor>` geöffnet.
 
 .. figure:: _static/manager.webp
 
@@ -47,7 +49,8 @@ Duplizieren
   unter Einstellungen angepasst werden).
 
 Öffnen mit
-  Konfigurationsdateien können normal geöffnet oder in 2 verschiedenen Editoren bearbeitet werden.
+  Konfigurationsdateien können normal geöffnet oder in 3 verschiedenen Editoren bearbeitet werden: im Texteditor,
+  im :ref:`grafischen Editor <editor>` und für die Tile-Struktur im :ref:`visuellen Editor <visual-editor>`.
 
 Vergleichen mit
   Steht nur zur Verfügung, wenn die Konfigurationsdatei bereits geändert worden ist. Dann kann die aktuelle Version
