@@ -36,8 +36,10 @@ Unreleased
   the visu. It is loaded again if changes have been saved.
 - **manager:** a new config is created from a template for either the tile or the pure structure.
 - **manager:** the conversion of a config from the pure to the tile structure has been revised. The result is always a
-  valid config that is opened in the visual editor, old configs are upgraded first. Elements that cannot be converted
-  are kept as comments. The REST API returns the `structure` of config files in the listing of a folder.
+  valid config that is opened in the visual editor, old configs are upgraded first. In addition to the widgets
+  supported before, `slide`, `infotrigger`, `multitrigger`, `toggle`, `text`, `pagejump` and templates are converted.
+  Elements that cannot be converted are kept as comments. The REST API returns the `structure` of config files in the
+  listing of a folder.
 
 ### Bugfixes
 

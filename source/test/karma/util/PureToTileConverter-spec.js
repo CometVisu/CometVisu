@@ -89,6 +89,8 @@ describe('testing cv.util.PureToTileConverter', () => {
 
       expect(tile.querySelectorAll('cv-page').length).toBe(pure.querySelectorAll('page').length);
       const lost = Array.from(pure.querySelectorAll('address'))
+        // the templates have been replaced by their content
+        .filter(address => !address.closest('templates'))
         .map(address => address.textContent.trim())
         .filter(address => !addresses.includes(address) && !comments.includes(address));
 
@@ -205,6 +207,19 @@ describe('testing cv.util.PureToTileConverter', () => {
   });
 
   describe('widgets', () => {
+    const getButtons = doc =>
+      Array.from(doc.querySelectorAll('cv-button > cv-address')).map(address => [
+        address.textContent,
+        address.getAttribute('value')
+      ]);
+
+    const getSlots = widget =>
+      Array.from(widget.querySelectorAll('cv-address')).map(address => [
+        address.getAttribute('slot'),
+        address.textContent,
+        address.getAttribute('mode'),
+        address.getAttribute('value')
+      ]);
     it('should convert a switch', async () => {
       const doc = await convertPage(
         `<switch on_value="ON" off_value="OFF" bind_click_to_widget="false">
@@ -228,6 +243,37 @@ describe('testing cv.util.PureToTileConverter', () => {
 
       expect(address.getAttribute('value')).toBe('5');
       expect(address.getAttribute('mode')).toBe('write');
+      // the default value of the pure structure
+      expect(
+        (await convertPage(`<trigger>${ADDRESS}</trigger>`)).querySelector('cv-address').getAttribute('value')
+      ).toBe('0');
+    });
+
+    it('should use the mapping of a trigger for its icon and label', async () => {
+      const doc = await convertPage(
+        `<trigger value="1" mapping="Shutter">${ADDRESS}</trigger>`,
+        `<mappings><mapping name="Shutter"><entry value="0">Up</entry>
+        <entry value="1"><icon name="fts_shutter"/>Down</entry></mapping></mappings>`
+      );
+
+      expect(doc.querySelector('cv-switch > cv-icon[slot="icon"]').textContent).toBe('knxuf-fts_shutter');
+      expect(doc.querySelector('cv-switch > span[slot="primaryLabel"]').textContent).toBe('Down');
+    });
+
+    it('should add two buttons for a trigger with a long click', async () => {
+      const doc = await convertPage(
+        `<trigger value="1" shortvalue="0" shorttime="300"><label>Lamp</label>
+          <address transform="DPT:1.001" variant="button">1/1/1</address>
+          <address transform="DPT:1.001" variant="short">1/1/2</address></trigger>
+        <trigger value="1" shortvalue="1" shorttime="300">${ADDRESS}</trigger>`
+      );
+
+      expect(getButtons(doc)).toEqual([
+        ['1/1/2', '0'],
+        ['1/1/1', '1']
+      ]);
+      // there is no difference between both clicks
+      expect(doc.querySelectorAll('cv-switch').length).toBe(1);
     });
 
     it('should convert a pushbutton', async () => {
@@ -279,6 +325,189 @@ describe('testing cv.util.PureToTileConverter', () => {
       expect(value.getAttribute('mapping')).toBe('Icons');
       expect(value.querySelector('cv-icon')).not.toBeNull();
       expect(doc.querySelector('cv-row > label').textContent).toBe('Window');
+    });
+
+    it('should convert a slide', async () => {
+      const getRange = async slide => {
+        const slider = (await convertPage(slide)).querySelector('cv-widget > cv-tile > cv-slider');
+        return ['min', 'max', 'step-width'].map(name => slider.getAttribute(name));
+      };
+
+      expect(
+        await getRange('<slide min="5" max="30" step="2"><address transform="DPT:9">1/1/1</address></slide>')
+      ).toEqual(['5', '30', '2']);
+      // limits of the data type
+      expect(await getRange('<slide><address transform="DPT:5.001">1/1/1</address></slide>')).toEqual([
+        '0',
+        '100',
+        '1'
+      ]);
+    });
+
+    it('should convert an absolute infotrigger to a spinner', async () => {
+      const doc = await convertPage(
+        `<infotrigger change="absolute" upvalue="1" downvalue="-1" shortupvalue="0.1" shortdownvalue="-0.1"
+          shorttime="500" min="7" max="30" format="%.1f"><label>Target</label>${ADDRESS}</infotrigger>`
+      );
+      const spinner = doc.querySelector('cv-tile > cv-spinner');
+
+      // a normal click is a short one
+      expect(spinner.getAttribute('step-width')).toBe('0.1');
+      expect(spinner.getAttribute('min')).toBe('7');
+      expect(spinner.getAttribute('max')).toBe('30');
+      expect(doc.querySelector('cv-row > label').textContent).toBe('Target');
+    });
+
+    it('should convert a relative infotrigger to buttons', async () => {
+      const doc = await convertPage(
+        `<infotrigger upvalue="1" downvalue="0" uplabel="Louder" downlabel="-">
+          <address transform="DPT:16.000" variant="display">1/1/1</address>
+          <address transform="DPT:1.001" variant="button">1/1/2</address></infotrigger>`
+      );
+
+      expect(getButtons(doc)).toEqual([
+        ['1/1/2', '0'],
+        ['1/1/2', '1']
+      ]);
+      const [down, up] = doc.querySelectorAll('cv-button');
+
+      expect(down.hasAttribute('name')).toBeFalse();
+      expect(up.getAttribute('name')).toBe('Louder');
+      expect(doc.querySelector('cv-value > cv-address').textContent).toBe('1/1/1');
+      expect(doc.querySelector('cv-value > cv-address').getAttribute('mode')).toBe('read');
+    });
+
+    it('should convert widgets that move a shutter', async () => {
+      let doc = await convertPage(
+        `<infotrigger upvalue="0" downvalue="1"><address transform="DPT:5.001" mode="read">1/1/1</address>
+        <address transform="DPT:1.008" mode="write">1/1/2</address></infotrigger>`
+      );
+
+      expect(getSlots(doc.querySelector('cv-shutter'))).toEqual([
+        ['downAddress', '1/1/2', 'write', '1'],
+        ['upAddress', '1/1/2', 'write', '0'],
+        ['positionAddress', '1/1/1', 'read', null]
+      ]);
+
+      doc = await convertPage(
+        `<multitrigger><address transform="OH:rollershutter">Item</address>
+        <buttons><button>UP</button><button>STOP</button><button>DOWN</button></buttons></multitrigger>`
+      );
+
+      expect(getSlots(doc.querySelector('cv-shutter'))).toEqual([
+        ['downAddress', 'Item', 'write', 'DOWN'],
+        ['stopAddress', 'Item', 'write', 'STOP'],
+        ['upAddress', 'Item', 'write', 'UP'],
+        ['positionAddress', 'Item', 'read', null]
+      ]);
+    });
+
+    it('should convert multitrigger and toggle to a selection', async () => {
+      const getOptions = doc =>
+        Array.from(doc.querySelectorAll('cv-select > cv-option')).map(option => [
+          option.getAttribute('key'),
+          option.textContent.trim()
+        ]);
+      const mappings = `<mappings><mapping name="Mode"><entry value="a">Auto</entry><entry value="b">Day</entry>
+        <entry value="*">?</entry></mapping>
+        <mapping name="Icons"><entry value="ON"><icon name="a_on"/></entry>
+        <entry value="OFF"><icon name="a_off"/></entry></mapping></mappings>`;
+
+      expect(
+        getOptions(
+          await convertPage(
+            `<multitrigger mapping="Mode">${ADDRESS}<buttons><button label="x">a</button>
+            <button label="Night">c</button>
+            <button>d</button></buttons></multitrigger>`,
+            mappings
+          )
+        )
+      ).toEqual([
+        ['a', 'Auto'],
+        ['c', 'Night'],
+        ['d', 'd']
+      ]);
+      expect(getOptions(await convertPage(`<toggle mapping="Mode">${ADDRESS}</toggle>`, mappings))).toEqual([
+        ['a', 'Auto'],
+        ['b', 'Day']
+      ]);
+
+      const widget = (await convertPage(`<toggle mapping="Icons">${ADDRESS}</toggle>`, mappings)).querySelector(
+        'cv-switch'
+      );
+
+      expect(widget.getAttribute('mapping')).toBe('Icons');
+      expect(widget.getAttribute('on-value')).toBe('ON');
+      expect(widget.getAttribute('off-value')).toBe('OFF');
+
+      // it would not do anything
+      expect(getComments(await convertPage(`<toggle>${ADDRESS}</toggle>`))).toContain('<toggle');
+    });
+
+    it('should convert a text', async () => {
+      const doc = await convertPage('<text><label><icon name="a_b"/>Hello</label></text><text><label/></text>');
+
+      expect(doc.querySelectorAll('p').length).toBe(1);
+      expect(doc.querySelector('p > label > cv-icon').textContent).toBe('knxuf-a_b');
+    });
+
+    it('should link to the correct page', async () => {
+      const doc = await convertPage(
+        `<page name="A"><page name="Light"/></page>
+        <page name="B"><page name="Light"/>
+          <pagejump target="Light"><label>near</label></pagejump>
+          <pagejump target="Light" path="Start/A"><label>path</label></pagejump></page>
+        <pagejump target="B" name="named"/><pagejump target="missing"/>`
+      );
+      const getTarget = label => {
+        const link = Array.from(doc.querySelectorAll('cv-link')).find(node => node.textContent.trim() === label);
+        const page = doc.querySelector(`cv-page[id="${link.getAttribute('href').substring(1)}"]`);
+        return [page.parentElement.getAttribute('name'), page.getAttribute('name')];
+      };
+
+      expect(getTarget('near')).toEqual(['B', 'Light']);
+      expect(getTarget('path')).toEqual(['A', 'Light']);
+      expect(getTarget('named')).toEqual([null, 'B']);
+      expect(getComments(doc)).toContain('target="missing"');
+    });
+
+    it('should show the info of a link next to it', async () => {
+      const doc = await convertPage(
+        `<page name="A"/><pagejump target="A"><widgetinfo><info>${ADDRESS}</info></widgetinfo></pagejump>`
+      );
+
+      expect(doc.querySelector('cv-widget-pair > cv-link')).not.toBeNull();
+      expect(doc.querySelector('cv-widget-pair > cv-info')).not.toBeNull();
+    });
+
+    it('should render templates', async () => {
+      const doc = await convertPage(
+        `<template name="Light"><value name="address">1/2/3</value><value name="label">A &amp; B</value></template>
+        <template name="Missing"/>`,
+        `<templates><template name="Light"><switch><label>{{{ label }}}</label>
+        <address transform="DPT:1.001">{{ address }}</address></switch></template>
+        <template name="Unused"><info/></template></templates>`
+      );
+
+      expect(doc.querySelector('cv-switch > cv-address').textContent).toBe('1/2/3');
+      expect(doc.querySelector('cv-switch > span').textContent).toBe('A & B');
+      const comments = getComments(doc);
+
+      expect(comments).toContain('name="Unused"');
+      expect(comments).toContain('name="Missing"');
+      expect(comments).not.toContain('name="Light"');
+    });
+
+    it('should not combine widgets that are not allowed in a pair', async () => {
+      const doc = await convertPage(
+        `<infoaction><widgetinfo><info>${ADDRESS}</info></widgetinfo><widgetaction>
+        <infotrigger upvalue="0" downvalue="1"><address transform="DPT:1.008">1/1/2</address></infotrigger>
+        </widgetaction></infoaction>`
+      );
+
+      expect(doc.querySelector('cv-widget-pair')).toBeNull();
+      expect(doc.querySelector('cv-page > cv-info')).not.toBeNull();
+      expect(doc.querySelector('cv-page > cv-shutter')).not.toBeNull();
     });
 
     it('should convert an infoaction', async () => {
