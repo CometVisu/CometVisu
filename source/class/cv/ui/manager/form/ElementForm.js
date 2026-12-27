@@ -664,7 +664,8 @@ qx.Class.define('cv.ui.manager.form.ElementForm', {
         if (fieldData.width !== undefined) {
           formElement.setWidth(fieldData.width);
         }
-        if (fieldData.placeholder !== undefined) {
+        // otherwise it is set after the options have been loaded
+        if (fieldData.placeholder !== undefined && !(fieldData.options instanceof Promise)) {
           formElement.setPlaceholder(fieldData.placeholder);
         }
         if (fieldData.enabled !== undefined) {
@@ -726,7 +727,10 @@ qx.Class.define('cv.ui.manager.form.ElementForm', {
       if (firstWidget) {
         qx.event.Timer.once(
           () => {
-            firstWidget.focus();
+            // the form might have been closed or changed in the meantime
+            if (!this.isDisposed() && !firstWidget.isDisposed()) {
+              firstWidget.focus();
+            }
           },
           this,
           200

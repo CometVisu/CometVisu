@@ -55,7 +55,7 @@ qx.Class.define('cv.ui.manager.editor.Source', {
     });
     this._draw();
     this._initWorker();
-    this._currentDecorations = [];
+    this._currentDecorations = {};
     this.bind('file.writeable', this, 'selectable');
   },
 
@@ -94,7 +94,7 @@ qx.Class.define('cv.ui.manager.editor.Source', {
                 });
               }
             });
-            cv.ui.manager.editor.Source.MONACO_EXTENSION_REGEX = new RegExp('(' + extensions.join('|') + ')$');
+            cv.ui.manager.editor.Source.MONACO_EXTENSION_REGEX = new RegExp('(' + extensions.join('|') + ')$', 'i');
           }
         }
       }
@@ -343,6 +343,10 @@ qx.Class.define('cv.ui.manager.editor.Source', {
         if (!this._configClient) {
           this._configClient = cv.io.rest.Client.getConfigClient();
           this._configClient.addListener('getSuccess', ev => {
+            if (!this.getFile() || this.getFile().getName() !== 'hidden.php') {
+              // the client is also used by other editors, the content must not end up in the file that is shown here
+              return;
+            }
             const content = ev.getData();
             if (Object.prototype.hasOwnProperty.call(content, 'error')) {
               // hidden config json could not be parsed, show the raw data
@@ -556,7 +560,7 @@ qx.Class.define('cv.ui.manager.editor.Source', {
         window.monaco.editor.setModelMarkers(model, model.getLanguageId(), markers);
 
         const options = this.getHandlerOptions();
-        if (options && options.jumpToError) {
+        if (options && options.jumpToError && firstErrorLine > 0) {
           // jump too first error (only when we are at the beginning
           if (this._editor.getScrollTop() === 0) {
             this._editor.revealLineInCenter(firstErrorLine);
@@ -569,9 +573,12 @@ qx.Class.define('cv.ui.manager.editor.Source', {
 
     showDecorations(path, decorators) {
       if (this.getFile().getFullPath() === path) {
-        this._editor.deltaDecorations(this._currentDecorations[path], decorators);
+        // the returned IDs are needed to replace the decorations the next time
+        this._currentDecorations[path] = this._editor.deltaDecorations(
+          this._currentDecorations[path] || [],
+          decorators || []
+        );
       }
-      this._currentDecorations[path] = decorators;
     },
 
     _getLanguage(file) {

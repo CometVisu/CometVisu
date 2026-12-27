@@ -379,7 +379,7 @@ qx.Class.define('cv.ui.manager.editor.data.Provider', {
     getInfluxDBs(format, config, element) {
       const args = this.__getInfluxArgs(element, false);
       return this.__getData(
-        'influxdbs',
+        'influxdbs|' + args[0].auth,
         'influxdbsSync',
         null,
         args,
@@ -389,62 +389,50 @@ qx.Class.define('cv.ui.manager.editor.data.Provider', {
       );
     },
 
+    /**
+     * @param element {Element} the influx element or one of its descendants
+     * @param withMeasurement {Boolean}
+     * @return {Array} arguments for the REST client
+     */
     __getInfluxArgs(element, withMeasurement) {
-      const args = [];
-      if (element.hasAttribute('authentication')) {
-        args.push({ auth: element.getAttribute('authentication') });
-      }
+      // a new tag might not be part of the config yet
+      const influx = element.closest('influx') || element;
+      const params = { auth: influx.getAttribute('authentication') || '' };
       if (withMeasurement) {
-        let influx = element;
-        // walk the tree to get the selected data source in the influx element
-        while (influx.nodeName !== 'influx') {
-          influx = influx.parentElement;
-          if (undefined === influx) {
-            // this safety measure can not happen without a bug somewhere!
-            throw new Error();
-          }
-        }
-        args.push({ measurement: element.getAttribute('measurement') });
+        params.measurement = influx.getAttribute('measurement') || '';
       }
-      return args;
+      return [params];
     },
 
     getInfluxDBFields(format, config, element) {
-      try {
-        const args = this.__getInfluxArgs(element, true);
-        return this.__getData(
-          'influxdbfields|' + args.measurement + '|' + args.auth,
-          'influxdbfieldsSync',
-          null,
-          args,
-          format === 'dp' ? this._parseDpResponseForEditor : this._parseDpResponseForMonaco,
-          this,
-          config.cache
-        );
-      } catch (e) {
-        return [];
-      }
+      const args = this.__getInfluxArgs(element, true);
+      return this.__getData(
+        'influxdbfields|' + args[0].measurement + '|' + args[0].auth,
+        'influxdbfieldsSync',
+        null,
+        args,
+        format === 'dp' ? this._parseDpResponseForEditor : this._parseDpResponseForMonaco,
+        this,
+        config.cache
+      );
     },
 
     __getInfluxDBTags(format, config, element, converter) {
-      try {
-        const args = this.__getInfluxArgs(element, true);
-        return this.__getData(
-          'influxdbtags|' + args.measurement + '|' + args.auth,
-          'influxdbtagsSync',
-          null,
-          args,
-          converter,
-          this,
-          config.cache
-        );
-      } catch (e) {
-        return [];
-      }
+      const args = this.__getInfluxArgs(element, true);
+      return this.__getData(
+        'influxdbtags|' + args[0].measurement + '|' + args[0].auth,
+        'influxdbtagsSync',
+        null,
+        args,
+        converter,
+        this,
+        config.cache
+      );
     },
 
     getInfluxDBTags(format, config, element) {
       return this.__getInfluxDBTags(format, config, element, function (res) {
+        res = res || {};
         if (format === 'monaco') {
           return Object.keys(res).map(function (x) {
             return {
@@ -460,13 +448,11 @@ qx.Class.define('cv.ui.manager.editor.data.Provider', {
       });
     },
 
-    getInfluxDBValues(format, config, element, tag) {
+    getInfluxDBValues(format, config, element) {
       return this.__getInfluxDBTags(format, config, element, function (res) {
-        if (res === null || !(element.attributes.key in res)) {
-          return [];
-        }
+        const values = (res && res[element.getAttribute('key')]) || [];
         if (format === 'monaco') {
-          return res[tag].map(function (x) {
+          return values.map(function (x) {
             return {
               label: x,
               insertText: x,
@@ -474,7 +460,7 @@ qx.Class.define('cv.ui.manager.editor.data.Provider', {
             };
           });
         }
-        return res[tag].map(function (x) {
+        return values.map(function (x) {
           return {
             label: x,
             value: x
@@ -687,7 +673,7 @@ qx.Class.define('cv.ui.manager.editor.data.Provider', {
             }
           });
         } else if (typeof element === 'string') {
-          const matches = element.match(/<icon-definition.+>/gm);
+          const matches = element.match(/<icon-definition[^>]*>/g) || [];
           const template = document.createElement('template');
           matches.forEach(match => {
             template.innerHTML = match;

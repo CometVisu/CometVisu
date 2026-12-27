@@ -56,12 +56,6 @@ qx.Class.define('cv.ui.manager.form.SectionListItem', {
       apply: '_applyModel'
     },
 
-    modified: {
-      check: 'Boolean',
-      init: false,
-      event: 'changeModified'
-    },
-
     readOnly: {
       check: 'Boolean',
       init: false,
@@ -75,7 +69,10 @@ qx.Class.define('cv.ui.manager.form.SectionListItem', {
   ***********************************************
   */
   events: {
-    delete: 'qx.event.type.Data'
+    delete: 'qx.event.type.Data',
+
+    // the name or the options have been changed
+    change: 'qx.event.type.Event'
   },
 
   /*
@@ -85,31 +82,20 @@ qx.Class.define('cv.ui.manager.form.SectionListItem', {
   */
   members: {
     _listController: null,
-    _originalName: null,
-    _originalOptions: null,
 
     _applyModel(value, old) {
       const nameField = this.getChildControl('name');
       this.__unbindModel(old);
       if (value) {
         value.bind('name', nameField, 'value');
-        this._originalName = value.getName();
-        this._originalOptions = {};
-        value.getOptions().forEach(function (option) {
-          option.addListener('change', this.__checkForModification, this);
-          this._originalOptions[option.getKey()] = option.getValue();
-        }, this);
-        nameField.bind('value', value, 'name');
-        value.addListener('changeName', this.__checkForModification, this);
-        value.bind('options', this._listController, 'model');
         // add at least one empty entry, when there are no options
         if (value.getOptions().length === 0) {
-          const emptyOption = new cv.ui.manager.model.config.Option('', '');
-          value.getOptions().push(emptyOption);
+          value.getOptions().push(new cv.ui.manager.model.config.Option('', ''));
         }
-      } else {
-        this._originalName = null;
-        this._originalOptions = null;
+        value.getOptions().forEach(option => option.addListener('change', this._onChange, this));
+        nameField.bind('value', value, 'name');
+        value.addListener('changeName', this._onChange, this);
+        value.bind('options', this._listController, 'model');
       }
     },
 
@@ -119,35 +105,17 @@ qx.Class.define('cv.ui.manager.form.SectionListItem', {
         if (this._listController) {
           model.removeRelatedBindings(this._listController);
         }
-        model.removeListener('changeName', this.__checkForModification, this);
+        model.removeListener('changeName', this._onChange, this);
         model.removeRelatedBindings(nameField);
         nameField.removeRelatedBindings(model);
         model.getOptions().forEach(function (option) {
-          option.removeListener('change', this.__checkForModification, this);
+          option.removeListener('change', this._onChange, this);
         }, this);
       }
     },
 
-    __checkForModification() {
-      if (this._originalName !== this.getModel().getName()) {
-        this.setModified(true);
-        return;
-      }
-      // check if the still have the same the same amount of options
-      if (Object.keys(this._originalOptions).length !== this.getModel().getOptions().length) {
-        this.setModified(true);
-        return;
-      }
-      // compare options one by one
-      const modified = this.getModel()
-        .getOptions()
-        .some(function (option) {
-          return (
-            !Object.prototype.hasOwnProperty.call(this._originalOptions, option.getKey()) ||
-            this._originalOptions[option.getKey()] !== option.getValue()
-          );
-        }, this);
-      this.setModified(modified);
+    _onChange() {
+      this.fireEvent('change');
     },
 
     _onDeleteOption(ev) {
@@ -160,17 +128,17 @@ qx.Class.define('cv.ui.manager.form.SectionListItem', {
       } else {
         const removed = this.getModel().getOptions().remove(option);
         if (removed) {
-          removed.removeListener('change', this.__checkForModification, this);
+          removed.removeListener('change', this._onChange, this);
         }
       }
-      this.__checkForModification();
+      this._onChange();
     },
 
     _onAddOption() {
       const option = new cv.ui.manager.model.config.Option('', '');
-      option.addListener('change', this.__checkForModification, this);
+      option.addListener('change', this._onChange, this);
       this.getModel().getOptions().push(option);
-      this.__checkForModification();
+      this._onChange();
     },
 
     // overridden

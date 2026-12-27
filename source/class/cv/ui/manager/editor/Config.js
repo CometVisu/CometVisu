@@ -65,7 +65,8 @@ qx.Class.define('cv.ui.manager.editor.Config', {
   members: {
     _model: null,
     _listController: null,
-    __initialSectionCount: 0,
+    // JSON of the saved config
+    __savedData: null,
 
     _initClient() {
       this._client = cv.io.rest.Client.getConfigClient();
@@ -80,10 +81,12 @@ qx.Class.define('cv.ui.manager.editor.Config', {
             } catch (e) {}
           }
         }
-        if (data.error) {
+        if (data && data.error) {
           data = data.error;
         }
-        cv.ui.manager.snackbar.Controller.error(data.message);
+        if (data && data.message) {
+          cv.ui.manager.snackbar.Controller.error(data.message);
+        }
       }, this);
     },
 
@@ -108,7 +111,7 @@ qx.Class.define('cv.ui.manager.editor.Config', {
 
               if (confirmed) {
                 qx.event.message.Bus.dispatchByName('cv.manager.openWith', {
-                  file: file.getFullPath(),
+                  file: file,
                   handler: 'cv.ui.manager.editor.Source',
                   handlerOptions: {
                     jumpToError: true
@@ -130,8 +133,6 @@ qx.Class.define('cv.ui.manager.editor.Config', {
       const model = this._listController.getModel();
       model.removeAll();
 
-      this.__initialSectionCount = Object.keys(value).length;
-
       Object.keys(value).forEach(function (sectionName) {
         const section = new cv.ui.manager.model.config.Section(sectionName);
         Object.keys(value[sectionName]).forEach(function (optionKey) {
@@ -140,6 +141,7 @@ qx.Class.define('cv.ui.manager.editor.Config', {
         model.push(section);
       }, this);
 
+      this.__savedData = this.__getState();
       this.__checkForModification();
     },
 
@@ -160,16 +162,26 @@ qx.Class.define('cv.ui.manager.editor.Config', {
     // compare current controller model with the loaded config content
     __checkForModification() {
       const file = this.getFile();
-      if (this.__initialSectionCount !== this._listController.getModel().length) {
-        file.setModified(true);
-        return;
+      if (file) {
+        file.setModified(this.__savedData !== this.__getState());
       }
-      const modified = this.getChildControl('list')
-        .getChildren()
-        .some(function (sectionListItem) {
-          return sectionListItem.isModified();
-        }, this);
-      file.setModified(modified);
+    },
+
+    /**
+     * @return {String} everything that has been entered, also if it is not valid
+     */
+    __getState() {
+      const sections = this._listController.getModel().toArray();
+      return JSON.stringify(
+        sections.map(section => [
+          section.getName(),
+          section
+            .getOptions()
+            .toArray()
+            .filter(option => !option.isEmpty())
+            .map(option => [option.getKey(), option.getValue()])
+        ])
+      );
     },
 
     save() {
@@ -184,6 +196,9 @@ qx.Class.define('cv.ui.manager.editor.Config', {
       let valid = true;
       model.forEach(function (section) {
         const key = section.getName();
+        if (!key) {
+          valid = false;
+        }
         if (!keys.includes(key)) {
           keys.push(key);
         } else {
@@ -193,7 +208,21 @@ qx.Class.define('cv.ui.manager.editor.Config', {
         // check for key duplicates in this sections options
         const optionKeys = [];
         section.getOptions().forEach(function (option) {
+          if (option.isEmpty()) {
+            return;
+          }
           const optionKey = option.getKey();
+          try {
+            option.getSavedValue();
+          } catch (e) {
+            valid = false;
+            cv.ui.manager.snackbar.Controller.error(
+              qx.locale.Manager.tr('Option "%1" in section "%2" is no valid JSON.', optionKey, key)
+            );
+          }
+          if (!optionKey) {
+            valid = false;
+          }
           if (!optionKeys.includes(optionKey)) {
             optionKeys.push(optionKey);
           } else {
@@ -210,10 +239,13 @@ qx.Class.define('cv.ui.manager.editor.Config', {
         this._listController.getModel().forEach(function (section) {
           const options = {};
           section.getOptions().forEach(function (option) {
-            options[option.getKey()] = option.getValue();
+            if (!option.isEmpty()) {
+              options[option.getKey()] = option.getSavedValue();
+            }
           });
           data[section.getName()] = options;
         }, this);
+        const savedData = this.__getState();
         this._client.saveSync(
           null,
           data,
@@ -225,7 +257,10 @@ qx.Class.define('cv.ui.manager.editor.Config', {
             } else {
               cv.ui.manager.snackbar.Controller.info(this.tr('Hidden config has been saved'));
 
+              this.__savedData = savedData;
               this._onSaved();
+              // there might be new changes in the meantime
+              this.__checkForModification();
             }
           },
           this
@@ -252,7 +287,7 @@ qx.Class.define('cv.ui.manager.editor.Config', {
 
             configureItem: function (item) {
               item.addListener('delete', this._onDeleteSection, this);
-              item.addListener('changeModified', this.__checkForModification, this);
+              item.addListener('change', this.__checkForModification, this);
             }.bind(this),
 
             bindItem: function (controller, item, index) {

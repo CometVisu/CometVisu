@@ -465,6 +465,14 @@ msgid "Section name duplicate: \"%1\"."
 msgstr ""
 
 #: cv/ui/manager/editor/Config.js
+msgid "Option \"%1\" in section \"%2\" is no valid JSON."
+msgstr ""
+
+#: cv/ui/manager/control/FileController.js
+msgid "\"%1\" has unsaved changes, please save them before renaming it."
+msgstr ""
+
+#: cv/ui/manager/editor/Config.js
 msgid "Option key duplicate: \"%1\" in section \"%2\"."
 msgstr ""
 

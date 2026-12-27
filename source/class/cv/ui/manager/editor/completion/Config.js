@@ -37,6 +37,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
   construct() {
     super();
     this.__elementCache = {};
+    this.__metaElementCache = {};
     this.__currentSchemas = {};
     this._dataProvider = cv.ui.manager.editor.data.Provider.getInstance();
   },
@@ -203,6 +204,20 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
     },
 
     /**
+     * The data provider reads its parameters from an element
+     * @param tag {Map} see {@link #getLastOpenedTag}
+     * @param tag.tagName {String}
+     * @param tag.attributes {Map}
+     * @param doc {Document?} default is a new one
+     * @return {Element}
+     */
+    _createElement({ tagName, attributes }, doc = document.implementation.createDocument(null, null)) {
+      const element = doc.createElement(tagName);
+      Object.keys(attributes).forEach(name => element.setAttribute(name, attributes[name]));
+      return element;
+    },
+
+    /**
      * Find the definition of an element in the schema by the names of its ancestors
      * @param tagNames {String[]} names of the elements from the root element to the searched one
      * @return {cv.ui.manager.model.schema.Element|null}
@@ -236,7 +251,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
       // console.log(parent.name+" looking for "+elementName+" in tree level "+currentDepth+ "(<"+maxDepth+") ("+Object.getOwnPropertyNames(allowedElements).join(", ")+")");
       if (elementName in allowedElements) {
         // console.log("found "+elementName+" in tree level "+currentDepth);
-        this.__elementCache[elementName] = allowedElements[elementName];
+        cache[elementName] = allowedElements[elementName];
         return allowedElements[elementName];
       }
       for (let element in allowedElements) {
@@ -244,7 +259,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
           continue;
         }
         if (maxDepth > currentDepth) {
-          const result = this.findElements(allowedElements[element], elementName, maxDepth, currentDepth + 1);
+          const result = this.findElements(allowedElements[element], elementName, maxDepth, currentDepth + 1, inMeta);
 
           if (result) {
             cache[elementName] = result;
@@ -508,9 +523,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
       if (isContentSearch) {
         // handle data providers if the is one relevant
         if (lastOpenedTag.tagName === 'pages' && lastOpenedTag.currentAttribute === 'design') {
-          return this._dataProvider.getDesigns(null, null, 'pure').then(function (sugg) {
-            return { suggestions: sugg };
-          });
+          return { suggestions: this._dataProvider.getDesigns(null, null, 'pure') };
         } else if (lastOpenedTag.tagName === 'address' && lastOpenedTag.currentAttribute === 'transform') {
           return { suggestions: this._dataProvider.getTransforms() };
         } else if (lastOpenedTag.tagName === 'plugin' && lastOpenedTag.currentAttribute === 'name') {
@@ -520,37 +533,29 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
             suggestions: this._dataProvider.getIcons('monaco', { cache: false }, completeText)
           };
         } else if (lastOpenedTag.tagName === 'influx') {
+          const influx = this._createElement(lastOpenedTag);
           if (lastOpenedTag.currentAttribute === 'measurement') {
-            return this._dataProvider.getInfluxDBs().then(function (suggestions) {
-              return { suggestions: suggestions };
-            });
-          } else if (lastOpenedTag.currentAttribute === 'field') {
-            match = /measurement="([^"]+)"/.exec(lastOpenedTag.text);
-            if (match) {
-              return this._dataProvider.getInfluxDBFields(match[1]).then(function (suggestions) {
-                return { suggestions: suggestions };
-              });
-            }
+            return this._dataProvider.getInfluxDBs('monaco', {}, influx).then(suggestions => ({ suggestions }));
+          } else if (lastOpenedTag.currentAttribute === 'field' && influx.hasAttribute('measurement')) {
+            return this._dataProvider.getInfluxDBFields('monaco', {}, influx).then(suggestions => ({ suggestions }));
           }
         } else if (
           lastOpenedTag.tagName === 'tag' &&
           (lastOpenedTag.currentAttribute === 'key' || lastOpenedTag.currentAttribute === 'value') &&
           openedTags.includes('influx')
         ) {
-          const influxAttributes = openedAttributes[openedTags.indexOf('influx')];
-          const attr = influxAttributes.getNamedItem('measurement');
-          if (attr) {
+          const influx = this._createElement({
+            tagName: 'influx',
+            attributes: Object.fromEntries(
+              Array.from(openedAttributes[openedTags.indexOf('influx')]).map(({ name, value }) => [name, value])
+            )
+          });
+          const tag = influx.appendChild(this._createElement(lastOpenedTag, influx.ownerDocument));
+          if (influx.hasAttribute('measurement')) {
             if (lastOpenedTag.currentAttribute === 'key') {
-              return this._dataProvider.getInfluxDBTags(attr.value).then(function (suggestions) {
-                return { suggestions: suggestions };
-              });
-            } else if (lastOpenedTag.currentAttribute === 'value') {
-              match = /key="([^"]+)"/.exec(lastOpenedTag.text);
-              if (match) {
-                return this._dataProvider.getInfluxDBValues(attr.value, match[1]).then(function (suggestions) {
-                  return { suggestions: suggestions };
-                });
-              }
+              return this._dataProvider.getInfluxDBTags('monaco', {}, tag).then(suggestions => ({ suggestions }));
+            } else if (tag.hasAttribute('key')) {
+              return this._dataProvider.getInfluxDBValues('monaco', {}, tag).then(suggestions => ({ suggestions }));
             }
           }
         } else if (
@@ -613,6 +618,8 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
         searchedElement = lastOpenedTag.tagName;
       } else if (!isAttributeSearch && filteredElementSearch) {
         searchedElement = openedTags[openedTags.length - 2];
+      } else if (!lastOpenedTag) {
+        return { suggestions: [] };
       } else if (lastOpenedTag.tagName === 'address' && lastOpenedTag.currentAttribute === null) {
         const backendName = lastOpenedTag.attributes['backend'] || 'main';
         return this._dataProvider.getAddresses('monaco', null, backendName).then(res => ({ suggestions: res }));
@@ -622,7 +629,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
       } else if (searchedElement === 'file' && !isAttributeSearch && !isContentSearch && openedTags.includes('files')) {
         match = /type="([^"]+)"/.exec(lastOpenedTag.text);
         const typeFilter = match ? match[1] : null;
-        return this._dataProvider.getMediaFiles(typeFilter).then(function (suggestions) {
+        return this._dataProvider.getMediaFiles('monaco', { cache: false }, typeFilter).then(function (suggestions) {
           return { suggestions: suggestions };
         });
       }
@@ -633,13 +640,14 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
           this.__currentSchema.getElementNode('pages'),
           searchedElement,
           openedTags.length,
+          0,
           openedTags.includes('meta')
         );
 
       // return available elements/attributes if the tag exists in the schema, or an empty
       // array if it doesn't
       if (isContentSearch) {
-        const currentAttribute = usedItems[usedItems.length - 1];
+        const currentAttribute = lastOpenedTag.currentAttribute;
 
         if (currentItem && currentAttribute in currentItem.getAllowedAttributes()) {
           const attribute = currentItem.getAllowedAttributes()[currentAttribute];
@@ -660,7 +668,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
       } else {
         // get elements completions
         // eslint-disable-next-line no-lonely-if
-        if (lastOpenedTag && lastOpenedTag.text.endsWith('</')) {
+        if (lastOpenedTag && textUntilPosition.endsWith('</')) {
           res.push({
             label: lastOpenedTag.tagName,
             insertText: lastOpenedTag.tagName,
@@ -801,6 +809,8 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
         searchedElement = lastOpenedTag.tagName;
       } else if (!isAttributeSearch && filteredElementSearch) {
         searchedElement = openedTags[openedTags.length - 2];
+      } else if (!lastOpenedTag) {
+        return { suggestions: [] };
       } else if (lastOpenedTag.tagName === 'cv-address' && lastOpenedTag.currentAttribute === null) {
         const backendName = lastOpenedTag.attributes['backend'] || 'main';
         return this._dataProvider.getAddresses('monaco', null, backendName).then(res => ({ suggestions: res }));
@@ -809,7 +819,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
       } else if (lastOpenedTag.tagName === 'cv-loader' && lastOpenedTag.currentAttribute === 'src') {
         match = /type="([^"]+)"/.exec(lastOpenedTag.text);
         const typeFilter = match ? match[1] : null;
-        return this._dataProvider.getMediaFiles(typeFilter).then(function (suggestions) {
+        return this._dataProvider.getMediaFiles('monaco', { cache: false }, typeFilter).then(function (suggestions) {
           return { suggestions: suggestions };
         });
       }
@@ -820,6 +830,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
           this.__currentSchema.getElementNode('config'),
           searchedElement,
           openedTags.length,
+          0,
           openedTags.includes('cv-meta')
         );
 
@@ -847,7 +858,7 @@ qx.Class.define('cv.ui.manager.editor.completion.Config', {
       } else {
         // get elements completions
         // eslint-disable-next-line no-lonely-if
-        if (lastOpenedTag && lastOpenedTag.text.endsWith('</')) {
+        if (lastOpenedTag && textUntilPosition.endsWith('</')) {
           res.push({
             label: lastOpenedTag.tagName,
             insertText: lastOpenedTag.tagName,

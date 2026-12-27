@@ -251,6 +251,8 @@ qx.Class.define('cv.ui.manager.viewer.Folder', {
 
     _applyFile(file, old) {
       if (old) {
+        // otherwise changes in the old folder would show its content again
+        this.getModel().removeListener('change', this._updateList, this);
         old.removeRelatedBindings(this);
         this.resetModel();
       }
@@ -261,16 +263,9 @@ qx.Class.define('cv.ui.manager.viewer.Folder', {
           this._controller.setDelegate(this._getDelegate());
         }
         file.bind('children', this, 'model');
-        const model = this.getModel();
         this._newItem.setParent(file);
-        model.addListener('change', () => {
-          if (this.getChildControl('filter').getValue() || this.getPermanentFilter()) {
-            this._onFilter();
-          } else {
-            this._controller.setModel(model);
-          }
-        });
-        this._controller.setModel(model);
+        this.getModel().addListener('change', this._updateList, this);
+        this._updateList();
         file.load();
       } else {
         if (this._controller) {
@@ -280,8 +275,20 @@ qx.Class.define('cv.ui.manager.viewer.Folder', {
       }
     },
 
+    _updateList() {
+      if (this.getChildControl('filter').getValue() || this.getPermanentFilter()) {
+        this._onFilter();
+      } else {
+        this._controller.setModel(this.getModel());
+      }
+    },
+
     _handleFileEvent(ev) {
       const folder = this.getFile();
+      if (!folder) {
+        // nothing is shown
+        return;
+      }
       const data = ev.getData();
       switch (data.action) {
         case 'moved':
@@ -297,25 +304,12 @@ qx.Class.define('cv.ui.manager.viewer.Folder', {
           break;
 
         case 'deleted': {
-          let children;
-          if (folder) {
-            if (data.path === folder.getFullPath()) {
-              // this item has been deleted
-              this.dispose();
-            } else if (data.path.startsWith(folder.getFullPath())) {
-              // delete child
-              children = folder.getChildren();
-              children.some(function (child) {
-                if (child.getFullPath() === data.path) {
-                  children.remove(child);
-                  this.removeRelatedBindings(child);
-                  return true;
-                }
-                return false;
-              }, this);
-            }
+          if (data.path === folder.getFullPath()) {
+            // this item has been deleted
+            this.dispose();
+            return;
           }
-          children = this.getModel();
+          const children = this.getModel();
           children.some(function (child) {
             if (child.getFullPath() === data.path) {
               children.remove(child);

@@ -42,56 +42,47 @@ qx.Class.define('cv.ui.manager.control.FileController', {
   members: {
     __fsClient: null,
 
+    /**
+     * @param file {cv.ui.manager.model.FileItem}
+     * @param newName {String}
+     */
     rename(file, newName) {
+      if (!newName || newName === file.getName()) {
+        file.resetEditing();
+        return;
+      }
+      if (file.isTemporary() || file.isModified()) {
+        // the editors know the changes only by the old name
+        cv.ui.manager.snackbar.Controller.error(
+          qx.locale.Manager.tr('"%1" has unsaved changes, please save them before renaming it.', file.getDisplayName())
+        );
+        file.resetEditing();
+        return;
+      }
       let newPath = file.getPath() || '';
       if (newPath.length > 0 && !newPath.endsWith('/')) {
         newPath += '/';
       }
       newPath += newName;
-      if (file.isTemporary()) {
-        // create new item
-        this.__fsClient.createSync(
-          { path: newPath, type: file.getType() },
-          function (err) {
-            if (err) {
-              cv.ui.manager.snackbar.Controller.error(err);
-            } else {
-              cv.ui.manager.snackbar.Controller.info(
-                file.getType() === 'file'
-                  ? qx.locale.Manager.tr('File "%1" has been created', file.getDisplayName())
-                  : qx.locale.Manager.tr('Folder "%1" has been created', file.getDisplayName())
-              );
+      this.__fsClient.moveSync(
+        { src: file.getFullPath(), target: newPath },
+        function (err) {
+          if (err) {
+            cv.ui.manager.snackbar.Controller.error(err);
+          } else {
+            cv.ui.manager.snackbar.Controller.info(
+              file.getType() === 'file'
+                ? qx.locale.Manager.tr('File "%1" has been renamed to "%2"', file.getDisplayName(), newName)
+                : qx.locale.Manager.tr('Folder "%1" has been renamed to "%2"', file.getDisplayName(), newName)
+            );
 
-              file.resetTemporary();
-              file.resetModified();
-              file.setName(newName);
-              file.reload();
-            }
-          },
-          this
-        );
-      } else if (file.getFullPath() !== newPath) {
-        this.__fsClient.moveSync(
-          { src: file.getFullPath(), target: newPath },
-          function (err) {
-            if (err) {
-              cv.ui.manager.snackbar.Controller.error(err);
-            } else {
-              cv.ui.manager.snackbar.Controller.info(
-                file.getType() === 'file'
-                  ? qx.locale.Manager.tr('File "%1" has been renamed to "%2"', file.getDisplayName(), newName)
-                  : qx.locale.Manager.tr('Folder "%1" has been renamed to "%2"', file.getDisplayName(), newName)
-              );
-
-              file.setName(newName);
-              file.resetModified();
-              file.reload();
-            }
-            file.resetEditing();
-          },
-          this
-        );
-      }
+            cv.ui.manager.Main.getInstance().reopenFile(file, () => file.setName(newName));
+            file.reload();
+          }
+          file.resetEditing();
+        },
+        this
+      );
     },
 
     /**
@@ -199,6 +190,11 @@ qx.Class.define('cv.ui.manager.control.FileController', {
                       cv.ui.manager.snackbar.Controller.info(
                         qx.locale.Manager.tr('%1 has been restored', file.getName())
                       );
+                      // show the new file
+                      qx.event.message.Bus.dispatchByName('cv.manager.file', {
+                        action: 'restored',
+                        path: targetFileName
+                      });
                     }
                   },
                   this
@@ -238,7 +234,7 @@ qx.Class.define('cv.ui.manager.control.FileController', {
       if (file.isTemporary()) {
         // new file, no need to call the backend
         if (callback) {
-          callback.apply(context, true);
+          callback.call(context, true);
         }
       } else if (file) {
         let message;
@@ -261,7 +257,7 @@ qx.Class.define('cv.ui.manager.control.FileController', {
             if (confirmed) {
               this.__doDelete(file, callback, context);
             } else if (callback) {
-              callback.apply(context, false);
+              callback.call(context, false);
             }
           },
           this,
@@ -278,7 +274,7 @@ qx.Class.define('cv.ui.manager.control.FileController', {
           if (err) {
             cv.ui.manager.snackbar.Controller.error(err);
             if (callback) {
-              callback.apply(context, false);
+              callback.call(context, false);
             }
           } else {
             let message;
@@ -297,7 +293,7 @@ qx.Class.define('cv.ui.manager.control.FileController', {
             }
             cv.ui.manager.snackbar.Controller.info(message);
             if (callback) {
-              callback.apply(context, true);
+              callback.call(context, true);
             }
             qx.event.message.Bus.dispatchByName('cv.manager.file', {
               action: 'deleted',

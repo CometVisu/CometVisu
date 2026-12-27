@@ -111,6 +111,10 @@ qx.Class.define('cv.ui.manager.viewer.Image', {
       }
       const icon = this.getChildControl('image').getChildControl('icon');
       const data = cv.ui.manager.viewer.Image.getImageData(file.getServerPath());
+      if (!data) {
+        // not loaded yet, or not available
+        return;
+      }
 
       const paddingX = 10;
       const paddingY = 20;

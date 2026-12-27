@@ -138,8 +138,11 @@ qx.Class.define('cv.ui.manager.editor.Diff', {
     },
 
     clear() {
-      this._editor.getModel().original.dispose();
-      this._editor.getModel().modified.dispose();
+      const model = this._editor && this._editor.getModel();
+      if (model) {
+        model.original.dispose();
+        model.modified.dispose();
+      }
     },
 
     save(callback) {

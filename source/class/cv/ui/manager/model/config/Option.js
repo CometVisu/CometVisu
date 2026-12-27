@@ -28,10 +28,15 @@ qx.Class.define('cv.ui.manager.model.config.Option', {
     CONSTRUCTOR
   ***********************************************
   */
+  /**
+   * @param key {String}
+   * @param value {String|var} other values than strings, e.g. the directories of the slideshow, are edited as JSON
+   */
   construct(key, value) {
     super();
+    this.__isJson = typeof value !== 'string';
     this.setKey(key);
-    this.setValue(value);
+    this.setValue(this.__isJson ? JSON.stringify(value) : value);
   },
 
   /*
@@ -71,6 +76,23 @@ qx.Class.define('cv.ui.manager.model.config.Option', {
   ***********************************************
   */
   members: {
+    __isJson: false,
+
+    /**
+     * @return {Boolean} true if nothing has been entered yet
+     */
+    isEmpty() {
+      return !this.getKey() && !this.getValue();
+    },
+
+    /**
+     * @return {String|var} the value as it has to be saved
+     * @throws {SyntaxError} if it has to be JSON, but is not valid
+     */
+    getSavedValue() {
+      return this.__isJson ? JSON.parse(this.getValue()) : this.getValue();
+    },
+
     _applyChange() {
       this.fireEvent('change');
     }

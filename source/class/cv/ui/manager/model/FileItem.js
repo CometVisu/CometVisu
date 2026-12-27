@@ -479,9 +479,16 @@ qx.Class.define('cv.ui.manager.model.FileItem', {
       }
       this.sortElements();
 
+      this.__onLoadFinished();
+    },
+
+    __onLoadFinished() {
       this.setLoaded(true);
-      if (this.__onLoadCallback) {
-        this.__onLoadCallback();
+      const callback = this.__onLoadCallback;
+      // must not be called again when the folder is reloaded
+      this.__onLoadCallback = null;
+      if (callback) {
+        callback();
       }
       this.setLoading(false);
     },
@@ -494,11 +501,7 @@ qx.Class.define('cv.ui.manager.model.FileItem', {
         .forEach(function (child) {
           this.removeRelatedBindings(child);
         }, this);
-      this.setLoaded(true);
-      if (this.__onLoadCallback) {
-        this.__onLoadCallback();
-      }
-      this.setLoading(false);
+      this.__onLoadFinished();
     },
 
     load(callback, context) {
