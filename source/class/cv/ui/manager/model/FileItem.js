@@ -79,6 +79,16 @@ qx.Class.define('cv.ui.manager.model.FileItem', {
       return null;
     },
 
+    /**
+     * Find out which structure a config is made for
+     * @param content {String} source of the config
+     * @return {String|null} 'pure', 'tile' or null if it is none of them
+     */
+    findStructure(content) {
+      const root = /<([a-z][\w.:-]*)/i.exec(content.replace(/<!--[^]*?(-->|$)/g, ''));
+      return (root && { pages: 'pure', config: 'tile' }[root[1]]) || null;
+    },
+
     getIconFile() {
       if (!this._fakeIconFile) {
         this._fakeIconFile = new cv.ui.manager.model.FileItem(
@@ -313,6 +323,15 @@ qx.Class.define('cv.ui.manager.model.FileItem', {
       check: 'Boolean',
       init: false,
       event: 'changeInTrash'
+    },
+
+    /**
+     * Structure of a config file, null if it is unknown
+     */
+    structure: {
+      check: ['pure', 'tile'],
+      nullable: true,
+      init: null
     }
   },
 

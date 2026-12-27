@@ -110,7 +110,33 @@ try {
     $check(file_get_contents($base . "/legacy.txt") === "legacy", "legacy content");
     $status($create("new-dir", "dir", "", [], false), 200, "directory");
     $check(is_dir($base . "/new-dir"), "directory created");
-    echo "Filesystem create tests passed\n";
+
+    $configs = [
+        "visu_config.xml" => ['<?xml version="1.0"?>' . "\n<pages lib_version=\"10\">", "pure"],
+        "visu_config_tile.xml" => ['<?xml version="1.0"?>' . "\n<!-- no <pages> --><config version=\"1\"/>", "tile"],
+        "visu_config_comment.xml" => ["<!-- <config> " . str_repeat("x", 10000) . "--><pages/>", null],
+        "visu_config_broken.xml" => ["<page/>", null],
+        "visu_config_empty.xml" => ["", null],
+        "other.xml" => ["<pages/>", null],
+    ];
+    foreach ($configs as $name => [$content, $structure]) {
+        $files[] = $base . "/" . $name;
+        file_put_contents($base . "/" . $name, $content);
+    }
+    $property = $reflection->getProperty("config");
+    $property->setAccessible(true);
+    $config = $property->getValue($api);
+    $config->trashFolder = $base . "/.trash";
+    $config->backupFolderName = "backup";
+    $request = $factory->createServerRequest("GET", "http://localhost/fs")->withQueryParams(["path" => "."]);
+    $response = $api->read($request, new Response(), []);
+    $status($response, 200, "listing");
+    $entries = array_column(json_decode((string) $response->getBody(), true), null, "name");
+    foreach ($configs as $name => [$content, $structure]) {
+        $check(($entries[$name]["structure"] ?? null) === $structure, "structure of " . $name);
+    }
+    $check(!array_key_exists("structure", $entries["other.xml"]), "no structure for other files");
+    echo "Filesystem tests passed\n";
 } finally {
     foreach ($files as $file) {
         if (is_file($file)) {

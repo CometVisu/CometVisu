@@ -316,8 +316,9 @@ qx.Class.define('cv.ui.manager.Main', {
               if (err) {
                 cv.ui.manager.snackbar.Controller.error(qx.locale.Manager.tr('Cannot load file content'));
               } else if (data.file.isConfigFile()) {
-                const converter = new cv.util.ConfigUpgrader();
-                const [err, convertedContent] = converter.convertPureToTile(res);
+                const converter = new cv.util.PureToTileConverter();
+                const [err, convertedContent] = converter.convert(res);
+                converter.dispose();
                 if (err) {
                   cv.ui.manager.snackbar.Controller.error(err);
                 } else {
@@ -332,7 +333,7 @@ qx.Class.define('cv.ui.manager.Main', {
                     'config',
                     convertedContent,
                     cv.ui.manager.model.FileItem.ROOT,
-                    'cv.ui.manager.editor.Source',
+                    'cv.ui.manager.editor.Visual',
                     suggestedName
                   );
                 }
@@ -1245,7 +1246,8 @@ qx.Class.define('cv.ui.manager.Main', {
         modified: true,
         temporary: true,
         parentFolder: currentFolder.getFullPath(),
-        content: content || ''
+        content: content || '',
+        structure: type === 'config' ? cv.ui.manager.model.FileItem.findStructure(content || '') : null
       });
 
       if (type === 'dir') {

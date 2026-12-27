@@ -44,6 +44,13 @@ linken Maustaste auf den 2. Button unter dem Dateisymbol geöffnet werden kann.
 Duplizieren
   Legt eine Kopie der Konfiguration unter anderem Namen an.
 
+In Tile-Struktur konvertieren
+  Erzeugt aus einer Konfiguration der Pure-Struktur eine neue für die :doc:`Tile-Struktur <structure-tile/index>`, die
+  bestehende Datei wird nicht verändert. Konvertiert werden Seiten, Gruppen, Mappings, Stylings, Backends und die
+  Widgets ``switch``, ``trigger``, ``pushbutton``, ``info`` und ``infoaction``. Alles andere bleibt als Kommentar in der
+  neuen Datei erhalten und muss von Hand konvertiert werden. Für Konfigurationen, die bereits die Tile-Struktur nutzen,
+  steht der Eintrag nicht zur Verfügung.
+
 Öffnen
   Öffnet die Konfiguration mit dem voreingestellen Standard-Editor (Diese Einstellung kann über die oberste Menüleiste
   unter Einstellungen angepasst werden).

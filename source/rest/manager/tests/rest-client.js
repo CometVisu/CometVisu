@@ -179,6 +179,9 @@ function listing(value) {
     if (entry.parentFolder !== undefined) {
       assert.equal(typeof entry.parentFolder, 'string');
     }
+    if (entry.structure !== undefined) {
+      assert.ok(['pure', 'tile'].includes(entry.structure), `entry ${index}: unknown structure`);
+    }
     if (entry.hash !== undefined) {
       assert.equal(typeof entry.hash, 'number');
     }

@@ -108,8 +108,11 @@ qx.Class.define('cv.ui.manager.contextmenu.FileItem', {
           file.isConfigFile() && !isBackup ? 'visible' : 'excluded'
         );
 
+        // the structure is unknown if the backend does not support it, or if the config cannot be read
         this.getChildControl('convert-file-button').setVisibility(
-          file.isConfigFile() && !file.isMounted() && !isBackup ? 'visible' : 'excluded'
+          file.isConfigFile() && file.getStructure() !== 'tile' && !file.isMounted() && !isBackup
+            ? 'visible'
+            : 'excluded'
         );
 
         this.getChildControl('delete-button').setLabel(file.isTrash() ? this.tr('Clear') : this.tr('Delete'));

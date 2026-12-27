@@ -1120,7 +1120,7 @@ msgstr "404: Datei nicht gefunden, %1."
 msgid "Restart connection"
 msgstr "Verbindung neu starten"
 
-#: cv/util/ConfigUpgrader.js
+#: cv/util/PureToTileConverter.js
 msgid "This is no pure-structure config, root element pages not found"
 msgstr "Diese Konfigurationsdatei enthält keine Pure-Struktur, das Wurzelelement pages wurde nicht gefunden"
 

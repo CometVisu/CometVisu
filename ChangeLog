@@ -35,10 +35,15 @@ Unreleased
 - **manager:** `Ctrl+E` opens the config of a running visu of the tile structure in the visual editor, and leads back to
   the visu. It is loaded again if changes have been saved.
 - **manager:** a new config is created from a template for either the tile or the pure structure.
+- **manager:** the conversion of a config from the pure to the tile structure has been revised. The result is always a
+  valid config that is opened in the visual editor, old configs are upgraded first. Elements that cannot be converted
+  are kept as comments. The REST API returns the `structure` of config files in the listing of a folder.
 
 ### Bugfixes
 
 - **manager:** the menu "Open with..." is wide enough for the names of the editors, also if the language is not English.
+- **manager:** the conversion to the tile structure is only offered for configs of the pure structure. It does not lose
+  groups with `nowidget` and the pages in them anymore, and adds the backends to the new config.
 - **manager:** undoing moved elements in the tree editor restores the correct order, and attribute values are not
   escaped twice anymore.
 - **manager:** the visu is not loaded twice anymore when the manager has been opened with `manager=1` and is left
