@@ -74,6 +74,29 @@ describe('testing the compare editor', () => {
     expect(file.isModified()).toBeFalse();
   });
 
+  it('should start the visu after the upgrade without a warning about lost changes', async () => {
+    let wasModified = null;
+    editor._startVisu = jasmine.createSpy('startVisu').and.callFake(() => {
+      wasModified = file.isModified();
+    });
+
+    expect(await editor._applyUpgrade()).toBeTrue();
+    expect(requests.length).toBe(1);
+    expect(editor._startVisu).toHaveBeenCalledTimes(1);
+    expect(wasModified).toBeFalse();
+  });
+
+  it('should stay open if the upgraded config could not be saved', async () => {
+    editor._startVisu = jasmine.createSpy('startVisu');
+    editor._client.updateSync = (params, content, callback) => callback('not writeable');
+    spyOn(cv.ui.manager.snackbar.Controller, 'error');
+
+    expect(await editor._applyUpgrade()).toBeFalse();
+    expect(editor._startVisu).not.toHaveBeenCalled();
+    expect(cv.ui.manager.snackbar.Controller.error).toHaveBeenCalledWith('not writeable');
+    expect(file.isModified()).toBeTrue();
+  });
+
   it('should not know the content of other files', () => {
     const other = new cv.ui.manager.model.FileItem('visu_config_other.xml', '/', null);
 
