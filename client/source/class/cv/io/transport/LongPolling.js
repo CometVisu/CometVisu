@@ -53,14 +53,27 @@ qx.Class.define('cv.io.transport.LongPolling', {
     /** @type {cv.io.Client} */
     client: null,
     running: null,
-    /** @type {Number} */
-    __backendErrorRetryCount: 0,
     /** @type {Function|null} */
     __visibilityHandler: null,
+    /** time (ms) when the page became hidden, 0 while it is visible */
+    __hiddenAt: 0,
 
     /** Maximum retry counter value to prevent unbounded growth
      * when the tab is backgrounded for extended periods. */
     MAX_RETRY_COUNTER: 10,
+
+    /** Base delay (ms) for retrying after a temporary backend error. */
+    TEMPORARY_RETRY_BASE_DELAY: 1000,
+
+    /** Maximum delay (ms) between retries after a temporary backend error.
+     * Temporary errors never give up, they always retry until the backend
+     * recovers, just less often while it stays unavailable. */
+    TEMPORARY_RETRY_MAX_DELAY: 60000,
+
+    /** Only restart the connection on visibilitychange when the page was
+     * hidden at least this long (ms). A short tab switch does not harm the
+     * running long-poll; aborting it would just occupy a backend worker. */
+    VISIBILITY_RESTART_THRESHOLD: 30000,
 
     /** Delay in ms before the next read request is sent while knxd is
      * unavailable. The backend answers immediately in that state, so a
@@ -133,9 +146,20 @@ qx.Class.define('cv.io.transport.LongPolling', {
      * to recover from any throttled or broken long-polling requests.
      */
     __onVisibilityChange() {
+      if (document.visibilityState === 'hidden') {
+        this.__hiddenAt = Date.now();
+        return;
+      }
       if (document.visibilityState === 'visible' && this.running) {
-        this.info('Page became visible - restarting connection to recover from background tab suspension');
-        this.restart();
+        const hiddenFor = this.__hiddenAt ? Date.now() - this.__hiddenAt : 0;
+        this.__hiddenAt = 0;
+        if (hiddenFor >= this.VISIBILITY_RESTART_THRESHOLD) {
+          this.info(`Page became visible after ${Math.round(hiddenFor / 1000)} s - restarting connection`);
+          this.restart();
+        } else {
+          // short tab switch: keep the running long-poll instead of aborting it
+          this.debug('Page became visible - keeping the running connection');
+        }
       }
     },
 
@@ -260,33 +284,10 @@ qx.Class.define('cv.io.transport.LongPolling', {
       }
 
       if (json && Object.prototype.hasOwnProperty.call(json, 'error')) {
-        // Backend returned an error response (e.g. {"error":"Read failed"})
+        // Backend returned an error response (e.g. {"error":"Read failed"}).
+        // This is a temporary condition that heals itself once the backend recovers.
         this.error('Backend error: ' + json.error, JSON.stringify(json));
-
-        this.__backendErrorRetryCount++;
-
-        if (this.__backendErrorRetryCount === 1) {
-          // First failure: restart silently
-          this.restart();
-          return;
-        }
-
-        const maxRetries = this.client.backend.maxRetries || 3;
-        if (this.__backendErrorRetryCount <= maxRetries) {
-          // Show self-healing notification (will auto-resolve on successful reconnect)
-          this.client.showError(cv.io.Client.ERROR_CODES.BACKEND_ERROR, json);
-          // Restart with exponential backoff delay
-          const delay = 1000 * Math.pow(2, this.__backendErrorRetryCount - 2);
-          this.watchdog.stop();
-          this.__planRestart(() => {
-            this.restart();
-            this.watchdog.start(5);
-          }, delay);
-          return;
-        }
-
-        // Max retries reached: show final error, stop retrying
-        this.client.showError(cv.io.Client.ERROR_CODES.BACKEND_ERROR_MAX_RETRIES, json);
+        this.__scheduleTemporaryRetry(json);
         return;
       }
 
@@ -309,10 +310,9 @@ qx.Class.define('cv.io.transport.LongPolling', {
         data = json.d;
         this.readResendHeaderValues();
         this.client.update(data);
-        if (this.__backendErrorRetryCount > 0) {
+        if (this.retryServerErrorCounter > 0) {
           this.client.showError(cv.io.Client.ERROR_CODES.BACKEND_ERROR, null); // clear self-healing notification
         }
-        this.__backendErrorRetryCount = 0; // reset on success
         this.retryCounter = 0;
         this.client.setDataReceived(true);
         this.client.setConnected(true);
@@ -346,6 +346,9 @@ qx.Class.define('cv.io.transport.LongPolling', {
         this.readResendHeaderValues();
         this.client.reportKnxdStatus(json);
         this.client.update(json.d);
+        if (this.retryServerErrorCounter > 0) {
+          this.client.showError(cv.io.Client.ERROR_CODES.BACKEND_ERROR, null); // clear self-healing notification
+        }
         this.client.setDataReceived(true);
         this.client.setConnected(true);
       }
@@ -396,6 +399,75 @@ qx.Class.define('cv.io.transport.LongPolling', {
     },
 
     /**
+     * Extract a readable error detail from a temporary backend failure.
+     * @param status {Number} HTTP status
+     * @param response {Object|String} response body
+     * @return {Object} error information for the self-healing notification
+     */
+    __getTemporaryErrorDetail(status, response) {
+      let detail = response;
+      if (typeof detail === 'string') {
+        try {
+          detail = JSON.parse(detail);
+        } catch (e) {
+          // not JSON, keep the raw text below
+        }
+      }
+      if (!detail || typeof detail !== 'object') {
+        detail = { error: `HTTP ${status} (temporarily unavailable)` };
+      }
+      return detail;
+    },
+
+    /**
+     * Delay for the next retry after a temporary backend error. Uses a
+     * capped exponential backoff with jitter so that many panels (e.g. in a
+     * hotel) do not retry in sync.
+     * @param attempt {Number} number of the current attempt, starting at 1
+     * @return {Number} delay in ms
+     */
+    __getTemporaryRetryDelay(attempt) {
+      const exponent = Math.min(Math.max(attempt - 1, 0), 6);
+      const delay = Math.min(
+        this.TEMPORARY_RETRY_MAX_DELAY,
+        this.TEMPORARY_RETRY_BASE_DELAY * Math.pow(2, exponent)
+      );
+      return delay + Math.floor(Math.random() * this.TEMPORARY_RETRY_BASE_DELAY);
+    },
+
+    /**
+     * Schedule another read after a temporary backend error. Temporary errors
+     * always self-heal: the retries continue with a capped backoff until the
+     * backend answers again. A full read (t=0) is used so that no message or
+     * value is missed while the connection was not working.
+     * @param detail {Object} error information shown in the self-healing notification
+     */
+    __scheduleTemporaryRetry(detail) {
+      if (!this.running || this.isDisposed()) {
+        return;
+      }
+      this.retryServerErrorCounter = Math.min(this.retryServerErrorCounter + 1, 1000);
+      const delay = this.__getTemporaryRetryDelay(this.retryServerErrorCounter);
+      this.client.setDataReceived(false);
+      if (this.retryServerErrorCounter >= 2) {
+        // show a self-healing notification (it is removed again on the next successful read)
+        this.client.showError(cv.io.Client.ERROR_CODES.BACKEND_ERROR, detail);
+      }
+      this.info(`temporary backend error - retry ${this.retryServerErrorCounter} in ${delay} ms`);
+      if (!this.watchdog.isActive()) {
+        this.watchdog.start(5);
+      }
+      this.watchdog.ping();
+      this.__planRestart(() => {
+        if (!this.running || this.isDisposed()) {
+          return;
+        }
+        this.__startReading();
+        this.watchdog.ping(true);
+      }, delay);
+    },
+
+    /**
      * Stop and dispose the timers of a planned restart and of a pending read retry that was scheduled during a knxd
      * outage.
      */
@@ -443,16 +515,11 @@ qx.Class.define('cv.io.transport.LongPolling', {
           return;
         }
 
-        // check for temporary server errors and retry a few times
-        if (
-          [408, 444, 499, 502, 503, 504].indexOf(status) >= 0 &&
-          this.retryServerErrorCounter < this.client.backend.maxRetries
-        ) {
-          this.info(`Temporary connection problem (status: ${status}) - retry count: ${this.retryServerErrorCounter}`);
-
-          this.retryServerErrorCounter++;
+        // Temporary server problem (e.g. no free backend worker for the
+        // long-poll or the backend is restarting). Retry until it recovers.
+        if ([408, 444, 499, 502, 503, 504].indexOf(status) >= 0) {
           req.serverErrorHandled = true;
-          this.restart();
+          this.__scheduleTemporaryRetry(this.__getTemporaryErrorDetail(status, req.getResponse()));
           return;
         }
         // ignore error when connection is irrelevant
@@ -473,6 +540,12 @@ qx.Class.define('cv.io.transport.LongPolling', {
         // the qooxdoo variant above.
         if (this.running && cv.io.Client.getKnxdStatus(xhr.responseJSON ?? xhr.responseText)) {
           this.__handleKnxdOutage(xhr.responseJSON ?? xhr.responseText);
+          return;
+        }
+
+        // Temporary server problem, see the qooxdoo variant above.
+        if (this.running && [408, 444, 499, 502, 503, 504].indexOf(xhr.status) >= 0) {
+          this.__scheduleTemporaryRetry(this.__getTemporaryErrorDetail(xhr.status, xhr.responseJSON ?? xhr.responseText));
           return;
         }
 

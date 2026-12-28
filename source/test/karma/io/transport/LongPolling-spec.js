@@ -251,28 +251,42 @@ describe('testing cv.io.transport.LongPolling', () => {
   });
 
   describe('handleError - temporary server errors (502/503/504)', () => {
+    var codes;
+    beforeEach(function () {
+      codes = cv.io.Client.ERROR_CODES;
+      spyOn(mockClient, 'showError');
+      spyOn(mockClient, 'setDataReceived');
+    });
+
     [502, 503, 504].forEach(function (status) {
-      it('should trigger restart for status ' + status + ' (within retry limit)', function () {
+      it('should schedule a retry for status ' + status, function () {
         transport.running = true;
         transport.retryServerErrorCounter = 0;
 
         var ev = createStatusErrorEvent(status, 4);
         transport.handleError(ev);
 
-        expect(transport.restart).toHaveBeenCalled();
+        // handled as a temporary error: no abort/restart, a retry is scheduled instead
+        expect(transport.restart).not.toHaveBeenCalled();
         expect(ev.getTarget().serverErrorHandled).toBe(true);
         expect(transport.retryServerErrorCounter).toBe(1);
+        // the first failure is retried silently
+        expect(mockClient.showError).not.toHaveBeenCalled();
+        expect(mockClient.setDataReceived).toHaveBeenCalledWith(false);
       });
 
-      it('should NOT trigger restart for status ' + status + ' when exceeding retry limit', function () {
+      it('should keep retrying status ' + status + ' and show a self-healing error', function () {
         transport.running = true;
-        transport.retryServerErrorCounter = 3; // equals maxRetries
-        mockClient.backend.maxRetries = 3;
+        transport.retryServerErrorCounter = 1; // one attempt already failed
 
         var ev = createStatusErrorEvent(status, 4);
         transport.handleError(ev);
 
+        // still retrying, never giving up
         expect(transport.restart).not.toHaveBeenCalled();
+        expect(ev.getTarget().serverErrorHandled).toBe(true);
+        expect(transport.retryServerErrorCounter).toBe(2);
+        expect(mockClient.showError).toHaveBeenCalledWith(codes.BACKEND_ERROR, jasmine.any(Object));
       });
     });
   });
@@ -482,27 +496,69 @@ describe('testing cv.io.transport.LongPolling', () => {
       expect(visibilityListeners['visibilitychange'].length).toBe(1);
     });
 
-    it('should trigger restart when page becomes visible', function () {
+    it('should trigger restart when page was in the background long enough', function () {
       transport.running = true;
       transport.xhr = mockXhr;
 
       spyOn(mockClient, 'buildRequest').and.returnValue({});
       transport.connect();
+      var now = spyOn(Date, 'now').and.returnValues(1000, 32000);
 
-      // Simulate page becoming visible
+      // page becomes hidden
       Object.defineProperty(document, 'visibilityState', {
         configurable: true,
         get: function () {
- return 'visible'; 
-}
+          return 'hidden';
+        }
+      });
+      visibilityListeners['visibilitychange'].forEach(function (fn) {
+        fn();
       });
 
-      // Fire the visibilitychange event
+      // page becomes visible again after 31 seconds
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: function () {
+          return 'visible';
+        }
+      });
       visibilityListeners['visibilitychange'].forEach(function (fn) {
- fn(); 
-});
+        fn();
+      });
 
+      expect(now).toHaveBeenCalled();
       expect(transport.restart).toHaveBeenCalled();
+    });
+
+    it('should NOT trigger restart after a short time in the background', function () {
+      transport.running = true;
+      transport.xhr = mockXhr;
+
+      spyOn(mockClient, 'buildRequest').and.returnValue({});
+      transport.connect();
+      spyOn(Date, 'now').and.returnValues(1000, 5000);
+
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: function () {
+          return 'hidden';
+        }
+      });
+      visibilityListeners['visibilitychange'].forEach(function (fn) {
+        fn();
+      });
+
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: function () {
+          return 'visible';
+        }
+      });
+      visibilityListeners['visibilitychange'].forEach(function (fn) {
+        fn();
+      });
+
+      expect(transport.restart).not.toHaveBeenCalled();
     });
 
     it('should NOT trigger restart when page becomes hidden', function () {
@@ -721,33 +777,49 @@ describe('testing cv.io.transport.LongPolling', () => {
       expect(requests.length).toBe(1);
     });
 
-    it('should repeat the request when the backend reports errors and finally give up', () => {
+    it('should keep retrying a backend error until it recovers', () => {
       const codes = cv.io.Client.ERROR_CODES;
       const error = { error: 'Read failed' };
       spyOn(client, 'showError');
+      spyOn(Math, 'random').and.returnValue(0);
       reader.connect();
       respond(requests[0], error);
 
+      // first failure is retried silently after 1 s with a full read (t=0)
       expect(client.showError).not.toHaveBeenCalled();
       jasmine.clock().tick(1000);
+
+      expect(requests.length).toBe(2);
+      expect(requests[1].data.t).toBe(0);
+
+      // second failure shows the self-healing error notification, retry after 2 s
       respond(requests[1], error);
 
       expect(client.showError).toHaveBeenCalledOnceWith(codes.BACKEND_ERROR, error);
-      jasmine.clock().tick(5000);
+      jasmine.clock().tick(2000);
+
+      expect(requests.length).toBe(3);
+
+      // keeps retrying with a growing backoff and never gives up
       respond(requests[2], error);
-      jasmine.clock().tick(5000);
+      jasmine.clock().tick(4000);
 
       expect(requests.length).toBe(4);
       respond(requests[3], error);
+      jasmine.clock().tick(8000);
 
-      expect(client.showError.calls.mostRecent().args).toEqual([codes.BACKEND_ERROR_MAX_RETRIES, error]);
-      jasmine.clock().tick(5000);
+      expect(requests.length).toBe(5);
 
-      expect(requests.length).toBe(4);
+      // backend has recovered: the self-healing notification is removed
+      respond(requests[4], { d: {}, i: 1 });
+
+      expect(client.showError.calls.mostRecent().args).toEqual([codes.BACKEND_ERROR, null]);
+      expect(client.isConnected()).toBeTrue();
     });
 
     it('should remove the error message when the backend has recovered', () => {
       spyOn(client, 'showError');
+      spyOn(Math, 'random').and.returnValue(0);
       reader.connect();
       respond(requests[0], '{\'error\':\'Read failed\'}');
       jasmine.clock().tick(1000);
