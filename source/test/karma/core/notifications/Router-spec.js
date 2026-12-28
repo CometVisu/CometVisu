@@ -186,11 +186,10 @@ describe('test the notification router', function () {
     expect(cv.core.notifications.Router.getTarget('notificationCenter')).toEqual(cv.ui.NotificationCenter.getInstance());
 
     // prevent speech target if no browser support
-    var speechSynthesis = window.speechSynthesis;
-    delete window.speechSynthesis;
+    const speechSynthesis = spyOnProperty(window, 'speechSynthesis').and.returnValue(undefined);
 
     expect(cv.core.notifications.Router.getTarget('speech')).toBeNull();
-    window.speechSynthesis = speechSynthesis;
+    speechSynthesis.and.callThrough();
 
     expect(cv.core.notifications.Router.getTarget('speech')).toEqual(cv.core.notifications.SpeechHandler.getInstance());
 

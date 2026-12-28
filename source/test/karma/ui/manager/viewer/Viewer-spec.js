@@ -120,6 +120,57 @@ describe('the viewers of the manager', () => {
       expect(reload).toHaveBeenCalledTimes(1);
     });
 
+    it('should be closed with its folder', () => {
+      viewer.setFile(createFolder('media', 'a.css'));
+      qx.event.message.Bus.dispatchByName('cv.manager.file', { action: 'deleted', path: 'media' });
+
+      expect(viewer.isDisposed()).toBeTrue();
+    });
+
+    it('should open files and their menu', () => {
+      const [file] = createFolder('media', 'a.css').getChildren().toArray();
+      const upload = createFile('upload').set({ special: 'add-file' });
+      const setContextMenu = jasmine.createSpy('setContextMenu');
+      const send = (handler, model) => {
+        const ev = {
+          getCurrentTarget: () => ({ getModel: () => model, setContextMenu }),
+          getBubbles: () => true,
+          preventDefault: jasmine.createSpy('preventDefault'),
+          stopPropagation: jasmine.createSpy('stopPropagation'),
+          stop: jasmine.createSpy('stop')
+        };
+        viewer[handler](ev);
+        return ev;
+      };
+      const dispatch = spyOn(qx.event.message.Bus, 'dispatchByName');
+      send('_onDblTap', upload);
+      send('_onDblTap', file);
+
+      expect(dispatch.calls.allArgs()).toEqual([['cv.manager.open', file]]);
+      const menu = { configure: jasmine.createSpy('configure'), openAtPointer: jasmine.createSpy('openAtPointer') };
+      spyOn(cv.ui.manager.contextmenu.GlobalFileItem, 'getInstance').and.returnValue(menu);
+
+      expect(send('_onFsItemRightClick', upload).preventDefault).toHaveBeenCalledTimes(1);
+      expect(menu.configure).not.toHaveBeenCalled();
+      expect(send('_onFsItemRightClick', file).stop).toHaveBeenCalledTimes(1);
+      expect(menu.configure).toHaveBeenCalledOnceWith(file);
+      expect(setContextMenu).toHaveBeenCalledOnceWith(menu);
+      expect(menu.openAtPointer).toHaveBeenCalledTimes(1);
+    });
+
+    it('should show the list without scrolling', () => {
+      viewer.setFile(createFolder('media', 'a.css'));
+      viewer.setDisableScrolling(true);
+      const list = viewer.getChildControl('list');
+
+      expect(viewer.getChildControl('scroll').isVisible()).toBeFalse();
+      expect(list.getLayoutParent()).toBe(viewer);
+      viewer.setDisableScrolling(false);
+
+      expect(viewer.getChildControl('scroll').isVisible()).toBeTrue();
+      expect(getLabels()).toEqual(['a.css']);
+    });
+
     it('should only show the names in the preview', () => {
       viewer.setViewMode('preview');
       viewer.setFile(createFolder('media', 'a.min.css', 'README'));
@@ -211,6 +262,49 @@ describe('the viewers of the manager', () => {
       save();
 
       expect(iframe.getSource()).not.toContain('config=test');
+    });
+
+    it('should show the widget that is edited', () => {
+      const scrollToPage = jasmine.createSpy('scrollToPage');
+      const setHighlightedWidget = jasmine.createSpy('setHighlightedWidget');
+      const contentWindow = {
+        cv: {
+          Application: { structureController: { scrollToPage, getPageIdByPath: (page, path) => `${path}/${page}` } },
+          TemplateEngine: { getInstance: () => ({ setHighlightedWidget }) }
+        }
+      };
+      // nothing is shown
+      viewer.openPage('Start');
+      viewer.setHighlightWidget('id_1');
+      viewer.setTarget('iframe');
+      viewer.setFile(createFile('visu_config_test.xml'));
+      const iframe = viewer.getChildControl('iframe');
+      spyOn(iframe, 'getContentElement').and.returnValue({ getDomElement: () => ({ contentWindow }) });
+      viewer.openPage('Start');
+      viewer.openPage('Start', 'Home');
+      viewer.setHighlightWidget('id_1');
+      iframe.getContentElement.and.callThrough();
+
+      expect(scrollToPage.calls.allArgs()).toEqual([['Start', 0], ['Home/Start', 0]]);
+      expect(setHighlightedWidget).toHaveBeenCalledOnceWith('id_1');
+    });
+
+    it('should show that the preview is loading', () => {
+      viewer.setTarget('iframe');
+      viewer.setFile(createFile('visu_config_test.xml'));
+      const loading = viewer.getChildControl('loading');
+
+      expect(loading.isVisible()).toBeTrue();
+      viewer.getChildControl('iframe').fireEvent('load');
+
+      expect(loading.isVisible()).toBeFalse();
+      const once = spyOn(qx.event.Timer, 'once');
+      loading.show();
+      loading.fireEvent('appear');
+      once.calls.mostRecent().args[0]();
+
+      // not longer than some seconds
+      expect(loading.isVisible()).toBeFalse();
     });
 
     it('should only show configs', () => {

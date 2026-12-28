@@ -318,6 +318,8 @@ qx.Class.define('cv.io.Client', {
     setBackend(newBackend) {
       // override default settings
       const backend = Object.assign({}, cv.io.Client.backends['default'], newBackend);
+      // setResourcePath must not change the defaults or other clients
+      backend.resources = Object.assign({}, backend.resources);
 
       this.backend = backend;
       if (backend.transport === 'sse' && backend.transportFallback) {
@@ -465,12 +467,9 @@ qx.Class.define('cv.io.Client', {
           this.handleLogin,
           this
         );
-      } else if (typeof this.loginSettings.callbackAfterLoggedIn === 'function') {
+      } else if (typeof callback === 'function') {
         // call callback immediately
-        this.loginSettings.callbackAfterLoggedIn.call(this.loginSettings.context);
-
-        this.loginSettings.callbackAfterLoggedIn = null;
-        this.loginSettings.context = null;
+        callback.call(context);
       }
     },
 

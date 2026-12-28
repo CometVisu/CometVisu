@@ -100,15 +100,13 @@ qx.Class.define('cv.util.IconTools', {
       cv.util.IconTools.iconDelay.push([icon, colors, color]);
       if (!cv.util.IconTools.iconDelayFn) {
         cv.util.IconTools.iconDelayFn = setInterval(function () {
-          while (cv.util.IconTools.iconDelay.length) {
-            // it should be enough to test only the first element - the other
-            // elements will be covered anyway...
-            if (cv.util.IconTools.iconDelay[0][2] in cv.util.IconTools.iconDelay[0][1]) {
-              cv.util.IconTools.fillRecoloredIcon(cv.util.IconTools.iconDelay.shift()[0]);
-            } else {
-              break;
+          cv.util.IconTools.iconDelay = cv.util.IconTools.iconDelay.filter(([canvas, imageData, name]) => {
+            if (!(name in imageData)) {
+              return true;
             }
-          }
+            cv.util.IconTools.fillCanvas(canvas, imageData[name]);
+            return false;
+          });
 
           if (cv.util.IconTools.iconDelay.length === 0) {
             clearInterval(cv.util.IconTools.iconDelayFn);
@@ -131,9 +129,12 @@ qx.Class.define('cv.util.IconTools', {
      * Fill the canvas with the ImageData. Also resize the
      * canvas at the same time.
      * @param {HTMLCanvasElement} canvas
-     * @param {ImageData} imageData
+     * @param {ImageData|null} imageData - null if the image could not be loaded
      */
     fillCanvas(canvas, imageData) {
+      if (!imageData) {
+        return;
+      }
       canvas.width = imageData.width;
       canvas.height = imageData.height;
       canvas.getContext('2d').putImageData(imageData, 0, 0);
@@ -193,7 +194,9 @@ qx.Class.define('cv.util.IconTools', {
       const width = (cv.util.IconTools.tmpCanvas.width = thisIcon.width);
       const height = (cv.util.IconTools.tmpCanvas.height = thisIcon.height);
       if (width === 0 || height === 0) {
-        return; // most likely: the image didn't exist - anyway nothing to do here
+        // most likely: the image didn't exist - remember that, nobody has to wait for it anymore
+        thisIconColors[color] = null;
+        return;
       }
       cv.util.IconTools.tmpCtx.drawImage(thisIcon, 0, 0);
 
@@ -247,6 +250,7 @@ qx.Class.define('cv.util.IconTools', {
         if (undefined === cv.util.IconTools.iconCache[url]) {
           const thisIcon = new Image();
           thisIcon.onload = loadHandler;
+          thisIcon.onerror = loadHandler;
           thisIcon.src = url;
 
           cv.util.IconTools.iconCache[url] = {
@@ -293,15 +297,15 @@ qx.Class.define('cv.util.IconTools', {
      * @param {(HTMLCanvasElement|SVGElement)} icon
      */
     fillRecoloredIcon(icon) {
-      const parameters = Array.prototype.filter.call(icon.classList, name => name !== 'icon');
+      // e.g. "icon3_ff8000", all other icons do not need to be filled
+      const [, id, color] = /(?:^|\s)icon(\d+)_(\w+)/.exec(icon.getAttribute('class')) || [];
+      const cacheEntry = cv.util.IconTools.iconCache[cv.util.IconTools.iconCacheMap[id]];
 
-      if (parameters.length === 2) {
-        const cacheEntry = cv.util.IconTools.iconCache[cv.util.IconTools.iconCacheMap[parameters[0]]];
-
-        const coloredIcon = cacheEntry.colors['#' + parameters[1]];
+      if (cacheEntry) {
+        const coloredIcon = cacheEntry.colors['#' + color];
 
         if (undefined === coloredIcon) {
-          cv.util.IconTools.iconDelayed(icon, cacheEntry.colors, '#' + parameters[1]);
+          cv.util.IconTools.iconDelayed(icon, cacheEntry.colors, '#' + color);
         } else {
           cv.util.IconTools.fillCanvas(icon, coloredIcon);
         }

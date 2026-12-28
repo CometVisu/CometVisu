@@ -67,4 +67,104 @@ describe('testing a slide widget', function() {
     expect(widgetInstance.getBasicValue()).toBe(100);
     expect(widgetInstance.sendToBackend).not.toHaveBeenCalled();
   });
+
+  describe('dragging', () => {
+    let slide;
+    let sent;
+    let create;
+
+    const button = () => slide.getDomElement().querySelector('button');
+    const pointer = (type, x) => {
+      const actor = slide.getActor();
+      const { left } = actor.getBoundingClientRect();
+      (type === 'pointerdown' ? actor : document).dispatchEvent(new PointerEvent(type, { clientX: left + x * 200 }));
+    };
+
+    beforeEach(function() {
+      this.disableThrottling();
+      create = attributes => {
+        sent = [];
+        slide = this.createTestElement('slide', attributes, null, 'Test_slide', {transform: 'DPT:5.001'});
+        Object.assign(slide.getActor().style, { width: '200px', padding: 0, border: 0 });
+        spyOn(slide, 'sendToBackend').and.callFake(value => {
+          sent.push(value);
+          return {};
+        });
+        this.initWidget(slide);
+        const { states } = cv.ui.structure.pure.layout.ResizeHandler;
+        states.setPageSizeInvalid(false);
+      };
+    });
+
+    it('should send the values', () => {
+      create({ step: 10, format: '%d %%' });
+      pointer('pointerdown', 0.52);
+
+      expect(sent).toEqual([50]);
+      expect(slide.getBasicValue()).toBe(50);
+      expect(button().textContent).toBe('50 %');
+      // values from the bus are ignored in the meantime
+      slide.update('Test_slide', '00');
+
+      expect(slide.getBasicValue()).toBe(50);
+      pointer('pointermove', 0.78);
+      pointer('pointerup', 1.5);
+
+      expect(sent).toEqual([50, 80, 100]);
+      pointer('pointermove', 0.1);
+
+      expect(sent.length).toBe(3);
+      slide.update('Test_slide', '00');
+
+      expect(slide.getBasicValue()).toBe(0);
+    });
+
+    it('should only send the last value on demand', () => {
+      create({ send_on_finish: 'true' });
+      pointer('pointerdown', 0.2);
+      pointer('pointermove', 0.4);
+
+      expect(sent).toEqual([]);
+      pointer('pointerup', 0.6);
+
+      expect(sent.map(Math.round)).toEqual([60]);
+    });
+
+    it('should accept values from the bus after the browser has canceled it', () => {
+      create({});
+      pointer('pointerdown', 0.2);
+      pointer('pointercancel', 0);
+      const count = sent.length;
+      pointer('pointermove', 0.4);
+
+      expect(sent.length).toBe(count);
+      slide.update('Test_slide', 'ff');
+
+      expect(slide.getBasicValue()).toBe(100);
+    });
+  });
+
+  it('should ignore size changes after it has been removed', function() {
+    const slide = this.createTestElement('slide');
+    const frames = [];
+    const resize = () => {
+      cv.ui.structure.pure.layout.ResizeHandler.states.fireDataEvent('changePageSizeInvalid', true);
+
+      expect(frames.length).toBeGreaterThan(0);
+      while (frames.length) {
+        frames.shift()();
+      }
+    };
+    spyOn(window, 'requestAnimationFrame').and.callFake(callback => frames.push(callback));
+    // the element is removed first, the widget later
+    this.container.remove();
+    slide.setDomElement(null);
+
+    expect(resize).not.toThrow();
+    expect(resize).not.toThrow();
+    cv.ui.structure.pure.layout.ResizeHandler.states.fireDataEvent('changePageSizeInvalid', true);
+    slide.dispose();
+
+    expect(() => frames.forEach(callback => callback())).not.toThrow();
+  });
 });

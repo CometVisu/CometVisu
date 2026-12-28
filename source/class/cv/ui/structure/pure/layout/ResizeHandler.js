@@ -126,6 +126,37 @@ qx.Class.define('cv.ui.structure.pure.layout.ResizeHandler', {
       }
     },
 
+    /**
+     * Split a CSS length into its number and unit.
+     * @param value {String} e.g. `12.5%`
+     * @return {Array} number and unit, values without a number are returned as unit
+     */
+    __parseLength(value) {
+      const match = /^\s*([+-]?(?:\d+\.?\d*|\.\d+))(.*)$/.exec(value);
+      return match ? [parseFloat(match[1]), match[2].trim()] : [0, value];
+    },
+
+    /**
+     * Calculate the offset of the backdrop, supports the same values as the CSS property `object-position`
+     * @param align {String} one or two lengths, percentages or keywords
+     * @param freeX {Number} horizontal space that is not used by the backdrop
+     * @param freeY {Number} vertical space that is not used by the backdrop
+     * @return {Array} left and top in pixels
+     */
+    __getBackdropOffset(align, freeX, freeY) {
+      const keywords = { left: '0%', top: '0%', center: '50%', right: '100%', bottom: '100%' };
+      const position = align.trim().split(/\s+/);
+      if (['top', 'bottom'].includes(position[0]) || ['left', 'right'].includes(position[1])) {
+        // vertical position first
+        position.unshift(position.splice(1, 1)[0] || 'center');
+      }
+      return [freeX, freeY].map((free, i) => {
+        const value = position[i] || 'center';
+        const [number, unit] = this.__parseLength(keywords[value] || value);
+        return unit === '%' ? (free * number) / 100 : number;
+      });
+    },
+
     makeBackdropValid() {
       this.queueJob(this.__makeBackdropValid);
     },
@@ -142,8 +173,14 @@ qx.Class.define('cv.ui.structure.pure.layout.ResizeHandler', {
       // TODO use page object
 
       if (page.getPageType() === '2d') {
-        const cssPosRegEx = /(\d*)(.*)/;
-        const backdrop = page.getDomElement().querySelector('div > ' + page.getBackdropType());
+        const backdrop = page.getBackdropType()
+          ? page.getDomElement().querySelector('div > ' + page.getBackdropType())
+          : null;
+        if (!backdrop) {
+          this.__positionWidgets(page, 0, 0, 1);
+          this.states.setBackdropInvalid(false);
+          return;
+        }
         try {
           const backdropSVG = page.getBackdropType() === 'embed' ? backdrop.getSVGDocument() : null;
           const backdropBBox = backdropSVG ? backdropSVG.children[0].getBBox() : {};
@@ -156,19 +193,11 @@ qx.Class.define('cv.ui.structure.pure.layout.ResizeHandler', {
 
           const backdropWidth = backdropNWidth * backdropScale;
           const backdropHeight = backdropNHeight * backdropScale;
-          const backdropPos = page.getBackdropAlign().split(' ');
-          const backdropLeftRaw = backdropPos[0].match(cssPosRegEx);
-          const backdropTopRaw = backdropPos[1].match(cssPosRegEx);
-          const backdropLeft =
-            backdropLeftRaw[2] === '%'
-              ? ((this.width - backdropWidth) * +backdropLeftRaw[1]) / 100
-              : +backdropLeftRaw[1];
-          const backdropTop =
-            backdropTopRaw[2] === '%'
-              ? this.height > backdropHeight
-                ? ((this.height - backdropHeight) * +backdropTopRaw[1]) / 100
-                : 0
-              : +backdropTopRaw[1];
+          const [backdropLeft, backdropTop] = this.__getBackdropOffset(
+            page.getBackdropAlign(),
+            this.width - backdropWidth,
+            Math.max(this.height - backdropHeight, 0)
+          );
           const uagent = navigator.userAgent.toLowerCase();
 
           if (
@@ -216,50 +245,7 @@ qx.Class.define('cv.ui.structure.pure.layout.ResizeHandler', {
             }
           }
 
-          page
-            .getDomElement()
-            .querySelectorAll('.widget_container')
-            .forEach(function (widgetContainer) {
-              const widget = cv.ui.structure.WidgetFactory.getInstanceById(widgetContainer.id);
-
-              let value;
-              const layout = widget.getResponsiveLayout();
-              let scale = backdropScale;
-              if (layout) {
-                // this assumes that a .widget_container has only one child and this
-                // is the .widget itself
-                const style = widgetContainer.children[0].style;
-                if (layout.scale === 'false') {
-                  scale = 1.0;
-                }
-
-                if ('x' in layout) {
-                  value = layout.x.match(cssPosRegEx);
-                  if (value[2] === 'px') {
-                    style.left = backdropLeft + value[1] * scale + 'px';
-                  } else {
-                    style.left = layout.x;
-                  }
-                }
-
-                if ('y' in layout) {
-                  value = layout.y.match(cssPosRegEx);
-                  if (value[2] === 'px') {
-                    style.top = backdropTop + value[1] * scale + 'px';
-                  } else {
-                    style.top = layout.y;
-                  }
-                }
-
-                if ('width' in layout) {
-                  style.width = layout.width;
-                }
-
-                if ('height' in layout) {
-                  style.height = layout.height;
-                }
-              }
-            }, this);
+          this.__positionWidgets(page, backdropLeft, backdropTop, backdropScale);
           this.__backdropRetries = 0;
         } catch (e) {
           if (e.name === 'NotSupportedError') {
@@ -276,6 +262,46 @@ qx.Class.define('cv.ui.structure.pure.layout.ResizeHandler', {
       }
 
       this.states.setBackdropInvalid(false);
+    },
+
+    /**
+     * Apply the positions and sizes of the layouts to the widgets of a 2d page
+     * @param page {cv.ui.structure.pure.Page}
+     * @param left {Number} left position of the backdrop in pixels
+     * @param top {Number} top position of the backdrop in pixels
+     * @param backdropScale {Number} scale factor of the backdrop
+     */
+    __positionWidgets(page, left, top, backdropScale) {
+      page
+        .getDomElement()
+        .querySelectorAll('.widget_container')
+        .forEach(widgetContainer => {
+          const layout = cv.ui.structure.WidgetFactory.getInstanceById(widgetContainer.id).getResponsiveLayout();
+          if (!layout) {
+            return;
+          }
+          // this assumes that a .widget_container has only one child and this
+          // is the .widget itself
+          const style = widgetContainer.children[0].style;
+          const scale = layout.scale === 'false' ? 1 : backdropScale;
+          const getPosition = (value, offset) => {
+            const [number, unit] = this.__parseLength(value);
+            return unit === 'px' ? offset + number * scale + 'px' : value;
+          };
+
+          if ('x' in layout) {
+            style.left = getPosition(layout.x, left);
+          }
+          if ('y' in layout) {
+            style.top = getPosition(layout.y, top);
+          }
+          if ('width' in layout) {
+            style.width = layout.width;
+          }
+          if ('height' in layout) {
+            style.height = layout.height;
+          }
+        });
     },
 
     makeNavbarValid() {
@@ -345,6 +371,10 @@ qx.Class.define('cv.ui.structure.pure.layout.ResizeHandler', {
     },
 
     __updateRowHeight(elem) {
+      if (!elem.isConnected) {
+        // has already been calculated by another request or the structure has been removed
+        return;
+      }
       const rect = elem.getBoundingClientRect();
       const height = Math.round(rect.bottom - rect.top);
       if (height === 0) {

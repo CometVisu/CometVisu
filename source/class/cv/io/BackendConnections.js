@@ -62,6 +62,18 @@ qx.Class.define('cv.io.BackendConnections', {
     },
 
     /**
+     * Get the backend types from the value of a `backend` setting
+     * @param value {String} comma separated list, might contain alternative names
+     * @return {String[]}
+     */
+    getBackendTypes(value) {
+      return value
+        .split(',')
+        .map(name => name.trim())
+        .map(name => (['openhab2', 'oh', 'oh2'].includes(name) ? 'openhab' : name));
+    },
+
+    /**
      * Initialize all {@link cv.io.IClient} clients for backend communication,
      * return the default one (for backwards compatibility)
      */
@@ -72,12 +84,9 @@ qx.Class.define('cv.io.BackendConnections', {
         }
         return this.addBackendClient(cv.data.Model.getInstance().getDefaultBackendName(), 'simulated');
       }
-      const backendNames = (
-        cv.Config.URL.backend ??
-        cv.Config.configSettings.backend ??
-        cv.Config.server.backend ??
-        'default'
-      ).split(',');
+      const backendNames = this.getBackendTypes(
+        cv.Config.URL.backend ?? cv.Config.configSettings.backend ?? cv.Config.server.backend ?? 'default'
+      );
       const backendKnxdUrl =
         cv.Config.URL.backendKnxdUrl ?? cv.Config.configSettings.backendKnxdUrl ?? cv.Config.server.backendKnxdUrl;
       const backendMQTTUrl =
@@ -113,9 +122,6 @@ qx.Class.define('cv.io.BackendConnections', {
           break;
 
         case 'openhab':
-        case 'openhab2':
-        case 'oh':
-        case 'oh2':
           defaultType = 'openhab';
           defaultClient = this.addBackendClient(defaultName, defaultType, backendOpenHABUrl, 'server');
           break;
@@ -144,7 +150,7 @@ qx.Class.define('cv.io.BackendConnections', {
             break;
 
           case 'openhab':
-            if (backendKnxdUrl && defaultType !== 'openhab') {
+            if (defaultType !== 'openhab') {
               this.addBackendClient('openhab', 'openhab', backendOpenHABUrl, 'server');
             }
             break;

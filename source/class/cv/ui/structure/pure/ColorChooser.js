@@ -440,6 +440,9 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
             if (variant === '') {
               return; // no valid data in the value
             }
+            if (variant === 'Y') {
+              value = value.Y;
+            }
           } else {
             showInvalidDataErrorMessage();
             return; // nothing that can be done with this data
@@ -488,8 +491,10 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
       this.__animator.setTo(this.__color, instant);
     },
 
-    __updateHandlePosition(newColor) {
-      // check cache
+    /**
+     * Read the elements and sizes of the actors, if they are not cached.
+     */
+    __readActors() {
       if (this.__actors === undefined) {
         let actors = {};
         let actorStyle;
@@ -545,7 +550,10 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
           });
         this.__actors = actors;
       }
+    },
 
+    __updateHandlePosition(newColor) {
+      this.__readActors();
       this.__colorCurrent = newColor;
       // move handles
       for (let type in this.__actors) {
@@ -638,6 +646,7 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
         case 'pointerdown': {
           let actorType = event.currentTarget.className.replace(/.*cc_([^ ]*).*/, '$1');
 
+          this.__readActors(); // they are unknown until the first value has been received
           actor = this.__actors[actorType];
           let boundingRect = event.currentTarget.getBoundingClientRect();
           let computedStyle = window.getComputedStyle(event.currentTarget);
@@ -702,8 +711,10 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
           if (this.__inDrag) {
             document.addEventListener('pointermove', this);
             document.addEventListener('pointerup', this);
+            document.addEventListener('pointercancel', this);
           } else {
             this.__mode = undefined;
+            return; // nothing has been changed
           }
           break;
         }
@@ -714,9 +725,7 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
           }
           if (event.buttons === 0) {
             // move with no button could only happen during debug sessions
-            this.__inDrag = false;
-            document.removeEventListener('pointermove', this);
-            document.removeEventListener('pointerup', this);
+            this.__stopDrag();
           }
           let type = this.__mode.split('_')[0]; // clamp "wheel_*" to "wheel"
           actor = this.__actors[type];
@@ -725,10 +734,13 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
           break;
         }
 
+        case 'pointercancel':
+          // the browser has taken over, e.g. to scroll the page, this event has no usable coordinates
+          this.__stopDrag();
+          return;
+
         case 'pointerup': {
-          this.__inDrag = false;
-          document.removeEventListener('pointermove', this);
-          document.removeEventListener('pointerup', this);
+          this.__stopDrag();
           const type = this.__mode.split('_')[0]; // clamp "wheel_*" to "wheel"
           actor = this.__actors[type];
           relCoordX = (event.clientX - this.__coordMinX) / actor.width;
@@ -792,6 +804,13 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
       if (!this.getSendOnFinish() || event.type === 'pointerup') {
         this.__throttled.call();
       }
+    },
+
+    __stopDrag() {
+      this.__inDrag = false;
+      document.removeEventListener('pointermove', this);
+      document.removeEventListener('pointerup', this);
+      document.removeEventListener('pointercancel', this);
     },
 
     __changeColor(component, value) {

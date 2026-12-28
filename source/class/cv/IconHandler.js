@@ -115,8 +115,9 @@ qx.Class.define('cv.IconHandler', {
      * @return {(string|recolorCallback|undefined)} The URI for the icon - or "undefined" if not known
      */
     get(name, type = '*', flavour = '*', color = '*') {
+      const unknown = (a, b, c, asText) => (asText ? '[unknown]' : document.createTextNode('[unknown]'));
       if (!this.__db[name]) {
-        return (a, b, c, asText) => (asText ? '[unknown]' : document.createTextNode('[unknown]'));
+        return unknown;
       }
       if (!this.__db[name][type]) {
         type = '*'; // undefined -> use default
@@ -132,6 +133,9 @@ qx.Class.define('cv.IconHandler', {
           }
         }
       }
+      if (!this.__db[name][type]) {
+        return unknown;
+      }
       if (!this.__db[name][type][flavour]) {
         flavour = '*'; // undefined -> use default
       }
@@ -145,7 +149,13 @@ qx.Class.define('cv.IconHandler', {
           }
         }
       }
+      if (!this.__db[name][type][flavour]) {
+        return unknown;
+      }
       if (!this.__db[name][type][flavour][color]) {
+        if (!this.__db[name][type][flavour]['*']) {
+          return unknown;
+        }
         if (/\.svg(#.+)?$/.test(this.__db[name][type][flavour]['*'].uri)) {
           // SVGs can be dynamically recolored, so create new entry for this color
           this.__db[name][type][flavour][color] = Object.assign({}, this.__db[name][type][flavour]['*']);
@@ -189,7 +199,9 @@ qx.Class.define('cv.IconHandler', {
     getIconElement(name, type, flavour, color, styling = '', iconclass = '', asText = false) {
       const i = this.get(name, type, flavour, color);
       if (i) {
-        if (i.icon && !styling && typeof i !== 'function' && !asText) {
+        // style and class are part of the element, so it can only be shared without them
+        const shared = !styling && !iconclass;
+        if (i.icon && shared && typeof i !== 'function' && !asText) {
           return i.icon;
         }
 
@@ -204,37 +216,36 @@ qx.Class.define('cv.IconHandler', {
         }
 
         if (typeof i === 'function') {
-          if (asText) {
-            return i(color, styling, classes, true);
-          }
-          i.icon = i(color, styling, classes, false);
-        } else {
-          if (color) {
-            styling += ';color:' + color;
-          }
-          let icon = /\.svg#.*?$/.test(i.uri) // SVG with fragment identifier?
-            ? '<svg class="' +
-              classes +
-              '" style="' +
-              (styling ? styling : '') +
-              '"><use href="' +
-              qx.util.ResourceManager.getInstance().toUri(i.uri) +
-              '"></use></svg>'
-            : '<img class="' +
-              classes +
-              '" src="' +
-              qx.util.ResourceManager.getInstance().toUri(i.uri) +
-              '" style="' +
-              (styling ? styling : '') +
-              '"/>';
-          if (asText) {
-            return icon;
-          }
-          let template = document.createElement('template');
-          template.innerHTML = icon;
-          i.icon = template.content.firstChild;
+          return i(color, styling, classes, asText);
         }
-        return i.icon;
+        if (color) {
+          styling += ';color:' + color;
+        }
+        const icon = /\.svg#.*?$/.test(i.uri) // SVG with fragment identifier?
+          ? '<svg class="' +
+            classes +
+            '" style="' +
+            (styling ? styling : '') +
+            '"><use href="' +
+            qx.util.ResourceManager.getInstance().toUri(i.uri) +
+            '"></use></svg>'
+          : '<img class="' +
+            classes +
+            '" src="' +
+            qx.util.ResourceManager.getInstance().toUri(i.uri) +
+            '" style="' +
+            (styling ? styling : '') +
+            '"/>';
+        if (asText) {
+          return icon;
+        }
+        const template = document.createElement('template');
+        template.innerHTML = icon;
+        const element = template.content.firstChild;
+        if (shared) {
+          i.icon = element;
+        }
+        return element;
       }
       return asText ? '' : null;
     },

@@ -94,7 +94,7 @@ qx.Class.define('cv.ui.structure.pure.layout.Manager', {
       const left = document.querySelector('#navbarLeft');
       const right = document.querySelector('#navbarRight');
       const top = document.querySelector('#navbarTop');
-      const bottom = document.querySelector('#navbarBotton');
+      const bottom = document.querySelector('#navbarBottom');
       if (left) {
         left.style.display = navbarVisibility.left ? 'block' : 'none';
       }

@@ -78,9 +78,91 @@ Unreleased
 - **manager:** the view of a folder does not show the files of the previous one anymore, and the icons are not shown
   several times.
 - **manager:** messages also disappear when they were shown below another one that has been closed.
+- **manager:** the upgrade of a config does not fail anymore if there is no whitespace in front of an obsolete plugin, and
+  keeps the order of more than nine buttons of a `multitrigger`. An error is shown if the version of the config is
+  missing, before the upgrade seemed to be successful, but the config could still not be loaded.
+- **manager:** dragging elements in the tree editor: a new element can be dragged from the add button again, elements
+  can be moved or copied to the first position of an opened element, and the next element is not copied by mistake
+  anymore.
+- **manager:** the search of the tree editor starts with two characters, and errors of a config are shown at the right
+  element, also if there are comments in front of it.
+- **manager:** the form of the tree editor does not change formulas that are only opened, keeps mappings, stylings and
+  other values it does not know, and shows options that are set to `1` as active.
+- **manager:** changes of the source code of an element with any content (e.g. in templates) can be undone and redone.
+- **manager:** the text editor does not mix up files with the same content anymore.
+- **manager:** an existing file can be replaced by dropping another one on it, before nothing was uploaded.
+- **manager:** the browser does not ask for unsaved changes anymore after the manager has been closed.
 - **tile:** charts with data of an RRD file do not cause an error anymore, their values are converted to numbers.
 - **tile:** `cv-slider` supports decimal numbers for `min`, `max` and `step-width`.
 - **tile:** `cv-spinner` does not send values outside of `min` and `max` anymore.
+- **pure structure:** the URL parameter `startpage` also works with the name of a page again, if the config is not
+  loaded from the cache.
+- **pure structure:** `shownavbar-bottom="false"` hides the bottom navbar, and the navbar of a page is not shown on
+  other pages with a similar ID anymore (e.g. the one of `id_1_` on `id_10_`).
+- **pure structure:** the names of pages in links can contain a `%`, and a path that ends with an escaped slash does not
+  freeze the browser anymore.
+- **pure structure:** the color chooser and the clock keep working when the browser interrupts dragging on a touch
+  screen, e.g. to scroll the page. The color chooser can also be used before it has received a value.
+- **pure structure:** no more errors when the size of the window changes after a slider has been removed.
+- **pure structure:** with the URL parameter `enableQueue`, the addresses of the start page are really requested first.
+- **pure structure:** a config with a template that is empty or a template file that cannot be loaded does not prevent
+  the visu from loading anymore.
+- **pure structure:** icons that are used several times keep their own color and CSS class, and an unknown variant of
+  an icon is shown as `[unknown]` instead of causing an error.
+- **pure structure:** the slider keeps working when the browser interrupts dragging on a touch screen, and can be used
+  before it has received a value.
+- **pure structure:** `backdropalign` supports one value, keywords and decimal numbers, and 2d pages also work without
+  a backdrop.
+- **pure structure:** if a design cannot be loaded, another one is used instead.
+- **pure structure:** `class` in the config can contain several class names.
+- **pure structure:** `systemtrigger` also sends page changes back if its options contain the names of pages. It and
+  `themetoggle` do not react anymore after they have been removed.
+- **pure structure:** the color chooser is not dimmed to 0 when it only receives a brightness for an xyY color.
+- **pure structure:** a popup that is not closable cannot be closed with a tap, and a close button that is added later
+  works.
+- **plugin rss:** the feed is shown and refreshed again. `limit` shows the right number of entries, and options that
+  are set to `false` are used.
+- **plugin rsslog:** the attribute `database` is used, feeds of other servers can be shown, tags can consist of several
+  words, and errors of the connection are reported. The list is refreshed after its popup has been closed, and the
+  automatic refresh does not stop anymore.
+- **plugin upnpcontroller:** several controllers can be used at the same time, the sound can be muted, the playlists
+  are shown, the volume stays between 0 and 100, and the state is updated after every command.
+- **plugin diagram:** the chart is loaded again after an error of the connection, its axis shows the unit and the
+  decimals again, and series of the same source with another scaling or offset do not share their values anymore.
+- **plugins diagram and diagram2:** cached data is used for the configured time only (it was 1000 times longer), and
+  the refresh of a popup ends when it is closed.
+- **plugin timeout:** pages without a heading do not cause an error anymore.
+- **tile structure:** IDs of pages and texts to translate can contain any character. The visu could not be loaded before
+  if e.g. a translated text contained an apostrophe. Changing the language more than once does not remove texts anymore.
+- **tile structure:** the page is not blocked anymore when an open modal popup or a maximized tile is removed.
+- **tile structure:** a tap on an arrow of `cv-flow` only moves to the next page, several pages were skipped before.
+- **tile structure:** hiding elements while scrolling also works if some of them are not visible, and pull-to-refresh
+  can be canceled.
+- **tile structure:** the visu is also loaded if a template file cannot be loaded.
+- **tile structure:** the slots of a template support attributes with a target and several class names.
+- **openHAB:** the connection is also restored when openHAB was not reachable while the visu was loaded, and "Restart
+  connection" in the error message works.
+- **openHAB:** the status of things is also updated when they are only used on a page that is opened later.
+- **MQTT:** addresses that are added while the connection is lost do not cause an error and are subscribed as soon as it
+  is back. Messages with binary content are ignored.
+- **knxd:** no more parallel read requests after several restarts of the connection in a short time, e.g. when a device
+  wakes up. Paths of resources set for one backend are not used for others anymore.
+- **backends with Server-Sent-Events:** the connection is restored after the page was in the background, and after the
+  server has responded with an error.
+- **openHAB:** `oh`, `oh2`, `openhab2` and spaces are supported in the list of backends, and openHAB can be used as an
+  additional backend.
+- **ioBroker:** the connection is established again if its socket library could not be loaded the first time, and it is
+  closed when it is not needed anymore.
+- **speech:** the voice is selected by the language, and browsers without a default voice do not cause an error
+  anymore.
+- a cache of the config that is broken or cannot be read does not prevent the visu from loading anymore.
+- the check of the PHP version supports all operators, and an answer of the server that cannot be read does not cause
+  an error anymore. "Show errors" opens the right config.
+- requests that are cached keep their options (e.g. the time and the proxy) when they are repeated, and running
+  requests are not sent twice.
+- **security:** error messages that contain HTML are shown as text.
+- **security:** the name of the config in the URL could contain code, which was executed when a link in the message
+  about an invalid or outdated config was clicked.
 
 1.0.0
 =====

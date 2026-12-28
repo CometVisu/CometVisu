@@ -180,23 +180,17 @@ describe('testing cv.io.listmodel.Registry', () => {
     });
 
     it('should return null when PHP is not supported', () => {
-      const app = qx.core.Init.getApplication();
-      const savedMethod = app.getServerHasPhpSupport;
-      app.getServerHasPhpSupport = () => false;
-      
+      spyOn(qx.core.Init.getApplication(), 'getServerHasPhpSupport').and.returnValue(false);
+
       expect(cv.io.listmodel.Registry.get('phprequired')).toBeNull();
-      
-      app.getServerHasPhpSupport = savedMethod;
+
     });
 
     it('should return class when PHP is supported', () => {
-      const app = qx.core.Init.getApplication();
-      const savedMethod = app.getServerHasPhpSupport;
-      app.getServerHasPhpSupport = () => true;
-      
+      spyOn(qx.core.Init.getApplication(), 'getServerHasPhpSupport').and.returnValue(true);
+
       expect(cv.io.listmodel.Registry.get('phprequired')).toBe(phpRequiredClass);
-      
-      app.getServerHasPhpSupport = savedMethod;
+
     });
   });
 
@@ -294,25 +288,19 @@ describe('testing cv.io.listmodel.Registry', () => {
     it('should have RssLog registered', () => {
       // RssLog registers itself in defer()
       // But requires PHP, so mock it
-      const app = qx.core.Init.getApplication();
-      const savedMethod = app.getServerHasPhpSupport;
-      app.getServerHasPhpSupport = () => true;
-      
+      spyOn(qx.core.Init.getApplication(), 'getServerHasPhpSupport').and.returnValue(true);
+
       const result = cv.io.listmodel.Registry.get('rsslog');
       expect(result).toBe(cv.io.listmodel.RssLog);
-      
-      app.getServerHasPhpSupport = savedMethod;
+
     });
 
     it('should have FritzCallList registered', () => {
-      const app = qx.core.Init.getApplication();
-      const savedMethod = app.getServerHasPhpSupport;
-      app.getServerHasPhpSupport = () => true;
-      
+      spyOn(qx.core.Init.getApplication(), 'getServerHasPhpSupport').and.returnValue(true);
+
       const result = cv.io.listmodel.Registry.get('fritzcalllist');
       expect(result).toBe(cv.io.listmodel.FritzCallList);
-      
-      app.getServerHasPhpSupport = savedMethod;
+
     });
 
     it('should have OpenHAB registered', () => {

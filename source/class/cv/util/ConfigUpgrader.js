@@ -37,11 +37,15 @@ qx.Class.define('cv.util.ConfigUpgrader', {
     /**
      * Upgrade config source
      * @param source {String|Document} content of a config file
+     * @return {Array} error message (null if there is none), the document and the list of changes
      */
     upgrade(source) {
       this.__log = [];
       if (typeof source === 'string') {
         source = qx.xml.Document.fromString(source);
+      }
+      if (source.querySelector('parsererror')) {
+        return [qx.locale.Manager.tr('Invalid config file!'), source, this.__log];
       }
       // read version from config
       const pagesNode = source.documentElement;
@@ -50,7 +54,10 @@ qx.Class.define('cv.util.ConfigUpgrader', {
       let version = isTileStructure
         ? parseInt(pagesNode.getAttribute('version'))
         : parseInt(pagesNode.getAttribute('lib_version'));
-      if (version === cv.Version.LIBRARY_VERSION_PURE) {
+      if (isNaN(version)) {
+        return [qx.locale.Manager.tr('The version of the config file is unknown'), source, this.__log];
+      }
+      if (version === systemLibVersion) {
         // nothing to do
         return [null, source, this.__log];
       }
@@ -69,16 +76,7 @@ qx.Class.define('cv.util.ConfigUpgrader', {
     },
 
     from7to8Pure(source) {
-      let c = 0;
-      source.querySelectorAll('plugins > plugin[name=\'gweather\']').forEach(node => {
-        const parent = node.parentNode;
-        const indentNode = node.previousSibling;
-        parent.removeChild(node);
-        if (indentNode.nodeType === 3) {
-          parent.removeChild(indentNode);
-        }
-        c++;
-      });
+      const c = this.__removePlugin(source, 'gweather');
       this.__setVersion(source, 8);
       if (c > 0) {
         this.__log.push('removed ' + c + ' \'plugin\'-nodes with obsolete plugin (gweather)');
@@ -107,7 +105,7 @@ qx.Class.define('cv.util.ConfigUpgrader', {
           }
         }
         attributesToDelete.forEach(attr => node.removeAttributeNode(attr));
-        const buttonIds = Object.keys(buttonConf).sort();
+        const buttonIds = Object.keys(buttonConf).sort((a, b) => a - b);
         if (buttonIds.length > 0) {
           const buttons = source.createElement('buttons');
           buttonIds.forEach(bid => {
@@ -131,16 +129,7 @@ qx.Class.define('cv.util.ConfigUpgrader', {
       if (c > 0) {
         this.__log.push('converted ' + c + ' \'multitrigger\'-nodes to new button configuration');
       }
-      c = 0;
-      source.querySelectorAll('plugins > plugin[name=\'colorchooser\']').forEach(node => {
-        const parent = node.parentNode;
-        const indentNode = node.previousSibling;
-        parent.removeChild(node);
-        if (indentNode.nodeType === 3) {
-          parent.removeChild(indentNode);
-        }
-        c++;
-      });
+      c = this.__removePlugin(source, 'colorchooser');
       if (c > 0) {
         this.__log.push('removed ' + c + ' \'plugin\'-nodes with obsolete plugin (colorchooser)');
       }
@@ -170,7 +159,6 @@ qx.Class.define('cv.util.ConfigUpgrader', {
       source.querySelectorAll('page[name]').forEach(page => usedNames.add(page.getAttribute('name')));
       let placeholder = 0;
 
-      const host = this.__getOrCreateMeta(source, root);
       legacyPages.forEach(page => {
         const ga = page.getAttribute('ga');
         const transform = page.getAttribute('transform') || 'DPT:1.001';
@@ -179,6 +167,10 @@ qx.Class.define('cv.util.ConfigUpgrader', {
         page.removeAttribute('ga');
         page.removeAttribute('transform');
         page.removeAttribute('clients');
+        if (!ga) {
+          // has never been used without an address
+          return;
+        }
 
         let name = page.getAttribute('name');
         if (!name) {
@@ -205,6 +197,7 @@ qx.Class.define('cv.util.ConfigUpgrader', {
         }
 
         entries.forEach(entry => {
+          const host = this.__getOrCreateMeta(source, root);
           this.__appendSystemTrigger(source, host, ga, transform, name, entry);
           c++;
         });
@@ -215,6 +208,26 @@ qx.Class.define('cv.util.ConfigUpgrader', {
         this.__log.push('converted ' + c + ' bus initiated page switch(es) to <systemtrigger> in <meta>');
       }
       return 10;
+    },
+
+    /**
+     * Remove all entries of a plugin that does not exist anymore, together with their indentation.
+     *
+     * @param source {Document} the parsed config document
+     * @param name {String} name of the plugin
+     * @return {Number} the number of removed entries
+     * @private
+     */
+    __removePlugin(source, name) {
+      const nodes = source.querySelectorAll(`plugins > plugin[name='${name}']`);
+      nodes.forEach(node => {
+        const indentNode = node.previousSibling;
+        if (indentNode && indentNode.nodeType === Node.TEXT_NODE) {
+          indentNode.remove();
+        }
+        node.remove();
+      });
+      return nodes.length;
     },
 
     /**

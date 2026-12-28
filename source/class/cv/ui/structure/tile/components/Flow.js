@@ -381,6 +381,10 @@ qx.Class.define('cv.ui.structure.tile.components.Flow', {
     },
 
     _enablePaginationButton(button, dir, enabled) {
+      if (button.classList.contains('clickable') === enabled) {
+        // otherwise the listener would be added again
+        return;
+      }
       let callback;
       switch (dir) {
         case 'left':
@@ -403,9 +407,7 @@ qx.Class.define('cv.ui.structure.tile.components.Flow', {
         button.classList.add('clickable');
         qx.event.Registration.addListener(button, 'tap', callback, this);
       } else {
-        if (button.classList.contains('clickable')) {
-          button.classList.remove('clickable');
-        }
+        button.classList.remove('clickable');
         qx.event.Registration.removeListener(button, 'tap', callback, this);
       }
     },
@@ -698,26 +700,26 @@ qx.Class.define('cv.ui.structure.tile.components.Flow', {
           this._updateViewBox();
         });
       }
-    },
-
-    /*
-    ******************************************************
-      DESTRUCTOR
-    ******************************************************
-    */
-    destruct() {
-      for (const key in this._timeouts) {
-        clearTimeout(this._timeouts[key]);
-      }
-      this._timeouts = null;
-      this.SVG = null;
-      this._dragPoint = null;
-      this._startPoint = null;
-      this._viewBoxBinding = null;
-      this._lastBBox = null;
-      this._additionalViewBoxUpdate = null;
-      this._ready = null;
     }
+  },
+
+  /*
+  ******************************************************
+    DESTRUCTOR
+  ******************************************************
+  */
+  destruct() {
+    for (const key in this._timeouts) {
+      clearTimeout(this._timeouts[key]);
+    }
+    this._timeouts = null;
+    this.SVG = null;
+    this._dragPoint = null;
+    this._startPoint = null;
+    this._viewBoxBinding = null;
+    this._lastBBox = null;
+    this._additionalViewBoxUpdate = null;
+    this._ready = null;
   },
 
   defer(QxClass) {

@@ -646,13 +646,8 @@ qx.Class.define('cv.Application', {
 
     validateConfig(configName) {
       const worker = cv.data.FileWorker.getInstance();
-      let displayConfigName = configName;
-      if (configName) {
-        configName = '_' + configName;
-      } else {
-        configName = '';
-        displayConfigName = 'default';
-      }
+      const displayConfigName = configName || 'default';
+      const suffix = configName ? '_' + configName : '';
       let notification = {
         topic: 'cv.config.validation',
         severity: 'normal',
@@ -669,10 +664,10 @@ qx.Class.define('cv.Application', {
       );
 
       const res = qx.util.ResourceManager.getInstance();
-      let configPath = `config/visu_config${configName}.xml`;
+      let configPath = `config/visu_config${suffix}.xml`;
       let url = '';
-      if (!res.has(configPath) && res.has(`demo/visu_config${configName}.xml`)) {
-        url = res.toUri(`demo/visu_config${configName}.xml`);
+      if (!res.has(configPath) && res.has(`demo/visu_config${suffix}.xml`)) {
+        url = res.toUri(`demo/visu_config${suffix}.xml`);
       }
       if (!url) {
         url = res.toUri(configPath);
@@ -733,7 +728,7 @@ qx.Class.define('cv.Application', {
 
     __formatErrorPopupMessage(message) {
       return (
-        '<pre>' + message + '</pre>' +
+        '<pre>' + qx.bom.String.escape(message) + '</pre>' +
         '<div class="cv-version-info">' + cv.Application.getVersionInfo() + '</div>'
       );
     },
@@ -1012,6 +1007,10 @@ qx.Class.define('cv.Application', {
       // connect client data for Bug-Report
       let exString = '';
       const maxTraceLength = 2000;
+      if (!ex || typeof ex !== 'object') {
+        // e.g. a promise that has been rejected without an exception
+        ex = new Error(ex ? String(ex) : 'unknown');
+      }
       if (ex.getSourceException && ex.getSourceException()) {
         ex = ex.getSourceException();
       } else if (ex instanceof qx.core.WindowError) {
@@ -1029,29 +1028,18 @@ qx.Class.define('cv.Application', {
           exString += '\n Description: ' + ex.description;
         }
         try {
-          let lastLine = '';
-          let repeated = 0;
-          let nStack = '';
-          qx.dev.StackTrace.getStackTraceFromError(ex).forEach(function (entry) {
-            if (lastLine === entry) {
-              if (repeated === 0) {
-                // count first occurance too
-                repeated = 2;
-              } else {
-                repeated++;
-              }
-            } else if (repeated > 0) {
-              nStack += ' [repeated ' + repeated + ' times]';
-              nStack += '\n\t' + entry;
-              repeated = 0;
+          const lines = [];
+          qx.dev.StackTrace.getStackTraceFromError(ex).forEach(entry => {
+            const last = lines[lines.length - 1];
+            if (last && last.entry === entry) {
+              last.count++;
             } else {
-              nStack += '\n\t' + entry;
-              lastLine = entry;
+              lines.push({ entry, count: 1 });
             }
-          }, this);
-          if (repeated > 0) {
-            nStack += ' [repeated ' + repeated + ' times]';
-          }
+          });
+          const nStack = lines
+            .map(({ entry, count }) => '\n\t' + entry + (count > 1 ? ' [repeated ' + count + ' times]' : ''))
+            .join('');
           if (nStack) {
             exString += '\nNormalized Stack: ' + nStack.substring(0, maxTraceLength) + '\n';
             if (nStack.length > maxTraceLength) {
@@ -1501,59 +1489,39 @@ qx.Class.define('cv.Application', {
       }
     },
 
+    /**
+     * Incomplete implementation of
+     * https://getcomposer.org/doc/articles/versions.md#writing-version-constraints
+     * @param serverVersionId {Number} e.g. 80105 for 8.1.5
+     * @param constraint {String} e.g. `^8.1`
+     * @return {Boolean} true if the version does not fulfill the constraint, unknown ones are ignored
+     */
     __constraintFails(serverVersionId, constraint) {
-      const match = /^(>=|<|>|<=|\^)(\d+)\.(\d+)\.?(\d+)?$/.exec(constraint);
-      if (match) {
-        const operator = match[1];
-        const majorConstraint = parseInt(match[2]);
-        const hasMinorVersion = match[3] !== undefined;
-        const minorConstraint = hasMinorVersion ? parseInt(match[3]) : 0;
-        const hasPatchVersion = match[4] !== undefined;
-        const patchConstraint = hasPatchVersion ? parseInt(match[4]) : 0;
-        const constraintId = 10000 * majorConstraint + 100 * minorConstraint + patchConstraint;
-        const maxId =
-          10000 * majorConstraint +
-          (hasMinorVersion ? 100 * minorConstraint : 999) +
-          (hasPatchVersion ? patchConstraint : 99);
-        // incomplete implementation of: https://getcomposer.org/doc/articles/versions.md#writing-version-constraints
-        switch (operator) {
-          case '>=':
-            if (serverVersionId < constraintId) {
-              return true;
-            }
-            break;
-          case '>':
-            if (serverVersionId <= constraintId) {
-              return true;
-            }
-            break;
-          case '<=':
-            if (serverVersionId > maxId) {
-              return true;
-            }
-            break;
-          case '<':
-            if (serverVersionId >= maxId) {
-              return true;
-            }
-            break;
-          case '^':
-            if (serverVersionId < constraintId || serverVersionId > 10000 * (majorConstraint + 1)) {
-              return true;
-            }
-            break;
-          case '~':
-            if (
-              serverVersionId < constraintId || hasPatchVersion
-                ? serverVersionId > 10000 * (majorConstraint + 1)
-                : serverVersionId > 10000 * majorConstraint + 100 * (patchConstraint + 1)
-            ) {
-              return true;
-            }
-            break;
-        }
+      const match = /^(>=|<=|<|>|\^|~)(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(constraint);
+      if (!match) {
+        return false;
       }
-      return false;
+      const [major, minor, patch] = match.slice(2).map(part => (part === undefined ? undefined : parseInt(part, 10)));
+      const minId = 10000 * major + 100 * (minor ?? 0) + (patch ?? 0);
+      switch (match[1]) {
+        case '>=':
+          return serverVersionId < minId;
+        case '>':
+          return serverVersionId <= minId;
+        case '<=':
+          // parts that are not defined can have any value
+          return serverVersionId > 10000 * major + 100 * (minor ?? 99) + (patch ?? 99);
+        case '<':
+          return serverVersionId >= minId;
+        case '^':
+          return serverVersionId < minId || serverVersionId >= 10000 * (major + 1);
+        default:
+          // ~ allows changes of the last defined part
+          return (
+            serverVersionId < minId ||
+            serverVersionId >= (patch === undefined ? 10000 * (major + 1) : 10000 * major + 100 * (minor + 1))
+          );
+      }
     },
 
     _checkBackend() {
@@ -1581,7 +1549,7 @@ qx.Class.define('cv.Application', {
         xhr.addListenerOnce('success', e => {
           const req = e.getTarget();
           const env = req.getResponse();
-          if (typeof env !== 'object') {
+          if (!env || typeof env !== 'object') {
             if (typeof env === 'string' && env.startsWith('<?php')) {
               // no php support
               failedCheck(
@@ -1600,20 +1568,18 @@ qx.Class.define('cv.Application', {
             // rest api is available, but nothing else that needs PHP (like some plugin backend code)
             this.setServerHasPhpSupport(!isOpenHab);
 
-            this.setServerPhpVersion(env.phpversion);
-            this.setServer(env.SERVER_SOFTWARE);
+            this.setServerPhpVersion(env.phpversion ?? null);
+            this.setServer(env.SERVER_SOFTWARE ?? null);
             if (Object.prototype.hasOwnProperty.call(env, 'requiresAuth')) {
               cv.io.rest.Client.AUTH_REQUIRED = env.requiresAuth === true;
             }
 
             const serverVersionId = env.PHP_VERSION_ID;
-            const orParts = env.required_php_version
+            const orParts = (env.required_php_version || '')
               .split('||')
               .map(e => e.trim());
             const passed = orParts.map(orConstraint => {
-              const andParts = orConstraint
-                .split(/(\s+|&{2})/)
-                .map(e => e.trim());
+              const andParts = orConstraint.split(/[\s,&]+/);
               // pass when no failed andPart has been found
               return !andParts.some(constraint =>
                 this.__constraintFails(serverVersionId, constraint)
@@ -1711,7 +1677,8 @@ qx.Class.define('cv.Application', {
             }
           }
         });
-        xhr.addListener('statusError', e => {
+        // this also happens when the answer cannot be parsed
+        xhr.addListenerOnce('fail', () => {
           failedCheck(
             qx.locale.Manager.tr('Disabling manager due to failed PHP request querying the environment.'),
             qx.locale.Manager.tr('Failed PHP request querying the environment.')

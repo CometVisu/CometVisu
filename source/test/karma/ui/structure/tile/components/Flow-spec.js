@@ -203,4 +203,80 @@ describe('testing the <cv-flow> component of the tile structure', () => {
     element.setAttribute('rows', '6');
     expect(element._instance.getCellHeight()).toBe(24);
   });
+
+  it('should only go to the next page with every tap', function() {
+    const element = this.createTileWidgetWithComponent('cv-flow', {
+      rows: 9,
+      columns: 9,
+      'view-box': '0 0 3 3',
+      pagination: 'both'
+    });
+    // the buttons are updated with every change of the size
+    element._instance._updateViewBox();
+    element._instance._updateViewBox();
+    const tap = dir => {
+      qx.event.Registration.fireEvent(element.querySelector(`:scope > div.pagination.${dir}`), 'tap');
+      return element.getAttribute('view-box');
+    };
+
+    expect(tap('right')).toBe('3 0 3 3');
+    expect(tap('bottom')).toBe('3 3 3 3');
+    expect(tap('right')).toBe('6 3 3 3');
+    // the last one
+    expect(tap('right')).toBe('6 3 3 3');
+    expect(tap('top')).toBe('6 0 3 3');
+    expect(tap('left')).toBe('3 0 3 3');
+    element.setAttribute('pagination', 'vertical');
+
+    expect(element.querySelector(':scope > div.pagination.left')).toBeNull();
+    expect(element.querySelector(':scope > div.pagination.top')).not.toBeNull();
+  });
+
+  it('should reset the position with a double tap', function() {
+    const element = this.createTileWidgetWithComponent('cv-flow', { pan: true });
+    const instance = element._instance;
+    const reset = spyOn(instance, 'resetDrag');
+    const touch = timeStamp => instance._touchStart({ touches: [{}], timeStamp, preventDefault: () => {} });
+    touch(1000);
+    // too late
+    touch(1500);
+
+    expect(reset).not.toHaveBeenCalled();
+    touch(1700);
+
+    expect(reset).toHaveBeenCalledTimes(1);
+    touch(1800);
+
+    expect(reset).toHaveBeenCalledTimes(1);
+  });
+
+  it('should center the contents', function() {
+    const element = this.createTileWidgetWithComponent('cv-flow', { 'outer-padding': 0 });
+    const instance = element._instance;
+    const box = { x: 0, y: 0, width: 100, height: 50 };
+    spyOn(instance.SVG, 'getBBox').and.callFake(() => ({ ...box }));
+    spyOn(window, 'requestAnimationFrame');
+    instance._ready = true;
+    instance._lastBBox = null;
+    const padding = instance.getOuterPadding();
+    instance._center(300, 150);
+
+    expect(instance.SVG.getAttribute('transform')).toBe(`translate(${100 - padding}, ${50 - padding})`);
+    Object.assign(box, { width: 400, height: 300 });
+    instance._center(300, 150);
+
+    expect(instance.SVG.hasAttribute('transform')).toBeFalse();
+  });
+
+  it('should stop its timers when it is disposed', function() {
+    const element = this.createTileWidgetWithComponent('cv-flow');
+    const instance = element._instance;
+    const clear = spyOn(window, 'clearTimeout').and.callThrough();
+    const [timer] = Object.values(instance._timeouts);
+
+    expect(timer).toBeDefined();
+    instance.dispose();
+
+    expect(clear).toHaveBeenCalledWith(timer);
+  });
 });

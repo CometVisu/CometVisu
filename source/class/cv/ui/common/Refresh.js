@@ -264,6 +264,10 @@ qx.Mixin.define('cv.ui.common.Refresh', {
   ******************************************************
   */
   destruct() {
+    if (this.__restartTimer) {
+      this.__restartTimer.stop();
+      this._disposeObjects('__restartTimer');
+    }
     if (this._timer) {
       this._timer.stop();
       this._disposeObjects('_timer');

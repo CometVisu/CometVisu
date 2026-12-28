@@ -43,8 +43,7 @@ qx.Class.define('cv.ui.structure.pure.NotificationCenterBadge', {
   properties: {
     counter: {
       check: 'Number',
-      init: 0,
-      apply: '_applyCounter'
+      init: 0
     },
 
     hideWhenEmpty: {
@@ -75,6 +74,10 @@ qx.Class.define('cv.ui.structure.pure.NotificationCenterBadge', {
     },
 
     _onDomReady() {
+      if (this.$$domReady) {
+        // do not add the listeners twice
+        return;
+      }
       super._onDomReady();
       const center = cv.ui.NotificationCenter.getInstance();
       center.getMessages().addListener('changeLength', this._onChangeCounter, this);

@@ -119,9 +119,6 @@ qx.Class.define('cv.ui.manager.form.ElementForm', {
         let elementModel = null;
         let elementModelReady = null;
         switch (fieldData.type.toLowerCase()) {
-          case 'groupheader':
-            this._form.addGroupHeader(fieldData.value);
-            break;
           case 'textarea':
             formElement = new qx.ui.form.TextArea();
             formElement.setMinimalLineHeight(fieldData.lines);
@@ -149,18 +146,6 @@ qx.Class.define('cv.ui.manager.form.ElementForm', {
             } else {
               formElement.setHeight(fieldData.lines * 16);
             }
-            break;
-          case 'datefield':
-          case 'date':
-            formElement = new qx.ui.form.DateField();
-            if (fieldData.dateFormat) {
-              formElement.setDateFormat(fieldData.dateFormat);
-            }
-            break;
-          case 'passwordfield':
-          case 'password':
-            formElement = new qx.ui.form.PasswordField();
-            formElement.getContentElement().setAttribute('autocomplete', 'password');
             break;
           case 'combobox': {
             formElement = new qx.ui.form.ComboBox();
@@ -324,40 +309,24 @@ qx.Class.define('cv.ui.manager.form.ElementForm', {
 
           case 'selectbox': {
             formElement = new qx.ui.form.SelectBox();
-            if (fieldData.options instanceof Promise) {
-              atom = formElement.getChildControl('atom');
-              atom.setLabel(this.tr('Loading...'));
-              atom.addState('loading');
-              elementModelReady = fieldData.options
-                .then(options => {
-                  const atom = formElement.getChildControl('atom');
-                  atom.resetLabel();
-                  atom.removeState('loading');
-                  // eslint-disable-next-line no-new
-                  new qx.data.controller.List(qx.data.marshal.Json.createModel(options), formElement, 'label');
-
-                  return true;
-                }, this)
-                .catch(err => {
-                  this.error(err);
-                  const atom = formElement.getChildControl('atom');
-                  atom.setLabel(
-                    this.tr('Possible values could no be retrieved, please check browser console for error details')
-                  );
-
-                  atom.removeState('loading');
-                  atom.addState('error');
-                }, this);
-            } else {
-              // eslint-disable-next-line no-new
-              new qx.data.controller.List(qx.data.marshal.Json.createModel(fieldData.options), formElement, 'label');
-            }
+            // eslint-disable-next-line no-new
+            new qx.data.controller.List(qx.data.marshal.Json.createModel(fieldData.options), formElement, 'label');
             break;
           }
 
-          case 'virtualselectbox':
+          case 'virtualselectbox': {
             formElement = new cv.ui.manager.form.VirtualSelectBox();
             elementModel = new qx.data.Array();
+            const addOptions = options => {
+              options.forEach(item => {
+                elementModel.push(new cv.ui.manager.form.Option(item.label, item.icon, item.value));
+              });
+              const { value } = fieldData;
+              if (value && !options.some(item => item.value === value)) {
+                // an unknown value must not get lost when the form is saved
+                elementModel.push(new cv.ui.manager.form.Option(value, null, value));
+              }
+            };
             if (fieldData.options) {
               if (fieldData.options instanceof Promise) {
                 atom = formElement.getChildControl('atom');
@@ -368,9 +337,7 @@ qx.Class.define('cv.ui.manager.form.ElementForm', {
                     const atom = formElement.getChildControl('atom');
                     atom.resetLabel();
                     atom.removeState('loading');
-                    options.forEach(item => {
-                      elementModel.push(new cv.ui.manager.form.Option(item.label, item.icon, item.value));
-                    });
+                    addOptions(options);
                     return true;
                   })
                   .catch(err => {
@@ -382,11 +349,10 @@ qx.Class.define('cv.ui.manager.form.ElementForm', {
 
                     atom.removeState('loading');
                     atom.addState('error');
+                    addOptions([]);
                   }, this);
               } else {
-                fieldData.options.forEach(item => {
-                  elementModel.push(new cv.ui.manager.form.Option(item.label, item.icon, item.value));
-                });
+                addOptions(fieldData.options);
               }
             }
             formElement.setDelegate({
@@ -415,51 +381,14 @@ qx.Class.define('cv.ui.manager.form.ElementForm', {
             });
 
             break;
-          case 'radiogroup':
-            formElement = new qx.ui.form.RadioGroup();
-            if (fieldData.orientation) {
-              formElement.setUserData('orientation', fieldData.orientation);
-            }
-            fieldData.options.forEach(function (item) {
-              let radioButton = new qx.ui.form.RadioButton(item.label);
-              radioButton.setUserData('value', item.value !== undefined ? item.value : item.label);
-
-              formElement.add(radioButton);
-            }, this);
-            break;
-          case 'label':
-            formElement = new qx.ui.form.TextField(); // dummy
-            formElement.setUserData('excluded', true);
-            break;
+          }
           case 'checkbox':
             formElement = new cv.ui.manager.form.CheckBox();
             formElement.setTriState(true);
             break;
-          case 'spinner':
-            formElement = new qx.ui.form.Spinner();
-            if (fieldData.min) {
-              formElement.setMinimum(fieldData.min);
-            }
-            if (fieldData.max) {
-              formElement.setMaximum(fieldData.max);
-            }
-            if (fieldData.step) {
-              formElement.setSingleStep(fieldData.step);
-            }
-            if (fieldData.fractionsDigits) {
-              let fd = fieldData.fractionsDigits;
-              let nf = new qx.util.format.NumberFormat();
-              if (fd.min) {
-                nf.setMinimumFractionDigits(fd.min);
-              }
-              if (fd.max) {
-                nf.setMaximumFractionDigits(fd.max);
-              }
-              formElement.setNumberFormat(nf);
-            }
-            break;
           default:
             this.error('Invalid form field type:' + fieldData.type);
+            continue;
         }
 
         formElement.setUserData('key', key);
@@ -476,11 +405,8 @@ qx.Class.define('cv.ui.manager.form.ElementForm', {
           switch (fieldData.type.toLowerCase()) {
             case 'textarea':
             case 'textfield':
-            case 'passwordfield':
             case 'combobox':
             case 'virtualcombobox':
-            case 'datefield':
-            case 'spinner':
             case 'sourceeditor':
               reverseOptions = {
                 converter: function (value) {
@@ -553,30 +479,6 @@ qx.Class.define('cv.ui.manager.form.ElementForm', {
 
               handled = true;
               break;
-            case 'radiogroup':
-              options = {
-                converter: function (value) {
-                  let selectables = this.getSelectables();
-                  let selection = [];
-                  if (value) {
-                    selectables.forEach(function (selectable) {
-                      let sValue = selectable.getUserData('value');
-                      if (sValue === value) {
-                        selection = [selectable];
-                      }
-                    }, this);
-                  }
-                  return selection;
-                }.bind(formElement)
-              };
-
-              reverseOptions = {
-                converter(selection) {
-                  return selection[0].getUserData('value');
-                }
-              };
-
-              break;
           }
 
           if (!handled) {
@@ -620,42 +522,6 @@ qx.Class.define('cv.ui.manager.form.ElementForm', {
               this.error('Invalid validator.');
             }
           }
-          // async validation
-          if (qx.lang.Type.isString(fieldData.validation.proxy) && qx.lang.Type.isString(fieldData.validation.method)) {
-            /**
-             * fieldData.validation.proxy
-             * the name of a global variable (or path) to a function that acts as the proxy of
-             * the 'send' or 'execute' function of a preconfigured JsonRpc client. The function
-             * receives the following parameters: service method (string), parameters (array)
-             * and callback (function). It proxies the parameters to the given JsonRpc method and
-             * calls the callback with the result (true if valid, false if not) received from the
-             * server. The JsonRpc service name is preconfigured by the server and cannot be
-             * changed by the client.
-             */
-            // clean
-            let proxy = fieldData.validation.proxy.replace(/;\n/g, '');
-            try {
-              // eslint-disable-next-line no-eval
-              eval('proxy = ' + proxy + ';');
-            } catch (e) {
-              this.warn('Invalid proxy name');
-            }
-            if (typeof proxy == 'function') {
-              let method = fieldData.validation.method;
-              let message = fieldData.validation.invalidMessage;
-              let validationFunc = function (validatorObj, value) {
-                if (!validatorObj.__asyncInProgress) {
-                  validatorObj.__asyncInProgress = true;
-                  proxy(method, [value], function (valid) {
-                    validatorObj.setValid(valid, message || qx.locale.Manager.tr('Value is invalid'));
-
-                    validatorObj.__asyncInProgress = false;
-                  });
-                }
-              };
-              validator = new qx.ui.form.validation.AsyncValidator(validationFunc);
-            }
-          }
         }
 
         /**
@@ -673,24 +539,6 @@ qx.Class.define('cv.ui.manager.form.ElementForm', {
         }
         if (fieldData.help !== undefined) {
           formElement.setUserData('help', fieldData.help);
-        }
-
-        /**
-         * Events
-         */
-        if (qx.lang.Type.isObject(fieldData.events)) {
-          for (let type in fieldData.events) {
-            try {
-              // eslint-disable-next-line no-eval
-              let func = eval('(' + fieldData.events[type] + ')'); // eval is evil, I know.
-              if (!qx.lang.Type.isFunction(func)) {
-                throw new Error();
-              }
-              formElement.addListener(type, func, formElement);
-            } catch (e) {
-              this.warn('Invalid \'' + type + '\' event handler for form element \'' + key + '\'.');
-            }
-          }
         }
 
         // Putting it all together

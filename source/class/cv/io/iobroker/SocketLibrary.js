@@ -61,6 +61,10 @@ qx.Class.define('cv.io.iobroker.SocketLibrary', {
         );
 
         this.__libraries[origin] = this.__queue;
+        // the server might only be unavailable right now, the next connection has to try it again
+        this.__queue.catch(() => {
+          delete this.__libraries[origin];
+        });
       }
 
       return this.__libraries[origin];

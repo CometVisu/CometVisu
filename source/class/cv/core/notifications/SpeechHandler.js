@@ -96,13 +96,13 @@ qx.Class.define('cv.core.notifications.SpeechHandler', {
 
     say(text, language) {
       if (!window.speechSynthesis) {
-        this.warn(this, 'this browser does not support the Web Speech API');
+        this.warn('this browser does not support the Web Speech API');
         return;
       }
       const synth = window.speechSynthesis;
 
       if (!language) {
-        language = qx.locale.Manager.getInstance().getLocale();
+        language = qx.locale.Manager.getInstance().getLanguage();
       }
 
       // speak
@@ -132,8 +132,11 @@ qx.Class.define('cv.core.notifications.SpeechHandler', {
       if (!selectedVoice) {
         selectedVoice = defaultVoice;
       }
-      utterThis.voice = selectedVoice;
-      this.debug('saying \'' + text + '\' in voice ' + selectedVoice.name);
+      if (selectedVoice) {
+        // otherwise the browser decides
+        utterThis.voice = selectedVoice;
+      }
+      this.debug('saying \'' + text + '\' in voice ' + (selectedVoice ? selectedVoice.name : '-'));
       synth.speak(utterThis);
     }
   }

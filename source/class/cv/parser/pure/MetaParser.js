@@ -328,6 +328,9 @@ qx.Class.define('cv.parser.pure.MetaParser', {
             search = window.location.search.replace(/\$/g, '$$$$');
             search = search.replace(/.*(config=[^&]*).*|.*/, '$1');
 
+            if (!search) {
+              break;
+            }
             const middle = text.replace(/.*href="([^"]*)".*/g, '{$1}');
             if (middle.indexOf('?') > 0) {
               search = '&' + search;
@@ -514,7 +517,7 @@ qx.Class.define('cv.parser.pure.MetaParser', {
 
                 check();
               });
-              areq.addListener('statusError', () => {
+              areq.addListenerOnce('fail', () => {
                 const message = {
                   topic: 'cv.config.error',
                   title: qx.locale.Manager.tr('Template loading error'),
@@ -525,7 +528,7 @@ qx.Class.define('cv.parser.pure.MetaParser', {
 
                 cv.core.notifications.Router.dispatchMessage(message.topic, message);
 
-                reject();
+                reject(new Error(message.message.toString()));
               });
               areq.send();
             } else {

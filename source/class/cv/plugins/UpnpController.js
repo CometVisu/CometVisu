@@ -30,6 +30,17 @@ qx.Class.define('cv.plugins.UpnpController', {
 
   /*
   ******************************************************
+    CONSTRUCTOR
+  ******************************************************
+  */
+  construct(props) {
+    super(props);
+    // the path is unique and is also valid when the DOM has been restored from the cache
+    this.upnpcontroller_uid = 'upnpcontroller_' + this.getPath();
+  },
+
+  /*
+  ******************************************************
     STATICS
   ******************************************************
   */
@@ -76,11 +87,6 @@ qx.Class.define('cv.plugins.UpnpController', {
           }
         }
       };
-    },
-
-    uniqid() {
-      const newDate = new Date();
-      return newDate.getTime();
     }
   },
 
@@ -116,8 +122,7 @@ qx.Class.define('cv.plugins.UpnpController', {
     upnpcontroller_song_process_rel: null,
 
     _getInnerDomString() {
-      const id = 'upnpcontroller_' + this.self(arguments).uniqid();
-      this.upnpcontroller_uid = id;
+      const id = this.upnpcontroller_uid;
       const ret_val = '<div class="actor"><div class="upnpcontroller" id="' + id + '">';
       let controller = '<div>';
       controller +=
@@ -170,7 +175,7 @@ qx.Class.define('cv.plugins.UpnpController', {
         '<div class=\'upnpc-row\'><div id=\'' + id + '_playlistsresult\'><div class=\'value\'></div></div></div>';
 
       controller += '</div>';
-      return ret_val + controller;
+      return ret_val + controller + '</div></div>';
     },
 
     _onDomReady() {
@@ -327,6 +332,18 @@ qx.Class.define('cv.plugins.UpnpController', {
       req.send();
     },
 
+    /**
+     * Send a command to the player and show its new state afterwards
+     * @param type {String} type of backend controller
+     * @param data {Map?} additional data to send to the backend
+     */
+    __sendCommand(type, data) {
+      this.__callRemote(type, data, function (ev) {
+        this.traceLog('data: ' + ev.getTarget().getResponse());
+        this.refreshUpnpcontroller();
+      });
+    },
+
     calculateSongProcessed(reltime, duration) {
       if (reltime === undefined || duration === undefined) {
         return 0;
@@ -342,19 +359,20 @@ qx.Class.define('cv.plugins.UpnpController', {
       this.traceLog('secondsTotal    : ' + secondsTotal);
       this.traceLog('secondsProcessed: ' + secondsProcessed);
 
-      return Math.floor((secondsProcessed * 100) / secondsTotal);
+      return secondsTotal > 0 ? Math.floor((secondsProcessed * 100) / secondsTotal) : 0;
     },
 
     callgetplaylists() {
       this.traceLog('click callgetplaylists');
       const playlist = document.querySelector('#' + this.upnpcontroller_uid + '_getplaylists');
 
-      const currentValue = playlist.getAttribute('value');
-      const playerIp = this.getPlayerIp();
-      const playerPort = this.getPlayerPort();
+      const result = document.querySelector('#' + this.upnpcontroller_uid + '_playlistsresult div.value');
 
-      this.traceLog('currentValue: ' + currentValue);
-      this.traceLog('playerPort  : ' + playerPort);
+      if (playlist.classList.contains('switchPressed')) {
+        result.replaceChildren();
+        playlist.classList.replace('switchPressed', 'switchUnpressed');
+        return;
+      }
 
       this.__callRemote('playlists', {}, function (ev) {
         let data = ev.getTarget().getResponse();
@@ -366,38 +384,18 @@ qx.Class.define('cv.plugins.UpnpController', {
           this.error(e);
           return;
         }
-        let playlists = '';
-
         this.traceLog('totalMatches: ' + data.totalMatches);
 
-        for (let i = 0; i < data.playLists.length; i++) {
-          playlists +=
-            '<a href=\'' +
-            'plugins/upnpcontroller/selectplaylist.php?player_ip_addr=' +
-            playerIp +
-            '&listurl=' +
-            data.playLists[i].urlenc +
-            '&port=' +
-            playerPort +
-            '\'>' +
-            data.playLists[i].name +
-            '</a></br>';
-
-          if (this.isTraceFlag() === 'true') {
-            this.debug('name: ' + data.playLists[i].name);
-            this.debug('url: ' + data.playLists[i].url);
-          }
-        }
-
-        if (currentValue !== 'pressed') {
-          document.querySelector('#' + this.upnpcontroller_uid + '_playlistsresult div.value').innerHTML = playlists;
-          playlists.setAttribute('value', 'pressed');
-          playlists.classList.replace('switchUnpressed', 'switchPressed');
-        } else {
-          document.querySelector('#' + this.upnpcontroller_uid + '_playlistsresult div.value').innerText = '';
-          playlists.setAttribute('value', 'unpressed');
-          playlists.classList.replace('switchUnpressed', 'switchPressed');
-        }
+        result.replaceChildren(
+          ...data.playLists.map(({ name, url }) => {
+            this.traceLog('name: ' + name);
+            this.traceLog('url: ' + url);
+            const entry = document.createElement('div');
+            entry.textContent = name;
+            return entry;
+          })
+        );
+        playlist.classList.replace('switchUnpressed', 'switchPressed');
       });
     },
 
@@ -406,35 +404,24 @@ qx.Class.define('cv.plugins.UpnpController', {
       const currentVolume = document.querySelector('#' + this.upnpcontroller_uid + '_volume div.value').innerText;
 
       this.traceLog('currentVolume: ' + currentVolume);
-      const volume = Number(currentVolume) - 5;
-      this.__callRemote('volume', { volume: volume }, function (data) {
-        this.traceLog('data: ' + data);
-      });
+      this.__sendCommand('volume', { volume: Math.max(0, Number(currentVolume) - 5) });
     },
 
     callvolumeup() {
       this.traceLog('click callvolumeup');
       const currentVolume = document.querySelector('#' + this.upnpcontroller_uid + '_volume div.value').innerText;
       this.traceLog('currentVolume: ' + currentVolume);
-      const volume = Number(currentVolume) + 5;
-
-      this.__callRemote('volume', { volume: volume }, function (data) {
-        this.traceLog('data: ' + data);
-      });
+      this.__sendCommand('volume', { volume: Math.min(100, Number(currentVolume) + 5) });
     },
 
     callNext() {
       this.traceLog('click next');
-      this.__callRemote('next', {}, function (data) {
-        this.traceLog('data: ' + data);
-      });
+      this.__sendCommand('next');
     },
 
     callPrev() {
       this.traceLog('click prev');
-      this.__callRemote('prev', {}, function (data) {
-        this.traceLog('data: ' + data);
-      });
+      this.__sendCommand('prev');
     },
 
     toggleMute() {
@@ -445,7 +432,7 @@ qx.Class.define('cv.plugins.UpnpController', {
 
       this.traceLog('current muteValue: ' + muteValue);
 
-      if (muteValue === 0) {
+      if (Number(muteValue) === 0) {
         muteValue = 1;
         muteButton.classList.replace('switchUnpressed', 'switchPressed');
       } else {
@@ -453,11 +440,7 @@ qx.Class.define('cv.plugins.UpnpController', {
         muteButton.classList.replace('switchPressed', 'switchUnpressed');
       }
 
-      this.__callRemote('mute', { mute: muteValue }, function (data) {
-        this.traceLog('data: ' + data);
-      });
-
-      this.refreshUpnpcontroller();
+      this.__sendCommand('mute', { mute: muteValue });
     },
 
     togglePlay() {
@@ -477,11 +460,7 @@ qx.Class.define('cv.plugins.UpnpController', {
         playButton.classList.replace('switchPressed', 'switchUnpressed');
       }
 
-      this.__callRemote(cmd, {}, function (ev) {
-        this.traceLog('data: ' + ev.getTarget().getResponse());
-      });
-
-      this.refreshUpnpcontroller();
+      this.__sendCommand(cmd);
     },
 
     traceLog(msg) {

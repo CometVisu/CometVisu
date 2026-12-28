@@ -46,4 +46,79 @@ describe('testing the timeout plugin', function () {
     // config is restored from the cache, otherwise its timer would never be started.
     expect(data.$$initOnCacheLoad).toBe(true);
   });
+
+  describe('running', () => {
+    let widget;
+    let controller;
+    let previous;
+
+    beforeEach(() => {
+      const page = document.createElement('div');
+      page.scrollTo(0, 0);
+      controller = {
+        scrollToPage: jasmine.createSpy('scrollToPage'),
+        getCurrentPage: () => ({ getDomElement: () => page })
+      };
+      previous = cv.Application.structureController;
+      cv.Application.structureController = controller;
+      widget = new cv.plugins.Timeout({ path: 'id_0', $$type: 'timeout', target: 'Start', time: 120, debug: true });
+      spyOn(widget, 'debug');
+    });
+
+    afterEach(() => {
+      widget.dispose();
+      cv.Application.structureController = previous;
+    });
+
+    const trigger = times => {
+      for (let i = 0; i < times; i++) {
+        widget.timeoutTrigger();
+      }
+    };
+    const showPage = (path, heading) => {
+      const page = document.createElement('div');
+      page.id = path;
+      page.innerHTML = `<div>${heading}</div>`;
+      document.body.appendChild(page);
+      qx.event.message.Bus.dispatchByName('path.pageChanged', path);
+    };
+
+    it('should go to the target page after the timeout', () => {
+      showPage('id_1', '<h1>Other</h1>');
+      trigger(9);
+
+      expect(controller.scrollToPage).not.toHaveBeenCalled();
+      trigger(1);
+
+      expect(controller.scrollToPage.calls.allArgs()).toEqual([['Start']]);
+    });
+
+    it('should start again with every action of the user', () => {
+      trigger(9);
+      qx.event.Registration.fireEvent(window, 'useraction');
+      trigger(9);
+      showPage('id_2', '');
+      trigger(9);
+
+      expect(controller.scrollToPage).not.toHaveBeenCalled();
+    });
+
+    it('should stay on the target page', () => {
+      showPage('id_1', '<h1>Start</h1>');
+      trigger(10);
+
+      expect(controller.scrollToPage).not.toHaveBeenCalled();
+    });
+
+    it('should not react anymore when it has been removed', () => {
+      const listener = widget._onUserAction;
+
+      expect(qx.event.Registration.hasListener(window, 'useraction')).toBeTrue();
+      widget.dispose();
+
+      expect(listener).toBeDefined();
+      expect(() => showPage('id_3', '<h1>Other</h1>')).not.toThrow();
+      expect(qx.event.message.Bus.getInstance().getSubscriptions()['path.pageChanged'] || []).toEqual([]);
+    });
+  });
 });

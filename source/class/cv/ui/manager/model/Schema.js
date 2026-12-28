@@ -411,7 +411,7 @@ qx.Class.define('cv.ui.manager.model.Schema', {
     },
 
     isPage(name) {
-      return (name = this.__pageElementName);
+      return name === this.__pageElementName;
     }
   },
 

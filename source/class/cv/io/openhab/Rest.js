@@ -53,6 +53,7 @@ qx.Class.define('cv.io.openhab.Rest', {
     __groups: null,
     __memberLookup: null,
     __subscribedAddresses: null,
+    __topic: null,
     __retries: 0,
     __retryTimer: null,
 
@@ -83,7 +84,7 @@ qx.Class.define('cv.io.openhab.Rest', {
           params.push('serviceId=' + parts[0]);
         }
         if (map.start) {
-          let endTime = map.end ? this.__convertTimes(map.end) : new Date();
+          const endTime = (map.end && this.__convertTimes(map.end)) || new Date();
           let startTime = new Date();
           const match = /^end-([\d]*)([\w]+)$/.exec(map.start);
           if (match) {
@@ -243,6 +244,8 @@ qx.Class.define('cv.io.openhab.Rest', {
     },
 
     subscribe(addresses, filters) {
+      // needed to reconnect, also when the backend is not reachable at the moment
+      this.__subscribedAddresses = addresses;
       // send first request to get all states once
       const req = this.createAuthorizedRequest('items?fields=name,state,stateDescription,members,type,label&recursive=true');
       this.setDataReceived(false);
@@ -297,7 +300,6 @@ qx.Class.define('cv.io.openhab.Rest', {
           }
         }, this);
         this.update(update);
-        this.__subscribedAddresses = addresses;
         this.setDataReceived(true);
       });
       // Send request
@@ -329,7 +331,13 @@ qx.Class.define('cv.io.openhab.Rest', {
           });
           thingsReq.send();
         }
+        if (this.eventSource && this.__topic !== topic) {
+          // the events of the things are missing in the current connection
+          this.eventSource.close();
+          this.eventSource = null;
+        }
         if (!this.eventSource) {
+          this.__topic = topic;
           this.eventSource = new EventSource(this._backendUrl + 'events?topics=' + topic);
 
           // add default listeners
@@ -478,7 +486,12 @@ qx.Class.define('cv.io.openhab.Rest', {
       return this.__lastError;
     },
     restart(fullRestart) {
-      if (fullRestart) {
+      const connectionLost = !!this.__retryTimer;
+      if (connectionLost) {
+        // do not wait for the next retry
+        this.terminate();
+      }
+      if (fullRestart || connectionLost) {
         // re-read all states
         if (this.__subscribedAddresses) {
           this.subscribe(this.__subscribedAddresses);

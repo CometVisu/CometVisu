@@ -614,4 +614,169 @@ describe('testing cv.io.transport.LongPolling', () => {
       expect(transport.watchdog.stop).toHaveBeenCalled();
     });
   });
+
+  describe('reading with a real client', () => {
+    let client;
+    let reader;
+    let requests;
+
+    const respond = (request, response) => {
+      request.getResponse = () => response;
+      const event = { getTarget: () => request };
+      request.success.call(reader, event);
+    };
+
+    beforeEach(() => {
+      jasmine.clock().install();
+      client = new cv.io.Client('knxd');
+      client.session = 'ID';
+      client.addresses = ['1/1/1', '1/1/2'];
+      spyOn(client, 'update');
+      requests = [];
+      spyOn(client, 'doRequest').and.callFake((url, data, callback) => {
+        const request = createMockXhr();
+        request.data = data;
+        request.success = callback;
+        request.addListener.and.callFake((type, listener) => (request.success = listener));
+        requests.push(request);
+        return request;
+      });
+      reader = client.getCurrentTransport();
+    });
+
+    afterEach(() => {
+      client.dispose();
+      jasmine.clock().uninstall();
+    });
+
+    it('should read all values and wait for new ones', () => {
+      reader.handleSession([{ getTarget: () => ({ getResponse: () => ({ v: '0.0.1', s: 'ID' }) }) }], true);
+
+      expect(requests[0].data).toEqual({ s: 'ID', a: ['1/1/1', '1/1/2'], t: 0 });
+      respond(requests[0], { d: { '1/1/1': '01' }, i: 7 });
+
+      expect(client.update).toHaveBeenCalledOnceWith({ '1/1/1': '01' });
+      expect(client.isConnected()).toBeTrue();
+      expect(requests[0].setUrl).toHaveBeenCalledOnceWith('/cgi-bin/r?i=7&s=ID&a=1/1/1&a=1/1/2');
+      expect(requests[0].send).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not connect without a protocol version', () => {
+      spyOn(client, 'showError');
+      reader.handleSession([{ getTarget: () => ({ getResponse: () => ({ s: 'ID' }) }) }], true);
+
+      expect(client.showError.calls.mostRecent().args[0]).toBe(cv.io.Client.ERROR_CODES.PROTOCOL_MISSING_VERSION);
+      expect(requests.length).toBe(0);
+    });
+
+    it('should read the values of the start page first', () => {
+      client.setInitialAddresses(['1/1/2']);
+      reader.connect();
+
+      expect(requests[0].data.a).toEqual(['1/1/2']);
+      respond(requests[0], { d: { '1/1/2': '01' }, i: 7 });
+
+      expect(client.update).toHaveBeenCalledOnceWith({ '1/1/2': '01' });
+      expect(requests[0].setUrl).toHaveBeenCalledOnceWith('/cgi-bin/r?t=0&s=ID&a=1/1/1');
+      respond(requests[0], { d: { '1/1/1': '00' }, i: 8 });
+
+      expect(requests[0].setUrl.calls.mostRecent().args[0]).toBe('/cgi-bin/r?i=8&s=ID&a=1/1/1&a=1/1/2');
+    });
+
+    it('should wait for new values when the start page contains all addresses', () => {
+      client.setInitialAddresses(['1/1/1', '1/1/2']);
+      reader.connect();
+      respond(requests[0], { d: { '1/1/2': '01' }, i: 7 });
+
+      expect(requests[0].setUrl).toHaveBeenCalledOnceWith('/cgi-bin/r?i=7&s=ID&a=1/1/1&a=1/1/2');
+    });
+
+    it('should repeat the first request without a response', () => {
+      client.setInitialAddresses(['1/1/2']);
+      reader.connect();
+      respond(requests[0], null);
+
+      expect(requests[0].send).toHaveBeenCalledTimes(1);
+      expect(requests[0].setUrl).not.toHaveBeenCalled();
+      expect(client.isDataReceived()).toBeFalse();
+    });
+
+    it('should only have one read request after several restarts', () => {
+      reader.connect();
+      // e.g. a device wakes up: the request is aborted and the page becomes visible
+      reader.restart();
+      reader.restart();
+      jasmine.clock().tick(60000);
+
+      expect(requests[0].abort).toHaveBeenCalled();
+      expect(requests.length).toBe(2);
+    });
+
+    it('should not read anymore after it has been terminated', () => {
+      reader.connect();
+      reader.restart();
+      client.terminate();
+      jasmine.clock().tick(60000);
+
+      expect(requests.length).toBe(1);
+    });
+
+    it('should repeat the request when the backend reports errors and finally give up', () => {
+      const codes = cv.io.Client.ERROR_CODES;
+      const error = { error: 'Read failed' };
+      spyOn(client, 'showError');
+      reader.connect();
+      respond(requests[0], error);
+
+      expect(client.showError).not.toHaveBeenCalled();
+      jasmine.clock().tick(1000);
+      respond(requests[1], error);
+
+      expect(client.showError).toHaveBeenCalledOnceWith(codes.BACKEND_ERROR, error);
+      jasmine.clock().tick(5000);
+      respond(requests[2], error);
+      jasmine.clock().tick(5000);
+
+      expect(requests.length).toBe(4);
+      respond(requests[3], error);
+
+      expect(client.showError.calls.mostRecent().args).toEqual([codes.BACKEND_ERROR_MAX_RETRIES, error]);
+      jasmine.clock().tick(5000);
+
+      expect(requests.length).toBe(4);
+    });
+
+    it('should remove the error message when the backend has recovered', () => {
+      spyOn(client, 'showError');
+      reader.connect();
+      respond(requests[0], '{\'error\':\'Read failed\'}');
+      jasmine.clock().tick(1000);
+      respond(requests[1], { d: {}, i: 1 });
+
+      expect(client.showError).toHaveBeenCalledOnceWith(cv.io.Client.ERROR_CODES.BACKEND_ERROR, null);
+    });
+
+    it('should report a response without an index', () => {
+      spyOn(client, 'showError');
+      reader.connect();
+      respond(requests[0], { d: {} });
+
+      expect(client.showError.calls.mostRecent().args[0]).toBe(
+        cv.io.Client.ERROR_CODES.PROTOCOL_INVALID_READ_RESPONSE_MISSING_I
+      );
+    });
+
+    it('should send the headers of the last response again', () => {
+      client.headers = {};
+      reader.headers = { 'X-Static': '1' };
+      reader.resendHeaders = { 'X-Index': undefined };
+      reader.connect();
+      requests[0].getResponseHeader = name => name + '-value';
+      respond(requests[0], { d: {}, i: 1 });
+      const xhr = { setRequestHeader: jasmine.createSpy('setRequestHeader') };
+      reader.beforeSend(xhr);
+
+      expect(xhr.setRequestHeader.calls.allArgs()).toEqual([['X-Index', 'X-Index-value'], ['X-Static', '1']]);
+    });
+  });
 });

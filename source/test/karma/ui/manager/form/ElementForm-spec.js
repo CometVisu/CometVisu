@@ -109,6 +109,86 @@ describe('the form for the attributes of an element', () => {
     expect(submit()).toEqual({ virtual: 'b', combo: 'c' });
   });
 
+  it('should keep the values if the options cannot be loaded', async () => {
+    spyOn(cv.ui.manager.form.ElementForm.prototype, 'error');
+    const field = type => ({ type, label: type, value: 'b', placeholder: 'enter', options: Promise.reject(new Error('x')) });
+    const fields = createForm({
+      combo: field('ComboBox'),
+      virtualCombo: field('VirtualComboBox'),
+      virtual: { ...field('VirtualSelectBox'), placeholder: undefined }
+    });
+    await new Promise(resolve => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(form.error).toHaveBeenCalledTimes(3);
+    ['combo', 'virtualCombo'].forEach(name => {
+      expect('' + fields[name].getPlaceholder())
+        .withContext(name)
+        .not.toBe('enter');
+    });
+
+    expect(fields.virtual.getChildControl('atom').hasState('error')).toBeTrue();
+    expect(fields.virtual.getChildControl('atom').hasState('loading')).toBeFalse();
+    expect(submit()).toEqual({ combo: 'b', virtualCombo: 'b', virtual: 'b' });
+  });
+
+  it('should keep a value that is not one of the options', () => {
+    const fields = createForm({
+      virtual: { type: 'VirtualSelectBox', label: 'virtual', value: 'c', options }
+    });
+
+    expect(fields.virtual.getModel().length).toBe(3);
+    expect(submit()).toEqual({ virtual: 'c' });
+  });
+
+  it('should add the hints of the selected option', () => {
+    const fields = createForm({
+      combo: {
+        type: 'VirtualComboBox',
+        label: 'combo',
+        value: '',
+        options: [
+          { label: 'Light', value: '1/1/1', hints: { transform: 'DPT:1.001' } },
+          { label: 'Other', value: '1/1/2' }
+        ]
+      }
+    });
+    const selection = fields.combo.getChildControl('dropdown').getSelection();
+    selection.replace([fields.combo.getModel().getItem(0)]);
+    fields.combo.setValue('1/1/1');
+
+    expect(submit()).toEqual({ combo: '1/1/1', transform: 'DPT:1.001' });
+  });
+
+  it('should not have the hints of an option that is not selected anymore', () => {
+    const fields = createForm({
+      combo: {
+        type: 'VirtualComboBox',
+        label: 'combo',
+        value: '',
+        options: [{ label: 'Light', value: '1/1/1', hints: { transform: 'DPT:1.001' } }]
+      }
+    });
+    const selection = fields.combo.getChildControl('dropdown').getSelection();
+    selection.replace([fields.combo.getModel().getItem(0)]);
+    selection.removeAll();
+    fields.combo.setValue('1/1/2');
+
+    expect(submit()).toEqual({ combo: '1/1/2' });
+  });
+
+  it('should ignore fields of an unknown type', () => {
+    spyOn(cv.ui.manager.form.ElementForm.prototype, 'error');
+    createForm({
+      other: { type: 'Unknown', label: 'other' },
+      name: { type: 'TextField', label: 'name', value: 'a', help: 'A <b>name</b>', enabled: false, width: 100 }
+    });
+
+    expect(form.error).toHaveBeenCalledTimes(1);
+    expect(form._form.getItems()).toEqual({ name: jasmine.any(qx.ui.form.TextField) });
+  });
+
   it('should show grouped options', () => {
     const fields = createForm({
       combo: { type: 'VirtualComboBox', label: 'combo', value: '', options: { Light: options, Other: [] } }
@@ -120,6 +200,12 @@ describe('the form for the attributes of an element', () => {
         .toArray()
         .map(option => option.getLabel())
     ).toEqual(['Light', 'A (a)', 'B (b)', 'Other']);
+    form.destroy();
+    const { combo } = createForm({
+      combo: { type: 'ComboBox', label: 'combo', value: '', options: { Light: options, Other: [] } }
+    });
+
+    expect(combo.getChildren().map(item => item.getLabel())).toEqual(['Light', 'A', 'B', 'Other']);
   });
 
   it('should validate the values', () => {

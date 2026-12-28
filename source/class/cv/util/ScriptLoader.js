@@ -276,7 +276,8 @@ qx.Class.define('cv.util.ScriptLoader', {
       const data = ev.getData();
       this.__scriptQueue.remove(data.script);
       if (data.script.startsWith('design')) {
-        const failedDesign = data.script.split('/')[1];
+        // designs/<structure>/<design>/design_setup.js
+        const failedDesign = data.script.split('/')[2];
         this.fireDataEvent('designError', failedDesign);
       } else if (data.script.includes('/plugins/')) {
         const match = /.+\/plugins\/([\w]+)\/index\.js.*/.exec(data.script);

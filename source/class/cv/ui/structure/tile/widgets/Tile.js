@@ -104,6 +104,7 @@ qx.Class.define('cv.ui.structure.tile.widgets.Tile', {
 
     _init() {
       super._init();
+      this._resumeModalPopup();
       this._dateFormat = new qx.util.format.DateFormat(qx.locale.Date.getDateFormat('medium') + ' ' + qx.locale.Date.getTimeFormat('medium'));
       if (this._lastUpdate instanceof Date) {
         // the timer has been stopped while the element was disconnected
@@ -152,6 +153,7 @@ qx.Class.define('cv.ui.structure.tile.widgets.Tile', {
     },
 
     _disconnected() {
+      this._suspendModalPopup();
       this._element.removeEventListener('click', this._openPopupChildBounded);
       this._element.removeEventListener('click', this.__hrefClickHandler);
       if (this._childPopup && this.__childPopupClosedHandler) {
@@ -383,16 +385,16 @@ qx.Class.define('cv.ui.structure.tile.widgets.Tile', {
             this.debug('unhandled address target', ev.detail.target);
         }
       }
-    },
-
-    /*
-    ***********************************************
-      DESTRUCTOR
-    ***********************************************
-    */
-    destruct() {
-      this._disposeObjects('_autoCloseTimer', '_dateFormat', '_hideTimer');
     }
+  },
+
+  /*
+  ******************************************************
+    DESTRUCTOR
+  ******************************************************
+  */
+  destruct() {
+    this._disposeObjects('_autoCloseTimer', '_dateFormat', '_hideTimer');
   },
 
   defer(QxClass) {

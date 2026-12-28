@@ -429,24 +429,16 @@ qx.Class.define('cv.TemplateEngine', {
 
     generateManifest() {
       const color = getComputedStyle(document.body).getPropertyValue('background-color');
-      let baseUrl = window.location.pathname;
-      if (baseUrl.endsWith('/index.html')) {
-        const parts = baseUrl.split('/');
-        parts.pop();
-        baseUrl = parts.join('/') + '/';
-      }
-      baseUrl = window.location.origin + baseUrl;
+      const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
 
       const startUrl = window.location.origin + window.location.pathname + window.location.search;
-      const manifest = Object.assign(cv.Config.defaultManifest, {
+      const manifest = Object.assign({}, cv.Config.defaultManifest, {
         start_url: startUrl,
         scope: startUrl,
         theme_color: color,
-        background_color: color
+        background_color: color,
+        icons: cv.Config.defaultManifest.icons.map(icon => Object.assign({}, icon, { src: baseUrl + icon.src }))
       });
-      for (const icon of manifest.icons) {
-        icon.src = baseUrl + icon.src;
-      }
       const stringManifest = JSON.stringify(manifest);
       const blob = new Blob([stringManifest], { type: 'application/json' });
       const manifestURL = URL.createObjectURL(blob);

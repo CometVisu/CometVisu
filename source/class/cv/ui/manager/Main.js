@@ -58,9 +58,8 @@ qx.Class.define('cv.ui.manager.Main', {
     qx.ui.tooltip.Manager.getInstance();
 
     //qx.event.Registration.addListener(window, 'beforeunload', this._onBeforeUnload, this);
-    window.addEventListener('beforeunload', event => {
-      this._onBeforeUnload(event);
-    });
+    this.__beforeUnloadListener = event => this._onBeforeUnload(event);
+    window.addEventListener('beforeunload', this.__beforeUnloadListener);
   },
 
   /*
@@ -161,6 +160,7 @@ qx.Class.define('cv.ui.manager.Main', {
     __actionDispatcher: null,
     // paths of the files that have been saved since the visu has been loaded
     _savedFiles: null,
+    __beforeUnloadListener: null,
     // true while the manager is about to be left
     __leaving: false,
 
@@ -830,6 +830,7 @@ qx.Class.define('cv.ui.manager.Main', {
         });
       } else {
         this.resetDeleteableSelection();
+        this.resetRenameableSelection();
       }
     },
 
@@ -1570,7 +1571,10 @@ qx.Class.define('cv.ui.manager.Main', {
       application.resetRoot();
     }).schedule();
 
-    document.body.removeChild(this.__root);
+    window.removeEventListener('beforeunload', this.__beforeUnloadListener);
+    this.__beforeUnloadListener = null;
+
+    this.__root.remove();
     this.__root = null;
     this.__actionDispatcher = null;
 

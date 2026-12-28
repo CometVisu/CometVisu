@@ -166,4 +166,78 @@ describe('testing a navbar widget', function() {
     restoreLeftNavbar(bar, original);
     controller.pagePartsHandler.navbars.left.fadeVisible = oldFadeVisible;
   });
+
+  describe('swiping', () => {
+    let content;
+    let handler;
+    let left;
+
+    beforeEach(() => {
+      const controller = cv.ui.structure.pure.Controller.getInstance();
+      controller.initPagePartsHandler();
+      handler = controller.pagePartsHandler;
+      left = { ...handler.navbars.left };
+      Object.assign(handler.navbars.left, { dynamic: true, fadeVisible: false });
+      spyOn(handler, 'fadeNavbar').and.callFake((pos, direction) => {
+        handler.navbars.left.fadeVisible = direction === 'in';
+      });
+      // without the listeners of the other tests
+      content = document.querySelector('#centerContainer').cloneNode(true);
+      document.querySelector('#centerContainer').replaceWith(content);
+      content.insertAdjacentHTML('beforeend', '<div id="navbarLeft"></div>');
+      cv.Application.structureController = controller;
+      cv.ui.structure.pure.NavBar.initializeNavbars();
+    });
+
+    afterEach(() => {
+      Object.assign(handler.navbars.left, left);
+    });
+
+    const touch = (type, clientX, clientY = 100, target = content) => {
+      const touches = [new Touch({ identifier: 1, target, clientX, clientY })];
+      target.dispatchEvent(new TouchEvent(type, { touches, bubbles: true, cancelable: true }));
+    };
+    const getFades = () => handler.fadeNavbar.calls.allArgs().map(([, direction]) => direction);
+
+    it('should show and hide the left navbar', () => {
+      touch('touchstart', 5);
+      touch('touchmove', 12);
+      // vertical
+      touch('touchmove', 20, 200);
+
+      expect(getFades()).toEqual([]);
+      touch('touchmove', 40);
+
+      expect(getFades()).toEqual(['in']);
+      // changed the direction
+      touch('touchmove', 10);
+
+      expect(getFades()).toEqual(['in', 'out']);
+      touch('touchend', 10);
+      touch('touchmove', 100);
+
+      expect(getFades().length).toBe(2);
+    });
+
+    it('should ignore other touches', () => {
+      // not at the border
+      touch('touchstart', 50);
+      touch('touchmove', 100);
+      handler.navbars.left.fadeVisible = true;
+      // not on the visible navbar
+      touch('touchstart', 200);
+      touch('touchmove', 100);
+
+      expect(getFades()).toEqual([]);
+      touch('touchstart', 200, 100, content.querySelector('#navbarLeft'));
+      touch('touchmove', 100);
+
+      expect(getFades()).toEqual(['out']);
+      handler.navbars.left.dynamic = false;
+      touch('touchstart', 5);
+      touch('touchmove', 100);
+
+      expect(getFades()).toEqual(['out']);
+    });
+  });
 });

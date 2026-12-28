@@ -200,6 +200,60 @@ describe('testing the <cv-popup> widget of the tile structure', () => {
     expect(popupElement.parentElement).toBe(headerGroup);
   });
 
+  describe('modal popups that are removed while they are open', () => {
+    let outside;
+
+    // true if the rest of the page still receives the click
+    const click = () => {
+      outside.calls.reset();
+      document.dispatchEvent(new PointerEvent('pointerup', { cancelable: true }));
+      return outside.calls.any();
+    };
+    const blocked = () => document.querySelector('.modal-popup-blocker').style.display === 'block';
+
+    beforeEach(() => {
+      outside = jasmine.createSpy('outside');
+    });
+
+    afterEach(() => {
+      document.removeEventListener('pointerup', outside);
+    });
+
+    it('should not block the page', function() {
+      element = this.createHTMLElement('cv-popup', { modal: true }, '', true);
+      const popup = element._instance;
+      popup.open();
+      document.addEventListener('pointerup', outside);
+
+      expect(blocked()).toBeTrue();
+      element.remove();
+
+      expect(blocked()).toBeFalse();
+      expect(click()).toBeTrue();
+
+      // it is still open when it is added again
+      document.body.appendChild(element);
+
+      expect(blocked()).toBeTrue();
+      popup.close();
+
+      expect(blocked()).toBeFalse();
+      expect(click()).toBeTrue();
+    });
+
+    it('should not block the page after a tile has been removed', function() {
+      element = this.createHTMLElement('cv-widget', {}, '<cv-tile></cv-tile>', true);
+      element.querySelector('cv-tile')._instance.setPopup(true);
+      document.addEventListener('pointerup', outside);
+
+      expect(blocked()).toBeTrue();
+      element.remove();
+
+      expect(blocked()).toBeFalse();
+      expect(click()).toBeTrue();
+    });
+  });
+
   describe('modal popups that are moved to the body', () => {
     let container;
 

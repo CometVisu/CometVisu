@@ -729,6 +729,10 @@ msgid "The backend did send an invalid response to a %1read%2 request: Missing \
 msgstr ""
 
 #: cv/util/ConfigUpgrader.js
+msgid "The version of the config file is unknown"
+msgstr ""
+
+#: cv/util/ConfigUpgrader.js
 msgid "Upgrader from version %1 not implemented"
 msgstr ""
 
@@ -854,10 +858,6 @@ msgstr ""
 
 #: cv/ui/manager/tree/VirtualElementItem.js
 msgid "Drag to move"
-msgstr ""
-
-#: cv/ui/manager/viewer/Config.js
-msgid "This configuration has been opened in another window. When you close this file, the window will also be closed. Click here top jump the the window."
 msgstr ""
 
 #. NO LONGER USED

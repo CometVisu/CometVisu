@@ -59,4 +59,97 @@ describe('cv.io.rest.Client filesystem creation', () => {
   it('rejects a missing type', () => {
     expect(() => client.create({ path: 'test.txt' }, 'test')).toThrowError();
   });
+
+  describe('requests', () => {
+    let listeners;
+
+    beforeEach(() => {
+      listeners = [];
+      spyOn(cv.ui.manager.snackbar.Controller, 'info');
+      spyOn(cv.ui.manager.snackbar.Controller, 'error');
+      spyOn(qxl.dialog.Dialog, 'error');
+    });
+
+    const getRequest = () => send.calls.mostRecent().object;
+    const answer = (status, response, phase = 'success') => {
+      const request = getRequest();
+      spyOn(request, 'getStatus').and.returnValue(status);
+      spyOn(request, 'getStatusText').and.returnValue('text');
+      spyOn(request, 'getResponse').and.returnValue(response);
+      spyOn(request, 'getPhase').and.returnValue(phase);
+      request.fireEvent(status === 200 ? 'success' : 'fail');
+    };
+
+    it('informs about saved files', () => {
+      client.update({ path: 'a.xml' }, 'content');
+
+      expect(getRequest().getRequestHeader('Content-Type')).toBe('text/xml');
+      answer(200, {});
+
+      expect(cv.ui.manager.snackbar.Controller.info).toHaveBeenCalledTimes(1);
+      client.update({ path: 'LICENSE' }, 'content');
+
+      expect(getRequest().getRequestHeader('Content-Type')).toBe('text/plain');
+      answer(500, {});
+
+      expect(cv.ui.manager.snackbar.Controller.error).toHaveBeenCalledTimes(1);
+    });
+
+    it('calls the callback of a request', () => {
+      const context = {};
+      const callback = jasmine.createSpy('callback');
+      client.readSync({ path: 'a', recursive: true }, callback, context);
+
+      expect(getRequest().getUrl()).toMatch(/fs\?path=a&recursive=true$/);
+      answer(200, ['b']);
+
+      expect(callback.calls.mostRecent().object).toBe(context);
+      expect(callback.calls.mostRecent().args).toEqual([null, ['b']]);
+      client.updateSync({ path: 'a' }, 'content', callback);
+      answer(403, { message: 'not allowed' });
+
+      expect(callback.calls.mostRecent().args).toEqual(['not allowed', null]);
+      client.updateSync({ path: 'a' }, 'content', callback);
+      answer(500, null, 'load');
+
+      expect(callback.calls.mostRecent().args).toEqual([{ status: 500, statusText: 'text' }, null]);
+      expect(callback).toHaveBeenCalledTimes(3);
+      expect(qxl.dialog.Dialog.error).toHaveBeenCalledTimes(1);
+      // is handled by the callbacks
+      expect(cv.ui.manager.snackbar.Controller.error).not.toHaveBeenCalled();
+    });
+
+    it('authorizes the requests of openHAB', () => {
+      const authorize = jasmine.createSpy('authorize');
+      let backend = { authorize };
+      let openhab = true;
+      spyOn(qx.core.Init.getApplication(), 'isServedByOpenhab').and.callFake(() => openhab);
+      spyOn(cv.io.BackendConnections, 'getClientByType').and.callFake(() => backend);
+      const transactionId = cv.Config.transactionId;
+      cv.io.rest.Client.AUTH_REQUIRED = true;
+      cv.Config.transactionId = 'id';
+      try {
+        [
+          () => client.read({ path: 'a' }),
+          () => cv.io.rest.Client.getConfigClient().save(null, {}),
+          () => cv.io.rest.Client.getDataProviderClient().designs()
+        ].forEach((call, i) => {
+          call();
+
+          expect(authorize.calls.mostRecent().args[0]).toBe(getRequest());
+          expect(authorize).toHaveBeenCalledTimes(i + 1);
+          expect(getRequest().getRequestHeader('X-Transaction-ID')).toBe('id');
+        });
+        backend = null;
+        client.read({ path: 'a' });
+        openhab = false;
+        client.read({ path: 'a' });
+
+        expect(authorize).toHaveBeenCalledTimes(3);
+      } finally {
+        cv.io.rest.Client.AUTH_REQUIRED = false;
+        cv.Config.transactionId = transactionId;
+      }
+    });
+  });
 });

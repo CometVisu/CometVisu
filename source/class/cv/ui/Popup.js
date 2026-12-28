@@ -78,14 +78,13 @@ qx.Class.define('cv.ui.Popup', {
      * @return {Element} Popup as DOM Element
      */
     create(attributes) {
-      cv.ui.BodyBlocker.getInstance().block(attributes.unique, attributes.topic);
+      cv.ui.BodyBlocker.getInstance().block(attributes.topic, attributes.unique);
 
       const closable = !Object.prototype.hasOwnProperty.call(attributes, 'closable') || attributes.closable;
       const body = document.querySelector('body');
       let ret_val;
       const classes = ['popup', 'popup_background', this.getType()];
       let isNew = true;
-      let addCloseListeners = false;
       if (attributes.type) {
         classes.push(attributes.type);
       }
@@ -103,22 +102,35 @@ qx.Class.define('cv.ui.Popup', {
           style: 'visibility:hidden',
           html: closable ? '<div class="popup_close">X</div>' : ''
         });
+        qx.event.Registration.addListener(
+          ret_val,
+          'tap',
+          function () {
+            if (this.__elementMap.close) {
+              // needs to be delayed to allow links inside the popup
+              new qx.util.DeferredCall(() => this.close()).schedule();
+            }
+          },
+          this
+        );
 
         body.appendChild(ret_val);
-        this.__elementMap.close = ret_val.querySelector('div.popup_close');
-        addCloseListeners = true;
+        if (closable) {
+          this.__elementMap.close = ret_val.querySelector('div.popup_close');
+          this.__addCloseListener();
+        }
       } else {
         isNew = false;
         ret_val = this.__domElement;
         ret_val.setAttribute('class', classes.join(' '));
         if (closable && !this.__elementMap.close) {
-          this.__domElement.close = qx.dom.Element.create('div', {
+          this.__elementMap.close = qx.dom.Element.create('div', {
             class: 'popup_close',
             html: 'X'
           });
 
-          qx.dom.Element.insertBegin(this.__domElement.close, body);
-          addCloseListeners = true;
+          qx.dom.Element.insertBegin(this.__elementMap.close, ret_val);
+          this.__addCloseListener();
         } else if (!closable) {
           this.destroyElement('close');
         }
@@ -325,37 +337,21 @@ qx.Class.define('cv.ui.Popup', {
       ret_val.style.left = placement.x + 'px';
       ret_val.style.top = placement.y + 'px';
 
-      if (closable && addCloseListeners) {
-        this.addListener('close', this.close, this);
-        qx.event.Registration.addListener(
-          ret_val,
-          'tap',
-          function () {
-            // note: this will call two events - one for the popup itself and
-            //       one for the popup_background.
-            // needs to be delayed to allow links inside the popup
-            new qx.util.DeferredCall(() => this.fireEvent('close')).schedule();
-          },
-          this
-        );
-
-        const close = ret_val.querySelector('.popup_close');
-        qx.event.Registration.addListener(
-          close,
-          'tap',
-          function () {
-            this.fireEvent('close');
-          },
-          this
-        );
-      }
-
       attributes.id = this.__counter;
       if (isNew) {
         ret_val.style.visibility = 'visible';
         this.__counter++;
       }
       return ret_val;
+    },
+
+    __addCloseListener() {
+      qx.event.Registration.addListener(
+        this.__elementMap.close,
+        'tap',
+        this.close,
+        this
+      );
     },
 
     destroyElement(name) {
@@ -373,7 +369,7 @@ qx.Class.define('cv.ui.Popup', {
     },
 
     /**
-     * Closes this popup
+     * Closes this popup and informs the listeners of the "close" event
      */
     close() {
       if (this.__domElement) {
@@ -383,6 +379,7 @@ qx.Class.define('cv.ui.Popup', {
         }
         this.__domElement = null;
         this.__elementMap = {};
+        this.fireEvent('close');
       } else {
         cv.ui.BodyBlocker.getInstance().unblock();
       }

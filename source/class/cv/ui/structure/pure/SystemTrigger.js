@@ -108,6 +108,10 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
 
     // overridden
     _onDomReady() {
+      if (this.$$domReady) {
+        // do not add the listeners twice
+        return;
+      }
       super._onDomReady();
 
       if (!this._isClientAllowed()) {
@@ -341,23 +345,28 @@ qx.Class.define('cv.ui.structure.pure.SystemTrigger', {
 
     __onPageChange(ev) {
       const page = ev.getData();
-      if (page === this.__lastTargetValue) {
+      const { name } = cv.data.Model.getInstance().getWidgetData(page);
+      // pages can be configured by their path and by their name
+      if ([page, name].includes(this.__lastTargetValue)) {
         return;
       }
-      this.__sendToAddress(page);
-    },
-
-    // overridden
-    destruct() {
-      const model = cv.data.Model.getInstance();
-      const addresses = this.getAddress() || {};
-      Object.getOwnPropertyNames(addresses).forEach(address => {
-        model.removeUpdateListener(address, this._update, this, addresses[address].backendType);
-      });
-      model.removeUpdateListener('theme', this.__onThemeChange, this, 'system');
-      qx.event.message.Bus.unsubscribe('path.pageChanged', this.__onPageChange, this);
-      super.destruct();
+      this.__sendToAddress(this.__getSelectOptions().includes(name) ? name : page);
     }
+  },
+
+  /*
+  ******************************************************
+    DESTRUCTOR
+  ******************************************************
+  */
+  destruct() {
+    const model = cv.data.Model.getInstance();
+    const addresses = this.getAddress() || {};
+    Object.getOwnPropertyNames(addresses).forEach(address => {
+      model.removeUpdateListener(address, this._update, this, addresses[address].backendType);
+    });
+    model.removeUpdateListener('theme', this.__onThemeChange, this, 'system');
+    qx.event.message.Bus.unsubscribe('path.pageChanged', this.__onPageChange, this);
   },
 
   defer(statics) {

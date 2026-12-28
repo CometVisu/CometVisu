@@ -52,12 +52,6 @@ qx.Class.define('cv.ui.manager.viewer.Config', {
     external: {
       refine: true,
       init: true
-    },
-
-    connectToWindow: {
-      check: 'Boolean',
-      init: false,
-      apply: '_applyConnectToWindow'
     }
   },
 
@@ -78,13 +72,8 @@ qx.Class.define('cv.ui.manager.viewer.Config', {
   ***********************************************
   */
   members: {
-    _windowRef: null,
     _source: null,
     _reloading: false,
-
-    _applyConnectToWindow(value) {
-      this.setExternal(!value);
-    },
 
     _applyFile(file, old) {
       if (old && old.isConfigFile()) {
@@ -105,27 +94,11 @@ qx.Class.define('cv.ui.manager.viewer.Config', {
             this.getChildControl('loading').show();
             control.setSource(url);
             control.show();
-            const hint = this.getChildControl('hint', true);
-            if (hint && hint.isVisible()) {
-              hint.exclude();
-            }
           } else {
-            this._source = url;
-            let ref = window.open(url, configName);
-            if (this.isConnectToWindow()) {
-              this._windowRef = ref;
-              this._windowRef.onbeforeunload = this._onClose.bind(this);
-              const hint = this.getChildControl('hint');
-              hint.show();
-              const iframe = this.getChildControl('iframe', true);
-              if (iframe && iframe.isVisible()) {
-                iframe.exclude();
-              }
-            } else {
-              // no connection close this immediately
-              this._onClose();
-              return;
-            }
+            // the window is independent of this viewer
+            window.open(url, configName);
+            this.resetFile();
+            return;
           }
           qx.event.message.Bus.subscribe(file.getBusTopic(), this._onChange, this);
         } else {
@@ -133,17 +106,9 @@ qx.Class.define('cv.ui.manager.viewer.Config', {
 
           this._source = null;
         }
-      } else {
-        if (this.hasChildControl('iframe')) {
-          this.getChildControl('iframe').resetSource();
-          this.getChildControl('iframe').exclude();
-        }
-        if (this.hasChildControl('hint')) {
-          this.getChildControl('hint').exclude();
-        }
-        if (this._windowRef) {
-          this._windowRef.close();
-        }
+      } else if (this.hasChildControl('iframe')) {
+        this.getChildControl('iframe').resetSource();
+        this.getChildControl('iframe').exclude();
       }
     },
 
@@ -164,19 +129,8 @@ qx.Class.define('cv.ui.manager.viewer.Config', {
             });
           }
           iframe.setSource('about:blank');
-        } else if (this._windowRef) {
-          this._windowRef.reload();
         }
       }
-    },
-
-    _onClose() {
-      if (this._windowRef) {
-        qx.event.message.Bus.dispatchByName('cv.manager.action.close', this.getFile());
-
-        this._windowRef = null;
-      }
-      this.resetFile();
     },
 
     openPage(page, path) {
@@ -216,26 +170,6 @@ qx.Class.define('cv.ui.manager.viewer.Config', {
           this.getChildControl('scroll').add(control);
           break;
 
-        case 'hint':
-          control = new qx.ui.basic.Atom(
-            this.tr(
-              'This configuration has been opened in another window. When you close this file, the window will also be closed. Click here top jump the the window.'
-            )
-          );
-
-          control.set({
-            center: true,
-            font: 'title'
-          });
-
-          control.addListener('tap', () => {
-            if (this._windowRef) {
-              this._windowRef.focus();
-            }
-          });
-          this.getChildControl('scroll').add(control);
-          break;
-
         case 'loading':
           control = new qx.ui.basic.Atom(this.tr('Loading...'), cv.theme.dark.Images.getIcon('reload', 64));
 
@@ -262,14 +196,5 @@ qx.Class.define('cv.ui.manager.viewer.Config', {
 
       return control || super._createChildControlImpl(id);
     }
-  },
-
-  /*
-  ***********************************************
-    DESTRUCTOR
-  ***********************************************
-  */
-  destruct() {
-    this._windowRef = null;
   }
 });

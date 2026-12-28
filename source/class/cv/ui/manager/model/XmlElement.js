@@ -832,6 +832,10 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
         // check attribute values
         for (let i = 0; i < this._node.attributes.length; i++) {
           const attr = this._node.attributes.item(i);
+          if (attr.namespaceURI) {
+            // declaration of a namespace or the location of the schema
+            continue;
+          }
           if (Object.prototype.hasOwnProperty.call(allowedAttributes, attr.name)) {
             if (!allowedAttributes[attr.name].isValueValid(attr.value)) {
               errors.push({
@@ -941,6 +945,9 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
     setAttribute(name, value) {
       if (name === '#source') {
         return this.setSource(value);
+      }
+      if (name === '#outerHTML' || name === '#innerHTML') {
+        return this._setMarkup(name, value);
       }
       if (this._node.nodeType === Node.ELEMENT_NODE) {
         const attribute = this.getSchemaElement().getAllowedAttributes()[name];
@@ -1083,6 +1090,51 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
       return { changed: true, attribute: '#source', value: newState, old };
     },
 
+    /**
+     * Change the source of an element that can contain any other elements
+     * @param name {String} '#outerHTML' or '#innerHTML'
+     * @param value {String}
+     * @return {Map} with the keys changed, attribute, value and old, like {@link #setAttribute}
+     */
+    _setMarkup(name, value) {
+      const node = this._node;
+      const old = name === '#outerHTML' ? node.outerHTML : node.innerHTML;
+      const unchanged = { changed: false, attribute: name, value: old, old };
+      value = value || '';
+      // empty values are always allowed
+      const isAllowed =
+        this.getSchemaElement().isChildElementAllowed('*') || (name === '#innerHTML' && !value);
+      if (!isAllowed || value === old) {
+        return unchanged;
+      }
+      let source = value;
+      if (name === '#innerHTML') {
+        const element = node.cloneNode(false);
+        try {
+          element.innerHTML = value;
+        } catch (e) {
+          // not well-formed
+          return unchanged;
+        }
+        source = element.outerHTML;
+      }
+      const doc = new DOMParser().parseFromString(source, 'text/xml');
+      if (doc.getElementsByTagName('parsererror').length > 0) {
+        return unchanged;
+      }
+      if (doc.documentElement.nodeName === node.nodeName) {
+        return this.setSource(source);
+      }
+      // it is another element now
+      const newNode = node.ownerDocument.importNode(doc.documentElement, true);
+      node.replaceWith(newNode);
+      newNode.$$widget = this;
+      this._node = newNode;
+      this.setName(newNode.nodeName);
+      this.load(true);
+      return { changed: true, attribute: name, value, old };
+    },
+
     setAttributes(data) {
       // the current state is needed to recognize the modification
       this.load();
@@ -1097,43 +1149,6 @@ qx.Class.define('cv.ui.manager.model.XmlElement', {
           change = parent.setAttribute(attrName, data[attrName]);
           if (change.changed) {
             parentChanges.push(change);
-          }
-        } else if (attrName === '#outerHTML' || attrName === '#innerHTML') {
-          if (this.getSchemaElement().isChildElementAllowed('*')) {
-            const dom = new DOMParser().parseFromString(data[attrName], 'text/xml');
-
-            if (dom.getElementsByTagName('parsererror').length === 0) {
-              const oldValue = attrName === '#outerHTML' ? this._node.outerHTML : this._node.innerHTML;
-              const newNode = dom.documentElement;
-              if (attrName === '#outerHTML') {
-                const oldNode = this._node;
-                oldNode.parentNode.replaceChild(newNode, oldNode);
-                this._node = newNode;
-                this.setName(this._node.nodeName);
-              } else {
-                this._node.innerHTML = data[attrName];
-              }
-              changes.push({
-                changed: true,
-                attribute: attrName,
-                value: data[attrName],
-                old: oldValue
-              });
-
-              this.load(true);
-            }
-          } else if (attrName === '#innerHTML' && !data[attrName]) {
-            // allow empty values
-            const oldValue = this._node.innerHTML;
-            this._node.innerHTML = data[attrName];
-            changes.push({
-              changed: true,
-              attribute: attrName,
-              value: data[attrName],
-              old: oldValue
-            });
-
-            this.load(true);
           }
         } else {
           change = this.setAttribute(attrName, data[attrName]);
