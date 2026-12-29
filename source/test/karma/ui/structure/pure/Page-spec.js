@@ -118,6 +118,64 @@ describe('testing a page widget', function () {
     expect(backdrop.getAttribute('src')).toBe('test.png');
   });
 
+  const loadStylesheet = href =>
+    new Promise((resolve, reject) => {
+      const stylesheet = document.createElement('link');
+      stylesheet.rel = 'stylesheet';
+      stylesheet.href = href;
+      stylesheet.onload = () => resolve(stylesheet);
+      stylesheet.onerror = () => {
+        stylesheet.remove();
+        reject(new Error(`Unable to load stylesheet: ${href}`));
+      };
+      document.head.appendChild(stylesheet);
+    });
+
+  it('should stack the title above the auto-generated sub-page link on a 2d page', async () => {
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML =
+      '<div class="page type_2d pageActive"><div class="clearfix" style="width: 600px">' +
+      '<h1>Technik</h1>' +
+      '<embed src="test.svg"/>' +
+      '<div class="widget_container" style="width: 25%">' +
+      '<div class="widget clearfix link pagelink" style="position: absolute;">' +
+      '<div class="actor"><a href="javascript:void(0)">Temperaturen</a></div></div></div>' +
+      '<div class="widget_container" style="width: 25%">' +
+      '<div class="widget clearfix link pagelink" style="position: absolute; left: 10px; top: 200px;">' +
+      '<div class="actor"><a href="javascript:void(0)">Positioniert</a></div></div></div>' +
+      '</div></div>';
+    document.body.appendChild(wrapper);
+
+    try {
+      for (const design of ['ocean', 'alpine']) {
+        const stylesheet = await loadStylesheet(`/base/source/resource/designs/pure/${design}/basic.css`);
+        try {
+          const h1 = wrapper.querySelector('h1');
+          const pagelinks = wrapper.querySelectorAll('.pagelink');
+          const autoLink = pagelinks[0];
+          const positionedLink = pagelinks[1];
+          const embed = wrapper.querySelector('embed');
+
+          expect(getComputedStyle(h1).position).toBe('static');
+          expect(getComputedStyle(autoLink).position).toBe('static');
+          expect(getComputedStyle(positionedLink).position).toBe('absolute');
+          expect(autoLink.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+            h1.getBoundingClientRect().bottom
+          );
+
+          if (design === 'ocean') {
+            // With color-scheme: dark the embedded backdrop SVG would paint an opaque white canvas.
+            expect(getComputedStyle(embed).colorScheme).toBe('light');
+          }
+        } finally {
+          stylesheet.remove();
+        }
+      }
+    } finally {
+      wrapper.remove();
+    }
+  });
+
   it('should trigger the page action', function () {
     const controller = cv.ui.structure.pure.Controller.getInstance();
     spyOn(controller, 'scrollToPage');

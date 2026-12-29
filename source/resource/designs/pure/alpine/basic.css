@@ -1107,6 +1107,19 @@ body hr {
   background: transparent;
 }
 
+/* 2d pages place widgets at absolute coordinates. The automatically generated
+ * sub-page link carries no coordinates, so it would sit in the top-left corner
+ * and cover the page title. Keep the title and those links in normal flow so
+ * the title stays above the link. */
+.page.type_2d > .clearfix > h1 {
+  position: static;
+  margin: 0 0 0.6em;
+}
+
+.page.type_2d > .clearfix > .widget_container > .pagelink:not([style*='left']):not([style*='top']) {
+  position: static !important;
+}
+
 a {
   color: var(--alpine-loden);
   text-decoration: none;

@@ -1103,6 +1103,27 @@ body hr {
   background: transparent;
 }
 
+/* The 2d page backdrop is an embedded SVG document. With color-scheme: dark the
+ * browser paints that embedded document on an opaque white canvas, so the
+ * transparent parts of the graphic turn white. Keep the embedded document on a
+ * light canvas so the page background shows through. */
+.page.type_2d embed {
+  color-scheme: light;
+}
+
+/* 2d pages place widgets at absolute coordinates. The automatically generated
+ * sub-page link carries no coordinates, so it would sit in the top-left corner
+ * and cover the page title. Keep the title and those links in normal flow so
+ * the title stays above the link. */
+.page.type_2d > .clearfix > h1 {
+  position: static;
+  margin: 0 0 0.6em;
+}
+
+.page.type_2d > .clearfix > .widget_container > .pagelink:not([style*='left']):not([style*='top']) {
+  position: static !important;
+}
+
 a {
   color: var(--ocean-accent);
   text-decoration: none;
