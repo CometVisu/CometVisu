@@ -74,6 +74,25 @@ describe('test the NotificationCenter', function () {
     expect(element.classList.contains('hidden')).toBeFalsy();
   });
 
+  it('should pulse the badge without overriding its design colors', function() {
+    var center = cv.ui.NotificationCenter.getInstance();
+    var badge = document.querySelector('#notification-center .badge');
+    var animate = spyOn(qx.bom.element.Animation, 'animate');
+
+    center.handleMessage({
+      topic: 'cv.test',
+      title: 'Title',
+      message: 'Test message',
+      severity: 'normal'
+    });
+
+    expect(animate).toHaveBeenCalledWith(badge, jasmine.any(Object));
+    var animation = animate.calls.mostRecent().args[1];
+
+    expect(animation.keyFrames[50].opacity).toEqual(['0.45']);
+    expect(animation.keyFrames[50].backgroundColor).toBeUndefined();
+  });
+
   it('should handle messages', function() {
     var center = cv.ui.NotificationCenter.getInstance();
     var message = {

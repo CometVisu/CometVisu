@@ -121,17 +121,25 @@ describe('testing cv.io.System', () => {
 
   describe('theme of the config', () => {
     let oldTheme;
-    let mediaQuery;
+    let darkQuery;
+    let lightQuery;
 
     beforeEach(() => {
       oldTheme = cv.Config.configSettings.theme;
       localStorage.removeItem('system:theme');
-      mediaQuery = {
+      darkQuery = {
         matches: false,
         addEventListener: jasmine.createSpy('addEventListener'),
         removeEventListener: jasmine.createSpy('removeEventListener')
       };
-      spyOn(window, 'matchMedia').and.returnValue(mediaQuery);
+      lightQuery = {
+        matches: false,
+        addEventListener: jasmine.createSpy('addEventListener'),
+        removeEventListener: jasmine.createSpy('removeEventListener')
+      };
+      spyOn(window, 'matchMedia').and.callFake(query =>
+        query === '(prefers-color-scheme: light)' ? lightQuery : darkQuery
+      );
       spyOn(cv.data.Model.getInstance(), 'onUpdate');
       document.documentElement.removeAttribute('data-theme');
     });
@@ -150,7 +158,7 @@ describe('testing cv.io.System', () => {
     it('should win over the operating system preference', () => {
       expect(subscribe('dark')).toBe('dark');
       expect(cv.data.Model.getInstance().onUpdate).toHaveBeenCalledOnceWith('theme', 'dark', 'system');
-      expect(mediaQuery.addEventListener).not.toHaveBeenCalled();
+      expect(darkQuery.addEventListener).not.toHaveBeenCalled();
     });
 
     it('should not win over a persisted choice', () => {
@@ -160,11 +168,33 @@ describe('testing cv.io.System', () => {
     });
 
     it('should follow the operating system when the config wants it or has no theme', () => {
+      lightQuery.matches = true;
+
       expect(subscribe('system')).toBe('light');
-      mediaQuery.matches = true;
+
+      lightQuery.matches = false;
+      darkQuery.matches = true;
 
       expect(subscribe(null)).toBe('dark');
-      expect(mediaQuery.addEventListener).toHaveBeenCalledTimes(2);
+      expect(darkQuery.addEventListener).toHaveBeenCalledTimes(2);
+    });
+
+    it('should use the dark theme when neither the config nor the system states a theme', () => {
+      expect(subscribe('system')).toBe('dark');
+      expect(subscribe(null)).toBe('dark');
+    });
+
+    it('should use the dark theme when the browser does not support matchMedia', () => {
+      const matchMedia = window.matchMedia;
+      window.matchMedia = null;
+      let theme;
+      try {
+        theme = cv.Config.resolveSystemTheme();
+      } finally {
+        window.matchMedia = matchMedia;
+      }
+
+      expect(theme).toBe('dark');
     });
   });
 

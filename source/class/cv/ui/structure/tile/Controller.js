@@ -364,17 +364,17 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
         let theme = xml.documentElement.getAttribute('theme');
         const data = {};
         if (theme === 'system') {
-          if (window.matchMedia) {
+          theme = cv.Config.resolveSystemTheme();
+          document.documentElement.setAttribute('data-theme', theme);
+          data['theme'] = theme;
+          cv.data.Model.getInstance().updateFrom('system', data);
+          if (typeof window.matchMedia === 'function') {
             const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-            theme = mediaQuery.matches ? 'dark' : 'light';
-            document.documentElement.setAttribute('data-theme', theme);
-            data['theme'] = theme;
-            cv.data.Model.getInstance().updateFrom('system', data);
             this.__themeMediaQuery = mediaQuery;
-            this.__themeChangeHandler = e => {
-              document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
-
-              data['theme'] = e.matches ? 'dark' : 'light';
+            this.__themeChangeHandler = () => {
+              const current = cv.Config.resolveSystemTheme();
+              document.documentElement.setAttribute('data-theme', current);
+              data['theme'] = current;
               cv.data.Model.getInstance().updateFrom('system', data);
             };
             if (typeof mediaQuery.addEventListener === 'function') {
@@ -382,8 +382,6 @@ qx.Class.define('cv.ui.structure.tile.Controller', {
             } else if (typeof mediaQuery.addListener === 'function') {
               mediaQuery.addListener(this.__themeChangeHandler);
             }
-          } else {
-            this.error('system theme detection not possible in this browser');
           }
         } else {
           document.documentElement.setAttribute('data-theme', theme);

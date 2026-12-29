@@ -76,6 +76,7 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
   members: {
     __supportedFeatures: null,
     __HTML_STRUCT: null,
+    __resizeTimer: null,
     main_scroll: null,
     old_scroll: '',
     pagePartsHandler: null,
@@ -165,6 +166,7 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
     parseSettings(xml, done) {
       const settings = cv.Config.configSettings;
       const pagesElement = xml.documentElement;
+      settings.theme = pagesElement.getAttribute('theme') || null;
       settings.screensave_time = pagesElement.getAttribute('screensave_time');
       if (settings.screensave_time) {
         settings.screensave_time = parseInt(settings.screensave_time, 10);
@@ -358,6 +360,23 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
       }
     },
 
+    /**
+     * Reapply the responsive column widths after a viewport resize.
+     */
+    _onWindowResize() {
+      if (this.__resizeTimer) {
+        window.clearTimeout(this.__resizeTimer);
+      }
+      this.__resizeTimer = window.setTimeout(() => {
+        this.__resizeTimer = null;
+        cv.ui.structure.pure.layout.Manager.adjustColumns();
+        const currentPage = this.getCurrentPage();
+        if (currentPage) {
+          cv.ui.structure.pure.layout.Manager.applyColumnWidths('#' + currentPage.getPath(), true);
+        }
+      }, 50);
+    },
+
     initLayout() {
       this.initPagePartsHandler();
       if (!cv.Config.initialPage) {
@@ -375,6 +394,11 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
 
       cv.ui.structure.pure.layout.Manager.adjustColumns();
       cv.ui.structure.pure.layout.Manager.applyColumnWidths('#' + cv.Config.initialPage, true);
+
+      // Responsive colspans (colspan-s/m) must be recalculated when the
+      // viewport changes, e.g. on orientation changes or when a wall panel
+      // is scaled. Previously this only happened on page changes.
+      qx.event.Registration.addListener(window, 'resize', this._onWindowResize, this);
 
       this.main_scroll = new cv.ui.structure.pure.navigation.PageHandler();
       if (this.scrollSpeed !== undefined) {
@@ -743,6 +767,11 @@ qx.Class.define('cv.ui.structure.pure.Controller', {
   destruct() {
     this._stopNavDateTime();
     qx.core.Init.getApplication().removeListener('changeMobile', this._onMobileChanged, this);
+    qx.event.Registration.removeListener(window, 'resize', this._onWindowResize, this);
+    if (this.__resizeTimer) {
+      window.clearTimeout(this.__resizeTimer);
+      this.__resizeTimer = null;
+    }
   },
 
   defer(statics) {

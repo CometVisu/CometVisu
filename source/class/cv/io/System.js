@@ -108,9 +108,9 @@ qx.Class.define('cv.io.System', {
 
     subscribe(addresses, filters) {
       this.addresses = addresses ? addresses : [];
+      let themeApplied = false;
       if (qx.core.Environment.get('html.storage.local')) {
         let value;
-        let themeApplied = false;
         for (const name in this.__persistedTargets) {
           value = localStorage.getItem('system:' + name);
           if (value) {
@@ -125,14 +125,15 @@ qx.Class.define('cv.io.System', {
             }
           }
         }
-        if (!themeApplied) {
-          // No manual/backend override: use the theme of the config, or follow the operating system preference.
-          const { theme } = cv.Config.configSettings;
-          if (theme && theme !== 'system') {
-            this._applyTheme(theme);
-          } else {
-            this._initThemeFallback();
-          }
+      }
+      if (!themeApplied) {
+        // No manual/backend override: use the configured theme, the operating
+        // system preference or the dark default when neither states a theme.
+        const { theme } = cv.Config.configSettings;
+        if (theme && theme !== 'system') {
+          this._applyTheme(theme);
+        } else {
+          this._initThemeFallback();
         }
       }
     },
@@ -217,6 +218,16 @@ qx.Class.define('cv.io.System', {
      */
     _applyTheme(theme) {
       this.__detachThemeFallback();
+      this.__applyThemeValue(theme);
+    },
+
+    /**
+     * Apply the theme attribute and notify listeners without detaching the
+     * operating system fallback.
+     *
+     * @param theme {String} "light" or "dark"
+     */
+    __applyThemeValue(theme) {
       document.documentElement.setAttribute('data-theme', theme);
       cv.data.Model.getInstance().onUpdate('theme', theme, 'system');
       qx.event.message.Bus.dispatchByName('cv.design.modeChanged', theme);
@@ -225,22 +236,19 @@ qx.Class.define('cv.io.System', {
     /**
      * Follow the operating system light/dark preference as long as no explicit
      * theme has been selected. This is the lowest priority in the theme
-     * cascade (manual override -> backend address -> config -> prefers-color-scheme).
+     * cascade (manual override -> backend address -> config -> prefers-color-scheme);
+     * the dark theme is used when the system does not state a preference.
      */
     _initThemeFallback() {
-      if (!window.matchMedia) {
+      if (typeof window.matchMedia !== 'function') {
+        this.__applyThemeValue('dark');
         return;
       }
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      const apply = dark => {
-        const theme = dark ? 'dark' : 'light';
-        document.documentElement.setAttribute('data-theme', theme);
-        cv.data.Model.getInstance().onUpdate('theme', theme, 'system');
-        qx.event.message.Bus.dispatchByName('cv.design.modeChanged', theme);
-      };
-      apply(mediaQuery.matches);
+      const apply = () => this.__applyThemeValue(cv.Config.resolveSystemTheme());
+      apply();
       this.__themeMediaQuery = mediaQuery;
-      this.__themeChangeHandler = event => apply(event.matches);
+      this.__themeChangeHandler = () => apply();
       if (typeof mediaQuery.addEventListener === 'function') {
         mediaQuery.addEventListener('change', this.__themeChangeHandler);
       } else if (typeof mediaQuery.addListener === 'function') {

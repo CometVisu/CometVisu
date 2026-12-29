@@ -34,6 +34,26 @@ qx.Class.define('cv.Config', {
     },
 
     /**
+     * Resolve the light/dark theme preference of the operating system.
+     * Defaults to "dark" when the browser does not report a preference.
+     * @return {String} "light" or "dark"
+     */
+    resolveSystemTheme() {
+      if (typeof window.matchMedia !== 'function') {
+        return 'dark';
+      }
+      const dark = window.matchMedia('(prefers-color-scheme: dark)');
+      if (dark && dark.matches) {
+        return 'dark';
+      }
+      const light = window.matchMedia('(prefers-color-scheme: light)');
+      if (light && light.matches) {
+        return 'light';
+      }
+      return 'dark';
+    },
+
+    /**
      * The current path tree
      * @type {String}
      */
@@ -205,7 +225,7 @@ qx.Class.define('cv.Config', {
       pluginsToLoad: [],
 
       /**
-       * Theme that is set in the config (tile structure only): "light", "dark", "system" or null if there is none
+       * Theme set in the config for pure and tile structures: "light", "dark", "system" or null if absent
        * @type {String|null}
        */
       theme: null,
