@@ -19,6 +19,7 @@
 describe('testing cv.data.Simulation', () => {
   let simulation;
   let client;
+  let shutterSimulation;
 
   beforeEach(() => {
     jasmine.clock().install();
@@ -26,21 +27,19 @@ describe('testing cv.data.Simulation', () => {
     client = { receive: jasmine.createSpy('receive') };
     simulation = new cv.data.Simulation('unused', client);
     spyOn(cv.data.Model.getInstance(), 'getState').and.returnValue(0);
-    simulation._registerSimulations({
-      source: {
-        type: 'shutter',
-        startValues: ['00'],
-        targetAddress: 'target',
-        interval: 100,
-        stepSize: 10
-      }
-    });
+    shutterSimulation = {
+      type: 'shutter',
+      startValues: ['00'],
+      targetAddress: 'target',
+      interval: 100,
+      stepSize: 10
+    };
+    simulation._registerSimulations({ source: shutterSimulation });
   });
 
   afterEach(() => {
-    const timer = simulation.__simulations.source.timer;
-    if (timer) {
-      timer.stop();
+    if (shutterSimulation.timer) {
+      shutterSimulation.timer.stop();
     }
     simulation.dispose();
     jasmine.clock().uninstall();
