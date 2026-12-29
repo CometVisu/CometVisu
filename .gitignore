@@ -46,3 +46,6 @@ test-results/
 *Todos.md
 *.log
 *.code-workspace
+/.devcontainer
+/.user
+/.mcp.json

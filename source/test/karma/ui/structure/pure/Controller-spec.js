@@ -16,7 +16,6 @@
  * 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA
  */
 
-
 /**
  * Unit tests for the pure structure controller and the navigation between its pages
  */
@@ -565,5 +564,60 @@ describe('testing the pure structure controller', () => {
     expect(controller.parseLabel(label, null, 'own', 'color:red')).toContain('<div class="own" style="color:red">');
     expect(controller.supports('cache')).toBeTrue();
     expect(controller.supports('other')).toBeFalse();
+  });
+});
+
+describe('cv.ui.structure.pure.Controller responsive layout', function() {
+  let Controller;
+
+  beforeAll(async function() {
+    await new Promise(resolve => qx.io.PartLoader.require(['structure-pure'], resolve));
+    Controller = cv.ui.structure.pure.Controller.getInstance();
+  });
+
+  it('reapplies the responsive column widths after a window resize', function(done) {
+    spyOn(cv.ui.structure.pure.layout.Manager, 'adjustColumns');
+    const applySpy = spyOn(cv.ui.structure.pure.layout.Manager, 'applyColumnWidths');
+    spyOn(Controller, 'getCurrentPage').and.returnValue({
+      getPath: () => 'id_0',
+      // An async ResizeHandler validation may flush while the spy is active
+      // and calls getPageType(); return a non-'2d' type so it bails out safely.
+      getPageType: () => 'text'
+    });
+
+    Controller._onWindowResize();
+
+    setTimeout(function() {
+      expect(cv.ui.structure.pure.layout.Manager.adjustColumns).toHaveBeenCalled();
+
+      expect(applySpy).toHaveBeenCalledWith('#id_0', true);
+      done();
+    }, 80);
+  });
+});
+
+describe('cv.ui.structure.pure.Controller theme config', function() {
+  let Controller;
+
+  beforeAll(async function() {
+    await new Promise(resolve => qx.io.PartLoader.require(['structure-pure'], resolve));
+    Controller = cv.ui.structure.pure.Controller.getInstance();
+  });
+
+  it('reads the theme attribute of the root element', function() {
+    const oldTheme = cv.Config.configSettings.theme;
+    try {
+      const pagesWithTheme = new DOMParser().parseFromString('<pages theme="dark"/>', 'text/xml');
+      Controller.parseSettings(pagesWithTheme);
+
+      expect(cv.Config.configSettings.theme).toBe('dark');
+
+      const pagesWithoutTheme = new DOMParser().parseFromString('<pages/>', 'text/xml');
+      Controller.parseSettings(pagesWithoutTheme);
+
+      expect(cv.Config.configSettings.theme).toBeNull();
+    } finally {
+      cv.Config.configSettings.theme = oldTheme;
+    }
   });
 });

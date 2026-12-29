@@ -2041,6 +2041,8 @@ body {
 
         > header {
             @include common-header;
+            position: relative;
+            z-index: 2;
             height: 48px;
 
             h2 {
@@ -2057,6 +2059,11 @@ body {
 
         > :not(header) {
             flex: 1 1 auto;
+        }
+
+        > cv-chart {
+            position: relative;
+            z-index: 1;
         }
 
         button.close {

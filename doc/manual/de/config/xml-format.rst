@@ -54,6 +54,10 @@ In der zweiten Zeile sind folgende Einstellungen relevant:
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 
 
+Das optionale Attribut ``theme`` wählt ``light``, ``dark`` oder ``system``. Fehlt
+es oder steht es auf ``system``, gilt die Betriebssystem-Einstellung; wenn auch
+diese keine Angabe liefert, wird das dunkle Theme verwendet.
+
 Im Meta-Bereich werden auch :ref:`Bildschirmschoner <xml-format_screensaver>`
 und :ref:`Einbrennschutz <xml-format_burn-in>` konfiguriert.
 

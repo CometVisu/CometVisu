@@ -12,8 +12,9 @@ Fügt einen Button hinzu, der den Hell/Dunkel-Modus des aktuellen Designs **ohne
 Neuladen der Seite** umschaltet. Die Auswahl wird pro Gerät gespeichert.
 
 Der Modus folgt dieser Reihenfolge: eine gespeicherte manuelle Auswahl hat Vorrang
-vor einem Wert aus einer Adresse, der wiederum Vorrang vor der
-Betriebssystem-Einstellung (``prefers-color-scheme``) hat.
+vor einem Wert aus einer Adresse oder der Konfiguration (``theme``-Attribut), der
+wiederum Vorrang vor der Betriebssystem-Einstellung (``prefers-color-scheme``)
+hat. Wenn nichts angegeben ist, wird das dunkle Theme verwendet.
 
 Ein Design aktiviert den Hell/Dunkel-Modus, indem es die CSS-Eigenschaft
 ``--cv-default-theme`` (z.B. ``light`` oder ``dark``) definiert. Ist sie im

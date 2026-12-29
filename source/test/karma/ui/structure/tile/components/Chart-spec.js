@@ -28,6 +28,18 @@ describe('testing the <cv-chart> component of the tile structure', () => {
 
   // Helper to wait for async DOM updates, making tests cleaner
   const wait = (ms = 100) => new Promise(resolve => setTimeout(resolve, ms));
+  const loadStylesheet = href =>
+    new Promise((resolve, reject) => {
+      const stylesheet = document.createElement('link');
+      stylesheet.rel = 'stylesheet';
+      stylesheet.href = href;
+      stylesheet.onload = () => resolve(stylesheet);
+      stylesheet.onerror = () => {
+        stylesheet.remove();
+        reject(new Error(`Unable to load stylesheet: ${href}`));
+      };
+      document.head.appendChild(stylesheet);
+    });
 
   beforeEach(function() {
     qx.locale.Manager.getInstance().setLocale('en');
@@ -343,6 +355,37 @@ describe('testing the <cv-chart> component of the tile structure', () => {
       expect(instance.getCurrentSeries()).toBe('day');
       weekOption.click();
       expect(instance.getCurrentSeries()).toBe('week');
+    });
+
+    it('should allow clicking a range option in a fullscreen popup', async function() {
+      const stylesheet = await loadStylesheet('/base/source/resource/designs/tile/tile/basic.css');
+      try {
+        const container = this.createHTMLElement(
+          'cv-popup',
+          {open: '', fullscreen: 'true'},
+          '<header></header><cv-chart selection="all" series="day"></cv-chart>',
+          true
+        );
+        const element = container.querySelector(':scope > cv-chart');
+        await wait();
+
+        const title = container.querySelector(':scope > header > label.title');
+        const weekOption = container.querySelector(':scope > header > label.title > .popup.series > cv-option[key="week"]');
+        title.click();
+
+        const rect = weekOption.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const hitTarget = document.elementFromPoint(x, y);
+
+        expect(hitTarget === weekOption || weekOption.contains(hitTarget)).toBeTrue();
+
+        hitTarget?.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: x, clientY: y}));
+
+        expect(element._instance.getCurrentSeries()).toBe('week');
+      } finally {
+        stylesheet.remove();
+      }
     });
 
     it('should reset period when changing series', async function() {

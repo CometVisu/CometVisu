@@ -49,6 +49,10 @@ The following settings are relevant in the second line:
 | ``lib_version="10"``       | Version of the CometVisu-library. This value is only required for the upgrade script.                        | The CometVisu version 1.1.0 uses the value ``10``                          | YES        |
 +----------------------------+--------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------+------------+
 
+The optional attribute ``theme`` selects ``light``, ``dark`` or ``system``. If it
+is omitted or set to ``system``, the operating system preference is used; the
+dark theme is the fallback when neither is specified.
+
 The meta section also contains the configuration for
 :ref:`screen savers <xml-format_screensaver>` and
 :ref:`burn-in protection <xml-format_burn-in>`.

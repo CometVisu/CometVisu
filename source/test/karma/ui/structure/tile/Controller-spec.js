@@ -104,26 +104,27 @@ describe('testing the tile structure controller', () => {
   });
 
   it('should remove the previous system-theme listener before re-registering it', async () => {
-    const mediaQueryOne = {
-      matches: false,
-      addEventListener: jasmine.createSpy('addEventListener'),
-      removeEventListener: jasmine.createSpy('removeEventListener')
-    };
-    const mediaQueryTwo = {
-      matches: true,
-      addEventListener: jasmine.createSpy('addEventListener'),
-      removeEventListener: jasmine.createSpy('removeEventListener')
-    };
-    spyOn(window, 'matchMedia').and.returnValues(mediaQueryOne, mediaQueryTwo);
+    const queries = {};
+    spyOn(window, 'matchMedia').and.callFake(query => {
+      if (!queries[query]) {
+        queries[query] = {
+          matches: false,
+          addEventListener: jasmine.createSpy('addEventListener'),
+          removeEventListener: jasmine.createSpy('removeEventListener')
+        };
+      }
+      return queries[query];
+    });
 
     const xml = new DOMParser().parseFromString('<config theme="system"/>', 'text/xml');
 
     await controller.preParse(xml);
     await controller.preParse(xml);
 
-    expect(mediaQueryOne.addEventListener).toHaveBeenCalledTimes(1);
-    expect(mediaQueryOne.removeEventListener).toHaveBeenCalledTimes(1);
-    expect(mediaQueryTwo.addEventListener).toHaveBeenCalledTimes(1);
+    const darkQuery = queries['(prefers-color-scheme: dark)'];
+
+    expect(darkQuery.addEventListener).toHaveBeenCalledTimes(2);
+    expect(darkQuery.removeEventListener).toHaveBeenCalledTimes(1);
   });
 
   describe('pages', () => {
