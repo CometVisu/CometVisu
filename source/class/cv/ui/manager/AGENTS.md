@@ -345,7 +345,9 @@ again when they are used, because the language might have changed since then (`E
 
 ## Tests
 
-Tests need a compile first, they run on the compiled code:
+Development is test-driven (TDD): add or change the spec in `source/test/karma/ui/manager/`
+first and watch it fail, then implement until it passes. A change or new behaviour is only
+finished with its specs. Tests need a compile first, they run on the compiled code:
 
 ```bash
 npx qx compile

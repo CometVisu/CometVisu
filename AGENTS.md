@@ -52,6 +52,12 @@ npm run source
 ```
 
 ### Testing
+**Test-driven development (TDD) is mandatory.** Write or extend the failing spec first,
+then implement the change until it passes. Do not add or change behaviour without
+specs. For a bug fix, add a spec that reproduces the bug first. Every new or changed
+module needs its own specs; UI and manager code is tested with Karma (`source/test/karma/`),
+the REST backend with tests in `source/rest/manager/tests/`.
+
 Test framework: **Karma** with **Jasmine** needs a chrome browser installed.
 
 Changes to test files require a recompile of the test sources:
