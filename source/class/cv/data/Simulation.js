@@ -412,7 +412,7 @@ qx.Class.define('cv.data.Simulation', {
               }
 
               update.d[simulation.targetAddress] = sendValue;
-              this.receive(update);
+              this._client.receive(update);
               if (simulation.value !== newValue) {
                 simulation.value = newValue;
               }
