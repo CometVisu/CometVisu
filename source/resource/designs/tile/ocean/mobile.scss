@@ -26,8 +26,8 @@ body {
   }
 
   footer > nav > cv-menu[appearance='dock'] {
-    border-radius: 28px 28px 0 0;
-    padding-bottom: calc(var(--spacing) + env(safe-area-inset-bottom));
+    border-radius: 24px;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom));
   }
 
   /* Two 171px tiles plus the gap miss the padded content box by a few pixels

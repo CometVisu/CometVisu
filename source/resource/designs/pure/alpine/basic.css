@@ -277,10 +277,10 @@ body hr {
 }
 
 .widget:has(.switchPressed) {
-  border-color: rgba(176, 141, 87, 0.45);
+  border-color: var(--cv-border-active);
   box-shadow:
     0 28px 64px rgba(31, 39, 35, 0.12),
-    inset 0 0 0 1px rgba(176, 141, 87, 0.14);
+    inset 0 0 0 1px rgba(156, 98, 52, 0.14);
 }
 
 .widget::before {
@@ -678,17 +678,17 @@ body hr {
 }
 
 .switchPressed {
-  border-color: var(--alpine-loden);
-  /* Light theme: a soft loden wash instead of a solid dark pill, so a page
-   * with many active buttons does not turn into dark blobs. The stronger
-   * border + bold label still make the pressed state unmistakable. */
-  background: color-mix(in srgb, var(--alpine-loden) 28%, var(--alpine-surface-strong));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--alpine-loden) 32%, transparent);
+  border-color: var(--cv-border-active);
+  /* Light theme: a soft copper wash instead of a solid dark pill, so a page
+   * with many active buttons does not turn into dark blobs. The warmer border
+   * + bold label still make the pressed state unmistakable. */
+  background: color-mix(in srgb, var(--alpine-copper) 22%, var(--alpine-surface-strong));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--alpine-copper) 28%, transparent);
 }
 
 .widget .actor.switchPressed div {
   border: 0;
-  color: var(--alpine-loden);
+  color: var(--alpine-copper);
   background: transparent;
   font-weight: 600;
 }
@@ -697,11 +697,10 @@ body hr {
   color: var(--alpine-muted);
 }
 
-/* The mapping paints the active bulb in pure yellow (#ffff00), which is
- * illegible on the pale daylight pill created above. Keep it inside the
- * palette. */
+/* The mapping paints the active bulb in pure yellow (#ffff00), which does not
+ * match the palette. Illuminate the active icon in the warm accent. */
 [data-theme='light'] #main .widget.switch .actor.switchPressed .icon {
-  color: #7a5320 !important;
+  color: #9c6234 !important;
 }
 
 .widget.rgb > .actor > .value {
@@ -775,18 +774,21 @@ body hr {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
-/* Short pointer that connects the badge to the track without crossing it. */
+/* Crisp vertical indicator needle at the active edge of the fill bar. It runs
+ * from the floating badge down across the full track height. The track is
+ * 2.6 widget-em tall while the badge font is 0.6em, hence the 1/0.6 factor. */
 .widget .ui-slider-handle::after {
   content: '';
   position: absolute;
   left: 50%;
   top: 100%;
   width: 2px;
-  height: 0.25em;
+  height: calc(var(--cv-slider-track-em) * 1.6667em + var(--cv-handle-gap-em) * 1em);
   transform: translateX(-50%);
   border-radius: 1px;
-  background: var(--alpine-copper);
-  opacity: 0.7;
+  background: var(--alpine-ink);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--alpine-ink) 35%, transparent);
+  opacity: 0.9;
 }
 
 [data-theme='light'] .widget .ui-slider-handle {
@@ -798,10 +800,14 @@ body hr {
   box-shadow: 0 1px 3px rgba(31, 39, 35, 0.16);
 }
 
-/* Daylight slider fill: a clean pastel tint of the range colour instead of a
- * solid, saturated block that reads as a coloured blob. */
+/* Daylight slider fill: a tinted gradient that keeps the range hue readable
+ * without turning the track into a saturated block. */
 [data-theme='light'] .widget .ui-slider-range {
-  background: color-mix(in srgb, var(--slider-range-color) 28%, var(--alpine-surface-strong)) !important;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--slider-range-color) 34%, var(--alpine-surface-strong)),
+    color-mix(in srgb, var(--slider-range-color) 62%, var(--alpine-surface-strong))
+  ) !important;
 }
 
 .widget.colorchooser {
@@ -2304,9 +2310,13 @@ body {
   ) !important;
 }
 
-/* Daylight dimmers: pastel copper fill instead of the full-strength gradient. */
+/* Daylight dimmers: tinted copper gradient instead of the washed-out pastel. */
 [data-theme='light'] #main .widget.slide:not([class*='flavour_']) .ui-slider-range {
-  background: color-mix(in srgb, var(--alpine-copper) 28%, var(--alpine-surface-strong)) !important;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--alpine-copper) 34%, var(--alpine-surface-strong)),
+    color-mix(in srgb, var(--alpine-copper) 62%, var(--alpine-surface-strong))
+  ) !important;
 }
 
 /* Notification badge: a centred, unclipped circle inside its own cell. The
@@ -2403,31 +2413,30 @@ body {
   display: none;
 }
 
-/* Optimistic state contract (#1531 / #1537). */
-.widget_container[data-pending='true'] {
-  outline: 1px solid var(--cv-border-active);
-  outline-offset: -1px;
+/* Optimistic state contract (#1531 / #1537). Styled on the rounded widget card
+ * itself rather than the square layout cell, so the indicator follows the card
+ * radius instead of drawing a squared outline around the whole grid cell. */
+.widget_container[data-pending='true'] > .widget {
+  border-color: var(--cv-border-active);
   animation: alpine-pending 1.2s ease-in-out infinite;
 }
 
 @keyframes alpine-pending {
   0%,
   100% {
-    outline-color: var(--cv-border-active);
+    border-color: var(--cv-border-active);
   }
   50% {
-    outline-color: transparent;
+    border-color: var(--alpine-line);
   }
 }
 
-.widget_container[data-error='true'] {
-  outline: 1px solid var(--cv-accent-alert);
-  outline-offset: -1px;
+.widget_container[data-error='true'] > .widget {
+  border-color: var(--cv-accent-alert);
 }
 
-.widget_container[data-moving='true'] {
-  outline: 2px dashed var(--alpine-copper);
-  outline-offset: -2px;
+.widget_container[data-moving='true'] > .widget {
+  border-color: var(--alpine-copper);
   animation: alpine-pending 1s linear infinite;
 }
 

@@ -268,9 +268,9 @@ body hr {
 }
 
 .widget:has(.switchPressed) {
-  border-color: rgba(111, 227, 225, 0.38);
+  border-color: rgba(212, 163, 89, 0.38);
   background:
-    radial-gradient(120% 80% at 50% 120%, rgba(111, 227, 225, 0.16), transparent 60%),
+    radial-gradient(120% 80% at 50% 120%, rgba(212, 163, 89, 0.16), transparent 60%),
     linear-gradient(180deg, rgba(19, 57, 72, 0.58), rgba(6, 26, 36, 0.78));
 }
 
@@ -670,10 +670,10 @@ body hr {
 }
 
 .switchPressed {
-  border-color: var(--ocean-accent);
-  background: var(--ocean-accent-soft);
+  border-color: var(--cv-border-active);
+  background: color-mix(in srgb, var(--ocean-brass) 24%, var(--ocean-surface-strong));
   color: var(--ocean-ink);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ocean-brass) 30%, transparent);
 }
 
 .widget .actor.switchPressed div {
@@ -757,25 +757,28 @@ body hr {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
-/* Short pointer that connects the badge to the track without crossing it. */
+/* Crisp vertical indicator needle at the active edge of the fill bar. It runs
+ * from the floating badge down across the full track height. The track is
+ * 2.75 widget-em tall while the badge font is 0.6em, hence the 1/0.6 factor. */
 .widget .ui-slider-handle::after {
   content: '';
   position: absolute;
   left: 50%;
   top: 100%;
   width: 2px;
-  height: 0.25em;
+  height: calc(var(--cv-slider-track-em) * 1.6667em + var(--cv-handle-gap-em) * 1em);
   transform: translateX(-50%);
   border-radius: 1px;
-  background: var(--ocean-brass);
-  opacity: 0.7;
+  background: var(--ocean-ink);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--ocean-ink) 35%, transparent);
+  opacity: 0.9;
 }
 
 [data-theme='light'] .widget .ui-slider-handle {
-  /* Daylight badge: light chip with a teal outline instead of a dark plate. */
+  /* Daylight badge: light chip with a brass outline instead of a dark plate. */
   background: rgba(255, 255, 255, 0.96);
   color: var(--ocean-ink);
-  border-color: var(--ocean-accent);
+  border-color: var(--ocean-brass);
   box-shadow: 0 1px 3px rgba(13, 42, 51, 0.16);
 }
 
@@ -1074,8 +1077,12 @@ body hr {
   white-space: nowrap;
 }
 
-/* The mapping paints the active bulb in pure yellow (#ffff00), which is
- * illegible on the pale daylight surface. Keep it inside the palette. */
+/* The mapping paints the active bulb in pure yellow (#ffff00), which does not
+ * match the palette. Illuminate the active icon in the warm accent. */
+#main .widget.switch .actor.switchPressed .icon {
+  color: var(--ocean-brass) !important;
+}
+
 [data-theme='light'] #main .widget.switch .actor.switchPressed .icon {
   color: #7a5320 !important;
 }
@@ -1167,6 +1174,7 @@ a:focus-visible {
   --ocean-line: rgba(15, 125, 134, 0.18);
   --ocean-line-strong: rgba(15, 125, 134, 0.36);
   --ocean-accent: #1e5b70;
+  --cv-border-active: rgba(168, 134, 77, 0.45);
   --ocean-accent-soft: rgba(30, 91, 112, 0.12);
   --ocean-brass: #a8864d;
   --ocean-danger: #b84a39;
@@ -1238,7 +1246,7 @@ a:focus-visible {
 
 [data-theme='light'] .widget:has(.switchPressed) {
   background:
-    radial-gradient(120% 80% at 50% 120%, rgba(15, 125, 134, 0.1), transparent 60%),
+    radial-gradient(120% 80% at 50% 120%, rgba(168, 134, 77, 0.14), transparent 60%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(232, 244, 245, 0.72));
 }
 
@@ -1255,9 +1263,9 @@ a:focus-visible {
 }
 
 [data-theme='light'] .switchPressed {
-  background: var(--ocean-accent-soft);
-  border-color: var(--ocean-accent);
-  box-shadow: none;
+  background: color-mix(in srgb, var(--ocean-brass) 22%, #ffffff);
+  border-color: var(--cv-border-active);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ocean-brass) 26%, transparent);
   color: var(--ocean-ink);
 }
 
@@ -1279,11 +1287,14 @@ a:focus-visible {
   background: var(--ocean-surface-strong);
 }
 
-/* Daylight slider fill: a clean pastel tint of the range colour instead of a
- * solid saturated block that reads as a coloured blob on a page full of
- * sliders. */
+/* Daylight slider fill: a tinted gradient that keeps the range hue readable
+ * without turning the track into a saturated block. */
 [data-theme='light'] .widget .ui-slider-range {
-  background: color-mix(in srgb, var(--slider-range-color) 26%, #ffffff) !important;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--slider-range-color) 34%, #ffffff),
+    color-mix(in srgb, var(--slider-range-color) 62%, #ffffff)
+  ) !important;
 }
 
 [data-theme='light'] .widget.colorchooser,
@@ -2298,9 +2309,13 @@ body {
   ) !important;
 }
 
-/* Daylight dimmers: pastel brass fill instead of the full-strength gradient. */
+/* Daylight dimmers: tinted brass gradient instead of the washed-out pastel. */
 [data-theme='light'] #main .widget.slide:not([class*='flavour_']) .ui-slider-range {
-  background: color-mix(in srgb, var(--ocean-brass) 26%, #ffffff) !important;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ocean-brass) 34%, #ffffff),
+    color-mix(in srgb, var(--ocean-brass) 62%, #ffffff)
+  ) !important;
 }
 
 /* Notification badge: a centred, unclipped circle inside its own cell. The
@@ -2402,31 +2417,30 @@ body {
   display: none;
 }
 
-/* Optimistic state contract (#1531 / #1537). */
-.widget_container[data-pending='true'] {
-  outline: 1px solid var(--cv-border-active);
-  outline-offset: -1px;
+/* Optimistic state contract (#1531 / #1537). Styled on the rounded widget card
+ * itself rather than the square layout cell, so the indicator follows the card
+ * radius instead of drawing a squared outline around the whole grid cell. */
+.widget_container[data-pending='true'] > .widget {
+  border-color: var(--cv-border-active);
   animation: ocean-pending 1.2s ease-in-out infinite;
 }
 
 @keyframes ocean-pending {
   0%,
   100% {
-    outline-color: var(--cv-border-active);
+    border-color: var(--cv-border-active);
   }
   50% {
-    outline-color: transparent;
+    border-color: var(--ocean-line);
   }
 }
 
-.widget_container[data-error='true'] {
-  outline: 1px solid var(--cv-accent-alert);
-  outline-offset: -1px;
+.widget_container[data-error='true'] > .widget {
+  border-color: var(--cv-accent-alert);
 }
 
-.widget_container[data-moving='true'] {
-  outline: 2px dashed var(--ocean-accent);
-  outline-offset: -2px;
+.widget_container[data-moving='true'] > .widget {
+  border-color: var(--ocean-accent);
   animation: ocean-pending 1s linear infinite;
 }
 

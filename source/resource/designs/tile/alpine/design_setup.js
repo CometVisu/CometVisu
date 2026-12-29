@@ -46,10 +46,68 @@ function resizeTiles() {
   }
 }
 
+let shutterFrame = null;
+let shutterObserver = null;
+
+/**
+ * Mirror the current shutter position into a CSS custom property so the
+ * stylesheet can draw the horizon line at the right height.
+ */
+function updateShutterPositions() {
+  document.querySelectorAll('cv-shutter').forEach(shutter => {
+    const value = shutter.querySelector('cv-value');
+    if (!value) {
+      return;
+    }
+    const raw = value.getAttribute('data-value') ?? value.textContent;
+    const position = parseFloat(raw);
+    if (Number.isFinite(position)) {
+      const clamped = Math.max(0, Math.min(100, position));
+      shutter.style.setProperty('--shutter-position', clamped + '%');
+    }
+  });
+}
+
+/**
+ * Schedule a shutter position update for the next animation frame.
+ */
+function scheduleShutterUpdate() {
+  if (shutterFrame !== null) {
+    return;
+  }
+  shutterFrame = window.requestAnimationFrame(() => {
+    shutterFrame = null;
+    updateShutterPositions();
+  });
+}
+
+/**
+ * Start observing the DOM for shutter position changes.
+ */
+function observeShutters() {
+  if (!document.body) {
+    return;
+  }
+  scheduleShutterUpdate();
+  if (shutterObserver) {
+    return;
+  }
+  shutterObserver = new MutationObserver(scheduleShutterUpdate);
+  shutterObserver.observe(document.body, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['data-value']
+  });
+}
+
 cv.ui.DesignLifecycle.onDesignInit(() => {
   document.body.classList.add('design-alpine-tile');
   scheduleResize();
+  observeShutters();
   setTimeout(resizeTiles, 100);
 });
 cv.ui.DesignLifecycle.onResize(scheduleResize);
-cv.ui.DesignLifecycle.onPageChange(scheduleResize);
+cv.ui.DesignLifecycle.onPageChange(() => {
+  scheduleResize();
+  scheduleShutterUpdate();
+});

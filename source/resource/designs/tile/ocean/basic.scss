@@ -309,19 +309,21 @@ body {
     transform: translateY(1px) scale(0.98);
   }
 
+  /* Active controls are lighting/scenes, so they use the warm Chartroom
+   * Amber. Cyan stays reserved for climate, water and status elements. */
   cv-button.active:not(.progress) {
-    color: #d9f4f7;
-    background: color-mix(in srgb, var(--ocean-accent) 18%, transparent);
-    border-color: color-mix(in srgb, var(--ocean-accent) 58%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ocean-accent) 12%, transparent);
+    color: #f3e2c0;
+    background: color-mix(in srgb, var(--ocean-brass) 18%, transparent);
+    border-color: color-mix(in srgb, var(--ocean-brass) 58%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ocean-brass) 12%, transparent);
     font-weight: 600;
   }
 
   @at-root {
     [data-theme='light'] cv-button.active:not(.progress) {
-      color: #0d2a33;
-      background: color-mix(in srgb, var(--ocean-accent) 10%, transparent);
-      border-color: color-mix(in srgb, var(--ocean-accent) 45%, transparent);
+      color: #3b2c12;
+      background: color-mix(in srgb, var(--ocean-brass) 16%, transparent);
+      border-color: color-mix(in srgb, var(--ocean-brass) 55%, transparent);
       box-shadow: none;
     }
   }
@@ -332,8 +334,8 @@ body {
 
   cv-slider input[type='range'] {
     height: 44px;
-    background: rgba(4, 18, 26, 0.82);
-    border: 1px solid var(--ocean-line);
+    background: rgba(4, 18, 26, 0.9);
+    border: 1px solid var(--ocean-line-strong);
     border-radius: var(--cv-radius-control);
     opacity: 1;
   }
@@ -373,6 +375,13 @@ body {
   header:has(> label.title) {
     height: auto;
     min-height: 32px;
+  }
+
+  /* Section and widget captions use the same uppercase tracked typography as
+   * the rest of the Ocean design. */
+  label.title {
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
   cv-info label.title,
@@ -428,14 +437,50 @@ body {
     }
   }
 
-  cv-shutter cv-tile {
-    background-image: repeating-linear-gradient(
-      90deg,
-      rgba(132, 219, 228, 0.08) 0,
-      rgba(132, 219, 228, 0.08) 1px,
-      transparent 1px,
-      transparent 7px
-    );
+  /* Horizon-Line shade: translucent louver slats behind the controls, a
+   * shade veil from the top and a horizon bar at the current position
+   * (--shutter-position is set by design_setup.js). */
+  cv-shutter > cv-tile {
+    position: relative;
+  }
+
+  cv-shutter > cv-tile > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  cv-shutter > cv-tile::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--ocean-accent) 16%, transparent) 0 var(--shutter-position, 50%),
+        transparent var(--shutter-position, 50%)
+      ),
+      repeating-linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--ocean-line-strong) 70%, transparent) 0 1px,
+        transparent 1px 9px
+      );
+  }
+
+  cv-shutter > cv-tile::after {
+    content: '';
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: var(--shutter-position, 50%);
+    z-index: 0;
+    height: 2px;
+    border-radius: 2px;
+    pointer-events: none;
+    background: var(--ocean-accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--ocean-accent) 50%, transparent);
   }
 
   cv-rtc cv-spinner .value.primary,
@@ -611,16 +656,23 @@ body {
   }
 
   footer > nav > cv-menu[appearance='dock'] {
-    background: rgba(8, 31, 42, 0.92);
-    border: 1px solid var(--ocean-line);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(18px);
-    padding-bottom: env(safe-area-inset-bottom);
+    background: linear-gradient(180deg, rgba(9, 36, 48, 0.88), rgba(5, 22, 31, 0.94));
+    border: 1px solid color-mix(in srgb, var(--ocean-accent) 26%, var(--ocean-line));
+    border-radius: 28px;
+    box-shadow:
+      0 18px 44px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(20px) saturate(120%);
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
   }
 
   @at-root {
     [data-theme='light'] footer > nav > cv-menu[appearance='dock'] {
       background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(15, 125, 134, 0.2);
+      box-shadow:
+        0 14px 34px rgba(13, 42, 51, 0.16),
+        inset 0 1px 0 #fff;
     }
   }
 
@@ -1070,9 +1122,9 @@ cv-chart text,
    * floating it above the footer. */
   body > footer > nav > cv-menu[appearance='dock'],
   body > nav > cv-menu[appearance='dock'] {
-    bottom: var(--spacing);
+    bottom: calc(var(--spacing) * 1.5);
     transform: translateX(-50%);
-    border-radius: var(--alpine-radius, 16px) var(--alpine-radius, 16px) 0 0;
+    border-radius: 28px;
 
     &[show-labels='false'] {
       transform: translateX(-50%);
@@ -1116,29 +1168,114 @@ body {
     column-gap: 0.3em;
   }
 
-  cv-spinner .value {
+  cv-spinner > .value {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
     white-space: nowrap;
   }
 
   cv-spinner > .left,
   cv-spinner > .right {
+    width: auto;
     flex: 0 0 auto;
     padding: 0 0.3em;
   }
 
-  /* Top status bar: value and label need a visible gap ("0 an"). */
+  /* Top status bar: value and label need a visible gap ("0 an"), and the
+   * large value must not sit flush on the footer label ("18°" / "Außen"). */
   cv-small-status cv-value {
     margin-right: 0.35em;
   }
 
+  cv-small-status cv-tile > cv-value {
+    padding-bottom: 3px;
+  }
+
+  cv-small-status .value.secondary {
+    letter-spacing: 0.04em;
+  }
+
   /* Dock: reserve space at both ends so the expander chevron is never cut. */
-  body > footer > nav > cv-menu[appearance='dock'],
-  body > nav > cv-menu[appearance='dock'] {
+  > footer > nav > cv-menu[appearance='dock'],
+  > nav > cv-menu[appearance='dock'] {
     padding-inline: 0.4em;
   }
 
   cv-menu[appearance='dock'] .expander {
     margin-inline: 0.2em;
+  }
+
+  /* Wall panel: show readable room labels under the dock icons instead of
+   * bare glyphs. The page names are already exposed as title attributes. */
+  @media (min-width: 1100px) {
+    > footer > nav > cv-menu[appearance='dock'] > ul > li {
+      height: auto;
+    }
+
+    > footer > nav > cv-menu[appearance='dock'] > ul > li .link {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 12px 5px;
+      line-height: 1;
+      border-radius: 18px;
+      transition:
+        background-color 160ms ease,
+        color 160ms ease;
+    }
+
+    > footer > nav > cv-menu[appearance='dock'] .link:hover {
+      background: color-mix(in srgb, var(--primaryText) 6%, transparent);
+    }
+
+    > footer > nav > cv-menu[appearance='dock'] > ul > li > .link > i[title],
+    > footer > nav > cv-menu[appearance='dock'] > ul > li > .details > .summary > .link > i[title] {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      margin: 0;
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    > footer > nav > cv-menu[appearance='dock'] .link > i[title]::after {
+      content: attr(title);
+      display: block;
+      font-family: 'Roboto', Arial, sans-serif;
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      line-height: 1.1;
+      text-transform: uppercase;
+      color: var(--secondaryText);
+      white-space: nowrap;
+    }
+
+    > footer > nav > cv-menu[appearance='dock'] li.active .link > i[title]::after {
+      color: var(--menu-active, var(--primaryColor));
+    }
+
+    > footer > nav > cv-menu[appearance='dock'] .link.menu > i::after {
+      content: none;
+    }
+
+    > footer > nav > cv-menu[appearance='dock'] > ul > li > .details > .summary {
+      align-items: center;
+      padding: 0;
+    }
+
+    > footer > nav > cv-menu[appearance='dock'] > ul > li > .details > .summary > .expander {
+      height: auto;
+      margin: 0 6px 0 0;
+      color: var(--secondaryText);
+      font-size: 1.1rem;
+      line-height: 1;
+      opacity: 0.75;
+    }
   }
 
   /* Chart metric keeps its own Ocean palette instead of the stock bright
@@ -1184,7 +1321,7 @@ body {
   }
 
   /* Dimmer: breathing room above the vertical slider and a sub-label that
-   * stays on two lines. */
+   * stays on a single line. */
   cv-dimmer > cv-tile {
     padding-top: var(--spacing);
   }
@@ -1197,30 +1334,166 @@ body {
   }
 
   cv-dimmer label.secondary {
-    font-size: 0.76em;
+    font-size: 0.72em;
     line-height: 1.15;
     overflow-wrap: normal;
     word-break: normal;
-    max-height: 2.35em;
+    white-space: nowrap;
+    max-width: 100%;
     overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Target-temperature card: a visible circular ring and room for the footer
+   * label so the circle is never clipped. */
+  cv-widget > cv-tile > cv-spinner {
+    align-self: center;
+    justify-self: center;
+    width: min(100%, calc(var(--tileCellHeight) * 2.1));
+    height: auto;
+    max-height: calc(100% - 2em);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border-color: var(--ocean-line-strong);
+    background: radial-gradient(
+      circle at 50% 45%,
+      color-mix(in srgb, var(--ocean-accent) 12%, transparent),
+      transparent 72%
+    );
+  }
+
+  cv-widget > cv-tile > cv-spinner cv-icon {
+    font-size: 22px;
+  }
+
+  cv-widget > cv-tile > cv-spinner .value {
+    font-size: 1.1rem;
+  }
+
+  /* RTC: a calm three-part instrument card instead of the cramped stock box. */
+  cv-rtc > cv-tile {
+    grid-template-rows: 1.6fr auto auto;
+    padding: 6px 10px;
+    gap: 4px;
+  }
+
+  cv-rtc cv-spinner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    column-gap: 0.75em;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 0 0.5em;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  /* Both chevrons stay in flow with the same fixed width and the same gap
+   * around the value, so they are symmetric regardless of the value length. */
+  cv-rtc cv-spinner > .left,
+  cv-rtc cv-spinner > .right {
+    position: static;
+    inset: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5em;
+    padding: 0;
+    transform: none;
+    flex: 0 0 auto;
+  }
+
+  cv-rtc cv-spinner .value {
+    width: auto;
+    flex: 0 0 auto;
+    font-size: 1.35em;
+    text-align: center;
+  }
+
+  /* Measured temperature row (RTC with measuredTemperatureAddress): keep it
+   * inline and compact instead of the stock absolute 48px overlay. */
+  cv-rtc > cv-tile > cv-value[row='2'] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    height: auto;
+  }
+
+  cv-rtc > cv-tile > cv-value[row='2'] p.center {
+    position: static;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.15em;
+    margin: 0;
+    transform: none;
+  }
+
+  cv-rtc > cv-tile > cv-value[row='2'] label.value[value-size='large'] {
+    display: inline;
+    font-size: 1.35em;
+    line-height: 1.1;
+  }
+
+  cv-rtc > cv-tile > cv-value[row='2'] label.unit {
+    font-size: 0.72em;
+  }
+
+  cv-rtc cv-spinner cv-icon {
+    font-size: 24px;
+  }
+
+  /* The base tile design gives every [row="2"] child 100% width and grey
+   * top/bottom borders. Reset that so the mode selector can be a pill. */
+  cv-rtc > cv-tile > [row='2'] {
+    box-sizing: border-box;
+    width: 100%;
+    border: 0;
+  }
+
+  cv-rtc > cv-tile > cv-select[row='2'] {
+    justify-self: center;
+    width: min(72%, 132px);
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--ocean-line);
+    border-radius: 999px;
+  }
+
+  cv-rtc > cv-tile > cv-row {
+    align-items: center;
+    justify-content: center;
+  }
+
+  cv-rtc > cv-tile > cv-row label.primary {
+    font-size: 0.62em;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--secondaryText);
   }
 
   /* Dock: align with the content column (aside is 240px wide) and show the
    * active page as a proper pill instead of a colour-only change. */
-  body:has(main > aside) > footer > nav > cv-menu[appearance='dock'] {
+  &:has(main > aside) > footer > nav > cv-menu[appearance='dock'] {
     left: calc(50% + 120px);
   }
 
   @media (max-width: 900px) {
-    body:has(main > aside) > footer > nav > cv-menu[appearance='dock'] {
+    &:has(main > aside) > footer > nav > cv-menu[appearance='dock'] {
       left: 50%;
     }
   }
 
   cv-menu[appearance='dock'] li.active > .link {
     color: var(--menu-active, var(--primaryColor));
-    background: color-mix(in srgb, var(--menu-active, var(--primaryColor)) 16%, transparent);
-    border-radius: 999px;
+    background: color-mix(in srgb, var(--menu-active, var(--primaryColor)) 12%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--menu-active, var(--primaryColor)) 30%, transparent);
+    border-radius: 18px;
   }
 
   /* Wall panels: use two group columns to form a Bento grid. The curated
@@ -1354,9 +1627,9 @@ body {
 }
 
 [data-theme='light'] body cv-button.active:not(.progress) {
-  color: var(--primaryColor);
-  background: color-mix(in srgb, var(--primaryColor) 12%, transparent);
-  border-color: color-mix(in srgb, var(--primaryColor) 45%, transparent);
+  color: #3b2c12;
+  background: color-mix(in srgb, var(--ocean-brass) 16%, transparent);
+  border-color: color-mix(in srgb, var(--ocean-brass) 55%, transparent);
 }
 
 [data-theme='light'] body cv-slider input[type='range'] {

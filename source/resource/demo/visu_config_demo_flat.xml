@@ -263,7 +263,7 @@
           <label>Dimmlicht</label>
           <address transform="DPT:5.001" mode="readwrite">12/7/32</address>
         </slide>
-        <slide min="0" max="100" format="%d %%">
+        <slide min="0" max="100" format="%d %%" flavour="lagoon">
           <label>Rollladen</label>
           <address transform="DPT:5.001" mode="readwrite">12/7/33</address>
         </slide>
