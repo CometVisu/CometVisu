@@ -199,7 +199,7 @@ qx.Class.define('cv.io.Client', {
         maxDataAge: 3200 * 1000, // in milliseconds - reload all data when the last successful
         // read is older (should be faster than the index overflow at max data rate,
         // i.e. 2^16 @ 20 tps for KNX TP)
-        maxRetries: 3, // number of connection retries for temporary server failures
+        maxRetries: 3, // kept for backwards compatibility; temporary errors retry until the backend recovers
         hooks: {}
       },
 
