@@ -1287,6 +1287,190 @@ body {
     letter-spacing: 0.04em;
   }
 
+  /* Top status bar: one floating capsule of evenly distributed cells instead
+   * of separate chunky cards. Mirrors the floating bottom dock. */
+  @at-root {
+    [data-theme] body > header:has(> cv-group > cv-small-status) {
+      padding: calc(var(--spacing) * 0.75) var(--spacing);
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status):not(.empty) {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      box-sizing: border-box;
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 3px;
+      border: 1px solid var(--alpine-line);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--tileBackground) 82%, transparent);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.6),
+        0 6px 18px rgba(31, 39, 35, 0.08);
+      backdrop-filter: blur(14px);
+    }
+
+    [data-theme='dark'] body > header > cv-group:has(> cv-small-status):not(.empty) {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 8px 22px rgba(0, 0, 0, 0.3);
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status):not(.empty) > cv-small-status {
+      position: relative;
+      flex: 1 1 0;
+      min-width: 68px;
+      box-sizing: border-box;
+      height: 46px;
+      margin: 0;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      overflow: visible;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 160ms ease;
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status) > cv-small-status:hover {
+      background: color-mix(in srgb, var(--alpine-copper) 9%, transparent);
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status) > cv-small-status + cv-small-status::before {
+      content: '';
+      position: absolute;
+      top: 9px;
+      bottom: 9px;
+      left: 0;
+      width: 1px;
+      background: var(--alpine-line);
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status) > cv-small-status:first-child {
+      border-radius: 999px 0 0 999px;
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status) > cv-small-status:last-child {
+      border-radius: 0 999px 999px 0;
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status) > cv-small-status:only-child {
+      border-radius: 999px;
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status):not(.empty) > cv-small-status > cv-tile {
+      flex: 0 0 auto;
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status) > cv-small-status cv-value {
+      margin-right: 0;
+      padding-bottom: 0;
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status) > cv-small-status cv-icon {
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status) > cv-small-status > cv-tile label.value {
+      display: block !important;
+      font-size: 1.35rem !important;
+      font-weight: 600;
+      line-height: 1 !important;
+      letter-spacing: -0.01em;
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status) > cv-small-status > footer {
+      flex: 0 0 auto;
+      height: auto;
+      min-height: 0;
+      margin-top: 2px;
+      padding: 0;
+      line-height: 1;
+      align-items: center;
+      justify-content: center;
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status):not(.empty) > cv-small-status > footer > cv-value {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      padding: 0;
+      line-height: 1;
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status):not(.empty) > cv-small-status > footer label {
+      font-size: 0.6rem !important;
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--secondaryText);
+      white-space: nowrap;
+    }
+
+    [data-theme] body > header > cv-group:has(> cv-small-status) > cv-small-status > cv-tile:not([data-state]) cv-value > cv-icon {
+      color: var(--alpine-copper);
+    }
+
+    @media (max-width: 599px) {
+      [data-theme] body > header > cv-group:has(> cv-small-status):not(.empty) {
+        width: 100%;
+      }
+    }
+  }
+
+  /* Below the labelled wall-panel layout every dock entry is icon-only, so
+   * center icon, link and summary inside the row for all of them alike. */
+  @media (max-width: 1099px) {
+    > footer > nav > cv-menu[appearance='dock'] > ul {
+      align-items: center;
+    }
+
+    > footer > nav > cv-menu[appearance='dock'] > ul > li {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    > footer > nav > cv-menu[appearance='dock'] > ul > li > .link,
+    > footer > nav > cv-menu[appearance='dock'] > ul > li > .details > .summary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 48px;
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    > footer > nav > cv-menu[appearance='dock'] > ul > li > .details {
+      display: flex;
+      align-items: center;
+    }
+
+    > footer > nav > cv-menu[appearance='dock'] .expander {
+      height: auto;
+      line-height: 1;
+    }
+  }
+
   /* Dock: reserve space at both ends so the expander chevron is never cut. */
   > footer > nav > cv-menu[appearance='dock'],
   > nav > cv-menu[appearance='dock'] {

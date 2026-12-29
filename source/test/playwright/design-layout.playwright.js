@@ -18,9 +18,9 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { getExpandedViewportHeight } = require('../../../utils/screenshotViewport');
 
 const DESIGNS = ['alpine', 'ocean'];
-
 for (const design of DESIGNS) {
   test(`bottom dock is a refined capsule with readable labels (${design})`, async ({ page }) => {
     await page.setViewportSize({ width: 1300, height: 800 });
@@ -126,4 +126,160 @@ for (const design of DESIGNS) {
       }
     }
   });
+
+  test(`bottom dock entries are vertically centered (${design})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/?config=demo-tile&design=${design}&locale=de#living-room`, { waitUntil: 'load' });
+
+    await page.waitForFunction(() => {
+      const dock = document.querySelector('footer > nav > cv-menu[appearance="dock"]');
+      return !!(dock && dock.querySelector('.link i[title]'));
+    });
+
+    const data = await page.evaluate(() => {
+      const dock = document.querySelector('footer > nav > cv-menu[appearance="dock"]');
+      const entries = Array.from(dock.querySelectorAll(':scope > ul > li'))
+        .map(li => {
+          const rect = li.getBoundingClientRect();
+          if (rect.width === 0) {
+            return null;
+          }
+          const icon = li.querySelector('i[title]') || li.querySelector('.link i') || li.querySelector('i');
+          const link = li.querySelector('.link, .summary');
+          if (!icon || !link) {
+            return null;
+          }
+          const iconRect = icon.getBoundingClientRect();
+          const linkRect = link.getBoundingClientRect();
+          return {
+            iconCenter: (iconRect.top + iconRect.bottom) / 2,
+            linkCenter: (linkRect.top + linkRect.bottom) / 2,
+            entryCenter: (rect.top + rect.bottom) / 2,
+            linkHeight: linkRect.height,
+            entryHeight: rect.height
+          };
+        })
+        .filter(Boolean);
+      return { entries };
+    });
+
+    expect(data.entries.length).toBeGreaterThanOrEqual(5);
+    const centers = data.entries.map(entry => entry.iconCenter);
+    expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(1);
+    for (const entry of data.entries) {
+      expect(Math.abs(entry.iconCenter - entry.entryCenter)).toBeLessThanOrEqual(1);
+      expect(Math.abs(entry.linkCenter - entry.entryCenter)).toBeLessThanOrEqual(1);
+      expect(entry.linkHeight).toBeGreaterThanOrEqual(entry.entryHeight * 0.7);
+    }
+  });
+
+  test(`top status bar is a unified capsule (${design})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/?config=demo-tile&design=${design}&locale=de#living-room`, { waitUntil: 'load' });
+    await page.waitForSelector('body > header cv-small-status', { state: 'attached' });
+    await page.waitForTimeout(300);
+
+    const data = await page.evaluate(() => {
+      const header = document.querySelector('body > header');
+      const group = header.querySelector(':scope > cv-group');
+      const rect = el => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom };
+      };
+      const headerStyle = getComputedStyle(header);
+      const groupStyle = getComputedStyle(group);
+      const statuses = Array.from(group.querySelectorAll(':scope > cv-small-status')).map(status => {
+        const statusStyle = getComputedStyle(status);
+        const statusRect = rect(status);
+        const content = Array.from(status.querySelectorAll('cv-icon, label.value, label.secondary'))
+          .map(el => rect(el))
+          .filter(el => el.width > 0 && el.height > 0);
+        return {
+          rect: statusRect,
+          background: statusStyle.backgroundColor,
+          borderTopWidth: parseFloat(statusStyle.borderTopWidth),
+          radius: parseFloat(statusStyle.borderTopLeftRadius),
+          contentTop: content.length ? Math.min(...content.map(el => el.y)) : null,
+          contentBottom: content.length ? Math.max(...content.map(el => el.bottom)) : null
+        };
+      });
+      return {
+        headerBackground: headerStyle.backgroundColor,
+        headerShadow: headerStyle.boxShadow,
+        groupRect: rect(group),
+        groupRadius: parseFloat(groupStyle.borderTopLeftRadius),
+        statuses
+      };
+    });
+
+    expect(data.statuses.length).toBe(4);
+    expect(data.headerBackground).toBe('rgba(0, 0, 0, 0)');
+    expect(data.headerShadow).toBe('none');
+    expect(data.groupRadius).toBeGreaterThanOrEqual(18);
+
+    const widths = data.statuses.map(status => status.rect.width);
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+    const totalWidth = widths.reduce((sum, width) => sum + width, 0);
+    expect(totalWidth).toBeGreaterThanOrEqual(data.groupRect.width - 12);
+
+    for (const status of data.statuses) {
+      expect(status.background).toBe('rgba(0, 0, 0, 0)');
+      expect(status.borderTopWidth).toBe(0);
+      const topGap = status.contentTop - status.rect.y;
+      const bottomGap = status.rect.bottom - status.contentBottom;
+      expect(Math.abs(topGap - bottomGap)).toBeLessThanOrEqual(1.5);
+    }
+  });
 }
+
+test('expanded screenshot viewport keeps fixed footers at the element bottom', async ({ page }) => {
+  // The pure page element starts below the top bar, so its document bottom is
+  // not just its height. The footer is fixed to the viewport bottom.
+  expect(getExpandedViewportHeight({ y: 141, height: 1255 }, 1200)).toBe(1396);
+  expect(getExpandedViewportHeight({ y: 141, height: 500 }, 1200)).toBe(1200);
+
+  await page.setViewportSize({ width: 1000, height: 1200 });
+  await page.goto('/?config=demo_flat&design=ocean&testMode=true&enableCache=false', { waitUntil: 'load' });
+  await page.waitForSelector('.activePage .widget', { state: 'visible' });
+  await page.evaluate(() => cv.Application.structureController.scrollToPage('Ambiente', 0));
+  await page.waitForFunction(() => {
+    const pageEl = document.querySelector('.activePage');
+    return pageEl && pageEl.querySelectorAll('.group').length > 0;
+  });
+
+  // Expand the page the same way the screenshot pipeline does.
+  const elementBox = await page.evaluate(() => {
+    const pageEl = document.querySelector('.activePage');
+    pageEl.style.height = 'auto';
+    pageEl.style.maxHeight = 'none';
+    pageEl.style.overflow = 'visible';
+    pageEl.style.display = 'flow-root';
+    const rect = pageEl.getBoundingClientRect();
+    let bottom = rect.bottom;
+    pageEl.querySelectorAll('.group').forEach(group => {
+      bottom = Math.max(bottom, group.getBoundingClientRect().bottom);
+    });
+    pageEl.style.height = `${Math.ceil(bottom - rect.top + 64)}px`;
+    const box = pageEl.getBoundingClientRect();
+    return { y: box.top, height: box.height };
+  });
+
+  const viewportHeight = getExpandedViewportHeight(elementBox, 1200);
+  await page.setViewportSize({ width: 1000, height: viewportHeight });
+  await page.waitForTimeout(200);
+
+  const geometry = await page.evaluate(() => {
+    const pageBox = document.querySelector('.activePage').getBoundingClientRect();
+    const footerBox = document.querySelector('#bottom').getBoundingClientRect();
+    return {
+      pageBottom: pageBox.bottom,
+      footerBottom: footerBox.bottom,
+      innerHeight: window.innerHeight
+    };
+  });
+
+  // The expanded page fits inside the viewport, and the fixed footer reaches
+  // the bottom of the captured element instead of floating above a blank gap.
+  expect(geometry.pageBottom).toBeLessThanOrEqual(geometry.innerHeight + 1);
+  expect(Math.abs(geometry.footerBottom - geometry.pageBottom)).toBeLessThanOrEqual(1.5);
+});
