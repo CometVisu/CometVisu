@@ -40,6 +40,7 @@ describe('testing a themetoggle widget', function() {
     expect(widget.getActor()).toHaveClass('switchUnpressed');
     expect(widget.getActor().getAttribute('aria-label')).toBe('Switch to light theme');
   });
+
   it('should detect design support via --cv-default-theme', function() {
     const [widget] = this.createTestWidgetString('themetoggle', {id: 'test'}, '<label>Theme</label>');
 

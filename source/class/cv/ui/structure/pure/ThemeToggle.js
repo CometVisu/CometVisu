@@ -153,13 +153,16 @@ qx.Class.define('cv.ui.structure.pure.ThemeToggle', {
         // so a screenshot (or a first-time user) can tell what is active.
         value.textContent = isLight ? 'Light → Dark' : 'Dark → Light';
       }
-    },
-
-    // overridden
-    destruct() {
-      cv.data.Model.getInstance().removeUpdateListener('theme', this.__onThemeUpdate, this, 'system');
-      super.destruct();
     }
+  },
+
+  /*
+  ******************************************************
+    DESTRUCTOR
+  ******************************************************
+  */
+  destruct() {
+    cv.data.Model.getInstance().removeUpdateListener('theme', this.__onThemeUpdate, this, 'system');
   },
 
   defer(statics) {
