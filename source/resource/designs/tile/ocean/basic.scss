@@ -6,7 +6,8 @@
  * supplies the design tokens and component styling.
  */
 
-@use 'source/resource/designs/tile/tile/basic';
+// Qooxdoo's Sass resource compiler tracks @import dependencies, but not @use dependencies.
+@import '../tile/basic';
 
 @font-face {
   font-family: 'Roboto';
