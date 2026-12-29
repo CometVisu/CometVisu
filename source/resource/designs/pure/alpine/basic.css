@@ -2309,17 +2309,19 @@ body {
   background: color-mix(in srgb, var(--alpine-copper) 28%, var(--alpine-surface-strong)) !important;
 }
 
-/* Notification badge: a centred, unclipped circle inside its own cell. */
+/* Notification badge: a centred, unclipped circle inside its own cell. The
+ * optional label gives the counter its meaning and sits next to the circle. */
 .widget.notificationcenterbadge {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0.6em;
   width: 100%;
   overflow: visible;
 }
 
 .widget.notificationcenterbadge > .actor.badge {
-  margin: 0 auto;
+  margin: 0;
   text-align: center;
   box-shadow: 0 0 0 3px rgba(176, 141, 87, 0.2);
 }

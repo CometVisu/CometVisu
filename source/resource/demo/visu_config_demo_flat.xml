@@ -320,7 +320,8 @@
           <label>Theme</label>
         </themetoggle>
         <notificationcenterbadge>
-          <layout colspan="2"/>
+          <layout colspan="6"/>
+          <label><icon name="message_bell"/>Nachrichten</label>
         </notificationcenterbadge>
       </group>
     </page>
@@ -376,7 +377,8 @@
           <label>Theme</label>
         </themetoggle>
         <notificationcenterbadge>
-          <layout colspan="2"/>
+          <layout colspan="6"/>
+          <label><icon name="message_bell"/>Nachrichten</label>
         </notificationcenterbadge>
       </group>
     </page>
