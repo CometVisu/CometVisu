@@ -20,9 +20,13 @@ describe('testing cv.data.Simulation', () => {
   let simulation;
   let client;
   let shutterSimulation;
+  let app;
+  let serverHasPhpSupport;
 
   beforeEach(() => {
     jasmine.clock().install();
+    app = qx.core.Init.getApplication();
+    serverHasPhpSupport = app.getServerHasPhpSupport();
     spyOn(cv.data.Simulation.prototype, 'init');
     client = { receive: jasmine.createSpy('receive') };
     simulation = new cv.data.Simulation('unused', client);
@@ -42,6 +46,7 @@ describe('testing cv.data.Simulation', () => {
       shutterSimulation.timer.stop();
     }
     simulation.dispose();
+    app.setServerHasPhpSupport(serverHasPhpSupport);
     jasmine.clock().uninstall();
   });
 
