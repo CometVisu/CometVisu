@@ -92,9 +92,11 @@
   --ocean-line-strong: rgba(132, 219, 228, 0.36);
   --ocean-accent: #3ca4b8;
   --ocean-accent-soft: rgba(60, 164, 184, 0.18);
+  /* Warm coral for the RTC heating delta; cooling uses the cyan accent. */
+  --ocean-rtc-heat: #f08a5d;
   --ocean-brass: #d4a359;
   --ocean-danger: #d95f4e;
-  --ocean-radius: 16px;
+  --ocean-radius: 18px;
 
   --cv-bg-canvas: var(--appBackground);
   --cv-bg-elevated: var(--tileBackground);
@@ -126,8 +128,8 @@
   --overlayColor: rgba(255, 255, 255, 0.78);
   --blockerColor: rgba(230, 240, 242, 0.86);
   --rippleBackgroundColor: rgba(15, 125, 134, 0.14);
-  --shadowColor: rgba(13, 42, 51, 0.06);
-  --headerShadow: 0 8px 20px rgba(13, 42, 51, 0.05);
+  --shadowColor: rgba(15, 30, 46, 0.04);
+  --headerShadow: 0 4px 16px rgba(15, 30, 46, 0.04);
   --pvColor: #1e5b70;
   --gridInjectColor: #1e5b70;
   --gridConsumeColor: #b84a39;
@@ -158,6 +160,7 @@
   --ocean-line-strong: rgba(15, 125, 134, 0.36);
   --ocean-accent: #1e5b70;
   --ocean-accent-soft: rgba(30, 91, 112, 0.12);
+  --ocean-rtc-heat: #c25e3a;
   --ocean-brass: #a8864d;
   --ocean-danger: #b84a39;
 }
@@ -224,7 +227,9 @@ body {
     border-radius: var(--ocean-radius);
     border: 1px solid var(--ocean-line);
     background: linear-gradient(180deg, rgba(19, 57, 72, 0.52), rgba(6, 26, 36, 0.74)), var(--tileBackground);
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+    box-shadow:
+      0 18px 48px rgba(0, 0, 0, 0.38),
+      inset 0 1px 0 rgba(255, 255, 255, 0.10);
     backdrop-filter: blur(16px) saturate(120%);
     overflow: hidden;
   }
@@ -280,17 +285,21 @@ body {
     content: none;
   }
 
+  cv-group[open]:not(.empty):not([wrap='false']):has(summary)::after {
+    border-radius: var(--ocean-radius);
+  }
+
   @at-root {
     [data-theme='light'] cv-widget,
     [data-theme='light'] .cv-widget,
     [data-theme='light'] cv-tile {
       background: linear-gradient(160deg, rgba(255, 255, 255, 0.86), rgba(240, 248, 250, 0.62)), var(--tileBackground);
-      box-shadow: 0 8px 22px rgba(13, 42, 51, 0.06);
+      box-shadow: 0 4px 16px rgba(15, 30, 46, 0.04);
     }
   }
 
   cv-button {
-    border-radius: 16px;
+    border-radius: 999px;
     background: rgba(8, 31, 42, 0.92);
     border-color: var(--ocean-line-strong);
     color: var(--secondaryColor);
@@ -328,6 +337,45 @@ body {
     }
   }
 
+  /* Scenes use the cool bioluminescent cyan; brass is reserved for lighting. */
+  cv-button.scene-button.active:not(.progress) {
+    color: var(--primaryText);
+    background: color-mix(in srgb, var(--ocean-accent) 20%, transparent);
+    border-color: color-mix(in srgb, var(--ocean-accent) 58%, transparent);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--ocean-accent) 45%, transparent),
+      0 0 14px color-mix(in srgb, var(--ocean-accent) 24%, transparent);
+  }
+
+  @at-root {
+    [data-theme='light'] cv-button.scene-button.active:not(.progress) {
+      color: #0b2a33;
+      background: color-mix(in srgb, var(--ocean-accent) 14%, transparent);
+      border-color: color-mix(in srgb, var(--ocean-accent) 52%, transparent);
+      box-shadow: none;
+    }
+  }
+
+  /* Lighting stays cool and crisp: only a tight luminous brass ring/halo
+   * around the light icon, never a glow across the whole card. */
+  cv-button.active:not(.progress):not(.scene-button) {
+    box-shadow:
+      inset 0 0 0 1.5px var(--ocean-brass),
+      0 0 14px color-mix(in srgb, var(--ocean-brass) 35%, transparent);
+  }
+
+  @at-root {
+    [data-theme='light'] cv-button.active:not(.progress):not(.scene-button) {
+      box-shadow:
+        inset 0 0 0 1.5px var(--ocean-brass),
+        0 0 12px color-mix(in srgb, var(--ocean-brass) 28%, transparent);
+    }
+  }
+
+  cv-button.active:not(.progress):not(.scene-button) cv-icon {
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--ocean-brass) 75%, transparent));
+  }
+
   cv-button.round-button {
     border-radius: 50%;
   }
@@ -341,17 +389,17 @@ body {
   }
 
   cv-slider input[type='range']::-webkit-slider-thumb {
-    width: 4px;
+    width: 2px;
     height: 28px;
-    border-radius: 2px;
+    border-radius: 1px;
     background: var(--ocean-brass);
     box-shadow: none;
   }
 
   cv-slider input[type='range']::-moz-range-thumb {
-    width: 4px;
+    width: 2px;
     height: 28px;
-    border-radius: 2px;
+    border-radius: 1px;
     background: var(--ocean-brass);
     box-shadow: none;
   }
@@ -382,6 +430,11 @@ body {
   label.title {
     letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+
+  /* Wide-tracked uppercase section labels (geometric sans-serif). */
+  cv-group > summary > label.title {
+    letter-spacing: 0.14em;
   }
 
   cv-info label.title,
@@ -424,7 +477,7 @@ body {
     margin: calc(var(--spacing) * 0.75);
     padding: 2px 8px;
     border: 1px solid var(--ocean-line);
-    border-radius: var(--cv-radius-control);
+    border-radius: 999px;
     background: rgba(4, 18, 26, 0.86);
     backdrop-filter: blur(8px);
     position: relative;
@@ -456,17 +509,11 @@ body {
     z-index: 0;
     border-radius: inherit;
     pointer-events: none;
-    background:
-      linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--ocean-accent) 16%, transparent) 0 var(--shutter-position, 50%),
-        transparent var(--shutter-position, 50%)
-      ),
-      repeating-linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--ocean-line-strong) 70%, transparent) 0 1px,
-        transparent 1px 9px
-      );
+    /* Smooth frosted shade veil from the top down to the waterline. Ocean has
+     * no timber slats: a single translucent gradient. */
+    background: linear-gradient(180deg, rgba(60, 164, 184, 0.24), rgba(60, 164, 184, 0.06));
+    background-size: 100% var(--shutter-position, 50%);
+    background-repeat: no-repeat;
   }
 
   cv-shutter > cv-tile::after {
@@ -480,7 +527,7 @@ body {
     border-radius: 2px;
     pointer-events: none;
     background: var(--ocean-accent);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--ocean-accent) 50%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--ocean-accent) 65%, transparent);
   }
 
   cv-rtc cv-spinner .value.primary,
@@ -569,7 +616,7 @@ body {
   }
 
   cv-small-status {
-    border-radius: 10px;
+    border-radius: 999px;
     border: 1px solid var(--ocean-line);
     background: rgba(5, 22, 31, 0.55);
   }
@@ -656,16 +703,35 @@ body {
   cv-tile.popup {
     border-radius: var(--ocean-radius);
     border: 1px solid var(--ocean-line);
-    background: rgba(5, 25, 35, 0.96);
+    /* Opaque surface: popup content must stay readable without relying on a
+     * backdrop blur (and never ghost the page behind it). */
+    background: #051923;
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
-    backdrop-filter: blur(18px);
   }
 
   @at-root {
     [data-theme='light'] cv-popup,
     [data-theme='light'] cv-tile.popup {
-      background: rgba(247, 252, 253, 0.97);
+      background: #f7fcfd;
     }
+  }
+
+  /* OpenWeatherMap plugin: replace its hardcoded light-theme colours with the
+   * design tokens so the weather popup is readable in both themes. */
+  .jowm .weather-icon {
+    color: var(--primaryText);
+  }
+
+  .jowm .weather-forecast .day {
+    color: var(--secondaryText);
+  }
+
+  .jowm .weather-forecast .temperature.low {
+    color: var(--secondaryText);
+  }
+
+  .jowm .separationLine {
+    background-color: var(--borderColor);
   }
 
   .modal-popup-blocker {
@@ -1531,6 +1597,7 @@ body {
 
   cv-media-player cv-slider label.value {
     top: 0;
+    z-index: 3;
     transform: translate(-50%, 0);
   }
 
@@ -1539,9 +1606,9 @@ body {
   }
 
   /* Tinted progress fill from 0 % to the thumb for the dimmer and media
-   * player tracks (the slider publishes --cv-value-fraction). */
-  cv-dimmer cv-slider input[type='range'],
-  cv-media-player cv-slider input[type='range'] {
+   * player tracks (the slider publishes --cv-value-fraction). Lighting keeps
+   * brushed marine brass; the media-player volume uses the cyan accent. */
+  cv-dimmer cv-slider input[type='range'] {
     background-image: linear-gradient(
       to right,
       color-mix(in srgb, var(--ocean-brass) 40%, transparent) 0,
@@ -1549,6 +1616,24 @@ body {
         calc(var(--cv-value-fraction, 0) * 100%),
       transparent calc(var(--cv-value-fraction, 0) * 100%)
     ) !important;
+  }
+
+  cv-media-player cv-slider input[type='range'] {
+    background-image: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--ocean-accent) 40%, transparent) 0,
+      color-mix(in srgb, var(--ocean-accent) 40%, transparent)
+        calc(var(--cv-value-fraction, 0) * 100%),
+      transparent calc(var(--cv-value-fraction, 0) * 100%)
+    ) !important;
+  }
+
+  cv-media-player cv-slider input[type='range']::-webkit-slider-thumb {
+    background: var(--ocean-accent);
+  }
+
+  cv-media-player cv-slider input[type='range']::-moz-range-thumb {
+    background: var(--ocean-accent);
   }
 
   /* Dimmer: breathing room above the vertical slider and a sub-label that
@@ -1559,8 +1644,10 @@ body {
 
   cv-dimmer cv-slider.vertical label.value {
     top: 0.7em;
+    z-index: 3;
     padding: 1px 5px;
     border-radius: 6px;
+    color: var(--primaryText);
     background: color-mix(in srgb, var(--appBackground) 78%, transparent);
   }
 
@@ -1594,11 +1681,11 @@ body {
   }
 
   cv-widget > cv-tile > cv-spinner cv-icon {
-    font-size: 22px;
+    font-size: 20px;
   }
 
   cv-widget > cv-tile > cv-spinner .value {
-    font-size: 1.1rem;
+    font-size: 1rem;
   }
 
   /* Dial ticks inside the round target-temperature spinner. */
@@ -1609,10 +1696,25 @@ body {
     z-index: 1;
   }
 
+  cv-widget > cv-tile > cv-spinner > .left,
+  cv-widget > cv-tile > cv-spinner > .right {
+    padding: 0 0.1em;
+  }
+
+  /* Keep a comfortable touch target around the small chevrons. */
+  cv-widget > cv-tile > cv-spinner > .left::before,
+  cv-widget > cv-tile > cv-spinner > .right::before {
+    content: '';
+    position: absolute;
+    inset: -0.55em;
+  }
+
   cv-widget > cv-tile > cv-spinner::before {
     content: '';
     position: absolute;
-    inset: 7px;
+    /* Inset dial ring: leaves a clean bezel for the step chevrons so they
+     * never collide with the ticks. */
+    inset: 18%;
     border-radius: 50%;
     pointer-events: none;
     background: repeating-conic-gradient(
@@ -1686,7 +1788,7 @@ body {
     align-items: flex-end;
     align-self: stretch;
     width: 50%;
-    padding: 0 0 0.35em;
+    padding: 0 0 0.15em;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
@@ -1708,10 +1810,10 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.9em;
-    height: 1.9em;
+    width: 1.7em;
+    height: 1.7em;
     border-radius: 50%;
-    font-size: 18px;
+    font-size: 17px;
     color: var(--secondaryText);
     background: color-mix(in srgb, var(--secondaryText) 8%, transparent);
     transition: background-color 0.15s ease, color 0.15s ease;
@@ -1754,7 +1856,9 @@ body {
     --cv-rtc-low-offset: calc(var(--cv-rtc-low-fraction) * var(--cv-rtc-sweep));
     --cv-rtc-high-offset: calc(var(--cv-rtc-high-fraction) * var(--cv-rtc-sweep));
     --cv-rtc-base-color: color-mix(in srgb, var(--secondaryText) 30%, transparent);
-    --cv-rtc-arc-color: color-mix(in oklab, var(--ocean-brass) var(--cv-rtc-heating), var(--ocean-accent));
+    /* Delta arc colour encodes heating vs cooling: warm coral when the target is
+     * above the measured temperature, ocean cyan when cooling. */
+    --cv-rtc-arc-color: color-mix(in oklab, var(--ocean-rtc-heat) var(--cv-rtc-heating), var(--ocean-accent));
     --cv-rtc-dial-tick: color-mix(in srgb, var(--secondaryText) 55%, transparent);
   }
 
@@ -1783,7 +1887,7 @@ body {
   }
 
   cv-rtc cv-spinner::before {
-    height: 100%;
+    height: 94%;
     background:
       repeating-conic-gradient(
         from 0deg,
@@ -1797,51 +1901,42 @@ body {
       );
     -webkit-mask: radial-gradient(
       farthest-side,
-      transparent calc(100% - 14px),
-      #000 calc(100% - 13px),
-      #000 calc(100% - 6px),
-      transparent calc(100% - 5px)
+      transparent calc(100% - 9px),
+      #000 calc(100% - 8px),
+      #000 calc(100% - 3px),
+      transparent calc(100% - 2px)
     );
     mask: radial-gradient(
       farthest-side,
-      transparent calc(100% - 14px),
-      #000 calc(100% - 13px),
-      #000 calc(100% - 6px),
-      transparent calc(100% - 5px)
+      transparent calc(100% - 9px),
+      #000 calc(100% - 8px),
+      #000 calc(100% - 3px),
+      transparent calc(100% - 2px)
     );
   }
 
   cv-rtc cv-spinner::after {
-    height: 100%;
+    height: 94%;
     background: conic-gradient(
       from var(--cv-rtc-start-angle),
       transparent 0deg var(--cv-rtc-low-offset),
       var(--cv-rtc-arc-color) var(--cv-rtc-low-offset) var(--cv-rtc-high-offset),
       transparent var(--cv-rtc-high-offset)
     );
-    /* Feathered mask band: the soft edges make the heating/cooling arc glow.
-     * A drop-shadow filter would be clipped away by the mask. */
+    /* Crisp 2px cyan dial arc sitting inside the tick ring. */
     -webkit-mask: radial-gradient(
       farthest-side,
-      transparent calc(100% - 22px),
-      rgba(0, 0, 0, 0.08) calc(100% - 17px),
-      rgba(0, 0, 0, 0.4) calc(100% - 13px),
-      #000 calc(100% - 11px),
-      #000 calc(100% - 8px),
-      rgba(0, 0, 0, 0.4) calc(100% - 5px),
-      rgba(0, 0, 0, 0.1) calc(100% - 2px),
-      transparent 100%
+      transparent calc(100% - 7px),
+      #000 calc(100% - 6px),
+      #000 calc(100% - 4px),
+      transparent calc(100% - 3px)
     );
     mask: radial-gradient(
       farthest-side,
-      transparent calc(100% - 22px),
-      rgba(0, 0, 0, 0.08) calc(100% - 17px),
-      rgba(0, 0, 0, 0.4) calc(100% - 13px),
-      #000 calc(100% - 11px),
-      #000 calc(100% - 8px),
-      rgba(0, 0, 0, 0.4) calc(100% - 5px),
-      rgba(0, 0, 0, 0.1) calc(100% - 2px),
-      transparent 100%
+      transparent calc(100% - 7px),
+      #000 calc(100% - 6px),
+      #000 calc(100% - 4px),
+      transparent calc(100% - 3px)
     );
   }
 
@@ -1874,13 +1969,13 @@ body {
 
   cv-rtc > cv-tile > cv-value[row='2'] label.value[value-size='large'] {
     display: inline;
-    font-size: 2.1em;
+    font-size: 1.65em;
     font-weight: 500;
     line-height: 1.05;
   }
 
   cv-rtc > cv-tile > cv-value[row='2'] label.unit {
-    font-size: 0.9rem;
+    font-size: 0.72rem;
   }
 
   cv-rtc cv-spinner cv-icon {
@@ -2125,8 +2220,15 @@ cv-tile[data-moving='true'] {
   display: none;
 }
 
-[data-input='touch'] cv-slider input[type='range'] {
+[data-input='touch'] cv-slider input[type='range'],
+[data-input='touch'] cv-rtc cv-spinner,
+[data-input='touch'] cv-widget > cv-tile > cv-spinner,
+[data-kiosk='true'] cv-slider input[type='range'],
+[data-kiosk='true'] cv-rtc cv-spinner,
+[data-kiosk='true'] cv-widget > cv-tile > cv-spinner {
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Screen savers — Abyssal Night Watch ambient standby (#1530). */
@@ -2158,6 +2260,80 @@ cv-tile[data-moving='true'] {
   background: var(--ocean-glass);
 }
 
+/* Styling colour classes follow the marine palette instead of the stock web
+ * colours (no leftover blue/pink/orange). */
+body .red {
+  color: #ff8f7a;
+}
+
+body .white {
+  color: #f3ffff;
+}
+
+body .cyan {
+  color: #6fe3e1;
+}
+
+body .silver {
+  color: #a7b8bc;
+}
+
+body .blue {
+  color: #6fb7ff;
+}
+
+body .grey {
+  color: #8eb2ba;
+}
+
+body .darkblue {
+  color: #3f7f9a;
+}
+
+body .black {
+  color: #7f9aa3;
+}
+
+body .lightblue {
+  color: #9fe6f2;
+}
+
+body .orange {
+  color: #d8b273;
+}
+
+body .purple {
+  color: #d78bb0;
+}
+
+body .brown {
+  color: #b08d72;
+}
+
+body .yellow {
+  color: #e6cf8f;
+}
+
+body .maroon {
+  color: #c96a6a;
+}
+
+body .lime {
+  color: #9ee07a;
+}
+
+body .green {
+  color: #7be0c2;
+}
+
+body .fuchsia {
+  color: #e39ac8;
+}
+
+body .olive {
+  color: #a8b36a;
+}
+
 /* Tablet portrait / small landscape panels: compact the vertical rhythm so the
  * floating bottom dock never covers the last row of widgets. */
 @media (min-width: 768px) and (max-width: 1099px) {
@@ -2179,5 +2355,35 @@ cv-tile[data-moving='true'] {
 
   body cv-page.active > cv-group[open] {
     margin-bottom: 4px;
+  }
+
+  /* Dark tablets: clear the floating bottom dock so the last card (CHARTS)
+   * never sits under it, matching the Alpine tablet spacing. */
+  [data-theme='dark'] body main.has-dock > cv-page.active,
+  [data-theme='dark'] body main > cv-page.active {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  /* Compact tablet tiles are shorter, so the circular dial is smaller too;
+   * scale the dial typography so the value stays inside the tick ring. */
+  body cv-rtc > cv-tile > cv-value[row='2'] label.value[value-size='large'] {
+    font-size: 0.95em;
+  }
+
+  body cv-rtc > cv-tile > cv-value[row='2'] label.unit {
+    font-size: 0.42rem;
+  }
+
+  body cv-rtc cv-spinner .value {
+    font-size: 0.8rem;
+  }
+
+  body cv-widget > cv-tile > cv-spinner .value {
+    font-size: 0.85rem;
+  }
+
+  body cv-widget > cv-tile > cv-spinner cv-icon {
+    font-size: 17px;
   }
 }

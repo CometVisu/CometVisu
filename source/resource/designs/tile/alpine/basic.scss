@@ -91,14 +91,16 @@
   --alpine-stone: rgba(30, 38, 32, 0.92);
   --alpine-line: rgba(201, 163, 106, 0.18);
   --alpine-line-strong: rgba(201, 163, 106, 0.36);
-  --alpine-copper: #c9a36a;
-  --alpine-copper-soft: rgba(201, 163, 106, 0.16);
-  --alpine-loden: #b7c2a8;
+  --alpine-copper: #d47a38;
+  --alpine-copper-soft: rgba(212, 122, 56, 0.16);
+  --alpine-loden: #6e876c;
+  --alpine-pine: #6e876c;
   --alpine-timber: #8a7656;
   --alpine-paper: #f2ece1;
-  --alpine-ember: #d48244;
+  --alpine-ember: #d47a38;
   --alpine-glacier: #7fb0d8;
-  --alpine-radius: 12px;
+  --alpine-radius: 6px;
+  --alpine-grain: url('grain.svg');
 
   --cv-bg-canvas: var(--appBackground);
   --cv-bg-elevated: var(--tileBackground);
@@ -109,7 +111,7 @@
   --cv-accent-nature: var(--alpine-loden);
   --cv-accent-alert: #cf5a4c;
   --cv-radius-card: var(--alpine-radius);
-  --cv-radius-control: 8px;
+  --cv-radius-control: 4px;
 }
 
 [data-theme='light'] {
@@ -160,17 +162,19 @@
   --alpine-stone: rgba(255, 252, 247, 0.92);
   --alpine-line: rgba(31, 39, 35, 0.14);
   --alpine-line-strong: rgba(31, 39, 35, 0.3);
-  --alpine-copper: #a9552f;
-  --alpine-copper-soft: rgba(169, 85, 47, 0.12);
-  --alpine-loden: #4f5d4a;
+  --alpine-copper: #a85a32;
+  --alpine-copper-soft: rgba(168, 90, 50, 0.12);
+  --alpine-loden: #4f634e;
+  --alpine-pine: #4f634e;
   --alpine-timber: #b08d57;
   --alpine-paper: #1f2723;
-  --alpine-ember: #b85c2b;
+  --alpine-ember: #a85a32;
   --alpine-glacier: #3f7fa8;
 }
 
 body {
   background:
+    var(--alpine-grain),
     repeating-radial-gradient(
       ellipse at 15% -10%,
       transparent 0 58px,
@@ -193,6 +197,7 @@ body {
 
 [data-theme='light'] body {
   background:
+    var(--alpine-grain),
     repeating-radial-gradient(
       ellipse at 18% -12%,
       transparent 0 54px,
@@ -327,6 +332,10 @@ body {
     content: none;
   }
 
+  cv-group[open]:not(.empty):not([wrap='false']):has(summary)::after {
+    border-radius: var(--alpine-radius);
+  }
+
   cv-widget::after,
   .cv-widget::after {
     content: none;
@@ -342,7 +351,7 @@ body {
   }
 
   cv-button {
-    border-radius: 999px;
+    border-radius: 4px;
     background: var(--buttonBackground);
     border: 1px solid rgba(201, 163, 106, 0.28);
     color: var(--secondaryColor);
@@ -386,12 +395,29 @@ body {
       color: #151b17;
       background: var(--alpine-copper);
       border-color: var(--alpine-copper);
-      box-shadow: 0 4px 18px rgba(201, 163, 106, 0.2);
+      box-shadow: 0 4px 18px rgba(212, 122, 56, 0.22);
+    }
+  }
+
+  /* Scenes use deep Alpine pine; copper/ember is reserved for lighting. */
+  cv-button.scene-button.active:not(.progress) {
+    color: var(--alpine-pine);
+    background: color-mix(in srgb, var(--alpine-pine) 16%, var(--buttonBackground));
+    border-color: color-mix(in srgb, var(--alpine-pine) 55%, transparent);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--alpine-pine) 14%, transparent);
+  }
+
+  @at-root {
+    [data-theme='dark'] cv-button.scene-button.active:not(.progress) {
+      color: #151b17;
+      background: var(--alpine-pine);
+      border-color: var(--alpine-pine);
+      box-shadow: 0 4px 18px color-mix(in srgb, var(--alpine-pine) 24%, transparent);
     }
   }
 
   cv-button.round-button {
-    border-radius: 50%;
+    border-radius: 4px;
   }
 
   cv-slider input[type='range'] {
@@ -528,8 +554,8 @@ body {
       ),
       repeating-linear-gradient(
         180deg,
-        color-mix(in srgb, var(--alpine-line-strong) 70%, transparent) 0 1px,
-        transparent 1px 9px
+        color-mix(in srgb, var(--alpine-timber) 45%, transparent) 0 2px,
+        transparent 2px 11px
       );
   }
 
@@ -657,7 +683,7 @@ body {
   }
 
   cv-small-status {
-    border-radius: 999px;
+    border-radius: 4px;
     border: 1px solid var(--alpine-line);
     background: rgba(30, 38, 32, 0.55);
   }
@@ -669,14 +695,14 @@ body {
   }
 
   cv-select {
-    border-radius: 999px;
+    border-radius: 4px;
     border: 1px solid var(--alpine-line);
     background: rgba(30, 38, 32, 0.5);
     overflow: visible;
   }
 
   cv-spinner {
-    border-radius: 999px;
+    border-radius: 4px;
     border: 1px solid var(--alpine-line);
     background: rgba(30, 38, 32, 0.5);
     overflow: hidden;
@@ -713,7 +739,7 @@ body {
 
   cv-spinner .decrease,
   cv-spinner .increase {
-    border-radius: 999px;
+    border-radius: 4px;
     background: var(--buttonBackground);
   }
 
@@ -750,16 +776,34 @@ body {
   cv-tile.popup {
     border-radius: var(--alpine-radius);
     border: 1px solid var(--alpine-line);
-    background: var(--tileBackground);
+    /* Opaque stone surface: no ghosting through the matte popup. */
+    background: #1d251f;
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(16px);
   }
 
   @at-root {
     [data-theme='light'] cv-popup,
     [data-theme='light'] cv-tile.popup {
-      background: rgba(255, 252, 247, 0.98);
+      background: #fffcf7;
     }
+  }
+
+  /* OpenWeatherMap plugin: replace its hardcoded light-theme colours with the
+   * design tokens so the weather popup is readable in both themes. */
+  .jowm .weather-icon {
+    color: var(--primaryText);
+  }
+
+  .jowm .weather-forecast .day {
+    color: var(--secondaryText);
+  }
+
+  .jowm .weather-forecast .temperature.low {
+    color: var(--secondaryText);
+  }
+
+  .jowm .separationLine {
+    background-color: var(--borderColor);
   }
 
   .modal-popup-blocker {
@@ -770,7 +814,7 @@ body {
   footer > nav > cv-menu[appearance='dock'] {
     background: linear-gradient(180deg, rgba(24, 31, 26, 0.9), rgba(14, 19, 16, 0.95));
     border: 1px solid color-mix(in srgb, var(--alpine-brass) 28%, var(--alpine-line));
-    border-radius: 28px;
+    border-radius: 6px;
     box-shadow:
       0 18px 44px rgba(0, 0, 0, 0.42),
       inset 0 1px 0 rgba(255, 255, 255, 0.05);
@@ -789,7 +833,7 @@ body {
   }
 
   cv-menu {
-    --menu-active: var(--alpine-copper);
+    --menu-active: var(--alpine-pine);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1239,7 +1283,7 @@ cv-chart text,
   body > nav > cv-menu[appearance='dock'] {
     bottom: calc(var(--spacing) * 1.5);
     transform: translateX(-50%);
-    border-radius: 28px;
+    border-radius: 6px;
 
     &[show-labels='false'] {
       transform: translateX(-50%);
@@ -1331,7 +1375,7 @@ body {
       margin: 0 auto;
       padding: 5px 4px;
       border: 1px solid var(--alpine-line);
-      border-radius: 999px;
+      border-radius: 4px;
       background: color-mix(in srgb, var(--tileBackground) 82%, transparent);
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.6),
@@ -1378,15 +1422,15 @@ body {
     }
 
     [data-theme] body > header > cv-group:has(> cv-small-status) > cv-small-status:first-child {
-      border-radius: 999px 0 0 999px;
+      border-radius: 4px 0 0 4px;
     }
 
     [data-theme] body > header > cv-group:has(> cv-small-status) > cv-small-status:last-child {
-      border-radius: 0 999px 999px 0;
+      border-radius: 0 4px 4px 0;
     }
 
     [data-theme] body > header > cv-group:has(> cv-small-status) > cv-small-status:only-child {
-      border-radius: 999px;
+      border-radius: 4px;
     }
 
     [data-theme] body > header > cv-group:has(> cv-small-status):not(.empty) > cv-small-status > cv-tile {
@@ -1519,7 +1563,7 @@ body {
       gap: 3px;
       padding: 6px 12px 5px;
       line-height: 1;
-      border-radius: 18px;
+      border-radius: 4px;
       transition:
         background-color 160ms ease,
         color 160ms ease;
@@ -1626,6 +1670,7 @@ body {
 
   cv-media-player cv-slider label.value {
     top: 0;
+    z-index: 3;
     transform: translate(-50%, 0);
   }
 
@@ -1633,10 +1678,9 @@ body {
     margin: 0 0.25em;
   }
 
-  /* Tinted progress fill from 0 % to the thumb for the dimmer and media
-   * player tracks (the slider publishes --cv-value-fraction). */
-  cv-dimmer cv-slider input[type='range'],
-  cv-media-player cv-slider input[type='range'] {
+  /* Tinted progress fill from 0 % to the thumb. The dimmer (lighting) stays
+   * copper/ember; the media-player volume uses Alpine pine. */
+  cv-dimmer cv-slider input[type='range'] {
     background-image: linear-gradient(
       to right,
       color-mix(in srgb, var(--alpine-copper) 40%, transparent) 0,
@@ -1646,6 +1690,24 @@ body {
     ) !important;
   }
 
+  cv-media-player cv-slider input[type='range'] {
+    background-image: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--alpine-pine) 40%, transparent) 0,
+      color-mix(in srgb, var(--alpine-pine) 40%, transparent)
+        calc(var(--cv-value-fraction, 0) * 100%),
+      transparent calc(var(--cv-value-fraction, 0) * 100%)
+    ) !important;
+  }
+
+  cv-media-player cv-slider input[type='range']::-webkit-slider-thumb {
+    background: var(--alpine-pine);
+  }
+
+  cv-media-player cv-slider input[type='range']::-moz-range-thumb {
+    background: var(--alpine-pine);
+  }
+
   /* Dimmer spacing and labels. */
   cv-dimmer > cv-tile {
     padding-top: var(--spacing);
@@ -1653,8 +1715,10 @@ body {
 
   cv-dimmer cv-slider.vertical label.value {
     top: 0.7em;
+    z-index: 3;
     padding: 1px 5px;
     border-radius: 6px;
+    color: var(--primaryText);
     background: color-mix(in srgb, var(--appBackground) 78%, transparent);
   }
 
@@ -1683,14 +1747,25 @@ body {
   }
 
   cv-widget > cv-tile > cv-spinner cv-icon {
-    font-size: 22px;
+    font-size: 20px;
   }
 
   cv-widget > cv-tile > cv-spinner .value {
-    font-size: 1.1rem;
+    font-size: 1rem;
   }
 
-  /* Dial ticks inside the round target-temperature spinner. */
+  /* Alpine has no technical dial ticks: a solid, matte stone groove. */
+  cv-widget > cv-tile > cv-spinner::before {
+    content: '';
+    position: absolute;
+    /* Inset groove: leaves a clean bezel for the step chevrons. */
+    inset: 18%;
+    border-radius: 50%;
+    pointer-events: none;
+    border: 4px solid color-mix(in srgb, var(--secondaryText) 18%, transparent);
+    background: none;
+  }
+
   cv-widget > cv-tile > cv-spinner > .left,
   cv-widget > cv-tile > cv-spinner > .value,
   cv-widget > cv-tile > cv-spinner > .right {
@@ -1698,19 +1773,17 @@ body {
     z-index: 1;
   }
 
-  cv-widget > cv-tile > cv-spinner::before {
+  cv-widget > cv-tile > cv-spinner > .left,
+  cv-widget > cv-tile > cv-spinner > .right {
+    padding: 0 0.1em;
+  }
+
+  /* Keep a comfortable touch target around the small chevrons. */
+  cv-widget > cv-tile > cv-spinner > .left::before,
+  cv-widget > cv-tile > cv-spinner > .right::before {
     content: '';
     position: absolute;
-    inset: 7px;
-    border-radius: 50%;
-    pointer-events: none;
-    background: repeating-conic-gradient(
-      from -90deg,
-      color-mix(in srgb, var(--secondaryText) 50%, transparent) 0deg 0.6deg,
-      transparent 0.6deg 6deg
-    );
-    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
-    mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+    inset: -0.55em;
   }
 
   /* The footer label sits on its own line under the circle. */
@@ -1790,7 +1863,7 @@ body {
     align-items: flex-end;
     align-self: stretch;
     width: 50%;
-    padding: 0 0 0.35em;
+    padding: 0 0 0.15em;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
@@ -1812,10 +1885,10 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.9em;
-    height: 1.9em;
+    width: 1.7em;
+    height: 1.7em;
     border-radius: 50%;
-    font-size: 18px;
+    font-size: 17px;
     color: var(--secondaryText);
     background: color-mix(in srgb, var(--secondaryText) 8%, transparent);
     transition: background-color 0.15s ease, color 0.15s ease;
@@ -1858,7 +1931,8 @@ body {
     --cv-rtc-low-offset: calc(var(--cv-rtc-low-fraction) * var(--cv-rtc-sweep));
     --cv-rtc-high-offset: calc(var(--cv-rtc-high-fraction) * var(--cv-rtc-sweep));
     --cv-rtc-base-color: color-mix(in srgb, var(--secondaryText) 30%, transparent);
-    --cv-rtc-arc-color: color-mix(in oklab, var(--alpine-ember) var(--cv-rtc-heating), var(--alpine-glacier));
+    /* Delta arc colour encodes heating (copper/ember) vs cooling (glacier). */
+    --cv-rtc-arc-color: color-mix(in oklab, var(--alpine-copper) var(--cv-rtc-heating), var(--alpine-glacier));
     --cv-rtc-dial-tick: color-mix(in srgb, var(--secondaryText) 55%, transparent);
   }
 
@@ -1886,66 +1960,56 @@ body {
     background: transparent;
   }
 
+  /* Monolithic stone groove: a clean matte ring, no tick marks. */
   cv-rtc cv-spinner::before {
-    height: 100%;
-    background:
-      repeating-conic-gradient(
-        from 0deg,
-        var(--cv-rtc-dial-tick) 0deg 0.6deg,
-        transparent 0.6deg 6deg
-      ),
-      conic-gradient(
-        from var(--cv-rtc-start-angle),
-        var(--cv-rtc-base-color) 0deg var(--cv-rtc-low-offset),
-        transparent var(--cv-rtc-low-offset)
-      );
+    height: 94%;
+    background: conic-gradient(
+      from var(--cv-rtc-start-angle),
+      var(--cv-rtc-base-color) 0deg var(--cv-rtc-low-offset),
+      transparent var(--cv-rtc-low-offset)
+    );
     -webkit-mask: radial-gradient(
       farthest-side,
-      transparent calc(100% - 14px),
-      #000 calc(100% - 13px),
-      #000 calc(100% - 6px),
-      transparent calc(100% - 5px)
+      transparent calc(100% - 10px),
+      #000 calc(100% - 9px),
+      #000 calc(100% - 3px),
+      transparent calc(100% - 2px)
     );
     mask: radial-gradient(
       farthest-side,
-      transparent calc(100% - 14px),
-      #000 calc(100% - 13px),
-      #000 calc(100% - 6px),
-      transparent calc(100% - 5px)
+      transparent calc(100% - 10px),
+      #000 calc(100% - 9px),
+      #000 calc(100% - 3px),
+      transparent calc(100% - 2px)
     );
   }
 
   cv-rtc cv-spinner::after {
-    height: 100%;
+    height: 94%;
     background: conic-gradient(
       from var(--cv-rtc-start-angle),
       transparent 0deg var(--cv-rtc-low-offset),
       var(--cv-rtc-arc-color) var(--cv-rtc-low-offset) var(--cv-rtc-high-offset),
       transparent var(--cv-rtc-high-offset)
     );
-    /* Feathered mask band: the soft edges make the heating/cooling arc glow.
-     * A drop-shadow filter would be clipped away by the mask. */
+    /* Softer copper/ember arc (~5px) sitting in the stone groove. */
     -webkit-mask: radial-gradient(
       farthest-side,
-      transparent calc(100% - 22px),
-      rgba(0, 0, 0, 0.08) calc(100% - 17px),
-      rgba(0, 0, 0, 0.4) calc(100% - 13px),
-      #000 calc(100% - 11px),
+      transparent calc(100% - 10px),
+      rgba(0, 0, 0, 0.4) calc(100% - 9px),
       #000 calc(100% - 8px),
-      rgba(0, 0, 0, 0.4) calc(100% - 5px),
-      rgba(0, 0, 0, 0.1) calc(100% - 2px),
-      transparent 100%
+      #000 calc(100% - 4px),
+      rgba(0, 0, 0, 0.4) calc(100% - 3px),
+      transparent calc(100% - 2px)
     );
     mask: radial-gradient(
       farthest-side,
-      transparent calc(100% - 22px),
-      rgba(0, 0, 0, 0.08) calc(100% - 17px),
-      rgba(0, 0, 0, 0.4) calc(100% - 13px),
-      #000 calc(100% - 11px),
+      transparent calc(100% - 10px),
+      rgba(0, 0, 0, 0.4) calc(100% - 9px),
       #000 calc(100% - 8px),
-      rgba(0, 0, 0, 0.4) calc(100% - 5px),
-      rgba(0, 0, 0, 0.1) calc(100% - 2px),
-      transparent 100%
+      #000 calc(100% - 4px),
+      rgba(0, 0, 0, 0.4) calc(100% - 3px),
+      transparent calc(100% - 2px)
     );
   }
 
@@ -1978,13 +2042,13 @@ body {
 
   cv-rtc > cv-tile > cv-value[row='2'] label.value[value-size='large'] {
     display: inline;
-    font-size: 2.1em;
+    font-size: 1.65em;
     font-weight: 500;
     line-height: 1.05;
   }
 
   cv-rtc > cv-tile > cv-value[row='2'] label.unit {
-    font-size: 0.9rem;
+    font-size: 0.72rem;
   }
 
   cv-rtc cv-spinner cv-icon {
@@ -2005,7 +2069,7 @@ body {
     height: 30px;
     padding: 0 10px;
     border: 1px solid var(--alpine-line);
-    border-radius: 999px;
+    border-radius: 4px;
   }
 
   cv-rtc > cv-tile > cv-row {
@@ -2040,7 +2104,7 @@ body {
     color: var(--menu-active, var(--primaryColor));
     background: color-mix(in srgb, var(--menu-active, var(--primaryColor)) 12%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--menu-active, var(--primaryColor)) 30%, transparent);
-    border-radius: 18px;
+    border-radius: 4px;
   }
 
   /* Wall panels: two group columns. The curated wall page uses the full
@@ -2200,8 +2264,15 @@ cv-tile[data-moving='true'] {
   display: none;
 }
 
-[data-input='touch'] cv-slider input[type='range'] {
+[data-input='touch'] cv-slider input[type='range'],
+[data-input='touch'] cv-rtc cv-spinner,
+[data-input='touch'] cv-widget > cv-tile > cv-spinner,
+[data-kiosk='true'] cv-slider input[type='range'],
+[data-kiosk='true'] cv-rtc cv-spinner,
+[data-kiosk='true'] cv-widget > cv-tile > cv-spinner {
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Screen savers — Fireside Slate ambient standby (#1530). */
@@ -2251,4 +2322,153 @@ cv-tile[data-moving='true'] {
   body cv-page.active > cv-group[open] {
     margin-bottom: 4px;
   }
+
+  /* Dark tablets: clear the floating bottom dock so the last card (CHARTS)
+   * never sits under it. */
+  [data-theme='dark'] body main.has-dock > cv-page.active,
+  [data-theme='dark'] body main > cv-page.active {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  /* Compact tablet tiles are shorter, so the circular dial is smaller too;
+   * scale the dial typography so the value stays inside the groove ring. */
+  body cv-rtc > cv-tile > cv-value[row='2'] label.value[value-size='large'] {
+    font-size: 0.95em;
+  }
+
+  body cv-rtc > cv-tile > cv-value[row='2'] label.unit {
+    font-size: 0.42rem;
+  }
+
+  body cv-rtc cv-spinner .value {
+    font-size: 0.8rem;
+  }
+
+  body cv-widget > cv-tile > cv-spinner .value {
+    font-size: 0.85rem;
+  }
+
+  body cv-widget > cv-tile > cv-spinner cv-icon {
+    font-size: 17px;
+  }
+}
+
+/* Matte solid stone: Alpine uses no glass blur on any surface. */
+body,
+body * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Subtle linen/limestone grain across cards and section headers. */
+[data-theme] .cv-widget,
+[data-theme] cv-widget,
+[data-theme] cv-group > summary,
+[data-theme] cv-group:not(.empty) {
+  background-image: var(--alpine-grain);
+}
+
+/* A light that is ON casts a soft radial hearth glow over the matte card. */
+[data-theme] cv-switch:has(cv-button.active),
+[data-theme] cv-dimmer:has(cv-button.active) {
+  background-image:
+    radial-gradient(circle at 50% 42%, rgba(212, 122, 56, 0.20), transparent 72%),
+    var(--alpine-grain);
+}
+
+/* Editorial serif section headers (desktop + tablet) with a short copper
+ * accent underline. Mobile keeps crisp sans-serif headers. */
+@media (min-width: 600px) {
+  body cv-group > summary > label.title.last-of-title {
+    font-family: 'Alpine Display', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+    font-size: 1.35em;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+    text-transform: none;
+  }
+
+  body cv-group > summary > label.title.last-of-title::after {
+    content: '';
+    display: block;
+    width: 20px;
+    height: 2px;
+    margin-top: 5px;
+    background: var(--alpine-copper);
+    border-radius: 2px;
+  }
+}
+
+/* Styling colour classes follow the lodge palette (no stock web colours). */
+body .red {
+  color: #c96a4a;
+}
+
+body .white {
+  color: #fbf8f2;
+}
+
+body .cyan {
+  color: #4f8fa3;
+}
+
+body .silver {
+  color: #a89a86;
+}
+
+body .blue {
+  color: #4e7394;
+}
+
+body .grey {
+  color: #a8ad9e;
+}
+
+body .darkblue {
+  color: #35566b;
+}
+
+body .black {
+  color: #6f7568;
+}
+
+body .lightblue {
+  color: #7fb0d8;
+}
+
+body .orange {
+  color: #b08d57;
+}
+
+body .purple {
+  color: #8e5a66;
+}
+
+body .brown {
+  color: #8a7656;
+}
+
+body .yellow {
+  color: #c9a36a;
+}
+
+body .maroon {
+  color: #a9552f;
+}
+
+body .lime {
+  color: #7c8a6b;
+}
+
+body .green {
+  color: #5f7354;
+}
+
+body .fuchsia {
+  color: #8e5a8a;
+}
+
+body .olive {
+  color: #6f7f5a;
 }

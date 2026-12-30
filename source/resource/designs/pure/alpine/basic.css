@@ -35,18 +35,20 @@
   --alpine-surface-strong: #fffdf8;
   --alpine-line: rgba(31, 39, 35, 0.14);
   --alpine-line-strong: rgba(31, 39, 35, 0.28);
-  --alpine-copper: #a9552f;
-  --alpine-ember: #a9552f;
-  --alpine-copper-soft: rgba(169, 85, 47, 0.14);
-  --alpine-forest: #4f5d4a;
-  --alpine-loden: #4f5d4a;
+  --alpine-copper: #a85a32;
+  --alpine-ember: #a85a32;
+  --alpine-copper-soft: rgba(168, 90, 50, 0.14);
+  --alpine-forest: #4f634e;
+  --alpine-loden: #4f634e;
+  --alpine-pine: #4f634e;
   --alpine-moss: #7c8a6b;
   --alpine-brass: #b08d57;
   --alpine-brass-soft: rgba(176, 141, 87, 0.16);
   --alpine-timber: #b08d57;
   --alpine-hearth: rgba(176, 141, 87, 0.16);
-  --alpine-radius: 12px;
+  --alpine-radius: 6px;
   --alpine-shadow: 0 4px 20px rgba(31, 29, 26, 0.04);
+  --alpine-grain: url('grain.svg');
 
   /* Specification aliases for integrators and shared components. */
   --cv-bg-canvas: var(--alpine-paper);
@@ -60,7 +62,7 @@
   --cv-accent-nature: var(--alpine-loden);
   --cv-accent-alert: #a83e32;
   --cv-radius-card: var(--alpine-radius);
-  --cv-radius-control: 8px;
+  --cv-radius-control: 4px;
   --chart-series-1: #a9552f;
   --chart-series-2: #4f5d4a;
   --chart-series-3: #b08d57;
@@ -261,7 +263,8 @@ body hr {
   padding: 0.75em 0.9em 0.8em;
   border: 1px solid var(--alpine-line);
   border-radius: var(--alpine-radius);
-  background: var(--alpine-surface);
+  background-color: var(--alpine-surface);
+  background-image: var(--alpine-grain);
   box-shadow: var(--alpine-shadow);
   overflow: hidden;
   transition:
@@ -278,6 +281,9 @@ body hr {
 
 .widget:has(.switchPressed) {
   border-color: var(--cv-border-active);
+  background-image:
+    radial-gradient(circle at 50% 42%, rgba(212, 122, 56, 0.20), transparent 72%),
+    var(--alpine-grain);
   box-shadow:
     0 28px 64px rgba(31, 39, 35, 0.12),
     inset 0 0 0 1px rgba(156, 98, 52, 0.14);
@@ -361,7 +367,7 @@ body hr {
 }
 
 .nav_path a:last-of-type {
-  color: var(--alpine-copper);
+  color: var(--alpine-pine);
 }
 
 .nav_path span {
@@ -420,7 +426,7 @@ body hr {
 
 #navbarTop .navbar .widget.pagejump.active,
 #navbarBottom .navbar .widget.pagejump.active {
-  border-bottom-color: var(--alpine-copper);
+  border-bottom-color: var(--alpine-pine);
   background: transparent;
 }
 
@@ -428,7 +434,7 @@ body hr {
 #navbarBottom .navbar .widget.pagejump.active .label,
 #navbarLeft .navbar .widget.pagejump.active .label,
 #navbarRight .navbar .widget.pagejump.active .label {
-  color: var(--alpine-copper);
+  color: var(--alpine-pine);
 }
 
 #navbarLeft .navbar .widget.pagejump,
@@ -453,7 +459,7 @@ body hr {
 
 #navbarLeft .navbar .widget.pagejump.active,
 #navbarRight .navbar .widget.pagejump.active {
-  border-left-color: var(--alpine-copper);
+  border-left-color: var(--alpine-pine);
   background: transparent;
 }
 
@@ -522,7 +528,7 @@ body hr {
   margin: 0;
   padding: 0.1em 0.4em;
   border: 1px solid var(--alpine-line);
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--alpine-brass-soft);
   box-shadow: none;
   font-size: 0.66em;
@@ -576,7 +582,7 @@ body hr {
 
 #navbarLeft .widget.pagejump .icon,
 #navbarRight .widget.pagejump .icon {
-  color: var(--alpine-copper);
+  color: var(--alpine-pine);
 }
 
 #navbarTop .widget.pagejump::before,
@@ -615,7 +621,8 @@ body hr {
 }
 
 .group {
-  background: var(--alpine-surface);
+  background-color: var(--alpine-surface);
+  background-image: var(--alpine-grain);
   border: 1px solid var(--alpine-line);
   border-radius: var(--alpine-radius);
   padding: 0.9em;
@@ -645,7 +652,7 @@ body hr {
 
 .switchUnpressed,
 .switchPressed {
-  border-radius: 999px;
+  border-radius: 4px;
   border: 1px solid rgba(176, 141, 87, 0.28);
   background: linear-gradient(180deg, #fffdf8, #f2ece1);
   box-shadow:
@@ -849,7 +856,7 @@ body hr {
 .widget.reload .actor,
 .widget.urltrigger .actor,
 .widget.designtoggle .actor {
-  border-radius: 999px;
+  border-radius: 4px;
 }
 
 .widget.trigger .actor.switchPressed {
@@ -996,6 +1003,30 @@ body hr {
   border-right: 0;
 }
 
+/* Selected Scenes / operating-mode segments use Alpine pine. */
+.widget.multitrigger .actor.switchPressed {
+  border-color: color-mix(in srgb, var(--alpine-pine) 45%, transparent);
+  background: color-mix(in srgb, var(--alpine-pine) 12%, var(--alpine-surface-strong));
+  color: var(--alpine-pine);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--alpine-pine) 30%, transparent);
+}
+
+.widget.multitrigger .actor.switchPressed div,
+.widget.multitrigger .actor.switchPressed .value,
+.widget.multitrigger .actor.switchPressed .icon {
+  color: inherit;
+}
+
+[data-theme='dark'] .widget.multitrigger .actor.switchPressed {
+  background: var(--alpine-pine);
+  color: #151b17;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--alpine-pine) 22%, transparent);
+}
+
+[data-theme='dark'] .widget.multitrigger .actor.switchPressed div {
+  color: #151b17;
+}
+
 #main .widget.infotrigger {
   display: flex;
   flex-direction: column;
@@ -1031,7 +1062,7 @@ body hr {
   min-width: 0;
   font-size: 1.6em;
   border: 1px solid var(--alpine-brass-soft);
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--alpine-surface-strong);
   box-shadow: inset 0 1px 0 #fff;
 }
@@ -1162,11 +1193,12 @@ a:focus-visible {
   --alpine-surface-strong: rgba(36, 45, 38, 0.96);
   --alpine-line: rgba(201, 163, 106, 0.18);
   --alpine-line-strong: rgba(201, 163, 106, 0.36);
-  --alpine-copper: #c9a36a;
-  --alpine-ember: #c96a4a;
-  --alpine-copper-soft: rgba(201, 163, 106, 0.16);
-  --alpine-forest: #7c8a6b;
-  --alpine-loden: #b7c2a8;
+  --alpine-copper: #d47a38;
+  --alpine-ember: #d47a38;
+  --alpine-copper-soft: rgba(212, 122, 56, 0.16);
+  --alpine-forest: #6e876c;
+  --alpine-loden: #6e876c;
+  --alpine-pine: #6e876c;
   --alpine-brass: #c9a36a;
   --alpine-brass-soft: rgba(201, 163, 106, 0.18);
   --alpine-timber: #8a7656;
@@ -1193,6 +1225,7 @@ a:focus-visible {
 
 [data-theme='dark'] body {
   background:
+    var(--alpine-grain),
     repeating-radial-gradient(
       ellipse at 18% -12%,
       transparent 0 54px,
@@ -1227,6 +1260,7 @@ a:focus-visible {
 
 [data-theme='dark'] .widget {
   background:
+    var(--alpine-grain),
     linear-gradient(145deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.1)),
     repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 7px), var(--alpine-surface);
   box-shadow: var(--alpine-shadow);
@@ -1239,14 +1273,18 @@ a:focus-visible {
 }
 
 [data-theme='dark'] .widget:has(.switchPressed) {
-  border-color: rgba(201, 163, 106, 0.45);
+  border-color: rgba(212, 122, 56, 0.45);
+  background-image:
+    radial-gradient(circle at 50% 42%, rgba(212, 122, 56, 0.20), transparent 72%),
+    var(--alpine-grain);
   box-shadow:
     0 28px 64px rgba(0, 0, 0, 0.42),
     inset 0 0 0 1px rgba(201, 163, 106, 0.14);
 }
 
 [data-theme='dark'] .group {
-  background: rgba(30, 38, 32, 0.55);
+  background-color: rgba(30, 38, 32, 0.55);
+  background-image: var(--alpine-grain);
 }
 
 [data-theme='dark'] .switchUnpressed,
@@ -2496,4 +2534,70 @@ body {
   border-color: var(--alpine-line-strong);
   color: var(--alpine-ink);
   background: var(--alpine-surface);
+}
+
+/* Matte solid stone: Alpine uses no glass blur on any surface. */
+body,
+body * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Editorial serif section headers (desktop + tablet) with a short copper
+ * accent underline. Mobile keeps crisp sans-serif headers (mobile.css). */
+@media (min-width: 600px) {
+  .group > .clearfix > h2 {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    border-bottom: 0;
+    margin-bottom: 0.55em;
+    padding-bottom: 0;
+    color: var(--alpine-ink);
+    font-family: 'Alpine Display', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+    font-size: 1.4em;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    text-transform: none;
+  }
+
+  .group > .clearfix > h2::after {
+    content: '';
+    display: block;
+    width: 20px;
+    height: 2px;
+    background: var(--alpine-copper);
+    border-radius: 2px;
+  }
+}
+
+/* Kiosk touch rules: sliders/dials disable text selection and browser touch
+ * gestures so drag input is not hijacked. */
+[data-input='touch'] .widget.slide .ui-slider,
+[data-input='touch'] .widget .ui-slider-handle,
+[data-input='touch'] .widget.colorchooser .actor,
+[data-kiosk='true'] .widget.slide .ui-slider,
+[data-kiosk='true'] .widget .ui-slider-handle,
+[data-kiosk='true'] .widget.colorchooser .actor {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* OpenWeatherMap plugin: replace its hardcoded light-theme colours with the
+ * design tokens so the weather widget is readable in both themes. */
+body .jowm .weather-icon {
+  color: var(--primaryText);
+}
+
+body .jowm .weather-forecast .day {
+  color: var(--secondaryText);
+}
+
+body .jowm .weather-forecast .temperature.low {
+  color: var(--secondaryText);
+}
+
+body .jowm .separationLine {
+  background-color: var(--borderColor);
 }

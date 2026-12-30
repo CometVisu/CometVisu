@@ -143,4 +143,23 @@ body {
       font-size: 20px;
     }
   }
+
+  /* Narrow phones: shrink the shutter buttons further so they keep a clear
+   * margin from the left/right card borders. */
+  @media (max-width: 399px) {
+    cv-shutter > cv-tile > cv-button {
+      width: 34px;
+      height: 34px;
+    }
+
+    cv-shutter > cv-tile > cv-button[size='small'] {
+      width: 30px;
+      height: 30px;
+    }
+
+    cv-shutter > cv-tile > cv-button cv-icon,
+    cv-shutter > cv-tile > cv-button[size='small'] cv-icon {
+      font-size: 17px;
+    }
+  }
 }
