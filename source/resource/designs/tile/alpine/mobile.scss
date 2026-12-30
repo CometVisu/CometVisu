@@ -102,6 +102,30 @@ body {
     cv-status-chart cv-value .value {
       font-size: 1.8rem;
     }
+
+    /* Mobile power charts are very short: compress and fade the sparkline to
+     * the bottom so the number stays unobstructed. */
+    cv-status-chart cv-chart[background='true'] > svg {
+      opacity: 0.25 !important;
+      transform: scaleY(0.5);
+      transform-origin: bottom;
+    }
+
+    /* Shutter controls: smaller buttons keep clean side margins on phones. */
+    cv-shutter > cv-tile > cv-button {
+      width: 40px;
+      height: 40px;
+    }
+
+    cv-shutter > cv-tile > cv-button[size='small'] {
+      width: 34px;
+      height: 34px;
+    }
+
+    cv-shutter > cv-tile > cv-button cv-icon,
+    cv-shutter > cv-tile > cv-button[size='small'] cv-icon {
+      font-size: 20px;
+    }
   }
 
   @media (max-width: 767px) {

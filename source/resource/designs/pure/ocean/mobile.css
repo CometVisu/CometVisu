@@ -34,6 +34,11 @@
   justify-content: flex-start;
 }
 
+/* Keep the floating % pill clear of the widget label on narrow screens. */
+.widget.slide .ui-slider {
+  margin-top: 2.7em;
+}
+
 #navbarLeft,
 #navbarRight {
   background: rgba(4, 18, 26, 0.92);

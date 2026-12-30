@@ -2325,8 +2325,12 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.6em;
-  width: 100%;
   overflow: visible;
+}
+
+.widget.notificationcenterbadge > .label .icon {
+  margin-right: 0.4em;
+  vertical-align: middle;
 }
 
 .widget.notificationcenterbadge > .actor.badge {

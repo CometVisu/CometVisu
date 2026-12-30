@@ -372,12 +372,12 @@ body {
   }
 
   cv-button.active:not(.progress) {
-    /* Daylight: tinted loden wash + strong label instead of a solid dark
-     * green pill, so many active buttons stay calm on the page. */
-    color: var(--alpine-loden);
-    background: color-mix(in srgb, var(--alpine-loden) 28%, var(--buttonBackground));
-    border-color: color-mix(in srgb, var(--alpine-loden) 55%, transparent);
-    box-shadow: 0 2px 8px rgba(31, 39, 35, 0.08);
+    /* Daylight: warm aged-copper wash + label so ON states read clearly
+     * against the pale surfaces instead of fading into muted grey. */
+    color: var(--alpine-copper);
+    background: color-mix(in srgb, var(--alpine-copper) 18%, var(--buttonBackground));
+    border-color: color-mix(in srgb, var(--alpine-copper) 55%, transparent);
+    box-shadow: 0 2px 8px rgba(169, 85, 47, 0.12);
     font-weight: 600;
   }
 
@@ -613,6 +613,24 @@ body {
 
   cv-listitem:last-child {
     border-bottom: 0;
+  }
+
+  /* Call-list status colours follow the design tokens instead of the stock
+   * blue/orange/green inline styles used by the demo template. */
+  cv-list .knxuf-phone_call_in {
+    color: var(--primaryColor) !important;
+  }
+
+  cv-list .knxuf-phone_missed_in {
+    color: var(--cv-accent-alert) !important;
+  }
+
+  cv-list .knxuf-phone_call_out {
+    color: var(--greenBackground) !important;
+  }
+
+  cv-list li div[style*='color'] {
+    color: var(--secondaryText) !important;
   }
 
   cv-switch,
@@ -1131,7 +1149,7 @@ cv-chart text,
 
     path.bar,
     circle.bar {
-      stroke: var(--alpine-copper);
+      stroke: var(--alpine-copper) !important;
     }
 
     path.bg,
@@ -1204,8 +1222,9 @@ cv-chart text,
 
   /* Keep the fixed dock above all page content so it never gets hidden behind
    * a chart or a tile when scrolling. */
-  main > cv-page.active {
-    padding-bottom: calc(var(--spacing) * 14);
+  body main.has-dock > cv-page.active,
+  body main > cv-page.active {
+    padding-bottom: calc(var(--spacing) * 18);
   }
 
   body:has(> footer) > footer,
@@ -1310,7 +1329,7 @@ body {
       width: fit-content;
       max-width: 100%;
       margin: 0 auto;
-      padding: 3px;
+      padding: 5px 4px;
       border: 1px solid var(--alpine-line);
       border-radius: 999px;
       background: color-mix(in srgb, var(--tileBackground) 82%, transparent);
@@ -1331,9 +1350,9 @@ body {
       flex: 1 1 0;
       min-width: 68px;
       box-sizing: border-box;
-      height: 46px;
+      height: 50px;
       margin: 0;
-      padding: 0 8px;
+      padding: 2px 8px;
       border: 0;
       border-radius: 0;
       background: transparent;
@@ -1585,6 +1604,21 @@ body {
     opacity: 0.5 !important;
   }
 
+  /* Full charts use the design palette for their configured series. The
+   * status-chart sparklines above keep their dedicated series-3 accent. */
+  @for $i from 1 through 5 {
+    cv-chart:not([background='true']) svg g.line > path:nth-child(#{$i}) {
+      stroke: var(--chart-series-#{$i}) !important;
+    }
+    cv-chart:not([background='true']) svg g.area > path:nth-child(#{$i}) {
+      fill: color-mix(in srgb, var(--chart-series-#{$i}) 22%, transparent) !important;
+    }
+    cv-chart:not([background='true']) svg g.bar > g:nth-child(#{$i}),
+    cv-chart:not([background='true']) svg g.stacked-bar > g:nth-child(#{$i}) {
+      fill: var(--chart-series-#{$i}) !important;
+    }
+  }
+
   /* Media player volume: value above the track. */
   cv-media-player cv-slider {
     padding-top: 1.6em;
@@ -1599,13 +1633,26 @@ body {
     margin: 0 0.25em;
   }
 
+  /* Tinted progress fill from 0 % to the thumb for the dimmer and media
+   * player tracks (the slider publishes --cv-value-fraction). */
+  cv-dimmer cv-slider input[type='range'],
+  cv-media-player cv-slider input[type='range'] {
+    background-image: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--alpine-copper) 40%, transparent) 0,
+      color-mix(in srgb, var(--alpine-copper) 40%, transparent)
+        calc(var(--cv-value-fraction, 0) * 100%),
+      transparent calc(var(--cv-value-fraction, 0) * 100%)
+    ) !important;
+  }
+
   /* Dimmer spacing and labels. */
   cv-dimmer > cv-tile {
     padding-top: var(--spacing);
   }
 
   cv-dimmer cv-slider.vertical label.value {
-    top: 0.35em;
+    top: 0.7em;
     padding: 1px 5px;
     border-radius: 6px;
     background: color-mix(in srgb, var(--appBackground) 78%, transparent);
@@ -1687,7 +1734,7 @@ body {
   cv-rtc > cv-tile {
     box-sizing: border-box;
     grid-template-rows: 1fr auto auto;
-    padding: 6px 10px;
+    padding: 6px 10px 10px;
     gap: 4px;
   }
 
@@ -2180,4 +2227,28 @@ cv-tile[data-moving='true'] {
   border-color: var(--alpine-line-strong);
   color: var(--alpine-ink);
   background: var(--alpine-stone);
+}
+
+/* Tablet portrait / small landscape panels: compact the vertical rhythm so the
+ * floating bottom dock never covers the last row of widgets. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  :root {
+    --tileCellHeight: 52px;
+  }
+
+  body main {
+    padding: 6px;
+  }
+
+  body cv-page {
+    padding: 6px;
+  }
+
+  body cv-page.active > h1 {
+    margin: 2px 0 6px;
+  }
+
+  body cv-page.active > cv-group[open] {
+    margin-bottom: 4px;
+  }
 }
