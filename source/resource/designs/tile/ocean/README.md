@@ -80,6 +80,15 @@ The built-in screen savers (`clock`, `black`, `slideshow`, `video`, `snowfall`,
 `design_setup.js` uses the documented `cv.ui.DesignLifecycle` hooks
 (`onDesignInit`, `onResize`, `onPageChange`).
 
+## Component value hooks
+
+Numeric tile components publish their value as CSS custom properties
+(`--cv-value`, `--cv-min`, `--cv-max`, `--cv-value-fraction`). Components with a
+`css-value="<name>"` attribute also publish them on the enclosing `<cv-tile>` as
+`--cv-value-<name>` (plus `-min`, `-max`, `-fraction`). The built-in `<cv-rtc>`
+template uses `css-value="target"` and `css-value="measured"`, so the design
+CSS can derive the compass dial and the heating/cooling arc from them.
+
 ## Known limitations
 
 - The tile structure does not expose the `flavour` feature.

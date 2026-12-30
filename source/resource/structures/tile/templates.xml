@@ -194,14 +194,16 @@
             <slot name="header"/>
         </header>
         <cv-tile>
-            <cv-spinner slot-format="%.1f °C" slot-min="15" slot-max="25" slot-step-width="0.5" colspan="3">
+            <cv-spinner slot-format="%.1f °C" slot-min="15" slot-max="25" slot-step-width="0.5" colspan="3"
+                        css-value="target">
                 <slot name="temperatureAddress" parent-scope="1">NEEDS ADDRESS</slot>
                 <label class="value primary"/>
             </cv-spinner>
             <cv-menu>
                 <slot name="menu" parent-scope="1"/>
             </cv-menu>
-            <cv-value row="2" colspan="3" slot-mapping="" slot-format="%.1f °C" slot-styling="">
+            <cv-value row="2" colspan="3" slot-mapping="" slot-format="%.1f °C" slot-styling=""
+                      css-value="measured">
                 <slot name="measuredTemperatureAddress" parent-scope="1">NEEDS ADDRESS</slot>
                 <p class="center">
                     <label class="value" value-size="large"/>

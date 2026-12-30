@@ -127,6 +127,80 @@ for (const design of DESIGNS) {
     }
   });
 
+  test(`RTC compass dial uses the published temperature hooks (${design})`, async ({ page }) => {
+    await page.goto(`/?config=demo-tile&design=${design}&locale=de#widgets`, { waitUntil: 'load' });
+
+    await page.waitForFunction(() => {
+      const rtc = document.querySelector('cv-page.active cv-rtc');
+      return !!(rtc && rtc.querySelector('cv-spinner .value'));
+    });
+
+    await page.evaluate(() => {
+      document.querySelectorAll('cv-page.active cv-group').forEach(group => {
+        if (group.querySelector('cv-rtc')) {
+          group.setAttribute('open', '');
+        }
+      });
+    });
+
+    const data = await page.evaluate(() => {
+      const rtcs = Array.from(document.querySelectorAll('cv-page.active cv-rtc'));
+      const read = rtc => {
+        if (!rtc) {
+          return null;
+        }
+        const tile = rtc.querySelector('cv-tile');
+        const spinner = rtc.querySelector('cv-spinner');
+        const style = getComputedStyle(tile);
+        // the neutral arc lives in ::before together with the ticks, the
+        // glowing heating/cooling difference arc is drawn in ::after
+        const neutral = getComputedStyle(spinner, '::before').backgroundImage;
+        const accent = getComputedStyle(spinner, '::after').backgroundImage;
+        // group the visible colour stops of a gradient by colour and return
+        // how many degrees each colour spans
+        const maxSpan = gradient => {
+          const spans = {};
+          for (const match of gradient.matchAll(/(rgba?\([^)]*\)|color\([^)]*\)|oklab\([^)]*\))\s+([\d.]+)deg/g)) {
+            const color = match[1];
+            if (color.startsWith('rgba(')) {
+              continue;
+            }
+            const angle = parseFloat(match[2]);
+            const entry = spans[color] || (spans[color] = { min: angle, max: angle });
+            entry.min = Math.min(entry.min, angle);
+            entry.max = Math.max(entry.max, angle);
+          }
+          const values = Object.values(spans).map(entry => entry.max - entry.min);
+          return values.length ? Math.max(...values) : 0;
+        };
+        return {
+          target: parseFloat(style.getPropertyValue('--cv-value-target')),
+          measured: parseFloat(style.getPropertyValue('--cv-value-measured')),
+          targetFraction: parseFloat(style.getPropertyValue('--cv-value-target-fraction')),
+          neutral: maxSpan(neutral),
+          accent: maxSpan(accent)
+        };
+      };
+      return {
+        measured: read(rtcs.find(element => element.querySelector('cv-tile > cv-value[row="2"]'))),
+        single: read(rtcs.find(element => !element.querySelector('cv-tile > cv-value[row="2"]')))
+      };
+    });
+
+    expect(data.measured.target).toBeGreaterThan(0);
+    expect(data.measured.measured).toBeGreaterThan(0);
+    expect(data.measured.targetFraction).toBeGreaterThan(0);
+    // With both values the neutral arc and the heating/cooling difference arc are visible.
+    expect(data.measured.neutral).toBeGreaterThan(0);
+    expect(data.measured.accent).toBeGreaterThan(0);
+
+    // Without a measured temperature only the neutral arc of the target is drawn.
+    expect(data.single).not.toBeNull();
+    expect(Number.isNaN(data.single.measured)).toBe(true);
+    expect(data.single.neutral).toBeGreaterThan(0);
+    expect(data.single.accent).toBe(0);
+  });
+
   test(`bottom dock entries are vertically centered (${design})`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/?config=demo-tile&design=${design}&locale=de#living-room`, { waitUntil: 'load' });

@@ -470,10 +470,12 @@
                     <cv-address slot="address" transform="DPT:1.001">4/4/0</cv-address>
                     <span slot="primaryLabel" tr="true">Light</span>
                 </cv-switch>
-                <cv-rtc>
+                <cv-rtc format="%.1f">
                     <cv-address slot="hvacAddress" transform="DPT:20.102">4/4/1</cv-address>
+                    <cv-address slot="measuredTemperatureAddress" transform="DPT:9.001">4/4/3</cv-address>
                     <cv-address slot="temperatureAddress" transform="DPT:9.001">4/4/2</cv-address>
                     <span slot="label" tr="true">RTC</span>
+                    <span slot="unit">°C</span>
                 </cv-rtc>
                 <cv-info format="%d %%">
                     <cv-address slot="address" mode="read" transform="DPT:5.001">4/4/5</cv-address>
@@ -843,10 +845,12 @@
                 </cv-widget-pair>
             </cv-group>
             <cv-group name="tr('Climate')" open="true">
-                <cv-rtc>
+                <cv-rtc format="%.1f">
                     <cv-address slot="hvacAddress" transform="DPT:20.102">1/4/16</cv-address>
+                    <cv-address slot="measuredTemperatureAddress" transform="DPT:9.001">1/4/17</cv-address>
                     <cv-address slot="temperatureAddress" transform="DPT:9.001">1/4/32</cv-address>
                     <span slot="label" tr="true">RTC</span>
+                    <span slot="unit">°C</span>
                 </cv-rtc>
                 <cv-widget>
                     <cv-tile>
@@ -1066,6 +1070,13 @@
                     <span slot="label" tr="true">RTC</span>
                 </cv-rtc>
                 <cv-rtc format="%.1f">
+                    <cv-address slot="measuredTemperatureAddress" transform="DPT:9.001">1/4/17</cv-address>
+                    <cv-address slot="temperatureAddress" transform="DPT:9.001">1/4/10</cv-address>
+                    <span slot="label" tr="true">RTC</span>
+                    <span slot="unit">°C</span>
+                </cv-rtc>
+                <cv-rtc format="%.1f">
+                    <cv-address slot="hvacAddress" transform="DPT:20.102">1/4/16</cv-address>
                     <cv-address slot="measuredTemperatureAddress" transform="DPT:9.001">1/4/17</cv-address>
                     <cv-address slot="temperatureAddress" transform="DPT:9.001">1/4/10</cv-address>
                     <span slot="label" tr="true">RTC</span>

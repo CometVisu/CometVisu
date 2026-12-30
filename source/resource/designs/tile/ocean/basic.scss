@@ -1554,59 +1554,266 @@ body {
     font-size: 1.1rem;
   }
 
-  /* RTC: a calm three-part instrument card instead of the cramped stock box. */
+  /* Dial ticks inside the round target-temperature spinner. */
+  cv-widget > cv-tile > cv-spinner > .left,
+  cv-widget > cv-tile > cv-spinner > .value,
+  cv-widget > cv-tile > cv-spinner > .right {
+    position: relative;
+    z-index: 1;
+  }
+
+  cv-widget > cv-tile > cv-spinner::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: repeating-conic-gradient(
+      from -90deg,
+      color-mix(in srgb, var(--secondaryText) 50%, transparent) 0deg 0.6deg,
+      transparent 0.6deg 6deg
+    );
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  }
+
+  /* RTC signature thermostat: the spinner is the circular dial, the measured
+   * temperature sits in its centre, the target below it and the step buttons
+   * at the lower edge of the dial. */
   cv-rtc > cv-tile {
-    grid-template-rows: 1.6fr auto auto;
+    box-sizing: border-box;
+    grid-template-rows: 1fr auto auto;
     padding: 6px 10px;
     gap: 4px;
   }
 
   cv-rtc cv-spinner {
     position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    column-gap: 0.75em;
+    grid-row: 1;
+    grid-column: 1 / -1;
+    align-self: stretch;
+    justify-self: stretch;
     box-sizing: border-box;
     width: 100%;
     height: 100%;
-    padding: 0 0.5em;
+    padding: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
     overflow: visible;
   }
 
-  /* Both chevrons stay in flow with the same fixed width and the same gap
-   * around the value, so they are symmetric regardless of the value length. */
+  /* Target temperature below the measured temperature in the dial centre. */
+  cv-rtc cv-spinner .value {
+    position: absolute;
+    left: 50%;
+    top: 62%;
+    transform: translate(-50%, -50%);
+    font-size: 0.95rem;
+    line-height: 1.1;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* Without a measured temperature the target is the centre value. */
+  cv-rtc > cv-tile:not(:has(> cv-value)) cv-spinner .value {
+    top: 50%;
+    font-size: 1.5em;
+  }
+
+  /* With a measured temperature the target is the small secondary value. */
+  cv-rtc > cv-tile:has(> cv-value) cv-spinner .value {
+    color: var(--secondaryText);
+    font-weight: 400;
+  }
+
+  /* The whole left and right half of the widget are the touch targets for
+   * decreasing and increasing the value; only a small round chevron shows. */
   cv-rtc cv-spinner > .left,
   cv-rtc cv-spinner > .right {
-    position: static;
-    inset: auto;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: flex-end;
+    align-self: stretch;
+    width: 50%;
+    padding: 0 0 0.35em;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  cv-rtc cv-spinner > .left {
+    left: 0;
+    justify-content: flex-start;
+  }
+
+  cv-rtc cv-spinner > .right {
+    right: 0;
+    justify-content: flex-end;
+  }
+
+  cv-rtc cv-spinner > .left > cv-icon,
+  cv-rtc cv-spinner > .right > cv-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.5em;
-    padding: 0;
-    transform: none;
-    flex: 0 0 auto;
+    width: 1.9em;
+    height: 1.9em;
+    border-radius: 50%;
+    font-size: 18px;
+    color: var(--secondaryText);
+    background: color-mix(in srgb, var(--secondaryText) 8%, transparent);
+    transition: background-color 0.15s ease, color 0.15s ease;
   }
 
-  cv-rtc cv-spinner .value {
+  cv-rtc cv-spinner > .left:active > cv-icon,
+  cv-rtc cv-spinner > .right:active > cv-icon {
+    color: var(--primaryColor);
+    background: color-mix(in srgb, var(--primaryColor) 18%, transparent);
+  }
+
+  /* Compass dial around the target temperature: 60 radial ticks and a sweep
+   * arc between measured and target temperature. The components publish their
+   * numeric values on the tile (--cv-value-target*, --cv-value-measured); the
+   * arc positions and the heating/cooling colour are derived from them here. */
+  cv-rtc > cv-tile {
+    --cv-rtc-min: var(--cv-value-target-min, 15);
+    --cv-rtc-max: var(--cv-value-target-max, 25);
+    --cv-rtc-target-fraction: var(--cv-value-target-fraction, var(--cv-rtc-measured-fraction));
+    /* A missing measured temperature falls back to the target (and vice versa),
+     * so a single available value only draws the neutral arc from the scale
+     * start to that value. */
+    --cv-rtc-measured-fraction: clamp(
+      0,
+      calc((var(--cv-value-measured, var(--cv-value-target, var(--cv-rtc-min))) - var(--cv-rtc-min)) /
+        (var(--cv-rtc-max) - var(--cv-rtc-min))),
+      1
+    );
+    --cv-rtc-low-fraction: min(var(--cv-rtc-measured-fraction), var(--cv-rtc-target-fraction));
+    --cv-rtc-high-fraction: max(var(--cv-rtc-measured-fraction), var(--cv-rtc-target-fraction));
+    --cv-rtc-heating: clamp(
+      0%,
+      calc((var(--cv-value-target, var(--cv-rtc-min)) - var(--cv-value-measured, var(--cv-rtc-min))) * 100000%),
+      100%
+    );
+    /* The scale starts at the bottom-left and sweeps 270° clockwise.
+     * The offsets are relative to the start angle (0..270). */
+    --cv-rtc-start-angle: 225deg;
+    --cv-rtc-sweep: 270deg;
+    --cv-rtc-low-offset: calc(var(--cv-rtc-low-fraction) * var(--cv-rtc-sweep));
+    --cv-rtc-high-offset: calc(var(--cv-rtc-high-fraction) * var(--cv-rtc-sweep));
+    --cv-rtc-base-color: color-mix(in srgb, var(--secondaryText) 30%, transparent);
+    --cv-rtc-arc-color: color-mix(in oklab, var(--ocean-brass) var(--cv-rtc-heating), var(--ocean-accent));
+    --cv-rtc-dial-tick: color-mix(in srgb, var(--secondaryText) 55%, transparent);
+  }
+
+  cv-rtc cv-spinner > .left,
+  cv-rtc cv-spinner > .value,
+  cv-rtc cv-spinner > .right {
+    z-index: 1;
+  }
+
+  cv-rtc cv-spinner::before,
+  cv-rtc cv-spinner::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
     width: auto;
-    flex: 0 0 auto;
-    font-size: 1.35em;
-    text-align: center;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
   }
 
-  /* Measured temperature row (RTC with measuredTemperatureAddress): keep it
-   * inline and compact instead of the stock absolute 48px overlay. */
+  [data-theme='light'] cv-rtc cv-spinner {
+    background: transparent;
+  }
+
+  cv-rtc cv-spinner::before {
+    height: 100%;
+    background:
+      repeating-conic-gradient(
+        from 0deg,
+        var(--cv-rtc-dial-tick) 0deg 0.6deg,
+        transparent 0.6deg 6deg
+      ),
+      conic-gradient(
+        from var(--cv-rtc-start-angle),
+        var(--cv-rtc-base-color) 0deg var(--cv-rtc-low-offset),
+        transparent var(--cv-rtc-low-offset)
+      );
+    -webkit-mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - 14px),
+      #000 calc(100% - 13px),
+      #000 calc(100% - 6px),
+      transparent calc(100% - 5px)
+    );
+    mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - 14px),
+      #000 calc(100% - 13px),
+      #000 calc(100% - 6px),
+      transparent calc(100% - 5px)
+    );
+  }
+
+  cv-rtc cv-spinner::after {
+    height: 100%;
+    background: conic-gradient(
+      from var(--cv-rtc-start-angle),
+      transparent 0deg var(--cv-rtc-low-offset),
+      var(--cv-rtc-arc-color) var(--cv-rtc-low-offset) var(--cv-rtc-high-offset),
+      transparent var(--cv-rtc-high-offset)
+    );
+    /* Feathered mask band: the soft edges make the heating/cooling arc glow.
+     * A drop-shadow filter would be clipped away by the mask. */
+    -webkit-mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - 22px),
+      rgba(0, 0, 0, 0.08) calc(100% - 17px),
+      rgba(0, 0, 0, 0.4) calc(100% - 13px),
+      #000 calc(100% - 11px),
+      #000 calc(100% - 8px),
+      rgba(0, 0, 0, 0.4) calc(100% - 5px),
+      rgba(0, 0, 0, 0.1) calc(100% - 2px),
+      transparent 100%
+    );
+    mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - 22px),
+      rgba(0, 0, 0, 0.08) calc(100% - 17px),
+      rgba(0, 0, 0, 0.4) calc(100% - 13px),
+      #000 calc(100% - 11px),
+      #000 calc(100% - 8px),
+      rgba(0, 0, 0, 0.4) calc(100% - 5px),
+      rgba(0, 0, 0, 0.1) calc(100% - 2px),
+      transparent 100%
+    );
+  }
+
+  /* Measured temperature: the big centre value of the dial. */
   cv-rtc > cv-tile > cv-value[row='2'] {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    align-self: center;
+    justify-self: center;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 30px;
+    width: auto;
+    min-height: 0;
     height: auto;
+    margin: 0;
+    transform: translateY(-0.7em);
+    pointer-events: none;
   }
 
   cv-rtc > cv-tile > cv-value[row='2'] p.center {
@@ -1620,12 +1827,13 @@ body {
 
   cv-rtc > cv-tile > cv-value[row='2'] label.value[value-size='large'] {
     display: inline;
-    font-size: 1.35em;
-    line-height: 1.1;
+    font-size: 2.1em;
+    font-weight: 500;
+    line-height: 1.05;
   }
 
   cv-rtc > cv-tile > cv-value[row='2'] label.unit {
-    font-size: 0.72em;
+    font-size: 0.9rem;
   }
 
   cv-rtc cv-spinner cv-icon {

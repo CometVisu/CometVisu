@@ -57,6 +57,11 @@
      "address": "1/4/32",
      "value": 21.5,
      "transform": "DPT:9.001"
+    },
+    {
+     "address": "1/4/17",
+     "value": 18.5,
+     "transform": "DPT:9.001"
     }
    ],
    "screenWidth": 760,
@@ -116,6 +121,11 @@
     {
      "address": "1/4/32",
      "value": 21.5,
+     "transform": "DPT:9.001"
+    },
+    {
+     "address": "1/4/17",
+     "value": 18.5,
      "transform": "DPT:9.001"
     }
    ],
