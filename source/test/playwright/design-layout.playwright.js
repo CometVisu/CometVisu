@@ -304,6 +304,73 @@ for (const design of DESIGNS) {
       expect(Math.abs(topGap - bottomGap)).toBeLessThanOrEqual(1.5);
     }
   });
+
+  test(`pure mobile navigation is a compact bottom dock (${design})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/?config=demo_flat&design=${design}&testMode=true&locale=de`, { waitUntil: 'load' });
+
+    await page.waitForFunction(() => {
+      const nav = document.querySelector('#navbarTop');
+      const main = document.querySelector('#main');
+      if (!nav || !main) {
+        return false;
+      }
+      const navRect = nav.getBoundingClientRect();
+      const mainRect = main.getBoundingClientRect();
+      return navRect.height > 0 && mainRect.height > 0 && mainRect.bottom <= navRect.top + 1;
+    });
+    await page.evaluate(() => document.fonts.ready);
+
+    const data = await page.evaluate(() => {
+      const nav = document.querySelector('#navbarTop');
+      const rect = el => el.getBoundingClientRect();
+      const navRect = rect(nav);
+      const mainRect = rect(document.querySelector('#main'));
+      const topRect = rect(document.querySelector('#top'));
+      return {
+        position: getComputedStyle(nav).position,
+        navTop: navRect.top,
+        navBottom: navRect.bottom,
+        navHeight: navRect.height,
+        mainBottom: mainRect.bottom,
+        topHeight: topRect.height,
+        viewportHeight: window.innerHeight,
+        entries: Array.from(nav.querySelectorAll('.widget.pagejump')).map(el => {
+          const label = el.querySelector(':scope > .label');
+          const icon = label.querySelector('.icon');
+          const badge = el.querySelector('.widgetinfo .widget.info');
+          return {
+            labelTruncated: label.scrollWidth > label.clientWidth + 1,
+            iconVisible: !!icon && rect(icon).width > 0,
+            iconTop: icon ? rect(icon).top : null,
+            iconAboveText: !!icon && Math.abs(rect(icon).top - rect(label).top) <= 2,
+            badgeDecoration: badge
+              ? [getComputedStyle(badge, '::before').display, getComputedStyle(badge, '::after').display]
+              : null
+          };
+        })
+      };
+    });
+
+    // The navigation is pinned to the bottom edge and replaces the multi-row header.
+    expect(data.position).toBe('fixed');
+    expect(Math.abs(data.navBottom - data.viewportHeight)).toBeLessThanOrEqual(1);
+    expect(data.navHeight).toBeLessThanOrEqual(72);
+    expect(data.topHeight).toBeLessThanOrEqual(40);
+    expect(data.mainBottom).toBeLessThanOrEqual(data.navTop + 1);
+    expect(data.entries.length).toBeGreaterThanOrEqual(5);
+    for (const entry of data.entries) {
+      expect(entry.iconVisible).toBe(true);
+      expect(entry.iconAboveText).toBe(true);
+      expect(entry.labelTruncated).toBe(false);
+      if (entry.badgeDecoration) {
+        expect(entry.badgeDecoration).toEqual(['none', 'none']);
+      }
+    }
+    // A temperature badge must not push its icon out of line with the others.
+    const iconTops = data.entries.map(entry => entry.iconTop);
+    expect(Math.max(...iconTops) - Math.min(...iconTops)).toBeLessThanOrEqual(1);
+  });
 }
 
 test('expanded screenshot viewport keeps fixed footers at the element bottom', async ({ page }) => {

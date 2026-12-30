@@ -1,5 +1,9 @@
 .. _tile-element-style:
 
+.. spelling:word-list::
+
+    Komponentenelement
+
 CSS-Style
 =========
 
