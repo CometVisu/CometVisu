@@ -2377,26 +2377,17 @@ body * {
     var(--alpine-grain);
 }
 
-/* Editorial serif section headers (desktop + tablet) with a short copper
- * accent underline. Mobile keeps crisp sans-serif headers. */
+/* Editorial serif section headers (desktop + tablet). Mobile keeps crisp
+ * sans-serif headers. */
 @media (min-width: 600px) {
   body cv-group > summary > label.title.last-of-title {
+    padding-block: 3px;
     font-family: 'Alpine Display', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
     font-size: 1.35em;
     font-weight: 500;
     letter-spacing: 0.02em;
     line-height: 1.1;
     text-transform: none;
-  }
-
-  body cv-group > summary > label.title.last-of-title::after {
-    content: '';
-    display: block;
-    width: 20px;
-    height: 2px;
-    margin-top: 5px;
-    background: var(--alpine-copper);
-    border-radius: 2px;
   }
 }
 

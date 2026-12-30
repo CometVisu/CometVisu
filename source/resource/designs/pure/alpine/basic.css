@@ -2543,31 +2543,21 @@ body * {
   backdrop-filter: none !important;
 }
 
-/* Editorial serif section headers (desktop + tablet) with a short copper
- * accent underline. Mobile keeps crisp sans-serif headers (mobile.css). */
+/* Editorial serif section headers (desktop + tablet). Mobile keeps crisp
+ * sans-serif headers (mobile.css). */
 @media (min-width: 600px) {
   .group > .clearfix > h2 {
-    flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
     border-bottom: 0;
-    margin-bottom: 0.55em;
+    margin: 0.25em 0.4em 0.65em;
     padding-bottom: 0;
     color: var(--alpine-ink);
     font-family: 'Alpine Display', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
     font-size: 1.4em;
     font-weight: 500;
+    line-height: 1.15;
     letter-spacing: 0.01em;
     text-transform: none;
-  }
-
-  .group > .clearfix > h2::after {
-    content: '';
-    display: block;
-    width: 20px;
-    height: 2px;
-    background: var(--alpine-copper);
-    border-radius: 2px;
   }
 }
 
