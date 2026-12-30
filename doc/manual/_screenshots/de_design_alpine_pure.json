@@ -152,34 +152,5 @@
  "urlParams": { "design": "alpine", "testMode": "true" },
  "structure": "pure",
  "fullElement": true,
- "expandPage": true,
- "extraViewports": [
-  {
-   "suffix": "-wall-1920",
-   "width": 1920,
-   "height": 1080,
-   "gotoPage": "Ambiente",
-   "fullViewport": true
-  },
-  {
-   "suffix": "-wall-1280",
-   "width": 1280,
-   "height": 800,
-   "gotoPage": "Wallpanel",
-   "fullViewport": true
-  },
-  {
-   "suffix": "-tablet",
-   "width": 1024,
-   "height": 1100,
-   "gotoPage": "Wallpanel",
-   "fullViewport": true
-  },
-  {
-   "suffix": "-mobile",
-   "width": 390,
-   "height": 1700,
-   "fullViewport": true
-  }
- ]
+ "expandPage": true
 }

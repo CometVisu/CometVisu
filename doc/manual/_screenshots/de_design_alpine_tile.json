@@ -161,34 +161,5 @@
  "target": "build",
  "urlParams": { "design": "alpine" },
  "structure": "tile",
- "fullElement": true,
- "extraViewports": [
-  {
-   "suffix": "-wall-1920",
-   "width": 1920,
-   "height": 1080,
-   "gotoPage": "living-room",
-   "fullViewport": true
-  },
-  {
-   "suffix": "-wall-1280",
-   "width": 1280,
-   "height": 800,
-   "gotoPage": "living-room",
-   "fullViewport": true
-  },
-  {
-   "suffix": "-tablet",
-   "width": 1024,
-   "height": 1200,
-   "gotoPage": "living-room",
-   "fullViewport": true
-  },
-  {
-   "suffix": "-mobile",
-   "width": 390,
-   "height": 2000,
-   "fullViewport": true
-  }
- ]
+ "fullElement": true
 }
