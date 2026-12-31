@@ -1,0 +1,156 @@
+{
+ "selector": ".activePage",
+ "screenshots": [
+  {
+   "name": "design-alpine-pure-light",
+   "theme": "light",
+   "background": "#faf7f0",
+   "gotoPage": "Ambiente",
+   "data": [
+    {
+     "address": "12/7/21",
+     "value": 1,
+     "transform": "DPT:1.001"
+    },
+    {
+     "address": "12/7/32",
+     "value": 65,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "12/7/33",
+     "value": 30,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "12/7/5",
+     "value": 2,
+     "transform": "DPT:5.010"
+    },
+    {
+     "address": "12/7/9",
+     "value": 21.5,
+     "transform": "DPT:9"
+    },
+    {
+     "address": "12/7/15",
+     "value": 20.8,
+     "transform": "DPT:9.001"
+    },
+    {
+     "address": "12/7/13",
+     "value": 1,
+     "transform": "raw"
+    },
+    {
+     "address": "12/7/37",
+     "value": 70,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "12/7/38",
+     "value": 45,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "12/7/39",
+     "value": 90,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "12/7/25",
+     "value": 18.5,
+     "transform": "DPT:9.001"
+    },
+    {
+     "address": "12/7/35",
+     "value": 22.4,
+     "transform": "DPT:9.001"
+    }
+   ],
+   "screenWidth": 1000,
+   "screenHeight": 1200
+  },
+  {
+   "name": "design-alpine-pure-dark",
+   "theme": "dark",
+   "background": "#1b221c",
+   "gotoPage": "Ambiente",
+   "data": [
+    {
+     "address": "12/7/21",
+     "value": 1,
+     "transform": "DPT:1.001"
+    },
+    {
+     "address": "12/7/32",
+     "value": 65,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "12/7/33",
+     "value": 30,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "12/7/5",
+     "value": 2,
+     "transform": "DPT:5.010"
+    },
+    {
+     "address": "12/7/9",
+     "value": 21.5,
+     "transform": "DPT:9"
+    },
+    {
+     "address": "12/7/15",
+     "value": 20.8,
+     "transform": "DPT:9.001"
+    },
+    {
+     "address": "12/7/13",
+     "value": 1,
+     "transform": "raw"
+    },
+    {
+     "address": "12/7/37",
+     "value": 70,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "12/7/38",
+     "value": 45,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "12/7/39",
+     "value": 90,
+     "transform": "DPT:5.001"
+    },
+    {
+     "address": "12/7/25",
+     "value": 18.5,
+     "transform": "DPT:9.001"
+    },
+    {
+     "address": "12/7/35",
+     "value": 22.4,
+     "transform": "DPT:9.001"
+    }
+   ],
+   "screenWidth": 1000,
+   "screenHeight": 1200
+  }
+ ],
+ "screenshotDir": "doc/manual/en/config/designs/_static",
+ "mode": "real",
+ "opaque": true,
+ "background": "#faf7f0",
+ "waitFor": ".activePage .widget",
+ "config": "demo_flat",
+ "target": "build",
+ "urlParams": { "design": "alpine", "testMode": "true" },
+ "structure": "pure",
+ "fullElement": true,
+ "expandPage": true
+}

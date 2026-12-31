@@ -175,6 +175,14 @@ describe('testing cv.io.System', () => {
       lightQuery.matches = false;
       darkQuery.matches = true;
 
+      lightQuery.matches = false;
+      darkQuery.matches = true;
+      expect(subscribe(null)).toBe('dark');
+      expect(darkQuery.addEventListener).toHaveBeenCalledTimes(2);
+    });
+
+    it('should use the dark theme when neither the config nor the system states a theme', () => {
+      expect(subscribe('system')).toBe('dark');
       expect(subscribe(null)).toBe('dark');
       expect(darkQuery.addEventListener).toHaveBeenCalledTimes(2);
     });

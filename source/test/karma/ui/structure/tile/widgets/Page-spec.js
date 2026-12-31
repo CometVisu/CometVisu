@@ -27,6 +27,19 @@ describe('testing the <cv-page> widget of the tile structure', () => {
   let oldController;
   let element;
 
+  const loadStylesheet = href =>
+    new Promise((resolve, reject) => {
+      const stylesheet = document.createElement('link');
+      stylesheet.rel = 'stylesheet';
+      stylesheet.href = href;
+      stylesheet.onload = () => resolve(stylesheet);
+      stylesheet.onerror = () => {
+        stylesheet.remove();
+        reject(new Error(`Unable to load stylesheet: ${href}`));
+      };
+      document.head.appendChild(stylesheet);
+    });
+
   beforeEach(() => {
     oldController = cv.Application.structureController;
     cv.Application.structureController = cv.ui.structure.tile.Controller.getInstance();
@@ -36,6 +49,33 @@ describe('testing the <cv-page> widget of the tile structure', () => {
     cv.Application.structureController = oldController;
     if (element) {
       element.remove();
+    }
+  });
+
+  it('should hide the content of a parent page when a sub-page is active in the Ocean and Alpine designs', async () => {
+    const main = document.createElement('main');
+    const parent = document.createElement('cv-page');
+    parent.classList.add('sub-active');
+    const group = document.createElement('cv-group');
+    parent.appendChild(group);
+    const subPage = document.createElement('cv-page');
+    subPage.classList.add('active');
+    parent.appendChild(subPage);
+    main.appendChild(parent);
+    document.body.appendChild(main);
+
+    try {
+      for (const design of ['ocean', 'alpine']) {
+        const stylesheet = await loadStylesheet(`/base/source/resource/designs/tile/${design}/basic.css`);
+        try {
+          expect(getComputedStyle(group).display).toBe('none');
+          expect(getComputedStyle(subPage).display).not.toBe('none');
+        } finally {
+          stylesheet.remove();
+        }
+      }
+    } finally {
+      main.remove();
     }
   });
 

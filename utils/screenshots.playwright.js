@@ -13,6 +13,7 @@ const sharp = require('sharp');
 const CometVisuMockup = require('../source/test/playwright/pages/Mock');
 const CometVisuEditorMockup = require('../source/test/playwright/pages/EditorMock');
 const CometVisuDemo = require('../source/test/playwright/pages/Demo');
+const { getExpandedViewportHeight } = require('./screenshotViewport');
 const TYPE = 'webp'; // file type for screenshots
 
 /**
@@ -622,9 +623,10 @@ test.describe('Screenshot Generation', () => {
 
       if (settings.mode === 'real') {
         mockup = new CometVisuDemo(page, settings.config, {
-          target: config.target,
+          target: settings.target || config.target,
           structure: settings.structure,
-          pageLoaded: settings.pageLoaded
+          pageLoaded: settings.pageLoaded,
+          extraParams: settings.urlParams
         });
       } else if (loadManager) {
         mockup = new CometVisuEditorMockup(page, config.target);
@@ -1041,15 +1043,21 @@ test.describe('Screenshot Generation', () => {
               // Capture the whole element. Grow the viewport first so content
               // below the fold is actually painted (content-visibility can
               // otherwise leave blank areas in stitched element screenshots).
+              // The element's top offset must be part of the height so the
+              // element fits into the viewport (and fixed footers stay at the
+              // bottom of the captured element).
               let elementBox = await shotWidget.boundingBox();
               const viewportSize = page.viewportSize();
-              if (elementBox && viewportSize && elementBox.height > viewportSize.height) {
-                await page.setViewportSize({
-                  width: viewportSize.width,
-                  height: Math.ceil(elementBox.height) + 48
-                });
-                await page.waitForTimeout(400);
-                elementBox = await shotWidget.boundingBox();
+              if (elementBox && viewportSize) {
+                const expandedHeight = getExpandedViewportHeight(elementBox, viewportSize.height);
+                if (expandedHeight !== viewportSize.height) {
+                  await page.setViewportSize({
+                    width: viewportSize.width,
+                    height: expandedHeight
+                  });
+                  await page.waitForTimeout(400);
+                  elementBox = await shotWidget.boundingBox();
+                }
               }
               const elementBuffer = await shotWidget.screenshot({ omitBackground: !opaque });
               let image = sharp(elementBuffer);

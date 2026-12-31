@@ -71,6 +71,10 @@ start the screen saver immediately without a countdown.
 Available screen savers
 -----------------------
 
+The appearance of the screen savers (colours, fonts, spacing) comes from the
+active design. Design-specific details are documented on the design page, for
+example :doc:`Ocean <designs/ocean>` or :doc:`Alpine <designs/alpine>`.
+
 Black screen (``black``)
 ^^^^^^^^^^^^^^^^^^^^^^^^
 

@@ -448,6 +448,7 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
           this.setStyleClass(styleClass);
         }
         this._syncTileState();
+        this._syncCssValue(value);
       }
     },
 
@@ -519,6 +520,104 @@ qx.Class.define('cv.ui.structure.tile.components.AbstractComponent', {
         node = node.parentElement;
       }
       return node === tile;
+    },
+
+    /**
+     * Publish the numeric value as CSS custom properties so that designs can
+     * style components based on their value.
+     *
+     * On the component element itself:
+     * - <code>--cv-value</code>: the numeric value
+     * - <code>--cv-min</code>, <code>--cv-max</code>: the numeric range, if the component has one
+     * - <code>--cv-value-fraction</code>: the value scaled to 0..1 inside the range
+     *
+     * A component with a <code>css-value</code> attribute (e.g. <code>css-value="target"</code>)
+     * additionally publishes these properties on its enclosing <code>&lt;cv-tile&gt;</code>
+     * as <code>--cv-value-&lt;name&gt;</code>, <code>--cv-value-&lt;name&gt;-min</code>,
+     * <code>--cv-value-&lt;name&gt;-max</code> and <code>--cv-value-&lt;name&gt;-fraction</code>.
+     *
+     * Properties without a value are removed.
+     *
+     * @param value {var} current value
+     */
+    _syncCssValue(value) {
+      const numeric = this._valueMissing ? null : this.__toNumber(value);
+      const range = this._getValueRange();
+      const fraction = this.__toFraction(numeric, range);
+      this.__setCssNumbers(this._element, {
+        '--cv-value': numeric,
+        '--cv-min': range ? range.min : null,
+        '--cv-max': range ? range.max : null,
+        '--cv-value-fraction': fraction
+      });
+
+      const key = this._element.getAttribute('css-value');
+      const tile = key ? this._getTileParent() : null;
+      if (tile && tile !== this._element && this._isPrimaryTileChild(tile)) {
+        const prefix = `--cv-value-${key}`;
+        this.__setCssNumbers(tile, {
+          [prefix]: numeric,
+          [`${prefix}-min`]: range ? range.min : null,
+          [`${prefix}-max`]: range ? range.max : null,
+          [`${prefix}-fraction`]: fraction
+        });
+      }
+    },
+
+    /**
+     * @return {{min: Number|null, max: Number|null}|null} numeric range of this component, if it has one
+     */
+    _getValueRange() {
+      if (qx.Class.hasProperty(this.constructor, 'min') && qx.Class.hasProperty(this.constructor, 'max')) {
+        return {
+          min: this.__toNumber(this.getMin()),
+          max: this.__toNumber(this.getMax())
+        };
+      }
+      return null;
+    },
+
+    /**
+     * @param value {var} any value
+     * @return {Number|null} finite number or null
+     */
+    __toNumber(value) {
+      if (typeof value === 'number') {
+        return Number.isFinite(value) ? value : null;
+      }
+      if (typeof value === 'string' && value.trim() !== '') {
+        const number = Number(value);
+        return Number.isFinite(number) ? number : null;
+      }
+      return null;
+    },
+
+    /**
+     * @param value {Number|null} numeric value
+     * @param range {{min: Number|null, max: Number|null}|null} numeric range
+     * @return {Number|null} value scaled to 0..1 inside the range
+     */
+    __toFraction(value, range) {
+      if (value === null || !range || range.min === null || range.max === null || range.max <= range.min) {
+        return null;
+      }
+      const fraction = (value - range.min) / (range.max - range.min);
+      return Math.round(Math.max(0, Math.min(1, fraction)) * 10000) / 10000;
+    },
+
+    /**
+     * @param element {Element} element that receives the custom properties
+     * @param properties {Object} map of CSS custom property names to numeric values
+     */
+    __setCssNumbers(element, properties) {
+      const style = element.style;
+      for (const [name, value] of Object.entries(properties)) {
+        if (value === null || value === undefined || !Number.isFinite(value)) {
+          style.removeProperty(name);
+        } else {
+          style.setProperty(name, String(value));
+        }
+      }
     },
 
     _applyEnabled(value) {

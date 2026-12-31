@@ -1,0 +1,217 @@
+/*
+ * Ocean — mobile refinements for the `pure` structure.
+ */
+
+@import url('../pure/mobile.css');
+
+#bottom {
+  display: none !important;
+}
+
+.widget_container {
+  width: 98%;
+}
+
+.widget {
+  margin: 0.25em;
+  padding: 0.55em 0.6em;
+  border-radius: var(--ocean-radius);
+}
+
+.widget > .label {
+  width: 46%;
+  font-size: 0.72em;
+}
+
+.widget.infotrigger > .label {
+  float: none;
+  width: 100%;
+  text-align: left;
+}
+
+.widget.infotrigger > div:not(.label) {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+/* Keep the floating % pill clear of the widget label on narrow screens. */
+.widget.slide .ui-slider {
+  margin-top: 2.7em;
+}
+
+#navbarLeft,
+#navbarRight {
+  background: rgba(4, 18, 26, 0.92);
+}
+
+@media (max-width: 767px) {
+  /* The page navigation is a fixed bottom dock instead of a multi-row header
+   * so the content gets the full screen height. Entries show the icon above
+   * the page name; room temperatures stay as a tiny secondary line. */
+  #navbarTop,
+  #navbarBottom {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 500;
+    box-sizing: border-box;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--ocean-line);
+    box-shadow: 0 -4px 16px rgba(15, 30, 46, 0.07);
+  }
+
+  [data-theme='dark'] #navbarTop,
+  [data-theme='dark'] #navbarBottom {
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  #navbarTop .navbar,
+  #navbarBottom .navbar {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  #navbarTop .navbar .widget_container,
+  #navbarBottom .navbar .widget_container {
+    display: flex;
+    flex: 1 1 0;
+    float: none;
+    min-width: 0;
+    width: auto !important;
+  }
+
+  #navbarTop .navbar .widget_container[data-type='line'],
+  #navbarBottom .navbar .widget_container[data-type='line'] {
+    display: none;
+  }
+
+  #navbarTop .navbar .widget.pagejump,
+  #navbarBottom .navbar .widget.pagejump {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 56px;
+    margin: 0;
+    padding: 5px 0 4px;
+    border: 0;
+    border-top: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  #navbarTop .navbar .widget.pagejump > .label,
+  #navbarBottom .navbar .widget.pagejump > .label {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-width: 0;
+    padding: 0;
+    font-size: 0.56em;
+    line-height: 1.15;
+    letter-spacing: 0;
+    text-align: center;
+    text-transform: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #navbarTop .navbar .widget.pagejump > .label .icon,
+  #navbarBottom .navbar .widget.pagejump > .label .icon {
+    display: block;
+    margin: 0 auto 0.3em;
+    font-size: 1.45em;
+    line-height: 1;
+  }
+
+  #navbarTop .navbar .widget.pagejump.active,
+  #navbarBottom .navbar .widget.pagejump.active {
+    border-top-color: var(--ocean-accent);
+    background: transparent;
+  }
+
+  /* Room temperatures float as a tiny badge on top of the entry so every
+   * entry keeps the same icon and label baseline. */
+  #navbarTop .navbar .widget.pagejump > .widgetinfo,
+  #navbarBottom .navbar .widget.pagejump > .widgetinfo {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    display: block;
+    width: auto !important;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  #navbarTop .navbar .widgetinfo .widget.info,
+  #navbarBottom .navbar .widgetinfo .widget.info {
+    min-height: 0;
+    margin: 0;
+    padding: 1px 4px;
+    border: 1px solid var(--ocean-line);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--ocean-surface-strong) 86%, transparent);
+    box-shadow: none;
+    color: var(--ocean-accent);
+    font-size: 0.5em;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  #navbarTop .navbar .widgetinfo .widget.info .actor,
+  #navbarBottom .navbar .widgetinfo .widget.info .actor {
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font-size: 1em;
+    line-height: 1.1;
+  }
+
+  /* The badge is far too small for the card's gradient line and corner fold. */
+  #navbarTop .navbar .widgetinfo .widget::before,
+  #navbarTop .navbar .widgetinfo .widget::after,
+  #navbarBottom .navbar .widgetinfo .widget::before,
+  #navbarBottom .navbar .widgetinfo .widget::after {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  body {
+    font-size: 4.2mm;
+  }
+}
+
+@media (max-width: 399px) {
+  #navbarTop .navbar .widget.pagejump > .label,
+  #navbarBottom .navbar .widget.pagejump > .label {
+    font-size: 0.52em;
+  }
+}
+
+@media (max-width: 359px) {
+  #navbarTop .navbar .widget.pagejump > .label,
+  #navbarBottom .navbar .widget.pagejump > .label {
+    font-size: 0.48em;
+  }
+}
+
+@media (max-width: 359px) {
+  .widget.multitrigger .actor {
+    padding: 0 0.25em;
+    font-size: 0.72em;
+  }
+}

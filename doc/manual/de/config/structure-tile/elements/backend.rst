@@ -220,6 +220,7 @@ Das Theme folgt dieser Reihenfolge: eine gespeicherte manuelle Auswahl (z.B. üb
 den Schalter oben) hat Vorrang vor einem Wert aus einer Adresse. Danach folgt das
 Attribut ``theme`` im ``<config>``-Element (``light`` oder ``dark``). Fehlt es oder
 steht es auf ``system``, gilt die Betriebssystem-Einstellung (``prefers-color-scheme``).
+Meldet das Betriebssystem keine Einstellung, wird das dunkle Theme verwendet.
 
 Design per Adresse umschalten
 .............................
