@@ -1997,6 +1997,18 @@ body {
     padding: 0 10px;
     border: 1px solid var(--ocean-line);
     border-radius: 999px;
+
+    /* The base tile design renders the selected mode icon at 32px and the
+     * dropdown chevron at 24px, both larger than this 30px pill. Scale them
+     * down so they stay inside the box. */
+    cv-icon:not(.dropdown) {
+      font-size: 18px;
+      margin-right: 0;
+    }
+
+    cv-icon.dropdown {
+      font-size: 18px;
+    }
   }
 
   cv-rtc > cv-tile > cv-row {

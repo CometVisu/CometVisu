@@ -127,6 +127,62 @@ for (const design of DESIGNS) {
     }
   });
 
+  test(`RTC mode selector icon fits inside its box (${design})`, async ({ page }) => {
+    await page.goto(`/?config=demo-tile&design=${design}&locale=de#widgets`, { waitUntil: 'load' });
+
+    await page.waitForFunction(() => {
+      const rtc = document.querySelector('cv-page.active cv-rtc');
+      return !!(rtc && rtc.querySelector('cv-select[row="2"]'));
+    });
+
+    // The RTC group is collapsed by default; open it so the tiles are laid out.
+    await page.evaluate(() => {
+      document.querySelectorAll('cv-page.active cv-group').forEach(group => {
+        if (group.querySelector('cv-rtc')) {
+          group.setAttribute('open', '');
+        }
+      });
+    });
+
+    await page.waitForFunction(() => {
+      const select = document.querySelector('cv-page.active cv-rtc cv-select[row="2"]');
+      const icon = select && select.querySelector('.value cv-icon');
+      return icon && icon.getBoundingClientRect().height > 0;
+    });
+
+    const selects = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('cv-page.active cv-rtc cv-select[row="2"]')).map(select => {
+        const rect = element => element.getBoundingClientRect();
+        const icon = select.querySelector('.value cv-icon');
+        const dropdown = select.querySelector('cv-icon.dropdown');
+        return {
+          box: rect(select),
+          icon: icon ? rect(icon) : null,
+          dropdown: dropdown ? rect(dropdown) : null
+        };
+      })
+    );
+
+    expect(selects.length).toBeGreaterThanOrEqual(1);
+
+    for (const { box, icon, dropdown } of selects) {
+      // The selected mode icon must not overflow the selector pill: the base
+      // tile design renders select icons at 32px, larger than the 30px RTC box.
+      if (icon) {
+        expect(icon.height).toBeLessThanOrEqual(box.height + 0.5);
+        expect(icon.top).toBeGreaterThanOrEqual(box.top - 0.5);
+        expect(icon.bottom).toBeLessThanOrEqual(box.bottom + 0.5);
+        expect(icon.left).toBeGreaterThanOrEqual(box.left - 0.5);
+        expect(icon.right).toBeLessThanOrEqual(box.right + 0.5);
+      }
+      if (dropdown) {
+        expect(dropdown.height).toBeLessThanOrEqual(box.height + 0.5);
+        expect(dropdown.top).toBeGreaterThanOrEqual(box.top - 0.5);
+        expect(dropdown.bottom).toBeLessThanOrEqual(box.bottom + 0.5);
+      }
+    }
+  });
+
   test(`RTC compass dial uses the published temperature hooks (${design})`, async ({ page }) => {
     await page.goto(`/?config=demo-tile&design=${design}&locale=de#widgets`, { waitUntil: 'load' });
 
