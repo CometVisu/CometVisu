@@ -25,7 +25,8 @@
  * - support multiple, pluggable screen savers ({@link #registerScreenSaver}),
  * - select among multiple configured screen savers by their `priority` and an
  *   optional time window (`from`/`to`),
- * - actively show a scheduled screen saver when its time window starts,
+ * - actively show a scheduled screen saver while its time window is open and
+ *   the delay since the last input has elapsed,
  * - expose a small API so the active/default screen saver can later be changed
  *   by a group address (see PR #1574 `systemtrigger`).
  *
@@ -66,7 +67,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     this.__swallowUntil = 0;
     this.__lastActivity = 0;
     this.__dismissed = new Map();
-    this.__triggered = new Map();
     this.__addressListeners = [];
 
     this.__registry = {};
@@ -338,7 +338,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
     __countdownEl: null,
     __countdownEntry: null,
     __countdownStart: null,
-    __triggered: null,
 
     /**
      * Configure and enable the framework. Reads the settings from
@@ -376,19 +375,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         }
       }
       this.setConfiguredScreenSavers(entries);
-
-      // A window that is already open when the Visu loads had its `from` time
-      // pass earlier, so it must not trigger immediately. Marking it as
-      // triggered makes only the normal idle delay apply inside the window.
-      const loadedAt = Date.now();
-      for (const entry of entries) {
-        if (entry.from && entry.to) {
-          const window = this.__getRuleWindow(entry, new Date(loadedAt));
-          if (window && window.start <= loadedAt) {
-            this.__triggered.set(entry, window.start);
-          }
-        }
-      }
 
       // fallback default name
       let defaultScreenSaver = settings.defaultScreenSaver ?? config.screensaver;
@@ -492,12 +478,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       this.__activeName = name;
       this.__activeEntry = entry;
       this.__reason = reason;
-      if (entry && entry.from && entry.to) {
-        const window = this.__getRuleWindow(entry, new Date());
-        if (window) {
-          this.__triggered.set(entry, window.start);
-        }
-      }
       this.__applyDarken(entry);
       if (this.__overlay) {
         // lets designs target a specific screen saver
@@ -529,13 +509,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         this.__dismissed.set(this.__countdownEntry, this.__countdownStart);
       }
       this.__endCountdown();
-      if (resetIdle && this.__activeEntry && this.__getDelay(this.__activeEntry) === 0) {
-        const now = new Date();
-        const window = this.__getRuleWindow(this.__activeEntry, now);
-        if (window?.start <= now || !(this.__activeEntry.from && this.__activeEntry.to)) {
-          this.__dismissed.set(this.__activeEntry, window?.end ?? Infinity);
-        }
-      }
       this._teardownSaver();
       this.__removeOverlay();
       this.__visible = false;
@@ -617,7 +590,6 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       }
       this.__addressListeners.length = 0;
       this.__dismissed.clear();
-      this.__triggered.clear();
       return this;
     },
 
@@ -747,18 +719,17 @@ qx.Class.define('cv.ui.screensaver.Manager', {
         // window opens so the countdown can run up to the `from` time.
         const countdownMs = useCountdown && scheduled ? this.__countdownSeconds(candidate) * 1000 : 0;
         const countdownStart = window ? window.start - countdownMs : -Infinity;
+        // a dismissed countdown must not re-appear before the window opens
         const dismissed = ignoreDismissal ? -Infinity : (this.__dismissed.get(candidate) ?? -Infinity);
-        const triggered = !!window && this.__triggered.get(candidate) === window.start;
         let available;
         if (window && countdownMs > 0 && now < window.start) {
           // the pre-window countdown is driven by the `from` time, not inactivity
           available = Math.max(countdownStart, dismissed);
-        } else if (window && !triggered) {
-          // the `from` time triggers the entry once, regardless of the delay
-          available = Math.max(window.start, dismissed);
         } else {
-          // inside the window the normal idle delay applies again (re-start)
-          available = Math.max(idleSince + delay * 1000, window?.start ?? -Infinity, dismissed);
+          // the entry waits its own delay after the last input, inside and
+          // outside a time window, for the first display as well as after a
+          // dismissal
+          available = Math.max(idleSince + delay * 1000, window?.start ?? -Infinity);
         }
         if (now < end) {
           next = Math.min(next, end, available > now ? available : Infinity);

@@ -47,9 +47,11 @@ Erlaubte Attribute
 
 Die Zeitangaben beziehen sich auf die Ortszeit des Clients. Ein Zeitfenster
 wird als ``MM-DDTHH:mm`` (jährlich), ``YYYY-MM-DDTHH:mm`` (ein bestimmtes
-Datum) oder ``HH:mm`` (täglich) angegeben. Die Zeit ``from`` startet den
-Eintrag einmal; solange das Zeitfenster offen ist, bestimmt ``delay``, wann er
-nach dem Schließen erneut erscheint.
+Datum) oder ``HH:mm`` (täglich) angegeben. Ein Bildschirmschoner erscheint,
+sobald seit der letzten Eingabe seine ``delay`` Sekunden vergangen sind;
+diese Wartezeit gilt sowohl für das erste Anzeigen als auch erneut nach dem
+Schließen. Ein Eintrag mit Zeitfenster wird nur innerhalb des Fensters
+angezeigt.
 
 ``whitelist`` und ``blacklist`` beschränken einen Eintrag auf bestimmte
 Clients. Die Listen enthalten durch Kommas getrennte Client-IDs oder Muster
@@ -65,9 +67,10 @@ damit mit halber Helligkeit erscheint. Mit ``0`` bleibt die Anzeige unverändert
 Das Attribut ``countdown`` zählt vor dem Öffnen eines Zeitfensters herunter,
 bei Einträgen mit ``from``/``to``. ``countdown="true"`` zählt zehn Sekunden
 herunter; eine Zahl wie ``countdown="15"`` legt die Dauer in Sekunden fest.
-Der Bildschirmschoner erscheint genau beim Öffnen des Zeitfensters. Bei
-Wartezeit, manuellem Start und Start über die Schaltfläche startet er sofort
-ohne Countdown.
+Der Countdown läuft bis zum Öffnen des Zeitfensters; der Bildschirmschoner
+wird angezeigt, sobald im geöffneten Fenster seine ``delay`` Sekunden seit
+der letzten Eingabe vergangen sind. Bei Wartezeit, manuellem Start und Start
+über die Schaltfläche startet er sofort ohne Countdown.
 
 .. code-block:: xml
 

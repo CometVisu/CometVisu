@@ -148,8 +148,8 @@
     </xsd:attribute>
     <xsd:attribute name="delay" type="xsd:decimal" use="optional">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Seconds without input before this screen saver can appear. The default is 45 seconds without a time window and 0 seconds with a time window.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Wartezeit für diesen Bildschirmschoner in Sekunden seit der letzten Eingabe. Ohne Zeitfenster gelten standardmäßig 45 Sekunden, mit Zeitfenster 0 Sekunden.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Seconds without input before this screen saver can appear. The same waiting time applies to the first display and after the screen saver was dismissed.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Wartezeit für diesen Bildschirmschoner in Sekunden seit der letzten Eingabe. Dieselbe Wartezeit gilt für das erste Anzeigen und erneut nach dem Schließen.</xsd:documentation>
         <xsd:appinfo>level:expert</xsd:appinfo>
       </xsd:annotation>
     </xsd:attribute>

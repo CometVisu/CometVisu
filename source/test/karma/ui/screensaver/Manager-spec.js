@@ -414,7 +414,7 @@ describe('testing the screen saver manager', function () {
     expect(manager.getActiveScreenSaver()).toBe('black');
   });
 
-  it('starts a zero-delay entry exactly at midnight even after recent input', function () {
+  it('starts a zero-delay entry at midnight even after recent input', function () {
     jasmine.clock().mockDate(new Date(2026, 11, 31, 23, 59, 50));
     cv.Config.configSettings.screenSavers = [
       { name: 'clock', delay: 30, priority: 20 },
@@ -430,13 +430,11 @@ describe('testing the screen saver manager', function () {
     jasmine.clock().tick(1);
 
     expect(manager.getActiveScreenSaver()).toBe('fireworks');
+
+    // delay 0 means no waiting time: the entry is back right away
     window.dispatchEvent(new KeyboardEvent('keydown'));
-    jasmine.clock().tick(30000);
 
-    expect(manager.getActiveScreenSaver()).toBe('clock');
-    jasmine.clock().tick(270000);
-
-    expect(manager.getActiveScreenSaver()).toBe('black');
+    expect(manager.getActiveScreenSaver()).toBe('fireworks');
   });
 
   it('selects the configured screen saver with the highest priority', function () {
@@ -689,8 +687,13 @@ describe('testing the screen saver manager', function () {
       ]
     });
 
-    // the `from` time triggers the saver once at the window start
+    // the countdown ends at the window start, the saver still waits for its
+    // delay after the last input
     jasmine.clock().tick(10000);
+
+    expect(manager.isVisible()).toBe(false);
+
+    jasmine.clock().tick(5000);
 
     expect(manager.getActiveScreenSaver()).toBe('fireworks');
 
@@ -882,5 +885,70 @@ describe('testing the screen saver manager', function () {
     expect(manager.isEnabled()).toBe(false);
     expect(document.querySelector('#cv-screensaver-overlay')).toBeNull();
     expect(document.body.classList.contains('cv-screensaver-active')).toBe(false);
+  });
+
+  it('waits the configured delay again after a dismissal', function () {
+    manager.init({
+      idleTime: 5,
+      configuredScreenSavers: [{ name: 'snowfall', priority: 0, delay: 30 }]
+    });
+
+    // the manager idle time (5 s) does not replace the saver's own delay
+    jasmine.clock().tick(5000);
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(24999);
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(1);
+    expect(manager.isVisible()).toBe(true);
+    expect(manager.getActiveScreenSaver()).toBe('snowfall');
+
+    // a dismissal waits the same delay again
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }));
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(29999);
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(1);
+    expect(manager.isVisible()).toBe(true);
+
+    // user activity restarts the wait
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }));
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(10000);
+    document.body.dispatchEvent(new Event('mousemove', { bubbles: true }));
+    jasmine.clock().tick(29999);
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(1);
+    expect(manager.isVisible()).toBe(true);
+    expect(manager.getActiveScreenSaver()).toBe('snowfall');
+  });
+
+  it('waits the configured delay for the first and repeated display inside a time window', function () {
+    jasmine.clock().mockDate(new Date(2026, 11, 7, 21, 59, 50));
+    manager.init({
+      idleTime: 5,
+      configuredScreenSavers: [{ name: 'snowfall', priority: 0, from: '22:00', to: '06:00', delay: 30 }]
+    });
+
+    // the window opens at 22:00, but the last input was at 21:59:50
+    jasmine.clock().tick(11000); // 22:00:01
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(18999); // 22:00:19.999
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(1); // 22:00:20 -> 30 s without input
+    expect(manager.isVisible()).toBe(true);
+    expect(manager.getActiveScreenSaver()).toBe('snowfall');
+
+    // a dismissal waits the same delay again
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }));
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(29999);
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(1);
+    expect(manager.isVisible()).toBe(true);
+    expect(manager.getActiveScreenSaver()).toBe('snowfall');
+
+    // the end of the window hides the saver
+    jasmine.clock().tick(8 * 3600 * 1000 - 50000);
+    expect(manager.isVisible()).toBe(false);
   });
 });
