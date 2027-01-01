@@ -530,11 +530,10 @@ qx.Class.define('cv.ui.screensaver.Manager', {
       }
       this.__endCountdown();
       if (resetIdle && this.__activeEntry && this.__getDelay(this.__activeEntry) === 0) {
-        const now = new Date();
-        const window = this.__getRuleWindow(this.__activeEntry, now);
-        if (window?.start <= now || !(this.__activeEntry.from && this.__activeEntry.to)) {
-          this.__dismissed.set(this.__activeEntry, window?.end ?? Infinity);
-        }
+        // A zero-delay entry must not re-appear right after it was dismissed.
+        // Remember when it was dismissed; __getSelection falls back to the
+        // default idle delay for the re-start and never suppresses it forever.
+        this.__dismissed.set(this.__activeEntry, Date.now());
       }
       this._teardownSaver();
       this.__removeOverlay();
@@ -758,7 +757,14 @@ qx.Class.define('cv.ui.screensaver.Manager', {
           available = Math.max(window.start, dismissed);
         } else {
           // inside the window the normal idle delay applies again (re-start)
-          available = Math.max(idleSince + delay * 1000, window?.start ?? -Infinity, dismissed);
+          let restartDelay = delay;
+          if (delay === 0 && !ignoreDismissal && this.__dismissed.has(candidate)) {
+            // a zero-delay entry (scheduled, or an explicit delay="0") would
+            // otherwise re-appear the moment it was dismissed; use the
+            // default idle delay for the re-start
+            restartDelay = this.getIdleTime();
+          }
+          available = Math.max(idleSince + restartDelay * 1000, window?.start ?? -Infinity, dismissed);
         }
         if (now < end) {
           next = Math.min(next, end, available > now ? available : Infinity);

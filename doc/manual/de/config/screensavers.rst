@@ -49,7 +49,11 @@ Die Zeitangaben beziehen sich auf die Ortszeit des Clients. Ein Zeitfenster
 wird als ``MM-DDTHH:mm`` (jährlich), ``YYYY-MM-DDTHH:mm`` (ein bestimmtes
 Datum) oder ``HH:mm`` (täglich) angegeben. Die Zeit ``from`` startet den
 Eintrag einmal; solange das Zeitfenster offen ist, bestimmt ``delay``, wann er
-nach dem Schließen erneut erscheint.
+nach dem Schließen erneut erscheint. Ein ``delay`` von ``0`` (Standard bei
+Einträgen mit Zeitfenster) zeigt den Eintrag, sobald er zulässig ist; nach dem
+Schließen gelten die üblichen 45 Sekunden Wartezeit. Ohne Zeitfenster zeigt
+``delay="0"`` den Eintrag sofort und nach dem Schließen gelten ebenfalls
+diese 45 Sekunden.
 
 ``whitelist`` und ``blacklist`` beschränken einen Eintrag auf bestimmte
 Clients. Die Listen enthalten durch Kommas getrennte Client-IDs oder Muster

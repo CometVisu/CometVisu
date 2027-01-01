@@ -46,6 +46,10 @@ Time windows use the client's local time. A window is written as
 ``MM-DDTHH:mm`` (yearly), ``YYYY-MM-DDTHH:mm`` (a specific date), or
 ``HH:mm`` (daily). The ``from`` time starts the entry once; while the window
 is open, the ``delay`` controls when it reappears after it was dismissed.
+A ``delay`` of ``0`` (the default for an entry with a time window) shows the
+entry as soon as it is eligible; after a dismissal the default idle time of
+45 seconds applies. Without a time window, ``delay="0"`` shows the entry
+immediately and the same idle time applies after a dismissal.
 
 The ``whitelist`` and ``blacklist`` attributes restrict an entry to particular
 clients. The lists contain comma-separated client IDs or patterns with ``*``

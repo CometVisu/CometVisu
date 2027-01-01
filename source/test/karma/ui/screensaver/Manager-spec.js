@@ -434,7 +434,10 @@ describe('testing the screen saver manager', function () {
     jasmine.clock().tick(30000);
 
     expect(manager.getActiveScreenSaver()).toBe('clock');
-    jasmine.clock().tick(270000);
+    // Two ticks: jasmine 4.6 aborts a tick early when a timer clears another
+    // timer that is due at the same time (Clock is torn down at 00:00:45).
+    jasmine.clock().tick(15000);
+    jasmine.clock().tick(255000);
 
     expect(manager.getActiveScreenSaver()).toBe('black');
   });
@@ -882,5 +885,64 @@ describe('testing the screen saver manager', function () {
     expect(manager.isEnabled()).toBe(false);
     expect(document.querySelector('#cv-screensaver-overlay')).toBeNull();
     expect(document.body.classList.contains('cv-screensaver-active')).toBe(false);
+  });
+
+  it('re-shows a zero-delay screen saver without a time window after it was dismissed', function () {
+    manager.init({
+      idleTime: 45,
+      configuredScreenSavers: [{ name: 'snowfall', priority: 0, delay: 0 }]
+    });
+
+    // delay 0 without a window: eligible right away
+    expect(manager.isVisible()).toBe(true);
+
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }));
+    expect(manager.isVisible()).toBe(false);
+
+    // a dismissal must not suppress the entry forever
+    jasmine.clock().tick(44999);
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(1);
+    expect(manager.isVisible()).toBe(true);
+    expect(manager.getActiveScreenSaver()).toBe('snowfall');
+
+    // repeated dismissals behave the same way
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }));
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(30000);
+    // user activity postpones the re-start
+    document.body.dispatchEvent(new Event('mousemove', { bubbles: true }));
+    jasmine.clock().tick(44999);
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(1);
+    expect(manager.isVisible()).toBe(true);
+    expect(manager.getActiveScreenSaver()).toBe('snowfall');
+  });
+
+  it('re-shows a scheduled screen saver after a dismissal inside its window', function () {
+    jasmine.clock().mockDate(new Date(2026, 11, 7, 21, 59, 0));
+    manager.init({
+      idleTime: 45,
+      configuredScreenSavers: [{ name: 'snowfall', priority: 0, from: '22:00', to: '06:00' }]
+    });
+
+    // the from time triggers the entry once
+    jasmine.clock().tick(60000);
+    expect(manager.isVisible()).toBe(true);
+    expect(manager.getActiveScreenSaver()).toBe('snowfall');
+
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }));
+    expect(manager.isVisible()).toBe(false);
+
+    // while the window is open, the idle delay decides the re-start
+    jasmine.clock().tick(44999);
+    expect(manager.isVisible()).toBe(false);
+    jasmine.clock().tick(1);
+    expect(manager.isVisible()).toBe(true);
+    expect(manager.getActiveScreenSaver()).toBe('snowfall');
+
+    // the end of the window still hides the saver
+    jasmine.clock().tick(8 * 3600 * 1000 - 45000);
+    expect(manager.isVisible()).toBe(false);
   });
 });
