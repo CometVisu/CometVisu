@@ -44,12 +44,10 @@ Allowed attributes
 
 Time windows use the client's local time. A window is written as
 ``MM-DDTHH:mm`` (yearly), ``YYYY-MM-DDTHH:mm`` (a specific date), or
-``HH:mm`` (daily). The ``from`` time starts the entry once; while the window
-is open, the ``delay`` controls when it reappears after it was dismissed.
-A ``delay`` of ``0`` (the default for an entry with a time window) shows the
-entry as soon as it is eligible; after a dismissal the default idle time of
-45 seconds applies. Without a time window, ``delay="0"`` shows the entry
-immediately and the same idle time applies after a dismissal.
+``HH:mm`` (daily). A screen saver appears once its ``delay`` seconds have
+passed since the last input; the same waiting time applies to the first
+display and to a display after the screen saver was dismissed. An entry with
+a time window is only shown while the window is open.
 
 The ``whitelist`` and ``blacklist`` attributes restrict an entry to particular
 clients. The lists contain comma-separated client IDs or patterns with ``*``
@@ -63,9 +61,10 @@ value is a percentage from ``0`` to ``100``: ``darken=50`` overlays black at
 
 The ``countdown`` attribute starts a countdown before a time window opens, for
 entries with ``from``/``to``. ``countdown="true"`` counts down ten seconds; a
-number such as ``countdown="15"`` sets the length in seconds. The screen saver
-appears exactly when the window opens. Idle, manual, and button activation
-start the screen saver immediately without a countdown.
+number such as ``countdown="15"`` sets the length in seconds. The countdown
+runs up to the window opening; the screen saver is shown once its ``delay``
+has passed since the last input inside the open window. Idle, manual, and
+button activation start the screen saver immediately without a countdown.
 
 .. code-block:: xml
 
