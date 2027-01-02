@@ -992,6 +992,18 @@
     <xsd:attribute ref="max"/>
     <xsd:attribute ref="step-width" />
     <xsd:attribute ref="throttle-interval" />
+    <xsd:attribute name="send-mode" default="throttle">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">When values are sent while the slider is operated: ``release`` sends one command on release, ``throttle`` sends during the drag at most every ``throttle-interval`` milliseconds and always the final value on release.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Wann Werte während der Bedienung des Sliders gesendet werden: ``release`` sendet einen Befehl beim Loslassen, ``throttle`` sendet während des Ziehens höchstens alle ``throttle-interval`` Millisekunden und immer den Endwert beim Loslassen.</xsd:documentation>
+      </xsd:annotation>
+      <xsd:simpleType>
+        <xsd:restriction base="xsd:string">
+          <xsd:enumeration value="release" />
+          <xsd:enumeration value="throttle" />
+        </xsd:restriction>
+      </xsd:simpleType>
+    </xsd:attribute>
     <xsd:attribute name="hide-value" type="xsd:boolean">
       <xsd:annotation>
         <xsd:documentation xml:lang="en">Controls if the value is shown a text above the slider.</xsd:documentation>

@@ -176,4 +176,43 @@ describe('testing the <cv-slider> component of the tile structure', () => {
 
     expect(sent).toEqual([20.5]);
   });
+
+  it('should read the send-mode attribute', function() {
+    const element = this.createTileWidgetWithComponent('cv-slider', { 'send-mode': 'release' }, '');
+
+    expect(element._instance.getSendMode()).toBe('release');
+  });
+
+  it('should only send on release in send-mode="release"', function() {
+    const element = this.createTileWidgetWithComponent('cv-slider', {
+      'step-width': 1, min: 0, max: 100, 'send-mode': 'release'
+    }, '<cv-address transform="OH:number">releaseTest</cv-address>');
+    const input = element.querySelector('input.slider');
+    const sent = collect(element);
+
+    input.value = '40';
+    input.dispatchEvent(new Event('input'));
+
+    expect(sent).toEqual([]);
+
+    input.dispatchEvent(new Event('change'));
+
+    expect(sent).toEqual([40]);
+  });
+
+  it('should send the final value on change in throttle mode without duplicates', function() {
+    const element = this.createTileWidgetWithComponent('cv-slider', {
+      'step-width': 1, min: 0, max: 100, 'send-mode': 'throttle', 'throttle-interval': 0
+    }, '<cv-address transform="OH:number">throttleTest</cv-address>');
+    const input = element.querySelector('input.slider');
+    const sent = collect(element);
+
+    input.value = '30';
+    input.dispatchEvent(new Event('input'));
+    input.value = '70';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+
+    expect(sent).toEqual([30, 70]);
+  });
 });

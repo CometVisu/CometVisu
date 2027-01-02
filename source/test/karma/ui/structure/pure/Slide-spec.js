@@ -68,24 +68,48 @@ describe('testing a slide widget', function() {
     expect(widgetInstance.sendToBackend).not.toHaveBeenCalled();
   });
 
+  it('parses send-mode, throttle-interval and orientation', function() {
+    const widget = this.createTestElement('slide', {
+      'send-mode': 'release', 'throttle-interval': '100', orientation: 'vertical'
+    });
+
+    expect(widget.getSendMode()).toBe('release');
+    expect(widget.getThrottleInterval()).toBe(100);
+    expect(widget.getOrientation()).toBe('vertical');
+  });
+
   describe('dragging', () => {
     let slide;
     let sent;
     let create;
 
+    const WIDTH = 200;
     const button = () => slide.getDomElement().querySelector('button');
-    const pointer = (type, x) => {
-      const actor = slide.getActor();
-      const { left } = actor.getBoundingClientRect();
-      (type === 'pointerdown' ? actor : document).dispatchEvent(new PointerEvent(type, { clientX: left + x * 200 }));
+    const actor = () => slide.getActor();
+    const pointer = (type, x, y = 0, target) => {
+      const rect = actor().getBoundingClientRect();
+      const event = new PointerEvent(type, {
+        clientX: rect.left + x,
+        clientY: rect.top + y,
+        isPrimary: true,
+        button: 0,
+        pointerId: 1,
+        bubbles: true,
+        cancelable: true
+      });
+      const node = target || (type === 'pointerdown' ? actor() : document);
+      node.dispatchEvent(event);
+    };
+    const key = name => {
+      button().dispatchEvent(new KeyboardEvent('keydown', {key: name, bubbles: true, cancelable: true}));
     };
 
     beforeEach(function() {
       this.disableThrottling();
-      create = attributes => {
+      create = (attributes, initialRaw) => {
         sent = [];
         slide = this.createTestElement('slide', attributes, null, 'Test_slide', {transform: 'DPT:5.001'});
-        Object.assign(slide.getActor().style, { width: '200px', padding: 0, border: 0 });
+        Object.assign(slide.getActor().style, { width: WIDTH + 'px', padding: 0, border: 0 });
         spyOn(slide, 'sendToBackend').and.callFake(value => {
           sent.push(value);
           return {};
@@ -93,54 +117,289 @@ describe('testing a slide widget', function() {
         this.initWidget(slide);
         const { states } = cv.ui.structure.pure.layout.ResizeHandler;
         states.setPageSizeInvalid(false);
+        if (initialRaw !== undefined) {
+          slide.update('Test_slide', initialRaw);
+        }
       };
     });
 
-    it('should send the values', () => {
-      create({ step: 10, format: '%d %%' });
-      pointer('pointerdown', 0.52);
-
-      expect(sent).toEqual([50]);
-      expect(slide.getBasicValue()).toBe(50);
-      expect(button().textContent).toBe('50 %');
-      // values from the bus are ignored in the meantime
-      slide.update('Test_slide', '00');
-
-      expect(slide.getBasicValue()).toBe(50);
-      pointer('pointermove', 0.78);
-      pointer('pointerup', 1.5);
-
-      expect(sent).toEqual([50, 80, 100]);
-      pointer('pointermove', 0.1);
-
-      expect(sent.length).toBe(3);
-      slide.update('Test_slide', '00');
-
-      expect(slide.getBasicValue()).toBe(0);
-    });
-
-    it('should only send the last value on demand', () => {
-      create({ send_on_finish: 'true' });
-      pointer('pointerdown', 0.2);
-      pointer('pointermove', 0.4);
+    it('does not send on pointerdown, only after horizontal intent in live mode', () => {
+      create({step: 1, format: '%d %%'}, 'CC'); // 80 %
+      pointer('pointerdown', 0.8 * WIDTH - 8);
 
       expect(sent).toEqual([]);
-      pointer('pointerup', 0.6);
+      expect(slide.getBasicValue()).toBe(80);
+      // below the 6 px threshold: still nothing
+      pointer('pointermove', 0.8 * WIDTH - 8 + 4);
 
-      expect(sent.map(Math.round)).toEqual([60]);
+      expect(sent).toEqual([]);
+      // crosses the threshold horizontally: live mode now reports the value
+      pointer('pointermove', 0.8 * WIDTH - 8 + 20);
+
+      expect(sent.map(Math.round)).toEqual([90]);
+      pointer('pointerup', 0.8 * WIDTH - 8 + 20);
+    });
+
+    it('sends once on release in send-on-finish mode only when the value changed', () => {
+      create({step: 1, format: '%d %%', send_on_finish: 'true'}, 'CC');
+      pointer('pointerdown', 0.8 * WIDTH);
+      pointer('pointermove', 0.8 * WIDTH + 40);
+
+      expect(sent).toEqual([]);
+      expect(slide.getBasicValue()).toBe(100);
+      pointer('pointerup', 0.8 * WIDTH + 40);
+
+      expect(sent.map(Math.round)).toEqual([100]);
+    });
+
+    // Regression: Behanghöhe - a stationary handle tap 8 px off centre must
+    // not change the value or issue a command.
+    it('produces zero commands for a stationary handle tap 8 px off centre', () => {
+      create({step: 1, format: '%d %%', send_on_finish: 'true'}, 'CC'); // 80 %
+
+      expect(slide.getBasicValue()).toBe(80);
+
+      pointer('pointerdown', 0.8 * WIDTH - 8);
+      pointer('pointerup', 0.8 * WIDTH - 8);
+
+      expect(sent).toEqual([]);
+      expect(slide.getBasicValue()).toBe(80);
+    });
+
+    it('produces zero commands for a stationary handle tap in live mode', () => {
+      create({step: 1, format: '%d %%'}, 'CC'); // 80 %
+
+      pointer('pointerdown', 0.8 * WIDTH - 8);
+      pointer('pointerup', 0.8 * WIDTH - 8);
+
+      expect(sent).toEqual([]);
+      expect(slide.getBasicValue()).toBe(80);
+    });
+
+    // Regression: Sollwert Wohnen - scrolling vertically from 16 % of the
+    // track must retain 21.0 °C and issue no command.
+    it('produces zero commands for a vertical scroll starting on the bare track', () => {
+      create({min: 10, max: 30, step: 0.5, format: '%.1f °C', send_on_finish: 'true'}, '36');
+
+      expect(slide.getBasicValue()).toBe(21);
+
+      // 16 % of the track, far away from the handle (which sits at 55 %)
+      pointer('pointerdown', 0.16 * WIDTH, 0);
+      pointer('pointermove', 0.16 * WIDTH, -120);
+      pointer('pointerup', 0.16 * WIDTH, -120);
+
+      expect(sent).toEqual([]);
+      expect(slide.getBasicValue()).toBe(21);
+    });
+
+    it('preserves the grab offset from the handle centre', () => {
+      create({step: 1, format: '%d %%'}, 'CC'); // 80 %
+
+      // grab 12 px left of centre and drag 20 px right: the value follows the
+      // movement (80 -> 90), not the absolute pointer position (which would be 84)
+      pointer('pointerdown', 0.8 * WIDTH - 12);
+      pointer('pointermove', 0.8 * WIDTH - 12 + 20);
+
+      expect(slide.getBasicValue()).toBe(90);
+      pointer('pointerup', 0.8 * WIDTH - 12 + 20);
+    });
+
+    it('produces no command when a drag returns to the origin before release', () => {
+      create({step: 1, format: '%d %%', send_on_finish: 'true'}, 'CC'); // 80 %
+
+      pointer('pointerdown', 0.8 * WIDTH);
+      pointer('pointermove', 0.8 * WIDTH + 40);
+
+      expect(slide.getBasicValue()).toBe(100);
+      pointer('pointermove', 0.8 * WIDTH);
+
+      expect(slide.getBasicValue()).toBe(80);
+      pointer('pointerup', 0.8 * WIDTH);
+
+      expect(sent).toEqual([]);
+      expect(slide.getBasicValue()).toBe(80);
+    });
+
+    it('seeks on a deliberate bare-track tap released in place', () => {
+      create({step: 1, format: '%d %%', send_on_finish: 'true'}, 'CC');
+
+      pointer('pointerdown', 0.3 * WIDTH);
+      pointer('pointerup', 0.3 * WIDTH);
+
+      expect(sent.map(Math.round)).toEqual([30]);
+      expect(Math.round(slide.getBasicValue())).toBe(30);
+    });
+
+    it('restores the latest confirmed value and sends nothing on cancellation', () => {
+      create({step: 1, format: '%d %%', send_on_finish: 'true'}, 'CC');
+
+      pointer('pointerdown', 0.8 * WIDTH);
+      pointer('pointermove', 0.8 * WIDTH + 40);
+
+      expect(slide.getBasicValue()).toBe(100);
+      // a newer confirmed value arrives from the bus while the finger is down
+      slide.update('Test_slide', '36'); // ~21 %
+
+      expect(slide.getBasicValue()).toBe(100); // preview is still shown
+      pointer('pointercancel', 0.8 * WIDTH + 40);
+
+      expect(sent).toEqual([]);
+      expect(Math.round(slide.getBasicValue())).toBe(21);
+    });
+
+    it('shows the original-position mark during adjustment and removes it afterwards', () => {
+      create({step: 1, format: '%d %%', send_on_finish: 'true'}, 'CC');
+      const actorEl = actor();
+
+      pointer('pointerdown', 0.8 * WIDTH);
+
+      expect(actorEl.classList.contains('cv-adjusting')).toBe(false);
+      pointer('pointermove', 0.8 * WIDTH + 40);
+
+      expect(actorEl.classList.contains('cv-adjusting')).toBe(true);
+      expect(actorEl.querySelector('.ui-slider-mark').style.left).toBe('80%');
+      pointer('pointerup', 0.8 * WIDTH + 40);
+
+      expect(actorEl.classList.contains('cv-adjusting')).toBe(false);
     });
 
     it('should accept values from the bus after the browser has canceled it', () => {
-      create({});
-      pointer('pointerdown', 0.2);
-      pointer('pointercancel', 0);
+      create({step: 1, format: '%d %%'}, 'CC');
+      pointer('pointerdown', 0.2 * WIDTH);
+      pointer('pointercancel', 0.2 * WIDTH);
       const count = sent.length;
-      pointer('pointermove', 0.4);
+      pointer('pointermove', 0.4 * WIDTH);
 
       expect(sent.length).toBe(count);
       slide.update('Test_slide', 'ff');
 
       expect(slide.getBasicValue()).toBe(100);
+    });
+
+    it('adjusts with the keyboard and supports Home and End', () => {
+      create({step: 1, format: '%d %%'}, 'CC'); // 80 %
+
+      key('ArrowRight');
+
+      expect(slide.getBasicValue()).toBe(81);
+      key('ArrowLeft');
+
+      expect(slide.getBasicValue()).toBe(80);
+      key('Home');
+
+      expect(slide.getBasicValue()).toBe(0);
+      key('End');
+
+      expect(slide.getBasicValue()).toBe(100);
+      expect(sent).toContain(81);
+      expect(sent).toContain(100);
+    });
+
+    it('exposes slider ARIA values and updates them', () => {
+      create({min: 0, max: 100, step: 1, format: '%d %%'}, 'CC');
+      const b = button();
+
+      expect(b.getAttribute('role')).toBe('slider');
+      expect(b.getAttribute('aria-valuemin')).toBe('0');
+      expect(b.getAttribute('aria-valuemax')).toBe('100');
+      expect(b.getAttribute('aria-valuenow')).toBe('80');
+      expect(b.getAttribute('aria-valuetext')).toBe('80 %');
+
+      key('ArrowRight');
+
+      expect(b.getAttribute('aria-valuenow')).toBe('81');
+    });
+
+    it('sends once on release with send-mode="release"', () => {
+      create({step: 1, format: '%d %%', 'send-mode': 'release'}, 'CC');
+      pointer('pointerdown', 0.8 * WIDTH);
+      pointer('pointermove', 0.8 * WIDTH + 40);
+
+      expect(sent).toEqual([]);
+      pointer('pointerup', 0.8 * WIDTH + 40);
+
+      expect(sent.map(Math.round)).toEqual([100]);
+    });
+
+    it('sends during the drag and the final value on release in throttle mode', () => {
+      create({step: 1, format: '%d %%', 'send-mode': 'throttle'}, 'CC'); // 80
+      pointer('pointerdown', 0.8 * WIDTH);
+      pointer('pointermove', 0.8 * WIDTH + 20); // 90
+
+      expect(sent.map(Math.round)).toEqual([90]);
+      pointer('pointermove', 0.8 * WIDTH + 40); // 100
+
+      expect(sent.map(Math.round)).toEqual([90, 100]);
+      pointer('pointerup', 0.8 * WIDTH + 40);
+
+      // the final value was already sent during the drag - no duplicate
+      expect(sent.map(Math.round)).toEqual([90, 100]);
+    });
+
+    it('flushes the final throttle value on release when throttling suppressed it', () => {
+      // A throttle that only queued a delayed call which gets aborted on release
+      // forces the final value to be flushed explicitly.
+      cv.util.Function.throttle.and.callFake(() => ({ call: () => {}, abort: () => {} }));
+      create({step: 1, format: '%d %%', 'send-mode': 'throttle'}, 'CC'); // 80
+      pointer('pointerdown', 0.8 * WIDTH);
+      pointer('pointermove', 0.8 * WIDTH + 40); // 100
+
+      expect(sent).toEqual([]);
+      pointer('pointerup', 0.8 * WIDTH + 40);
+
+      expect(sent.map(Math.round)).toEqual([100]);
+    });
+
+    it('applies touch-action only while dragging', () => {
+      create({step: 1, format: '%d %%'}, 'CC');
+      const actorEl = actor();
+
+      expect(actorEl.style.touchAction).toBe('');
+      pointer('pointerdown', 0.8 * WIDTH);
+
+      expect(actorEl.style.touchAction).toBe('pan-y');
+      pointer('pointerup', 0.8 * WIDTH);
+
+      expect(actorEl.style.touchAction).toBe('');
+    });
+
+    it('maps vertical pointer positions to the value', function () {
+      const widget = this.createTestElement('slide', {
+        min: 0, max: 100, step: 1, format: '%d %%',
+        orientation: 'vertical', 'send-mode': 'release'
+      }, null, 'Test_slide', {transform: 'DPT:5.001'});
+      const actorEl = widget.getActor();
+      Object.assign(actorEl.style, { height: '200px', width: '20px', padding: 0, border: 0 });
+      const verticalSent = [];
+      spyOn(widget, 'sendToBackend').and.callFake(value => {
+        verticalSent.push(value);
+        return {};
+      });
+      this.initWidget(widget);
+      cv.ui.structure.pure.layout.ResizeHandler.states.setPageSizeInvalid(false);
+      widget.update('Test_slide', '00'); // 0 %
+
+      expect(actorEl.classList.contains('ui-slider-vertical')).toBe(true);
+      const handle = widget.getDomElement().querySelector('button');
+
+      expect(handle.getAttribute('aria-orientation')).toBe('vertical');
+      const rect = actorEl.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const bottom = rect.bottom - 2;
+      actorEl.dispatchEvent(new PointerEvent('pointerdown', {
+        clientX: x, clientY: bottom, isPrimary: true, button: 0, pointerId: 1, bubbles: true, cancelable: true
+      }));
+
+      expect(actorEl.style.touchAction).toBe('pan-x');
+      document.dispatchEvent(new PointerEvent('pointermove', {
+        clientX: x, clientY: bottom - 100, isPrimary: true, button: 0, pointerId: 1, bubbles: true, cancelable: true
+      }));
+      document.dispatchEvent(new PointerEvent('pointerup', {
+        clientX: x, clientY: bottom - 100, isPrimary: true, button: 0, pointerId: 1, bubbles: true, cancelable: true
+      }));
+
+      expect(widget.getBasicValue()).toBeGreaterThan(40);
+      expect(actorEl.style.touchAction).toBe('');
     });
   });
 
@@ -191,5 +450,23 @@ describe('testing a slide widget', function() {
       expect(translateX).toBeCloseTo(-handleWidth / 2, 1);
       done();
     }, 500);
+  });
+
+  it('renders a stationary value readout with a subordinate unit that follows the value', function() {
+    var widgetInstance = this.createTestElement('slide', {min: 0, max: 100, format: '%d %%'}, null, 'Test_slide', {transform: 'DPT:5.001'});
+    this.initWidget(widgetInstance);
+
+    var readout = widgetInstance.getDomElement().querySelector('.ui-slider-value');
+
+    expect(readout).not.toBeNull();
+
+    widgetInstance.update('Test_slide', '64');
+    const handle = widgetInstance.getDomElement().querySelector('button');
+    const text = readout.textContent.replace(/\s+/g, '');
+
+    expect(text).toMatch(/^\d+%$/);
+    expect(text).toBe(handle.textContent.replace(/\s+/g, ''));
+    expect(readout.querySelector('.cv-unit')).not.toBeNull();
+    expect(readout.querySelector('.cv-unit').textContent.trim()).toBe('%');
   });
 });

@@ -136,14 +136,30 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
       check: 'Object'
     },
 
+    /**
+     * Deprecated: use {@link #sendMode} instead. Kept for backward compatibility;
+     * when <code>true</code> it behaves like <code>sendMode = "release"</code>.
+     */
     sendOnFinish: {
       check: 'Boolean',
       init: false
     },
 
+    /**
+     * When values are sent while the control is operated:
+     * <code>release</code> sends a single value on release,
+     * <code>throttle</code> sends during the drag at most every
+     * {@link #throttleInterval} ms and always the final value on release.
+     */
+    sendMode: {
+      check: ['release', 'throttle'],
+      init: 'throttle'
+    },
+
     throttleInterval: {
       check: 'Number',
-      init: 250
+      init: 250,
+      apply: '_applyThrottleInterval'
     }
   },
 
@@ -174,12 +190,32 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
     __pageSizeListener: undefined,
     __components: undefined, // set of all color components required to send
     __inDrag: false, // is the handle currently dragged?
+    __captureActor: null, // element that captured the pointer during a drag
+    __capturePointerId: null,
     __coordMin: undefined, // minimal screen coordinate of slider
     __Tmin: 2000, // minimal color temperature to show in slider
     __Tmax: 12500, // maximal color temperature to show in slider
 
     getColor() {
       return this.__color;
+    },
+
+    /**
+     * @return {boolean} whether a single command should be sent on release only
+     */
+    __isReleaseMode() {
+      return this.getSendOnFinish() || this.getSendMode() === 'release';
+    },
+
+    _applyThrottleInterval() {
+      if (this.__throttled) {
+        this.__throttled = cv.util.Function.throttle(
+          this.__onChangeValue,
+          this.getThrottleInterval(),
+          { trailing: true },
+          this
+        );
+      }
     },
 
     // overridden
@@ -709,6 +745,18 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
             this.__inDrag = true;
           }
           if (this.__inDrag) {
+            const captureActor = event.currentTarget;
+            this.__captureActor = captureActor;
+            this.__capturePointerId = event.pointerId;
+            try {
+              if (captureActor.setPointerCapture) {
+                captureActor.setPointerCapture(event.pointerId);
+              }
+            } catch (e) {
+              // synthetic pointer or capture already released
+            }
+            // Only take over the touch gesture while the control is actively dragged.
+            captureActor.style.touchAction = 'none';
             document.addEventListener('pointermove', this);
             document.addEventListener('pointerup', this);
             document.addEventListener('pointercancel', this);
@@ -801,7 +849,13 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
         }
       }
       this.__animator.setTo(this.__color, true);
-      if (!this.getSendOnFinish() || event.type === 'pointerup') {
+        if (event.type === 'pointerup') {
+          // Always send the final value on release; abort a pending throttled call first.
+          if (this.__throttled) {
+            this.__throttled.abort();
+          }
+          this.__onChangeValue();
+        } else if (!this.__isReleaseMode()) {
         this.__throttled.call();
       }
     },
@@ -811,6 +865,22 @@ qx.Class.define('cv.ui.structure.pure.ColorChooser', {
       document.removeEventListener('pointermove', this);
       document.removeEventListener('pointerup', this);
       document.removeEventListener('pointercancel', this);
+      if (this.__captureActor) {
+        this.__captureActor.style.touchAction = '';
+        try {
+          if (
+            this.__captureActor.releasePointerCapture &&
+            this.__captureActor.hasPointerCapture &&
+            this.__captureActor.hasPointerCapture(this.__capturePointerId)
+          ) {
+            this.__captureActor.releasePointerCapture(this.__capturePointerId);
+          }
+        } catch (e) {
+          // ignore
+        }
+        this.__captureActor = null;
+        this.__capturePointerId = null;
+      }
     },
 
     __changeColor(component, value) {

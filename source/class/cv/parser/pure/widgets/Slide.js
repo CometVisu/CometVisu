@@ -73,6 +73,22 @@ qx.Class.define('cv.parser.pure.widgets.Slide', {
 
       data.min = min;
       data.max = max;
+
+        const sendMode = xml.getAttribute('send-mode') || xml.getAttribute('send_mode');
+        if (sendMode === 'release' || sendMode === 'throttle') {
+          data.sendMode = sendMode;
+        }
+        const throttleInterval = xml.getAttribute('throttle-interval') || xml.getAttribute('throttle_interval');
+        if (throttleInterval !== null && throttleInterval !== '') {
+          const parsedInterval = parseInt(throttleInterval, 10);
+          if (!isNaN(parsedInterval)) {
+            data.throttleInterval = parsedInterval;
+          }
+        }
+        const orientation = xml.getAttribute('orientation');
+        if (orientation === 'horizontal' || orientation === 'vertical') {
+          data.orientation = orientation;
+        }
       return data;
     },
 

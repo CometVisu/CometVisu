@@ -35,6 +35,9 @@ The display of the value as text above the slider can be turned off with ``hide-
 
 To prevent every value change from being sent directly to the backend during operation and potentially overloading it,
 the ``throttle-interval`` attribute can be used to specify the minimum time in milliseconds that must pass between two value changes.
+With ``send-mode="release"`` only a single value is sent when the slider is released.
+With ``send-mode="throttle"`` (the default) values are sent during the drag at most every ``throttle-interval`` milliseconds
+and the final value is always sent on release.
 
 Allowed attributes
 ^^^^^^^^^^^^^^^^^^

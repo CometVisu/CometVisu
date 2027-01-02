@@ -179,6 +179,46 @@ describe('testing a colorchooser', function() {
       expect(clip('RGB-r')).toBe(0);
     });
 
+    it('parses send-mode and throttle-interval', () => {
+      create({'send-mode': 'release', 'throttle-interval': '120'}, '1/1/1');
+
+      expect(chooser.getSendMode()).toBe('release');
+      expect(chooser.getThrottleInterval()).toBe(120);
+    });
+
+    it('uses pointer capture and touch-action only while dragging', () => {
+      create({ controls: 'RGB-r' }, '1/1/1', { transform: 'OH:number', variant: 'r' });
+      const slider = actor('RGB-r');
+      const setCapture = spyOn(slider, 'setPointerCapture');
+      const releaseCapture = spyOn(slider, 'releasePointerCapture');
+      spyOn(slider, 'hasPointerCapture').and.returnValue(true);
+
+      slider.dispatchEvent(new PointerEvent('pointerdown', { buttons: 1, clientX: 100, clientY: 10, pointerId: 7 }));
+
+      expect(setCapture).toHaveBeenCalledWith(7);
+      expect(slider.style.touchAction).toBe('none');
+
+      document.dispatchEvent(new PointerEvent('pointerup', { clientX: 100, clientY: 10, pointerId: 7 }));
+
+      expect(releaseCapture).toHaveBeenCalledWith(7);
+      expect(slider.style.touchAction).toBe('');
+    });
+
+    it('sends a single command on release in send-mode="release"', () => {
+      create({ controls: 'RGB-r', 'send-mode': 'release' }, '1/1/1', { transform: 'OH:number', variant: 'r' });
+      const slider = actor('RGB-r');
+
+      pointer('pointerdown', slider, 0.25);
+
+      expect(sent).toEqual([]);
+      pointer('pointermove', slider, 0.6);
+
+      expect(sent).toEqual([]);
+      pointer('pointerup', slider, 0.6, 0.5, 0);
+
+      expect(sent.length).toBe(1);
+    });
+
     it('should accept values from the bus after the browser has canceled the dragging', () => {
       create({ controls: 'RGB-r', send_on_finish: 'true' }, '1/1/1', { transform: 'OH:number', variant: 'r' });
       const slider = actor('RGB-r');

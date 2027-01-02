@@ -3003,6 +3003,10 @@ msgid "Only send on release"
 msgstr "Nur beim Loslassen senden"
 
 #: cv/ui/manager
+msgid "While dragging"
+msgstr "Während des Ziehens"
+
+#: cv/ui/manager
 msgid "Hide the value"
 msgstr "Wert ausblenden"
 

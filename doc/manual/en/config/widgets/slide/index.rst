@@ -15,6 +15,11 @@ Adds a horizontal slider to the visu. This can be used, for example, to dim a li
 
 .. ###END-WIDGET-DESCRIPTION###
 
+With ``send-mode="release"`` a single value is sent when the slider is released.
+With ``send-mode="throttle"`` (the default) values are sent during the drag at most every
+``throttle-interval`` milliseconds and the final value is always sent on release.
+The optional ``orientation="vertical"`` renders the slider vertically.
+
 Settings
 --------
 
