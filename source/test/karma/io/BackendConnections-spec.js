@@ -52,16 +52,34 @@ describe('testing cv.io.BackendConnections', () => {
     return client;
   }
 
+  /**
+   * BackendConnections is a singleton whose active/inactive timers are static.
+   * A timer started by another spec (e.g. by firing the application's
+   * changeActive event) can therefore leak into the tests here. Reset them so
+   * the tests are independent of the execution order.
+   */
+  function clearBackendTimers() {
+    ['__activeChangedTimer', '__disconnectTimer'].forEach(key => {
+      const timer = cv.io.BackendConnections[key];
+      if (timer && !timer.isDisposed()) {
+        timer.dispose();
+      }
+      cv.io.BackendConnections[key] = null;
+    });
+  }
+
   beforeEach(() => {
     savedTestMode = cv.Config.testMode;
     cv.Config.testMode = true;
     createdClients = [];
     oldDefaultBackendName = cv.data.Model.getInstance().getDefaultBackendName();
+    clearBackendTimers();
   });
 
   afterEach(() => {
     cv.Config.testMode = savedTestMode;
-    
+    clearBackendTimers();
+
     // Clean up only clients we created
     createdClients.forEach(name => {
       try {
