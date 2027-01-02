@@ -39,4 +39,16 @@ describe('testing a reload widget', function() {
 
     expect(cv.util.Location.reload).toHaveBeenCalledWith(true);
   });
+
+  it('should not require a DOM element during initialization', function () {
+    const widget = this.createTestElement('reload', {}, '', '12/7/93', { transform: 'DPT:1.001', mode: 'read' });
+    const reload = spyOn(cv.util.Location, 'reload');
+    spyOn(widget, 'error');
+
+    this.initWidget(widget);
+    widget._update('12/7/93', cv.Transform.encodeBusAndRaw({ transform: 'DPT:1.001' }, 0).raw);
+
+    expect(widget.error).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
 });
