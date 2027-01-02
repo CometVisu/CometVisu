@@ -57,6 +57,9 @@ qx.Class.define('cv.plugins.Svg', {
   ******************************************************
   */
   members: {
+    /** last received value; applied once the svg asset is available */
+    __pendingValue: null,
+
     _getInnerDomString() {
       return '<div class="actor"></div>';
     },
@@ -74,28 +77,46 @@ qx.Class.define('cv.plugins.Svg', {
         const req = e.getTarget();
         const actor = this.getActor();
         actor.innerHTML = req.getResponseText();
+        // The first value can arrive before the svg asset is loaded.
+        this.__applyValue();
       });
       ajaxRequest.send();
     },
 
     _update(address, value) {
-      value = this.defaultValueHandling(address, value);
+      this.__pendingValue = this.defaultValueHandling(address, value);
+      this.__applyValue();
+    },
+
+    __applyValue() {
+      const value = this.__pendingValue;
       const element = this.getActor();
+      if (!Number.isFinite(value) || !element || !element.querySelector('#line1')) {
+        // Not a numeric value, or the svg asset has not loaded yet.
+        return;
+      }
       const linewidth = 3;
       const space = 1;
       const total = linewidth + space;
       const line_qty = 48 / total;
+      const clamped = Math.max(0, Math.min(line_qty * line_qty, value));
       let line;
       let i;
       let l;
-      for (i = 0, l = Math.floor(value / line_qty); i <= l; i++) {
+      for (i = 0, l = Math.floor(clamped / line_qty); i <= l; i++) {
         line = element.querySelector('#line' + (i + 1));
-        line.setAttribute('y1', 9 + total * i + ((value % line_qty) / line_qty) * total);
-
-        line.setAttribute('y2', 9 + total * i + ((value % line_qty) / line_qty) * total);
+        if (!line) {
+          continue;
+        }
+        const offset = 9 + total * i + ((clamped % line_qty) / line_qty) * total;
+        line.setAttribute('y1', offset);
+        line.setAttribute('y2', offset);
       }
-      for (i = Math.floor(value / line_qty) + 1; i <= line_qty; i++) {
+      for (i = Math.floor(clamped / line_qty) + 1; i <= line_qty; i++) {
         line = element.querySelector('#line' + (i + 1));
+        if (!line) {
+          continue;
+        }
         line.setAttribute('y1', 9);
         line.setAttribute('y2', 9);
       }
