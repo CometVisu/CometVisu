@@ -43,8 +43,13 @@ qx.Class.define('cv.ui.structure.pure.Reload', {
       return;
     },
 
+    // overridden: this widget is not rendered, so it has no DOM listeners
+    initListeners() {},
+
     _update(address, data) {
-      const value = this.defaultValueHandling(address, data);
+      // This widget is not rendered into the DOM, so decode the value directly
+      // instead of going through the DOM-writing update pipeline.
+      const value = this.applyTransform(address, data);
       if (value > 0) {
         cv.util.Location.reload(true);
       }
