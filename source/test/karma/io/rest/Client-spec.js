@@ -20,6 +20,10 @@ describe('cv.io.rest.Client filesystem creation', () => {
   let client;
   let send;
 
+  beforeAll(async () => {
+    await cv.TemplateEngine.getInstance().loadParts(['manager']);
+  });
+
   beforeEach(() => {
     client = cv.io.rest.Client.getFsClient();
     send = spyOn(qx.io.request.Xhr.prototype, 'send');
