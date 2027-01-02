@@ -29,6 +29,16 @@ describe('testing cv.io.timeseries.IoBrokerSource', function () {
 
   afterEach(function () {
     source = null;
+    // The 'fetchData' specs fire the application's changeActive event, which
+    // also invokes BackendConnections._onActiveChanged() and starts its static
+    // timers. Dispose them so they do not leak into other specs.
+    ['__activeChangedTimer', '__disconnectTimer'].forEach(key => {
+      const timer = cv.io.BackendConnections[key];
+      if (timer && !timer.isDisposed()) {
+        timer.dispose();
+      }
+      cv.io.BackendConnections[key] = null;
+    });
   });
 
   it('should decode the (percent encoded) state id from the resource url', function () {
