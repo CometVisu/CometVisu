@@ -39,6 +39,10 @@ Kanal ist möglich.
       <address transform="DPT:5.001" mode="readwrite" variant="b">1/2/61</address>
     </colorchooser>
 
+Mit ``send-mode="release"`` wird ein einzelner Wert beim Loslassen gesendet.
+Mit ``send-mode="throttle"`` (Standard) werden Werte während des Ziehens höchstens alle
+``throttle-interval`` Millisekunden gesendet und der Endwert immer beim Loslassen übermittelt.
+
 Einfacher Modus
 ^^^^^^^^^^^^^^^
 

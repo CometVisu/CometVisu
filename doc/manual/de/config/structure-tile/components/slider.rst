@@ -33,8 +33,9 @@ Die Anzeige des Werts als Text über dem Slider kann mit ``hide-value="true"`` a
 :ref:`formatiert <format>` werden.
 
 Damit während der Bedienung nicht jede Wert-Änderung direkt ans Backend geschickt wird und diese ggf. damit überlastet
- wird, kann man mit ``throttle-interval`` die Zeit in Millisekunden festlegen, die zwischen zwei Wert-Änderungen mindestens vergeht.
-
+ wird, kann man mit ``throttle-interval`` die Zeit in Millisekunden festlegen, die zwischen zwei Wert-Änderungen mindestens vergeht.Mit ``send-mode="release"`` wird ein einzelner Wert beim Loslassen gesendet.
+Mit ``send-mode="throttle"`` (Standard) werden Werte während des Ziehens höchstens alle ``throttle-interval`` Millisekunden gesendet
+und der Endwert immer beim Loslassen übermittelt.
 Erlaubte Attribute
 ^^^^^^^^^^^^^^^^^^
 

@@ -96,9 +96,43 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
       init: false
     },
 
+    /**
+     * Deprecated: use {@link #sendMode} instead. Kept for backward compatibility;
+     * when <code>true</code> it behaves like <code>sendMode = "release"</code>.
+     */
     sendOnFinish: {
       check: 'Boolean',
       init: false
+    },
+
+    /**
+     * When values are sent while the slider is operated:
+     * <code>release</code> sends a single value on release,
+     * <code>throttle</code> sends during the drag at most every
+     * {@link #throttleInterval} ms and always the final value on release.
+     */
+    sendMode: {
+      check: ['release', 'throttle'],
+      init: 'throttle'
+    },
+
+    /**
+     * Minimum time in milliseconds between two values sent in
+     * <code>throttle</code> mode. A value of 0 sends without throttling.
+     */
+    throttleInterval: {
+      check: 'Number',
+      init: 250,
+      apply: '_applyThrottleInterval'
+    },
+
+    /**
+     * Orientation of the slider.
+     */
+    orientation: {
+      check: ['horizontal', 'vertical'],
+      init: 'horizontal',
+      apply: '_applyOrientation'
     }
   },
 
@@ -113,7 +147,9 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
     __button: undefined, // cache for DOM element
     __range: undefined, // cache for DOM element
     __actorWidth: undefined,
+    __actorHeight: undefined,
     __buttonWidth: undefined,
+    __buttonHeight: undefined,
     __pageSizeListener: undefined,
     __throttled: null,
     __drag: null, // active gesture state
@@ -125,13 +161,16 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
     // overridden
     _getInnerDomString() {
       const placeholder = this.getFormat() === '' ? '' : '-';
+      const vertical = this.getOrientation() === 'vertical';
+      const orientationClass = vertical ? 'ui-slider-vertical' : 'ui-slider-horizontal';
+      const ariaOrientation = vertical ? 'vertical' : 'horizontal';
       return (
         `
-        <div class="actor ui-slider ui-slider-horizontal ui-widget ui-widget-content ui-corner-all" style="touch-action: pan-y;">
+        <div class="actor ui-slider ${orientationClass} ui-widget ui-widget-content ui-corner-all">
           <div class="ui-slider-divisions" aria-hidden="true"></div>
           <div class="ui-slider-range value" style="margin-left: 0px; width: 0px;"></div>
           <div class="ui-slider-mark" aria-hidden="true"></div>
-          <button class="ui-slider-handle ui-state-default ui-corner-all" draggable="false" unselectable="true" role="slider" tabindex="0" aria-orientation="horizontal" style="transform: translate3d(0px, 0px, 0px);">` +
+          <button class="ui-slider-handle ui-state-default ui-corner-all" draggable="false" unselectable="true" role="slider" tabindex="0" aria-orientation="${ariaOrientation}" style="transform: translate3d(0px, 0px, 0px);">` +
         placeholder +
         `</button>
         </div>
@@ -148,7 +187,7 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
       }
       this.__initialized = true;
 
-      this.__throttled = cv.util.Function.throttle(this.__onChangeValue, 250, { trailing: true }, this);
+      this.__createThrottled();
       this.__boundKeyDown = this.__boundKeyDown || (event => this._onKeyDown(event));
 
       const actor = this.getActor();
@@ -156,6 +195,7 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
         actor.addEventListener('pointerdown', this);
       }
       this.__cacheElements();
+      this.__applyOrientation();
       if (this.__button) {
         this.__button.addEventListener('keydown', this.__boundKeyDown);
         const label = typeof this.getLabel === 'function' ? this.getLabel() : '';
@@ -164,6 +204,65 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
         }
         this.__updateAria();
       }
+    },
+
+    /**
+     * @return {boolean} whether a single command should be sent on release only
+     */
+    __isReleaseMode() {
+      return this.getSendOnFinish() || this.getSendMode() === 'release';
+    },
+
+    __createThrottled() {
+      if (this.__throttled) {
+        this.__throttled.abort();
+      }
+      const interval = this.getThrottleInterval();
+      if (interval > 0) {
+        this.__throttled = cv.util.Function.throttle(this.__onChangeValue, interval, { trailing: true }, this);
+      } else {
+        this.__throttled = {
+          call: value => this.__onChangeValue(value),
+          abort: () => {}
+        };
+      }
+    },
+
+    _applyThrottleInterval() {
+      if (this.__initialized) {
+        this.__createThrottled();
+      }
+    },
+
+    _applyOrientation() {
+      if (this.__initialized) {
+        this.__applyOrientation();
+        this.__invalidateScreensize();
+      }
+    },
+
+    __applyOrientation() {
+      const actor = this.__actorElement();
+      if (!actor) {
+        return;
+      }
+      const vertical = this.getOrientation() === 'vertical';
+      actor.classList.toggle('ui-slider-vertical', vertical);
+      actor.classList.toggle('ui-slider-horizontal', !vertical);
+      const button = this.__button || actor.querySelector('button');
+      if (button) {
+        button.setAttribute('aria-orientation', vertical ? 'vertical' : 'horizontal');
+      }
+    },
+
+    /**
+     * Signed coordinate along the slider axis, increasing towards the maximum.
+     * @param event {PointerEvent}
+     * @return {Number}
+     * @private
+     */
+    __axisPos(event) {
+      return this.getOrientation() === 'vertical' ? -event.clientY : event.clientX;
     },
 
     _update(address, data) {
@@ -348,16 +447,26 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
         this._disposeObjects('__animator');
         return;
       }
-      const actorWidth = this.__getActorWidth();
-      const length = actorWidth >= 1e10 ? 0 : ratio * actorWidth;
-      // The handle contains the current value, so its width changes with every
-      // value of a different length ("-" -> "100 %"). A cached width would put
-      // the centre of the handle next to the value position instead of on it,
-      // hence it has to be measured on each update.
-      this.__buttonWidth = this.__button.getBoundingClientRect().width;
-      this.__button.style.transform = 'translate3d(' + (length - this.__buttonWidth / 2) + 'px, 0px, 0px)';
-      if (this.__range) {
-        this.__range.style.width = length + 'px';
+      const vertical = this.getOrientation() === 'vertical';
+      const actorLength = this.__getActorLength();
+      const length = actorLength >= 1e10 ? 0 : ratio * actorLength;
+      if (vertical) {
+        const buttonHeight = this.__button.getBoundingClientRect().height;
+        const offset = (actorLength >= 1e10 ? 0 : (1 - ratio) * actorLength) - buttonHeight / 2;
+        this.__button.style.transform = 'translate3d(0px, ' + offset + 'px, 0px)';
+        if (this.__range) {
+          this.__range.style.height = length + 'px';
+        }
+      } else {
+        // The handle contains the current value, so its width changes with every
+        // value of a different length ("-" -> "100 %"). A cached width would put
+        // the centre of the handle next to the value position instead of on it,
+        // hence it has to be measured on each update.
+        this.__buttonWidth = this.__button.getBoundingClientRect().width;
+        this.__button.style.transform = 'translate3d(' + (length - this.__buttonWidth / 2) + 'px, 0px, 0px)';
+        if (this.__range) {
+          this.__range.style.width = length + 'px';
+        }
       }
     },
 
@@ -365,6 +474,7 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
       const min = this.getMin();
       const max = this.getMax();
       this.__actorWidth = undefined; // invalidate cached values
+      this.__actorHeight = undefined;
       this.__animator.setTo(max === min ? 0 : (this.__currentValue() - min) / (max - min), true);
     },
 
@@ -405,21 +515,24 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
       }
       this.__cacheElements();
       const actor = event.currentTarget;
+      const vertical = this.getOrientation() === 'vertical';
       const boundingRect = actor.getBoundingClientRect();
-      const computedStyle = window.getComputedStyle(actor);
-      const left = boundingRect.left + parseFloat(computedStyle.paddingLeft || 0);
-      const width = this.__getActorWidth();
-      if (!(width > 0) || width >= 1e10) {
+      const length = this.__getActorLength();
+      if (!(length > 0) || length >= 1e10) {
         return;
       }
+      const trackStart = vertical
+        ? -boundingRect.bottom
+        : boundingRect.left + parseFloat(window.getComputedStyle(actor).paddingLeft || 0);
       const min = this.getMin();
       const max = this.getMax();
       const current = this.__currentValue();
       const ratio = max === min ? 0 : (current - min) / (max - min);
-      const centre = left + ratio * width;
+      const centre = trackStart + ratio * length;
+      const pointerStart = this.__axisPos(event);
       // The handle's hit target is 44 px wide, so contact within 22 px of its
       // centre grabs the handle and preserves the finger's offset.
-      const grip = Math.abs(centre - event.clientX) <= 22;
+      const grip = Math.abs(centre - pointerStart) <= 22;
       const origin = typeof this.__confirmedValue === 'number' ? this.__confirmedValue : current;
 
       this.__drag = {
@@ -427,14 +540,19 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
         grip,
         startX: event.clientX,
         startY: event.clientY,
-        left,
-        width,
+        startAxis: pointerStart,
+        trackStart,
+        length,
         startValue: current,
         origin,
         next: current,
         lock: false
       };
       this.__originRatio = max === min ? 0 : (origin - min) / (max - min);
+
+      // Only take over touch gestures while the control is actively dragged:
+      // the perpendicular axis is left to the browser so the page can still scroll.
+      actor.style.touchAction = vertical ? 'pan-x' : 'pan-y';
 
       document.addEventListener('pointermove', this);
       document.addEventListener('pointerup', this);
@@ -460,22 +578,26 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
      * Recognise horizontal intent after 6 CSS px and preview the value without
      * committing it. Vertical motion cancels the gesture and yields to scrolling.
      * @param event {PointerEvent}
+     * @param isRelease {Boolean?} fold the release position without sending
      * @private
      */
-    __applyMove(event) {
+    __applyMove(event, isRelease = false) {
       const drag = this.__drag;
       if (!drag || drag.pointerId !== event.pointerId) {
         return;
       }
       const dx = event.clientX - drag.startX;
       const dy = event.clientY - drag.startY;
+      const vertical = this.getOrientation() === 'vertical';
+      const primary = vertical ? dy : dx;
+      const secondary = vertical ? dx : dy;
 
       if (!drag.lock) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) {
           return;
         }
-        if (Math.abs(dx) <= Math.abs(dy)) {
-          // clear vertical intent -> yield to page scrolling
+        if (Math.abs(primary) <= Math.abs(secondary)) {
+          // clear perpendicular intent -> yield to page scrolling
           this.__cancelDrag();
           return;
         }
@@ -488,14 +610,14 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
       let raw;
       if (drag.grip) {
         // preserve the finger's original offset from the handle centre
-        raw = drag.startValue + (dx / drag.width) * (max - min);
+        raw = drag.startValue + ((this.__axisPos(event) - drag.startAxis) / drag.length) * (max - min);
       } else {
-        raw = min + ((event.clientX - drag.left) / drag.width) * (max - min);
+        raw = min + ((this.__axisPos(event) - drag.trackStart) / drag.length) * (max - min);
       }
       drag.next = this.__quantize(raw);
       this.__setSliderTo(raw, true);
 
-      if (!this.getSendOnFinish()) {
+      if (!isRelease && !this.__isReleaseMode()) {
         this.__throttled.call(drag.next);
       }
     },
@@ -512,10 +634,11 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
         return;
       }
       // Fold the release coordinates into the gesture (handles a quick flick).
-      this.__applyMove(event);
+      // Stay silent here; the release logic below flushes the final value once.
+      this.__applyMove(event, true);
       const drag = this.__drag;
       if (!drag) {
-        return; // cancelled by vertical intent during the move
+        return; // cancelled by perpendicular intent during the move
       }
       const min = this.getMin();
       const max = this.getMax();
@@ -524,23 +647,29 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
         value = drag.next;
       } else {
         // deliberate bare-track tap: seek on release
-        value = min + ((event.clientX - drag.left) / drag.width) * (max - min);
+        value = min + ((this.__axisPos(event) - drag.trackStart) / drag.length) * (max - min);
       }
       const quantized = this.__quantize(value);
       const changed = quantized !== drag.origin;
+      const lastSent = drag.lastSent;
       this.__finishDrag();
 
       this.__confirmedValue = quantized;
       this.__setSliderTo(quantized, true);
-      if (this.getSendOnFinish()) {
+      // Always send the final value on release. In release mode only a changed
+      // value produces a command. In throttle mode the final value is flushed
+      // when it differs from the last value already sent during the drag (or
+      // nothing was sent yet), so a stationary tap stays silent and a drag that
+      // returns to its origin still corrects a previously sent intermediate value.
+      if (this.__throttled) {
+        this.__throttled.abort();
+      }
+      if (this.__isReleaseMode()) {
         if (changed) {
-          if (this.__throttled) {
-            this.__throttled.abort();
-          }
           this.__onChangeValue(quantized);
         }
-      } else if (changed && this.__throttled) {
-        this.__throttled.call(quantized);
+      } else if (quantized !== lastSent && (changed || lastSent !== undefined)) {
+        this.__onChangeValue(quantized);
       }
     },
 
@@ -573,6 +702,7 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
       const actor = this.__actorElement();
       if (actor) {
         actor.classList.remove('cv-adjusting');
+        actor.style.touchAction = '';
         try {
           if (
             drag &&
@@ -647,33 +777,49 @@ qx.Class.define('cv.ui.structure.pure.Slide', {
     },
 
     __onChangeValue(value) {
+      if (this.__drag) {
+        this.__drag.lastSent = value;
+      }
       this.__lastBusValue = this.sendToBackend(value, false, this.__lastBusValue);
     },
 
-    __getActorWidth() {
-      if (this.__actorWidth === undefined || this.__buttonWidth === undefined) {
+    __getActorLength() {
+      const vertical = this.getOrientation() === 'vertical';
+      const stale = vertical
+        ? this.__actorHeight === undefined || this.__buttonHeight === undefined
+        : this.__actorWidth === undefined || this.__buttonWidth === undefined;
+      if (stale) {
         if (cv.ui.structure.pure.layout.ResizeHandler.states.isPageSizeInvalid()) {
           return 1e10; // a no valid value that doesn't break other calculations
         }
         // the slider might be used before it has received a value
         this.__cacheElements();
-        const element = this.getDomElement ? this.getDomElement() : null;
-        const actor = element ? element.querySelector('.actor') : null;
+        const actor = this.__actorElement();
         if (!actor) {
           return 1e10;
         }
         const actorStyles = window.getComputedStyle(actor);
-        this.__actorWidth = parseFloat(actorStyles.getPropertyValue('width'));
-        this.__buttonWidth = this.__button
-          ? parseFloat(window.getComputedStyle(this.__button).getPropertyValue('width'))
-          : 0;
-
-        if (this.__range) {
-          this.__range.style.marginLeft = '-' + actorStyles.getPropertyValue('padding-left');
-          this.__range.style.borderRadius = actorStyles.getPropertyValue('border-radius');
+        if (vertical) {
+          this.__actorHeight = parseFloat(actorStyles.getPropertyValue('height'));
+          this.__buttonHeight = this.__button
+            ? parseFloat(window.getComputedStyle(this.__button).getPropertyValue('height'))
+            : 0;
+          if (this.__range) {
+            this.__range.style.marginBottom = '-' + actorStyles.getPropertyValue('padding-bottom');
+            this.__range.style.borderRadius = actorStyles.getPropertyValue('border-radius');
+          }
+        } else {
+          this.__actorWidth = parseFloat(actorStyles.getPropertyValue('width'));
+          this.__buttonWidth = this.__button
+            ? parseFloat(window.getComputedStyle(this.__button).getPropertyValue('width'))
+            : 0;
+          if (this.__range) {
+            this.__range.style.marginLeft = '-' + actorStyles.getPropertyValue('padding-left');
+            this.__range.style.borderRadius = actorStyles.getPropertyValue('border-radius');
+          }
         }
       }
-      return this.__actorWidth;
+      return vertical ? this.__actorHeight : this.__actorWidth;
     }
   },
 

@@ -17,6 +17,11 @@ Beschreibung
 
 Der Slider (Schieberegler) wird oft für das Ansteuern von Rollos, Heizung und Dimmer benutzt.
 
+Mit ``send-mode="release"`` wird ein einzelner Wert beim Loslassen des Sliders gesendet.
+Mit ``send-mode="throttle"`` (Standard) werden Werte während des Ziehens höchstens alle
+``throttle-interval`` Millisekunden gesendet und der Endwert immer beim Loslassen übermittelt.
+Mit ``orientation="vertical"`` (optional) wird der Slider vertikal dargestellt.
+
 Einstellungen
 -------------
 

@@ -2090,9 +2090,39 @@
     <xsd:attribute ref="flavour" use="optional" />
     <xsd:attribute name="send_on_finish" type="xsd:boolean" use="optional">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Send only when the slider is released.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Sende nur beim Loslassen des Sliders.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Deprecated, use ``send-mode`` instead. Send only when the slider is released.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Veraltet, bitte ``send-mode`` verwenden. Sende nur beim Loslassen des Sliders.</xsd:documentation>
       </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="send-mode" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">When values are sent while the slider is operated: ``release`` sends one command on release, ``throttle`` sends during the drag at most every ``throttle-interval`` milliseconds and always the final value on release. Defaults to ``throttle``.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Wann Werte während der Bedienung des Sliders gesendet werden: ``release`` sendet einen Befehl beim Loslassen, ``throttle`` sendet während des Ziehens höchstens alle ``throttle-interval`` Millisekunden und immer den Endwert beim Loslassen. Standard ist ``throttle``.</xsd:documentation>
+      </xsd:annotation>
+      <xsd:simpleType>
+        <xsd:restriction base="xsd:string">
+          <xsd:enumeration value="release" />
+          <xsd:enumeration value="throttle" />
+        </xsd:restriction>
+      </xsd:simpleType>
+    </xsd:attribute>
+    <xsd:attribute name="throttle-interval" type="xsd:nonNegativeInteger" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Minimum time in milliseconds between two values sent in ``throttle`` mode. Defaults to 250.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Mindestzeit in Millisekunden zwischen zwei Werten, die im ``throttle``-Modus gesendet werden. Standard ist 250.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="orientation" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Orientation of the slider: ``horizontal`` or ``vertical``. Defaults to ``horizontal``.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Ausrichtung des Sliders: ``horizontal`` oder ``vertical``. Standard ist ``horizontal``.</xsd:documentation>
+      </xsd:annotation>
+      <xsd:simpleType>
+        <xsd:restriction base="xsd:string">
+          <xsd:enumeration value="horizontal" />
+          <xsd:enumeration value="vertical" />
+        </xsd:restriction>
+      </xsd:simpleType>
     </xsd:attribute>
     <xsd:attribute ref="class" use="optional" />
   </xsd:complexType>
@@ -2584,8 +2614,26 @@
     </xsd:attribute>
     <xsd:attribute name="send_on_finish" type="xsd:boolean" use="optional">
       <xsd:annotation>
-        <xsd:documentation xml:lang="en">Send only when the slider is released.</xsd:documentation>
-        <xsd:documentation xml:lang="de">Sende nur beim Loslassen des Sliders.</xsd:documentation>
+        <xsd:documentation xml:lang="en">Deprecated, use ``send-mode`` instead. Send only when the control is released.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Veraltet, bitte ``send-mode`` verwenden. Sende nur beim Loslassen.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
+    <xsd:attribute name="send-mode" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">When values are sent while the control is operated: ``release`` sends one command on release, ``throttle`` sends during the drag at most every ``throttle-interval`` milliseconds and always the final value on release. Defaults to ``throttle``.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Wann Werte während der Bedienung gesendet werden: ``release`` sendet einen Befehl beim Loslassen, ``throttle`` sendet während des Ziehens höchstens alle ``throttle-interval`` Millisekunden und immer den Endwert beim Loslassen. Standard ist ``throttle``.</xsd:documentation>
+      </xsd:annotation>
+      <xsd:simpleType>
+        <xsd:restriction base="xsd:string">
+          <xsd:enumeration value="release" />
+          <xsd:enumeration value="throttle" />
+        </xsd:restriction>
+      </xsd:simpleType>
+    </xsd:attribute>
+    <xsd:attribute name="throttle-interval" type="xsd:nonNegativeInteger" use="optional">
+      <xsd:annotation>
+        <xsd:documentation xml:lang="en">Minimum time in milliseconds between two values sent in ``throttle`` mode. Defaults to 250.</xsd:documentation>
+        <xsd:documentation xml:lang="de">Mindestzeit in Millisekunden zwischen zwei Werten, die im ``throttle``-Modus gesendet werden. Standard ist 250.</xsd:documentation>
       </xsd:annotation>
     </xsd:attribute>
   </xsd:complexType>

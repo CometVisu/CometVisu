@@ -68,6 +68,16 @@ describe('testing a slide widget', function() {
     expect(widgetInstance.sendToBackend).not.toHaveBeenCalled();
   });
 
+  it('parses send-mode, throttle-interval and orientation', function() {
+    const widget = this.createTestElement('slide', {
+      'send-mode': 'release', 'throttle-interval': '100', orientation: 'vertical'
+    });
+
+    expect(widget.getSendMode()).toBe('release');
+    expect(widget.getThrottleInterval()).toBe(100);
+    expect(widget.getOrientation()).toBe('vertical');
+  });
+
   describe('dragging', () => {
     let slide;
     let sent;
@@ -191,6 +201,7 @@ describe('testing a slide widget', function() {
       pointer('pointermove', 0.8 * WIDTH - 12 + 20);
 
       expect(slide.getBasicValue()).toBe(90);
+      pointer('pointerup', 0.8 * WIDTH - 12 + 20);
     });
 
     it('produces no command when a drag returns to the origin before release', () => {
@@ -297,6 +308,98 @@ describe('testing a slide widget', function() {
       key('ArrowRight');
 
       expect(b.getAttribute('aria-valuenow')).toBe('81');
+    });
+
+    it('sends once on release with send-mode="release"', () => {
+      create({step: 1, format: '%d %%', 'send-mode': 'release'}, 'CC');
+      pointer('pointerdown', 0.8 * WIDTH);
+      pointer('pointermove', 0.8 * WIDTH + 40);
+
+      expect(sent).toEqual([]);
+      pointer('pointerup', 0.8 * WIDTH + 40);
+
+      expect(sent.map(Math.round)).toEqual([100]);
+    });
+
+    it('sends during the drag and the final value on release in throttle mode', () => {
+      create({step: 1, format: '%d %%', 'send-mode': 'throttle'}, 'CC'); // 80
+      pointer('pointerdown', 0.8 * WIDTH);
+      pointer('pointermove', 0.8 * WIDTH + 20); // 90
+
+      expect(sent.map(Math.round)).toEqual([90]);
+      pointer('pointermove', 0.8 * WIDTH + 40); // 100
+
+      expect(sent.map(Math.round)).toEqual([90, 100]);
+      pointer('pointerup', 0.8 * WIDTH + 40);
+
+      // the final value was already sent during the drag - no duplicate
+      expect(sent.map(Math.round)).toEqual([90, 100]);
+    });
+
+    it('flushes the final throttle value on release when throttling suppressed it', () => {
+      // A throttle that only queued a delayed call which gets aborted on release
+      // forces the final value to be flushed explicitly.
+      cv.util.Function.throttle.and.callFake(() => ({ call: () => {}, abort: () => {} }));
+      create({step: 1, format: '%d %%', 'send-mode': 'throttle'}, 'CC'); // 80
+      pointer('pointerdown', 0.8 * WIDTH);
+      pointer('pointermove', 0.8 * WIDTH + 40); // 100
+
+      expect(sent).toEqual([]);
+      pointer('pointerup', 0.8 * WIDTH + 40);
+
+      expect(sent.map(Math.round)).toEqual([100]);
+    });
+
+    it('applies touch-action only while dragging', () => {
+      create({step: 1, format: '%d %%'}, 'CC');
+      const actorEl = actor();
+
+      expect(actorEl.style.touchAction).toBe('');
+      pointer('pointerdown', 0.8 * WIDTH);
+
+      expect(actorEl.style.touchAction).toBe('pan-y');
+      pointer('pointerup', 0.8 * WIDTH);
+
+      expect(actorEl.style.touchAction).toBe('');
+    });
+
+    it('maps vertical pointer positions to the value', function () {
+      const widget = this.createTestElement('slide', {
+        min: 0, max: 100, step: 1, format: '%d %%',
+        orientation: 'vertical', 'send-mode': 'release'
+      }, null, 'Test_slide', {transform: 'DPT:5.001'});
+      const actorEl = widget.getActor();
+      Object.assign(actorEl.style, { height: '200px', width: '20px', padding: 0, border: 0 });
+      const verticalSent = [];
+      spyOn(widget, 'sendToBackend').and.callFake(value => {
+        verticalSent.push(value);
+        return {};
+      });
+      this.initWidget(widget);
+      cv.ui.structure.pure.layout.ResizeHandler.states.setPageSizeInvalid(false);
+      widget.update('Test_slide', '00'); // 0 %
+
+      expect(actorEl.classList.contains('ui-slider-vertical')).toBe(true);
+      const handle = widget.getDomElement().querySelector('button');
+
+      expect(handle.getAttribute('aria-orientation')).toBe('vertical');
+      const rect = actorEl.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const bottom = rect.bottom - 2;
+      actorEl.dispatchEvent(new PointerEvent('pointerdown', {
+        clientX: x, clientY: bottom, isPrimary: true, button: 0, pointerId: 1, bubbles: true, cancelable: true
+      }));
+
+      expect(actorEl.style.touchAction).toBe('pan-x');
+      document.dispatchEvent(new PointerEvent('pointermove', {
+        clientX: x, clientY: bottom - 100, isPrimary: true, button: 0, pointerId: 1, bubbles: true, cancelable: true
+      }));
+      document.dispatchEvent(new PointerEvent('pointerup', {
+        clientX: x, clientY: bottom - 100, isPrimary: true, button: 0, pointerId: 1, bubbles: true, cancelable: true
+      }));
+
+      expect(widget.getBasicValue()).toBeGreaterThan(40);
+      expect(actorEl.style.touchAction).toBe('');
     });
   });
 

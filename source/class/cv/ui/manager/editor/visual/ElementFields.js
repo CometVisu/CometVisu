@@ -436,6 +436,10 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
         down: qx.locale.Manager.tr('Press'),
         up: qx.locale.Manager.tr('Release')
       },
+      orientation: {
+        horizontal: qx.locale.Manager.tr('Horizontal'),
+        vertical: qx.locale.Manager.tr('Vertical')
+      },
       pagination: {
         none: qx.locale.Manager.tr('Off'),
         horizontal: qx.locale.Manager.tr('Horizontal'),
@@ -449,7 +453,9 @@ qx.Class.define('cv.ui.manager.editor.visual.ElementFields', {
       },
       'send-mode': {
         'on-change': qx.locale.Manager.tr('When the value changes'),
-        always: qx.locale.Manager.tr('Always')
+        always: qx.locale.Manager.tr('Always'),
+        release: qx.locale.Manager.tr('Only send on release'),
+        throttle: qx.locale.Manager.tr('While dragging')
       },
       series: {
         hour: qx.locale.Manager.tr('Hour'),

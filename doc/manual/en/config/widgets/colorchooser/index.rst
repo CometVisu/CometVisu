@@ -35,6 +35,10 @@ as a RGBW light source that also has a white channel.
       <address transform="DPT:5.001" mode="readwrite" variant="b">1/2/61</address>
     </colorchooser>
 
+With ``send-mode="release"`` a single value is sent when the control is released.
+With ``send-mode="throttle"`` (the default) values are sent during the drag at most every
+``throttle-interval`` milliseconds and the final value is always sent on release.
+
 Simple mode
 ^^^^^^^^^^^
 

@@ -57,6 +57,17 @@ qx.Class.define('cv.ui.structure.tile.components.Slider', {
       check: 'Number',
       init: 250,
       apply: '_applyThrottleInterval'
+    },
+
+    /**
+     * When values are sent while the slider is operated:
+     * <code>release</code> sends a single value on release,
+     * <code>throttle</code> sends during the drag at most every
+     * {@link #throttleInterval} ms and always the final value on release.
+     */
+    sendMode: {
+      check: ['release', 'throttle'],
+      init: 'throttle'
     }
   },
 
@@ -69,9 +80,11 @@ qx.Class.define('cv.ui.structure.tile.components.Slider', {
     _showMissingValue: true,
     __throttled: null,
     __input: null,
+    __lastSentValue: undefined,
     __decreaseElement: null,
     __increaseElement: null,
     __inputHandler: null,
+    __changeHandler: null,
     __decreaseClickHandler: null,
     __increaseClickHandler: null,
 
@@ -92,10 +105,20 @@ qx.Class.define('cv.ui.structure.tile.components.Slider', {
         input.setAttribute('type', 'range');
         element.insertBefore(input, element.querySelector(':scope > .up'));
       }
+      if (element.hasAttribute('send-mode')) {
+        const sendMode = element.getAttribute('send-mode');
+        if (sendMode === 'release' || sendMode === 'throttle') {
+          this.setSendMode(sendMode);
+        }
+      }
       if (!this.__inputHandler) {
-        this.__inputHandler = () => this.__throttled.call();
+        this.__inputHandler = () => this.__onInputEvent();
+      }
+      if (!this.__changeHandler) {
+        this.__changeHandler = () => this.__onChangeEvent();
       }
       input.oninput = this.__inputHandler;
+      input.onchange = this.__changeHandler;
       this.__input = input;
       const stepWidth = parseFloat(element.getAttribute('step-width'));
       if (!isNaN(stepWidth)) {
@@ -138,6 +161,7 @@ qx.Class.define('cv.ui.structure.tile.components.Slider', {
     _disconnected() {
       if (this.__input) {
         this.__input.oninput = null;
+        this.__input.onchange = null;
       }
       if (this.__decreaseElement && this.__decreaseClickHandler) {
         this.__decreaseElement.removeEventListener('click', this.__decreaseClickHandler);
@@ -206,8 +230,27 @@ qx.Class.define('cv.ui.structure.tile.components.Slider', {
     },
 
     onInput() {
-      this.__sendValue(parseFloat(this.__input.value));
+        this.__lastSentValue = parseFloat(this.__input.value);
+        this.__sendValue(this.__lastSentValue);
     },
+
+      __onInputEvent() {
+        if (this.getSendMode() === 'release') {
+          // release mode only sends a single value when the interaction ends
+          return;
+        }
+        this.__throttled.call();
+      },
+
+      __onChangeEvent() {
+        // Always send the final value on release; abort a pending throttled call first.
+        if (this.__throttled) {
+          this.__throttled.abort();
+        }
+        if (parseFloat(this.__input.value) !== this.__lastSentValue) {
+          this.onInput();
+        }
+      },
 
     onDecrease() {
       const value = this.getValue() - this.getStepWidth();
